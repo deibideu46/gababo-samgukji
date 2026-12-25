@@ -487,7 +487,7 @@ function step(){
   if(!me.path.length){stop();if(me.dest!=null)arrive();else atSea()}
 }
 function arrive(){S.port=me.dest;S.seen={...S.seen,[me.dest]:1};me.dest=null;S.pos=me.pos;market();if(job(4)&&S.hp<S.max)S.hp++;say(`${PORTS[S.port][0]} 입항`);town()}
-const ready=(allowLimping)=>{if(S.ship>=0&&(S.crew>=MIN[S.ship]||(allowLimping&&S.crew>=1)))return true;say(S.ship<0?'배가 없습니다. 조선소에서 사세요.':`선원이 ${MIN[S.ship]}명 이상 필요합니다. 주점에서 고용하세요.`);return false};
+const ready=(allowLimping)=>{if(S.ship<0){say('배가 없습니다. 조선소에서 사세요.');return false;}if(!allowLimping&&(S.fleetShips&&S.fleetShips.length)){say(`선장 없는 예비선이 ${S.fleetShips.length}척 있습니다! 조선소 → 도크에 맡기거나 선장에게 배정하세요.`);return false;}if(S.crew>=MIN[S.ship]||(allowLimping&&S.crew>=1))return true;say(`선원이 ${MIN[S.ship]}명 이상 필요합니다. 주점에서 고용하세요.`);return false};
 function sail(i,allowLimping){const req=portReqLv(i);if(!allowLimping&&lv()<req){say(`🔒 [${REG_NAMES[portRegion(i)]}] 해역은 Lv.${req} 이상부터 항해할 수 있습니다! (현재 Lv.${lv()})`);return;}const limping=allowLimping||(far(me.pos,P(S.port))>1&&S.crew>=1);if(!ready(limping))return;me.chase=null;me.dest=i;me.path=route(me.pos,P(i));go()}
 function meet(n){
   busy=true;me.chase=null;
@@ -1488,9 +1488,38 @@ function trade(){
   Object.entries(S.cargo).forEach(([g,n])=>{const sellB=shipVal('sell')+(HEADS[S.head][1]=='sell'?.08:0);const v=Math.round(price[g]*(PORTS[S.port][3].includes(+g)?.8:.9+stat(1)*.005+sellB));rows.push([`${GOODS[g]} ${n}개 팔기 (개당 ${v})`,()=>{S.gold+=v*n;gain(Math.min(60,(v*n/200|0)+3));delete S.cargo[g];trade()}])});
   panel('<h2>교역소</h2>',...rows,['나가기',town]);
 }
+function dockView(){
+  draw();save();
+  const dockMap=S.dock||(S.dock={});
+  const here=dockMap[S.port]||(dockMap[S.port]=[]);
+  const res=S.fleetShips||(S.fleetShips=[]);
+  const otherHtml=Object.entries(dockMap).filter(([pi,arr])=>+pi!==S.port&&arr&&arr.length).map(([pi,arr])=>`• <b>${PORTS[pi][0]}</b>: ${arr.map(si=>SHIPS[si][0]).join(', ')}`).join('<br>')||'없음';
+  const btns=[];
+  res.forEach((si,ri)=>{
+    btns.push([`📥 [맡기기] ${SHIPS[si][0]} → ${PORTS[S.port][0]} 도크`,()=>{here.push(res.splice(ri,1)[0]);save();dockView()}]);
+  });
+  here.forEach((si,di)=>{
+    const sp=SHIPS[si];
+    btns.push([`📤 [찾기] ${sp[0]} (예비선으로 꺼내기)`,()=>{res.push(here.splice(di,1)[0]);save();dockView()}]);
+    btns.push([`🔄 [기함과 교환] ${sp[0]} (적재 ${sp[1]}·내구 ${sp[2]})`,()=>{
+      if(used()>sp[1]){say(`화물이 ${sp[1]}칸을 넘어 교환할 수 없습니다.`);return;}
+      const old=S.ship;
+      here.splice(di,1);
+      if(old>=0)here.push(old);
+      S.ship=si;S.cap=sp[1];S.max=S.hp=sp[2];S.crew=Math.min(S.crew,MAX[si]);
+      save();dockView();
+    }]);
+  });
+  btns.push(['← 조선소로 돌아가기',yard]);
+  panel(`<h2>⚓ 도크 · ${PORTS[S.port][0]}</h2><small>선장 없는 배는 도크에 맡겨 두고 출항해야 합니다.</small><br><b>이 항구 도크:</b> ${here.length?here.map(si=>SHIPS[si][0]).join(', '):'비어 있음'}<br><b>선장 없는 예비선:</b> ${res.length?res.map(si=>SHIPS[si][0]).join(', '):'없음'}<br><b>다른 항구 도크:</b><br>${otherHtml}<br>`,...btns);
+}
 function yard(){
   draw();save();const fix=(S.max-S.hp)*100,old=Math.floor((ship()[3]||0)/2);
-  panel('<h2>조선소</h2>',[`수리 ${fix}`,()=>{S.gold-=fix;S.hp=S.max;yard()},!fix||S.gold<fix],['배 구입',()=>list('배',SHIPS.map(([n,cap,hp,cost,,d],i)=>[`${i==S.ship?'✔ ':''}${n}: 적재 ${cap}, 내구 ${hp}, 속도 +${i*3}%, ${d}, ${cost}`,()=>{S.gold-=cost-old;S.ship=i;S.cap=cap;S.max=S.hp=hp;S.crew=Math.min(S.crew,MAX[i]);yard()},i==S.ship||S.gold<cost-old||used()>cap]))],
+  const resCnt=(S.fleetShips||[]).length;
+  const dockCnt=((S.dock||{})[S.port]||[]).length;
+  panel('<h2>조선소</h2>',[`수리 ${fix}`,()=>{S.gold-=fix;S.hp=S.max;yard()},!fix||S.gold<fix],
+    [`⚓ 도크 (보관 ${dockCnt}${resCnt?` · 미배정 ${resCnt}척!`:''})`,dockView],
+    ['배 구입',()=>list('배',SHIPS.map(([n,cap,hp,cost,,d],i)=>[`${i==S.ship?'✔ ':''}${n}: 적재 ${cap}, 내구 ${hp}, 속도 +${i*3}%, ${d}, ${cost}`,()=>{S.gold-=cost-old;S.ship=i;S.cap=cap;S.max=S.hp=hp;S.crew=Math.min(S.crew,MAX[i]);yard()},i==S.ship||S.gold<cost-old||used()>cap]))],
     ['포 구입',()=>list('포',GUNS.map(([n,p,c,r,d],i)=>[`${i==S.gun?'✔ ':''}${n}${i?` (사거리 ${r}칸 · 피해 ${d} · 2배 ${p*100|0}%)`:''}: ${c}G`,()=>{S.gold-=c;S.gun=i;yard()},i==S.gun||S.gold<c]))],
     ['선수상 구입',()=>list('선수상',HEADS.map(([n,,c,d],i)=>[`${i==S.head?'✔ ':''}${n} ${d} ${c}`,()=>{S.gold-=c;S.head=i;yard()},i==S.head||S.gold<c]))],['나가기',town]);
 }
