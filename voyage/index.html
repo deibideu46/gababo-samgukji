@@ -389,7 +389,7 @@ function draw(){
     const p=PORTS[i],[u,v]=P(i),x=X(u),y=Y(v);
     if(x<-40||x>W+40||y<-40||y>H+40)return;
     const isCap=typeof SPONSOR_HUBS!=='undefined'&&SPONSOR_HUBS.has(i);
-    const hasUndisc=typeof DISCOVERIES!=='undefined'&&DISCOVERIES.some(d=>d[2]===i&&!discSet()[d[0]]);
+    const hasUndisc=typeof DISCOVERIES!=='undefined'&&DISCOVERIES.some(d=>d[2]===i&&!discSet()[d[0]]&&!isFieldDisc(d));
     if(i==S.port||i==me.dest){c.fillStyle=i==S.port?'rgba(255,210,63,.42)':'rgba(126,224,138,.42)';c.beginPath();c.arc(x,y,14,0,7);c.fill()}
     // UW Origin style castle icon (gold-trimmed for capitals, crisp white for ports)
     const cw=isCap?14:10,ch=isCap?9:6;
@@ -430,6 +430,23 @@ function draw(){
     if(label)text(label,x,y-Math.round(sw*0.92)-3,lcol||'#fff');
   };
   npcs.forEach(n=>boat(X(n.pos[0]),Y(n.pos[1]),n.pirate?'pirate':'merchant',n.dir||1,Z>5?(n.pirate?`☠ Lv.${n.lv||1}`:`Lv.${n.lv||1}`):'',n.pirate?'#ff8a7a':'#cde8ff'));
+  // Draw visible outdoor (field) discovery pins outside ports!
+  DISCOVERIES.forEach(d=>{
+    if(discSet()[d[0]]||!isFieldDisc(d))return;
+    const fp=fieldPos(d),[fx,fy]=xy(fp);
+    if(fx<-20||fx>380||fy<-20||fy>420)return;
+    c.save();c.translate(fx,fy);
+    c.fillStyle='#ffb82e';c.strokeStyle='#2c1012';c.lineWidth=1.4;
+    c.beginPath();c.moveTo(0,-7.5);c.lineTo(7,0);c.lineTo(0,7.5);c.lineTo(-7,0);c.closePath();c.fill();c.stroke();
+    c.fillStyle='#2c1012';c.font='bold 9px sans-serif';c.textAlign='center';c.fillText('!',0,3.2);
+    c.restore();
+    if(Z>5){
+      const hp=hospMap()[d[0]]||0;
+      const lbl=hp>0?`${d[1]} (${hp}%)`:d[1];
+      c.font='bold 9.5px sans-serif';c.textAlign='center';
+      text(lbl,fx,fy+16,'#ffe17d');
+    }
+  });
   const mx=X(me.pos[0])+(me.path.length?0:11),my=Y(me.pos[1])-(me.path.length?0:5);
   if(shipPulse>Date.now()){const r=20+((Date.now()/35)%20);c.strokeStyle='#ffe14d';c.lineWidth=3;c.beginPath();c.arc(mx,my,r,0,7);c.stroke()}
   if(destPulse>Date.now()&&destPortIdx!=null&&PORTS[destPortIdx]){const[dx,dy]=xy(P(destPortIdx));const r=18+((Date.now()/30)%22);c.strokeStyle='#00e5ff';c.lineWidth=3.5;c.beginPath();c.arc(dx,dy,r,0,7);c.stroke();c.fillStyle='#00e5ff';c.font='bold 12px sans-serif';c.fillText('📍 목적지',dx+12,dy-10)}
@@ -949,6 +966,12 @@ function discImg(d){
 }
 const hospMap=()=>S.hosp||(S.hosp={});
 const isFieldDisc=d=>d&&(d[3]==='자연'||d[3]==='동물'||d[3]==='식물');
+function fieldPos(d){
+  const p=P(d[2]);
+  const ang=((d[0]*137.5)%360)*Math.PI/180;
+  const dist=5.5+(d[0]%3)*2.2;
+  return [p[0]+Math.cos(ang)*dist, p[1]+Math.sin(ang)*dist*0.75];
+}
 function seaUndiscovered(){
   const list=[];
   for(const d of DISCOVERIES){
@@ -1444,6 +1467,14 @@ function tap(x,y){
   const nearPorts=PORTS.map((p,i)=>({i,d:hit(P(i))})).filter(o=>o.d<24).sort((a,b)=>a.d-b.d);
   const n=npcs.find(n=>hit(n.pos)<18);
   const back=()=>timer?sailing():me.path.length||far(me.pos,P(S.port))>1?atSea():town();
+  const fieldHits=DISCOVERIES.filter(d=>!discSet()[d[0]]&&isFieldDisc(d)).map(d=>({d,dist:hit(fieldPos(d))})).filter(o=>o.dist<20).sort((a,b)=>a.dist-b.dist);
+  if(fieldHits.length&&(!nearPorts.length||fieldHits[0].dist<nearPorts[0].d)){
+    const fd=fieldHits[0].d, fp=fieldPos(fd), cur=hospMap()[fd[0]]||0;
+    const close=far(me.pos,P(fd[2]))<=36||far(me.pos,fp)<=32;
+    return panel(`<h2>🧭 ${fd[1]} (${fd[3]})</h2>${PORTS[fd[2]][0]} 항구 밖 발견물 · 현재 환대 <b>${cur}/100</b><br>${close?'원주민과 가위바위보로 환대 100을 채우면 발견됩니다!':'아직 멀리 있습니다. 먼저 근처 항구로 이동하세요.'}<br>`,
+      ...(close?[['🧭 원주민 교섭 (가위바위보)',()=>tribeNegotiate(fd,back)]]:[[`⛵ ${PORTS[fd[2]][0]} 쪽으로 출항`,()=>sail(fd[2],far(me.pos,P(S.port))>1)]]),
+      ['취소',back]);
+  }
   if(n&&(!nearPorts.length||hit(n.pos)<=nearPorts[0].d)){
     return panel(`<b>${n.name}</b><br>`,['접근하기',()=>{if(!ready(far(me.pos,P(S.port))>1))return;me.chase=n;me.dest=null;me.path=route(me.pos,n.pos);go()}],['취소',back]);
   }
