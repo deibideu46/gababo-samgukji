@@ -386,7 +386,8 @@ function atSea(notice){
 }
 function step(){
   tick++;
-  const speed=1+(has('fast')?(shipVal('fast')||BONUS[ship()[0]]||.1):0)+exploreBonus()*.5+stat(0)*.02+(job(3)?.25:0),hungry=S.food<=0||S.water<=0,v=.18*speed*seasonWindMult()*(hungry||S.crew<MIN[S.ship]?.5:1),use=.1*(has('save')?(1-Math.max(.3,shipVal('save'))):1)*Math.max(.4,1-stat(1)*.015)*(1+S.crew/200);
+  const shipTier=1+(S.ship||0)*0.03;
+  const speed=shipTier*(1+(has('fast')?(shipVal('fast')||BONUS[ship()[0]]||.1):0)+exploreBonus()*.5+stat(0)*.02+(job(3)?.25:0)),hungry=S.food<=0||S.water<=0,v=.18*speed*seasonWindMult()*(hungry||S.crew<MIN[S.ship]?.5:1),use=.1*(has('save')?(1-Math.max(.3,shipVal('save'))):1)*Math.max(.4,1-stat(1)*.015)*(1+S.crew/200);
   const day=Math.floor(S.day);S.day+=.1;S.food=Math.max(0,S.food-use);S.water=Math.max(0,S.water-use);S.bank*=1+.05/300;
   if(hungry&&Math.floor(S.day)>day){const lost=Math.min(S.crew,Math.max(1,Math.ceil(S.crew*.1)));S.crew-=lost;say(`식량이나 물이 없어 선원 ${lost}명이 줄었습니다. 남은 선원 ${S.crew}명`)}
   if(hungry&&!S.crew)return wreck();
@@ -399,7 +400,7 @@ function step(){
     if(n.pirate){const prey=[me,...npcs.filter(m=>!m.pirate)].filter(m=>far(n.pos,m.pos)<(m==me&&has('dodge')?7:14)).sort((a,b)=>far(n.pos,a.pos)-far(n.pos,b.pos))[0];
       if(prey&&n.cool<0&&tick%5==0)n.path=route(n.pos,prey.pos);
       npcs.forEach((m,j)=>{if(!m.pirate&&n.cool<0&&far(n.pos,m.pos)<1.5){say(`${n.name}이 ${m.name}을 약탈했습니다!`);npcs[j]=spawn(false,m.region);n.cool=80}})}
-    move(n,n.pirate?.45:.35);if(!n.path.length){const rl=typeof n.region=='number'?regPortIdxs(n.region):[];const tgt=rl.length&&Math.random()<0.85?rl[R(rl.length)]:R(PORTS.length);n.path=route(n.pos,P(tgt))}});
+    move(n,n.pirate?.16:.12);if(!n.path.length){const rl=typeof n.region=='number'?regPortIdxs(n.region):[];const tgt=rl.length&&Math.random()<0.85?rl[R(rl.length)]:R(PORTS.length);n.path=route(n.pos,P(tgt))}});
   const hit=npcs.find(n=>far(n.pos,me.pos)<2&&(n==me.chase||(n.pirate&&n.cool<0)));
   draw();
   if(hit){stop();return meet(hit)}
@@ -570,7 +571,7 @@ function bank(){
 function info(back){
   draw();
   panel(`<div class="cap-row"><img class="cap-pic" src="job-${S.job}.jpg" alt="${JOBS[S.job][0]}"><div><h2 style="margin:0">선장</h2>${JOBS[S.job][0]} Lv.${lv()} (경험 ${S.exp%100}/100)<br>${STAT.map((n,i)=>`${n} ${stat(i)}`).join(', ')}<br><small>출발지: ${PORTS[START_PORTS[S.job]][0]}</small></div></div>
-  <h2>배</h2>${ship()[0]} (${ship()[5]||'기본'}): 내구 ${S.hp}/${S.max}, 적재 ${S.cap}<br>탐험력 +${Math.round(exploreBonus()*100)}%, 선원 ${S.crew}명 (최소 ${MIN[S.ship]||0}, 최대 ${MAX[S.ship]||0})<br>포 ${GUNS[S.gun][0]}, 선수상 ${HEADS[S.head][0]}
+  <h2>배</h2>${ship()[0]} (${ship()[5]||'기본'}): 내구 ${S.hp}/${S.max}, 적재 ${S.cap}<br>탐험력 +${Math.round(exploreBonus()*100)}%, 선박 속도 보너스 +${(S.ship||0)*3}%, 선원 ${S.crew}명 (최소 ${MIN[S.ship]||0}, 최대 ${MAX[S.ship]||0})<br>포 ${GUNS[S.gun][0]}, 선수상 ${HEADS[S.head][0]}
   <h2>발견물 & 반려자</h2>발견물: <b>${discCount()}/${DISCOVERIES.length}</b> · 반려자: <b>${S.spouse!=null?`💍 ${hostName(S.spouse)} (${PORTS[S.spouse][0]})`:'미혼'}</b> · 작위: <b>${nobleTitle()}</b> · 계절풍: <b>${seasonInfo()[0]}</b><br><h2>직업 목표 (추가 보상)</h2>${goalSummaryHtml()}<br><h2>항해사</h2>${S.off.map(o=>`${offName(o)}(${offGender(o)}${o.custom?(o.pirate?'·구 해적':'·포획'):''}) Lv.${o.lv} (${o.xp}/100): ${o.s.map((v,i)=>STAT[i]+' '+v).join(', ')}${o.ship!=null?`, ${SHIPS[o.ship][0]} 선장`:''}`).join('<br>')||'없음'}<br>`,
   ...S.off.filter(o=>o.lv>=10).map(o=>o.ship==null?[`${offName(o)} 선장 임명`,()=>panel('어떤 배를 맡길까요? (배 값 지불)<br>',...SHIPS.map((x,i)=>[`${x[0]} ${x[3]}`,()=>{S.gold-=x[3];o.ship=i;info(back)},S.gold<x[3]]),['취소',()=>info(back)])]:[`${offName(o)} 복귀`,()=>{S.gold+=SHIPS[o.ship][3]/2|0;o.ship=null;o.fleet=false;info(back)}]),...S.off.filter(o=>o.ship!=null).map(o=>[`${offName(o)}: ${o.fleet?'함대 동행 중 (누르면 자동무역)':'함대에 합류시키기'}`,()=>{o.fleet=!o.fleet;info(back)},!o.fleet&&S.off.filter(x=>x.fleet).length>=4]),...(nextClaimableGoal()>=0?[[`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back))]]:[]),['닫기',back]);
 }
@@ -933,7 +934,7 @@ function trade(){
 }
 function yard(){
   draw();save();const fix=(S.max-S.hp)*100,old=Math.floor((ship()[3]||0)/2);
-  panel('<h2>조선소</h2>',[`수리 ${fix}`,()=>{S.gold-=fix;S.hp=S.max;yard()},!fix||S.gold<fix],['배 구입',()=>list('배',SHIPS.map(([n,cap,hp,cost,,d],i)=>[`${i==S.ship?'✔ ':''}${n}: 적재 ${cap}, 내구 ${hp}, ${d}, ${cost}`,()=>{S.gold-=cost-old;S.ship=i;S.cap=cap;S.max=S.hp=hp;S.crew=Math.min(S.crew,MAX[i]);yard()},i==S.ship||S.gold<cost-old||used()>cap]))],
+  panel('<h2>조선소</h2>',[`수리 ${fix}`,()=>{S.gold-=fix;S.hp=S.max;yard()},!fix||S.gold<fix],['배 구입',()=>list('배',SHIPS.map(([n,cap,hp,cost,,d],i)=>[`${i==S.ship?'✔ ':''}${n}: 적재 ${cap}, 내구 ${hp}, 속도 +${i*3}%, ${d}, ${cost}`,()=>{S.gold-=cost-old;S.ship=i;S.cap=cap;S.max=S.hp=hp;S.crew=Math.min(S.crew,MAX[i]);yard()},i==S.ship||S.gold<cost-old||used()>cap]))],
     ['포 구입',()=>list('포',GUNS.map(([n,p,c],i)=>[`${i==S.gun?'✔ ':''}${n}: 2배 피해 ${p*100|0}%, ${c}`,()=>{S.gold-=c;S.gun=i;yard()},i==S.gun||S.gold<c]))],
     ['선수상 구입',()=>list('선수상',HEADS.map(([n,,c,d],i)=>[`${i==S.head?'✔ ':''}${n} ${d} ${c}`,()=>{S.gold-=c;S.head=i;yard()},i==S.head||S.gold<c]))],['나가기',town]);
 }
