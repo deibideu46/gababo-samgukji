@@ -472,7 +472,7 @@ function step(){
   if((S.food>0&&S.food<=5||S.water>0&&S.water<=5)&&tick%30===0)say('⚠ 식량·물이 얼마 남지 않았습니다! 가까운 항구에서 보급하세요.');
   if(hungry&&Math.floor(S.day)>day&&Math.floor(S.day)%2===0){if(S.crew>1){S.crew--;say(`⚠ 식량·물 부족! 선원 1명 이탈 (남은 ${S.crew}명). 가까운 항구로 피항하세요!`)}}
   if(S.loan&&S.day>S.loan.due)return over();
-  if(Math.floor(S.day)>day){gain(2);if(Math.floor(S.day)%10==0)S.off.forEach(o=>{if(o.ship==null||o.fleet)return;const g=Math.round(SHIPS[o.ship][1]*(8+o.lv)*(.8+Math.random()*.4));S.gold+=g;o.xp+=40;while(o.xp>=100&&o.lv<30){o.xp-=100;o.lv++;o.s[o.lv%4]++}say(`${offName(o)} 선장의 자동무역 수익 ${g}`)})}
+  if(Math.floor(S.day)>day){gain(2);if(Math.floor(S.day)%10==0)S.off.forEach(o=>{if(o.ship==null||!o.trade||o.fleet)return;const rm=[1.0,1.4,1.65,1.25,1.45,1.8,2.1][o.tradeReg||0]||1.0;const g=Math.round(SHIPS[o.ship][1]*(8+o.lv)*rm*(.8+Math.random()*.4));S.gold+=g;o.xp+=40;while(o.xp>=100&&o.lv<30){o.xp-=100;o.lv++;o.s[o.lv%4]++}say(`[자동무역·${REG_NAMES[o.tradeReg||0]}] ${offName(o)} 선장 수익 ${g.toLocaleString()}G`)})}
   if(Math.random()<.004&&!has('storm')){S.hp=Math.max(1,S.hp-1);say('폭풍! 선체 -1')}
   if(me.chase){if(!npcs.includes(me.chase)){me.chase=null;return stop(),atSea()}if(tick%10==0||!me.path.length)me.path=route(me.pos,me.chase.pos)}
   move(me,v);
@@ -787,14 +787,15 @@ function bank(){
     ['1000 예금',()=>{S.gold-=1000;S.bank+=1000;bank()},S.gold<1000],['전액 예금',()=>{S.bank+=S.gold;S.gold=0;bank()},!S.gold],['전액 인출',()=>{S.gold+=dep;S.bank-=dep;bank()},!dep],
     ...(L?[[`상환 ${L.amt}`,()=>{S.gold-=L.amt;S.loan=null;bank()},S.gold<L.amt]]:[2000,5000,20000].map(n=>[`${n} 대출`,()=>{S.gold+=n;S.loan={amt:n*1.1|0,due:S.day+365,y:1};bank()}])),['나가기',town]);
 }
-function pickCaptainShip(o,back,isSwap){
+function pickCaptainShip(o,back,isSwap,forTrade){
   const res=S.fleetShips||(S.fleetShips=[]);
   const btns=[];
+  const done=()=>{if(forTrade){o.trade=true;o.fleet=false;if(o.tradeReg==null)o.tradeReg=0;save();tradeManageView(back);}else{o.fleet=true;o.trade=false;save();info(back);}};
   res.forEach((si,ri)=>{
     btns.push([`[보유/나포] ${SHIPS[si][0]} (무료 배정)`,()=>{
       const picked=res.splice(ri,1)[0];
       if(isSwap&&o.ship!=null)res.push(o.ship);
-      o.ship=picked;o.fleet=true;save();info(back);
+      o.ship=picked;done();
     }]);
   });
   SHIPS.forEach((x,i)=>{
@@ -802,23 +803,48 @@ function pickCaptainShip(o,back,isSwap){
       if(S.gold<x[3])return;
       S.gold-=x[3];
       if(isSwap&&o.ship!=null)res.push(o.ship);
-      o.ship=i;o.fleet=true;save();info(back);
+      o.ship=i;done();
     },S.gold<x[3]]);
   });
-  btns.push(['취소',()=>info(back)]);
-  panel(`<h2>${isSwap?'🔄 배 교체':'⭐ 함대 선장 임명'} · ${offName(o)}</h2>보유/나포 예비선을 무료로 주거나 새 배를 사서 맡기세요.<br>`,...btns);
+  btns.push(['취소',()=>forTrade?tradeManageView(back):info(back)]);
+  panel(`<h2>${forTrade?'💰 자동무역':'⭐ 함대'} ${isSwap?'배 교체':'선장 임명'} · ${offName(o)}</h2>보유/나포 예비선을 무료로 주거나 새 배를 사서 맡기세요.<br>`,...btns);
+}
+function pickTradeRegion(o,back){
+  const mult=[1.0,1.4,1.65,1.25,1.45,1.8,2.1];
+  const btns=REG_NAMES.map((rn,ri)=>[`${(o.tradeReg||0)===ri?'✔ ':''}${rn} (수익 ${mult[ri].toFixed(2)}배)`,()=>{o.tradeReg=ri;save();tradeManageView(back);}]);
+  btns.push(['취소',()=>tradeManageView(back)]);
+  panel(`<h2>🗺️ 교역 지역 선택 · ${offName(o)}</h2>10일마다 해당 해역 배율로 자동무역 수익을 정산합니다.<br>`,...btns);
+}
+function tradeManageView(back){
+  draw();
+  const res=S.fleetShips||(S.fleetShips=[]);
+  const mult=[1.0,1.4,1.65,1.25,1.45,1.8,2.1];
+  const traders=S.off.filter(o=>o.trade&&o.ship!=null);
+  const idleOff=S.off.filter(o=>!o.fleet&&!o.trade&&o.ship==null);
+  const lines=traders.length?traders.map(o=>`• <b>${offName(o)}</b> (Lv.${o.lv}) · ${SHIPS[o.ship][0]} · <b>${REG_NAMES[o.tradeReg||0]}</b> (${mult[o.tradeReg||0].toFixed(2)}배)`).join('<br>'):'배치된 자동무역 선장이 없습니다.';
+  const btns=[];
+  traders.forEach(o=>{
+    btns.push([`🗺️ ${offName(o)} 지역 변경`,()=>pickTradeRegion(o,back)]);
+    btns.push([`🔄 ${offName(o)} 배 교체`,()=>pickCaptainShip(o,back,true,true)]);
+    btns.push([`⏏️ ${offName(o)} 해임`,()=>{res.push(o.ship);o.ship=null;o.trade=false;save();tradeManageView(back);}]);
+  });
+  idleOff.forEach(o=>{
+    btns.push([`💰 ${offName(o)}(Lv.${o.lv}) 자동무역 선장 임명`,()=>pickCaptainShip(o,back,false,true)]);
+  });
+  btns.push(['← 정보로 돌아가기',()=>info(back)]);
+  panel(`<h2>💰 자동무역 관리</h2><small>전투 함대와 별도로 운영됩니다. 10일마다 자동 수익 + 항해사 경험치!</small><br><b>현재 교역 선단 (${traders.length}척):</b><br>${lines}<br><br>보유/나포 예비선: <b>${res.length?res.map(si=>SHIPS[si][0]).join(', '):'없음'}</b><br>`,...btns);
 }
 function info(back){
   draw();
   const res=S.fleetShips||(S.fleetShips=[]);
   const activeEscorts=S.off.filter(x=>x.fleet&&x.ship!=null).length;
   const fleetFull=activeEscorts>=4;
-  const fleetBtns=[];
-  S.off.filter(o=>o.lv>=10).forEach(o=>{
+  const fleetBtns=[[`💰 자동무역 탭 (${S.off.filter(x=>x.trade&&x.ship!=null).length}척 운영 중)`,()=>tradeManageView(back)]];
+  S.off.filter(o=>o.lv>=10&&!o.trade).forEach(o=>{
     if(o.ship==null){
-      fleetBtns.push([`⭐ ${offName(o)} 함대 선장 임명`,()=>pickCaptainShip(o,back,false),fleetFull]);
+      fleetBtns.push([`⭐ ${offName(o)} 함대 선장 임명`,()=>pickCaptainShip(o,back,false,false),fleetFull]);
     }else{
-      fleetBtns.push([`🔄 ${offName(o)} 교체 (${SHIPS[o.ship][0]})`,()=>pickCaptainShip(o,back,true)]);
+      fleetBtns.push([`🔄 ${offName(o)} 교체 (${SHIPS[o.ship][0]})`,()=>pickCaptainShip(o,back,true,false)]);
       fleetBtns.push([`⏏️ ${offName(o)} 해임`,()=>{res.push(o.ship);o.ship=null;o.fleet=false;save();info(back)}]);
     }
   });
