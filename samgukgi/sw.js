@@ -1,10 +1,10 @@
-const CACHE = 'gababo-samgukgi-v4-2';
+const CACHE = 'gababo-samgukgi-v4-3';
 const CORE = [
   './',
   './index.html',
   './manifest.json',
-  './icon-192.png',
-  './icon-512.png',
+  './icon-samgukgi-192.png',
+  './icon-samgukgi-512.png',
   './intro.webp',
   './fire-arrows.webp',
   './bgm-title.mp3',
