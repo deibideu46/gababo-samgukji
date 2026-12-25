@@ -717,7 +717,9 @@ function next(){
       const defSum=sum(defList);
       const isEmptyEnemy=(own[t]!=='-'&&defSum===0);
       const isWeak=(atkSum>=defSum*threshold);
-      if(!isEmptyEnemy&&!isWeak)continue;
+      // 열세여도 가위바위보 운으로 승부수 공격! (병력 35% 이상이면 35% 확률로 기습 도박)
+      const isGamble=(!isEmptyEnemy&&!isWeak&&own[t]!=='-'&&atkSum>=Math.max(1,defSum*0.35)&&Math.random()<0.35);
+      if(!isEmptyEnemy&&!isWeak&&!isGamble)continue;
       const enemyOwner=own[t];
       const enemyCount=own.filter(o=>o===enemyOwner).length;
       const backdoor=adj(t).filter(n=>own[n]===enemyOwner&&sum(ready(n))===0).length;
@@ -730,8 +732,9 @@ function next(){
       score+=backdoor*18; // 뒤로 돌아 빈 성을 노릴 수 있는 거점 우대
       score-=newNeighbors*5; // 여러 곳에 노출되는 돌출부 페널티
       if(defSum>0&&defList[0]&&pool[0].m>=defList[0].m)score+=12;
+      if(isGamble)score+=(own[t]===me?38:15); // 열세 도박 공격(가위바위보 승부수!)
       // 남는 병력이 충분하면 쪼개서 보낼 후보 표시
-      cand.push({i,t,pool,defSum,isEmptyEnemy,score});
+      cand.push({i,t,pool,defSum,isEmptyEnemy,isGamble,score});
     }
   }
   cand.sort((a,b)=>b.score-a.score);
