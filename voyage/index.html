@@ -819,7 +819,7 @@ function explorePort(){
   const bonus=1+exploreBonus();
   const g=Math.round(d[4]*bonus), xp=Math.round(d[5]*bonus);
   S.gold+=g; gain(xp); save();
-  panel(`${portHeroHtml(S.port)}<h2>🔭 발견! 「${d[1]}」</h2><b>[${d[3]}]</b> ${d[6]}<br><br>🏆 발견 보상: <b>+${g.toLocaleString()}G</b> · 경험치 +${xp}<br>도감 달성: <b>${discCount()}/${DISCOVERIES.length}</b><br>`,['계속 항구 보기',town],[(currentStoryObj()&&currentStoryObj().port===S.port?'✨ 스토리 이벤트!':'📖 스토리'),storyView],...(SPONSOR_HUBS.has(S.port)?[['🏰 왕궁(성)',()=>sponsorView('royal')]]:[]),['📚 학자의 집',()=>sponsorView('scholar')],['📖 발견물 도감',()=>discoveriesView(town)]);
+  panel(`${portHeroHtml(S.port)}<h2>🔭 발견! 「${d[1]}」</h2><b>[${d[3]}]</b> ${d[6]}<br><br>🏆 발견 보상: <b>+${g.toLocaleString()}G</b> · 경험치 +${xp}<br>도감 달성: <b>${discCount()}/${DISCOVERIES.length}</b><br>`,['계속 항구 보기',town],[(currentStoryObj()&&currentStoryObj().port===S.port?'✨ 스토리 이벤트!':'📖 스토리'),storyView],...(SPONSOR_HUBS.has(S.port)?[['🏰 왕궁(성)',()=>sponsorView('royal')]]:[]),['📚 학자의 집',()=>sponsorView('scholar')],['🏛️ 발견물 보고',()=>sponsorView('guild')],['📖 발견물 도감',()=>discoveriesView(town)]);
 }
 function discoveriesView(back,filterReg){
   const f=filterReg===undefined?-1:filterReg;
@@ -1212,7 +1212,7 @@ function guild(){
     return panel(`<h2>조합</h2>진행 중: ${q.text}<br>보상 ${pay}${exploreBonus()>0?` (탐험 +${Math.round(exploreBonus()*100)}%)`:''}<br>`,['완료 보고',()=>{if(q.type=='buy'){S.cargo[q.g]-=10;if(!S.cargo[q.g])delete S.cargo[q.g]}S.gold+=pay;gain(Math.round(80*(1+exploreBonus())));S.done=(S.done||0)+1;S.quest=null;say(`의뢰 완료! 금화 ${pay}`);guild()},!ready],['포기',()=>{S.quest=null;guild()}],['나가기',town])}
   const to=(S.port+1+R(PORTS.length-1))%PORTS.length,g=R(GOODS.length),where=PORTS.find(p=>p[3].includes(g))[0],n=1+R(3);
   const offers=[{type:'deliver',to,text:`${PORTS[to][0]} 조합에 서신 전달`,pay:300+Math.round(dist(S.port,to)*15)},{type:'buy',g,from:S.port,text:`${GOODS[g]} 10개 납품 (산지: ${where})`,pay:BASE[g]*25},{type:'hunt',from:S.port,need:S.kills+n,text:`해적선 ${n}척 격파 후 이곳에 보고`,pay:n*1500}];
-  panel('<h2>조합</h2>의뢰는 하나씩 받을 수 있어요.<br>',...offers.map(o=>[`${o.text}: ${o.pay}`,()=>{S.quest=o;guild()}]),['🏛️ 발견물 보고',()=>sponsorView('guild')],['나가기',town]);
+  panel('<h2>조합</h2>의뢰는 하나씩 받을 수 있어요.<br>',...offers.map(o=>[`${o.text}: ${o.pay}`,()=>{S.quest=o;guild()}]),['나가기',town]);
 }
 function tavern(){
   draw();save();const top=MAX[S.ship]||0,add=Math.min(5,top-S.crew);
