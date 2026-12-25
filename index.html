@@ -279,7 +279,7 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 <div style="overflow:auto;max-height:70vh"><svg id="map" viewBox="0 0 360 400"></svg></div>
 <div id="panel"></div>
 <div id="log"></div>
-<div class="footer-bar"><button id="preview-ending" class="preview-btn" type="button">엔딩 미리보기</button><span class="version-tag">v2-13</span><button id="reset">처음부터</button></div>
+<div class="footer-bar"><button id="preview-ending" class="preview-btn" type="button">엔딩 미리보기</button><span class="version-tag">v2-14</span><button id="reset">처음부터</button></div>
 <div id="shop-modal" role="dialog" aria-modal="true" aria-label="가바보삼국지 상점">
   <div class="shop-card">
     <div class="shop-head"><h2>🛒 군량·책략 상점</h2><button type="button" class="shop-close" id="shop-close">닫기</button></div>
@@ -593,38 +593,7 @@ const DUEL_SKILLS={
 const getDuelSkill=g=>g&&g.m>=90?(DUEL_SKILLS[g.n]||'일격 필살'):null;
 function show(msg){
   const{A,D,duel:u,attacking,c,wall,lastFx,duelEnd}=fight;draw();
-  const a=u?u.a:A[0],d=u?u.d:D[0];
-  const me_=attacking?a:d,foe=attacking?d:a,hands=['✌️','✊','✋'];
-  const getCur=g=>u?(g==u.a?u.ha:u.hd):g.t;
-  const getMax=g=>u?(g==u.a?u.maxHa:u.maxHd):Math.max(effMax(g),g.t,1);
-  const resCls=lastFx?({1:'win',2:'lose',0:'draw'}[lastFx.p]):'';
-  const allyState=lastFx?(lastFx.p==1?'winner':lastFx.p==2?'loser':'draw'):'';
-  const foeState=lastFx?(lastFx.p==2?'winner':lastFx.p==1?'loser':'draw'):'';
-  const card=(g,isFoe,state,dmg)=>{
-    const cur=Math.max(0,getCur(g)),mx=Math.max(1,getMax(g)),pct=Math.max(0,Math.min(100,Math.round(cur/mx*100)));
-    const reserve=!u?`<div class="reserve-tag">대기 ${(g==a?A:D).length-1}명</div>`:`<div class="reserve-tag">무력 ${g.m}</div>`;
-    const pop=dmg>0?`<span class="dmg-pop">-${dmg}</span>`:'';
-    return `<div class="fighter ${isFoe?'foe':'ally'} ${state}">${pop}
-      <div class="fighter-role">${isFoe?'적군':'아군'}</div>
-      <div class="fighter-name">${g.n}</div>
-      <div class="hp-row"><span>${u?'HP':'병력'}</span><span class="hp-num">${u?`${cur} / ${mx}`:`${cur}만`}</span></div>
-      <div class="hp-track"><div class="hp-fill ${hpBarClass(pct,isFoe)}" style="width:${pct}%"></div></div>
-      ${reserve}
-    </div>`;
-  };
-  const allyDmg=lastFx&&lastFx.p==2?lastFx.dmg:0;
-  const foeDmg=lastFx&&(lastFx.p==1||(lastFx.p==0&&!u&&lastFx.wallHit))?lastFx.dmg:0;
   const wallIcons=wall>0?'🧱'.repeat(wall):'붕괴';
-  const head=`<div class="panel-head"><span class="panel-title">⚔️ ${C[c].n} ${u?'일기토':attacking?'공격전':'방어전'}</span><span class="wall-badge">성벽 ${wallIcons}</span></div>`;
-  const hitCls=lastFx?({1:' hit-win',2:' hit-lose',0:' hit-draw'}[lastFx.p]||''):'';
-  const stageParticles=u
-    ? '<span class="spark" style="left:48%;top:44%;--dx:-48px;--dy:-36px;animation-delay:0s"></span><span class="spark" style="left:50%;top:45%;--dx:52px;--dy:-32px;animation-delay:.3s"></span><span class="spark" style="left:49%;top:46%;--dx:-36px;--dy:34px;animation-delay:.6s"></span><span class="spark" style="left:51%;top:43%;--dx:44px;--dy:28px;animation-delay:.9s"></span><span class="spark" style="left:50%;top:42%;--dx:-18px;--dy:-48px;animation-delay:1.1s"></span>'
-    : '<span class="arrow" style="left:2%;top:16%;animation-delay:0s"></span><span class="arrow" style="left:10%;top:28%;animation-delay:.45s"></span><span class="arrow" style="left:-4%;top:36%;animation-delay:.95s"></span><span class="arrow" style="left:18%;top:12%;animation-delay:1.35s"></span><span class="arrow" style="left:6%;top:22%;animation-delay:1.7s"></span>';
-  const armyImg=u
-    ? `<div class="battle-stage hero${hitCls}"><img src="./hero-duel.jpg" alt="일기토"/><div class="fx-particles">${stageParticles}</div><div class="fx-slash"></div><div class="battle-stage-shade"><span>⚔️ 일기토 · ${me_.n} VS ${foe.n}</span><span>무력 ${me_.m} : ${foe.m}</span></div></div>`
-    : `<div class="battle-stage army${hitCls}"><img src="./army-battle.jpg" alt="병력 전투"/><div class="fx-particles">${stageParticles}</div><div class="fx-slash"></div><div class="battle-stage-shade"><span>🛡️ ${C[c].n} 병력전투</span><span>${attacking?'공격군 돌격':'수비군 항전'}</span></div></div>`;
-  const arena=armyImg+`<div class="duel-arena">${card(me_,false,allyState,allyDmg)}<div class="vs-col">VS</div>${card(foe,true,foeState,u?foeDmg:(lastFx&&lastFx.p==1?lastFx.dmg:0))}</div>`;
-  let clash='';
   if(duelEnd){
     stopAuto();
     const gHtml=duelEnd.grow?`<div class="grow-pill">📈 ${duelEnd.grow.name} 무력 +${duelEnd.grow.delta}! (${duelEnd.grow.before} → ${duelEnd.grow.after})</div>`:'';
@@ -646,6 +615,38 @@ function show(msg){
     panel(`<div class="panel-head"><span class="panel-title">⛓️ ${C[c].n} 일기토 결판</span><span class="wall-badge">성벽 ${wallIcons}</span></div>${capStage}${capBanner}`,goBtn);
     return;
   }
+  const a=u?u.a:A[0],d=u?u.d:D[0];
+  const me_=attacking?a:d,foe=attacking?d:a,hands=['✌️','✊','✋'];
+  if(!me_||!foe){stopAuto();return finish();}
+  const getCur=g=>u?(g==u.a?u.ha:u.hd):g.t;
+  const getMax=g=>u?(g==u.a?u.maxHa:u.maxHd):Math.max(effMax(g),g.t,1);
+  const resCls=lastFx?({1:'win',2:'lose',0:'draw'}[lastFx.p]):'';
+  const allyState=lastFx?(lastFx.p==1?'winner':lastFx.p==2?'loser':'draw'):'';
+  const foeState=lastFx?(lastFx.p==2?'winner':lastFx.p==1?'loser':'draw'):'';
+  const card=(g,isFoe,state,dmg)=>{
+    const cur=Math.max(0,getCur(g)),mx=Math.max(1,getMax(g)),pct=Math.max(0,Math.min(100,Math.round(cur/mx*100)));
+    const reserve=!u?`<div class="reserve-tag">대기 ${(g==a?A:D).length-1}명</div>`:`<div class="reserve-tag">무력 ${g.m}</div>`;
+    const pop=dmg>0?`<span class="dmg-pop">-${dmg}</span>`:'';
+    return `<div class="fighter ${isFoe?'foe':'ally'} ${state}">${pop}
+      <div class="fighter-role">${isFoe?'적군':'아군'}</div>
+      <div class="fighter-name">${g.n}</div>
+      <div class="hp-row"><span>${u?'HP':'병력'}</span><span class="hp-num">${u?`${cur} / ${mx}`:`${cur}만`}</span></div>
+      <div class="hp-track"><div class="hp-fill ${hpBarClass(pct,isFoe)}" style="width:${pct}%"></div></div>
+      ${reserve}
+    </div>`;
+  };
+  const allyDmg=lastFx&&lastFx.p==2?lastFx.dmg:0;
+  const foeDmg=lastFx&&(lastFx.p==1||(lastFx.p==0&&!u&&lastFx.wallHit))?lastFx.dmg:0;
+  const head=`<div class="panel-head"><span class="panel-title">⚔️ ${C[c].n} ${u?'일기토':attacking?'공격전':'방어전'}</span><span class="wall-badge">성벽 ${wallIcons}</span></div>`;
+  const hitCls=lastFx?({1:' hit-win',2:' hit-lose',0:' hit-draw'}[lastFx.p]||''):'';
+  const stageParticles=u
+    ? '<span class="spark" style="left:48%;top:44%;--dx:-48px;--dy:-36px;animation-delay:0s"></span><span class="spark" style="left:50%;top:45%;--dx:52px;--dy:-32px;animation-delay:.3s"></span><span class="spark" style="left:49%;top:46%;--dx:-36px;--dy:34px;animation-delay:.6s"></span><span class="spark" style="left:51%;top:43%;--dx:44px;--dy:28px;animation-delay:.9s"></span><span class="spark" style="left:50%;top:42%;--dx:-18px;--dy:-48px;animation-delay:1.1s"></span>'
+    : '<span class="arrow" style="left:2%;top:16%;animation-delay:0s"></span><span class="arrow" style="left:10%;top:28%;animation-delay:.45s"></span><span class="arrow" style="left:-4%;top:36%;animation-delay:.95s"></span><span class="arrow" style="left:18%;top:12%;animation-delay:1.35s"></span><span class="arrow" style="left:6%;top:22%;animation-delay:1.7s"></span>';
+  const armyImg=u
+    ? `<div class="battle-stage hero${hitCls}"><img src="./hero-duel.jpg" alt="일기토"/><div class="fx-particles">${stageParticles}</div><div class="fx-slash"></div><div class="battle-stage-shade"><span>⚔️ 일기토 · ${me_.n} VS ${foe.n}</span><span>무력 ${me_.m} : ${foe.m}</span></div></div>`
+    : `<div class="battle-stage army${hitCls}"><img src="./army-battle.jpg" alt="병력 전투"/><div class="fx-particles">${stageParticles}</div><div class="fx-slash"></div><div class="battle-stage-shade"><span>🛡️ ${C[c].n} 병력전투</span><span>${attacking?'공격군 돌격':'수비군 항전'}</span></div></div>`;
+  const arena=armyImg+`<div class="duel-arena">${card(me_,false,allyState,allyDmg)}<div class="vs-col">VS</div>${card(foe,true,foeState,u?foeDmg:(lastFx&&lastFx.p==1?lastFx.dmg:0))}</div>`;
+  let clash='';
   if(lastFx){
     const label=lastFx.p==1?`승리!${lastFx.dmg?` -${lastFx.dmg}`:''}`:lastFx.p==2?`패배!${lastFx.dmg?` -${lastFx.dmg}`:''}`:(!u&&lastFx.wallHit?'비김 · 성벽 -1만':'비김!');
     clash=`<div class="clash-bar"><span class="clash-hand">${lastFx.myH}</span><span class="clash-badge ${resCls}">${label}</span><span class="clash-hand">${lastFx.foeH}</span></div>`;
