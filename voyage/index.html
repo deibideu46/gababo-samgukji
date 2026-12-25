@@ -24,6 +24,7 @@ button:disabled{opacity:.4}
 #intro-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,12,24,.35) 0%,rgba(4,12,24,.12) 38%,rgba(4,12,24,.55) 75%,rgba(4,12,24,.94) 100%);z-index:1}
 #intro-snd{position:absolute;top:calc(14px + env(safe-area-inset-top,0));right:14px;z-index:3;background:rgba(10,24,38,.72);color:#ffe49b;border:1px solid #d4af57;border-radius:999px;padding:7px 14px;font-size:13px}
 @keyframes heroFadeOut{0%{opacity:1}100%{opacity:0;visibility:hidden}}
+.disc-hero{position:relative;border-radius:12px;overflow:hidden;border:2px solid #ffd24d;margin:0 0 10px;box-shadow:0 0 18px rgba(255,210,77,.45);animation:titlePop .55s cubic-bezier(.2,1.25,.35,1) both}.disc-hero img{display:block;width:100%;max-height:175px;object-fit:cover}.disc-badge{position:absolute;top:8px;left:8px;background:rgba(12,18,24,.82);color:#ffe47a;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:800;border:1px solid #ffd24d}
 #intro-hero{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;padding:0 16px;text-align:center;animation:heroFadeOut 1.4s ease 3s forwards}
 @keyframes titlePop{
   0%{opacity:0;transform:scale(.12) translateY(18px);filter:blur(8px)}
@@ -435,10 +436,10 @@ function atSea(notice){
 function step(){
   tick++;
   const shipTier=1+(S.ship||0)*0.03;
-  const speed=shipTier*(1+(has('fast')?(shipVal('fast')||BONUS[ship()[0]]||.1):0)+exploreBonus()*.5+stat(0)*.02+(job(3)?.25:0)),hungry=S.food<=0||S.water<=0,v=.18*speed*seasonWindMult()*(hungry||S.crew<MIN[S.ship]?.5:1),use=.1*(has('save')?(1-Math.max(.3,shipVal('save'))):1)*Math.max(.4,1-stat(1)*.015)*(1+S.crew/200);
+  const speed=shipTier*(1+(has('fast')?(shipVal('fast')||BONUS[ship()[0]]||.1):0)+exploreBonus()*.5+stat(0)*.02+(job(3)?.25:0)),hungry=S.food<=0||S.water<=0,v=.18*speed*seasonWindMult()*(hungry||S.crew<MIN[S.ship]?.5:1),use=.03*(has('save')?(1-Math.max(.3,shipVal('save'))):1)*Math.max(.4,1-stat(1)*.015)*(1+S.crew/200);
   const day=Math.floor(S.day);S.day+=.1;S.food=Math.max(0,S.food-use);S.water=Math.max(0,S.water-use);S.bank*=1+.05/300;
-  if(hungry&&Math.floor(S.day)>day){const lost=Math.min(S.crew,Math.max(1,Math.ceil(S.crew*.1)));S.crew-=lost;say(`식량이나 물이 없어 선원 ${lost}명이 줄었습니다. 남은 선원 ${S.crew}명`)}
-  if(hungry&&!S.crew)return wreck();
+  if((S.food>0&&S.food<=5||S.water>0&&S.water<=5)&&tick%30===0)say('⚠ 식량·물이 얼마 남지 않았습니다! 가까운 항구에서 보급하세요.');
+  if(hungry&&Math.floor(S.day)>day&&Math.floor(S.day)%2===0){if(S.crew>1){S.crew--;say(`⚠ 식량·물 부족! 선원 1명 이탈 (남은 ${S.crew}명). 가까운 항구로 피항하세요!`)}}
   if(S.loan&&S.day>S.loan.due)return over();
   if(Math.floor(S.day)>day){gain(2);if(Math.floor(S.day)%10==0)S.off.forEach(o=>{if(o.ship==null||o.fleet)return;const g=Math.round(SHIPS[o.ship][1]*(8+o.lv)*(.8+Math.random()*.4));S.gold+=g;o.xp+=40;while(o.xp>=100&&o.lv<30){o.xp-=100;o.lv++;o.s[o.lv%4]++}say(`${offName(o)} 선장의 자동무역 수익 ${g}`)})}
   if(Math.random()<.004&&!has('storm')){S.hp=Math.max(1,S.hp-1);say('폭풍! 선체 -1')}
@@ -851,6 +852,15 @@ function portHeroHtml(pi){
 function nearbyUndiscovered(pi){
   return DISCOVERIES.filter(d=>d[2]===pi && !discSet()[d[0]]);
 }
+function discImg(d){
+  if(!d)return 'disc-ruin.jpg';
+  if(d[0]===4||(d[1]&&d[1].includes('스핑크스')))return 'disc-sphinx.jpg';
+  if(d[3]==='유적')return 'disc-ruin.jpg';
+  if(d[3]==='건축')return 'disc-arch.jpg';
+  if(d[3]==='자연')return 'disc-nature.jpg';
+  if(d[3]==='동물')return 'disc-animal.jpg';
+  return 'disc-plant.jpg';
+}
 function explorePort(){
   const list=nearbyUndiscovered(S.port);
   if(!list.length){say('이 항구 주변의 발견물은 모두 찾았습니다!');return town();}
@@ -860,7 +870,7 @@ function explorePort(){
   const bonus=1+exploreBonus();
   const g=Math.round(d[4]*bonus), xp=Math.round(d[5]*bonus);
   S.gold+=g; gain(xp); save();
-  panel(`${portHeroHtml(S.port)}<h2>🔭 발견! 「${d[1]}」</h2><b>[${d[3]}]</b> ${d[6]}<br><br>🏆 발견 보상: <b>+${g.toLocaleString()}G</b> · 경험치 +${xp}<br>도감 달성: <b>${discCount()}/${DISCOVERIES.length}</b><br>`,['계속 항구 보기',town],[(currentStoryObj()&&currentStoryObj().port===S.port?'✨ 스토리 이벤트!':'📖 스토리'),storyView],...(SPONSOR_HUBS.has(S.port)?[['🏰 왕궁(성)',()=>sponsorView('royal')]]:[]),['📚 학자의 집',()=>sponsorView('scholar')],['🏛️ 발견물 보고',()=>sponsorView('guild')],['📖 발견물 도감',()=>discoveriesView(town)]);
+  panel(`<div class="disc-hero"><img src="${discImg(d)}" alt="${d[1]}"><span class="disc-badge">✨ 짜잔! 발견! · ${d[3]}</span></div><h2>🎉 ${d[1]} 발견!</h2><p>${d[6]}</p>🏆 발견 보상: <b>+${g.toLocaleString()}G</b> · 경험치 +${xp}<br>도감 달성: <b>${discCount()}/${DISCOVERIES.length}</b><br>`,['📜 지금 바로 보고하기',()=>pickDiscoveryToReport(d)],['계속 항구 보기',town],['📖 발견물 도감',()=>discoveriesView(town)]);
 }
 function discoveriesView(back,filterReg){
   const f=filterReg===undefined?-1:filterReg;
@@ -1141,7 +1151,7 @@ function pickDiscoveryToReport(d,focusMode){
   btns.push([`🏛️ 조합 보고 (+${gGuild.toLocaleString()}G · 포탄·식량 보급)`,()=>reportOneDiscovery(d[0],'guild')]);
   btns.push([`⛪ 교회 보고 (+${gChurch.toLocaleString()}G · 내구+1 · 식량·물+6)`,()=>reportOneDiscovery(d[0],'church')]);
   btns.push(['목록으로',()=>sponsorView(focusMode)]);
-  panel(`${portHeroHtml(S.port)}<h2>🔭 ${d[1]}</h2><small>${d[3]} · ${PORTS[d[2]][0]}</small><p>${d[6]||''}</p><b>보고할 기관을 선택하세요!</b><br>`,...btns);
+  panel(`<div class="disc-hero"><img src="${discImg(d)}" alt="${d[1]}"><span class="disc-badge">${d[3]} · ${PORTS[d[2]][0]}</span></div><h2>🔭 ${d[1]}</h2><p>${d[6]||''}</p><b>보고할 기관을 선택하세요!</b><br>`,...btns);
 }
 function sponsorView(focusMode){
   const unreported=Object.keys(discSet()).map(id=>DISCOVERIES[+id]).filter(d=>d&&!reportedSet()[d[0]]);
