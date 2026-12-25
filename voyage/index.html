@@ -58,6 +58,12 @@ button:disabled{opacity:.4}
 #dpad.on{display:grid}
 #dpad button{margin:0;padding:0;font-size:18px;font-weight:700;border-radius:10px;background:rgba(20,44,64,.9);color:#ffe6a3;border:1.5px solid #d4af57;touch-action:none;user-select:none}
 #dpad button:active{background:#c89c3b;color:#111}
+body.in-battle h1,body.in-battle #stat,body.in-battle #in,body.in-battle #out,body.in-battle #mine,body.in-battle #dest,body.in-battle #snd{display:none}
+body.in-battle #map{max-height:240px;width:100%;object-fit:contain;background:#0b273c;border-width:2px}
+body.in-battle #dpad{margin:4px auto 2px;width:146px;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,40px);gap:4px}
+body.in-battle #dpad button{font-size:16px}
+body.in-battle #panel{margin-top:4px;padding:7px 8px}
+body.in-battle #panel button{padding:8px 10px;margin:3px;font-size:14px}
 
 .port-hero{position:relative;border-radius:10px;overflow:hidden;border:2px solid #b8943f;margin-bottom:8px;box-shadow:0 4px 14px rgba(0,0,0,.22)}
 .port-hero img{width:100%;height:142px;object-fit:cover;display:block}
@@ -400,7 +406,7 @@ function step(){
     if(n.pirate){const prey=[me,...npcs.filter(m=>!m.pirate)].filter(m=>far(n.pos,m.pos)<(m==me&&has('dodge')?7:14)).sort((a,b)=>far(n.pos,a.pos)-far(n.pos,b.pos))[0];
       if(prey&&n.cool<0&&tick%5==0)n.path=route(n.pos,prey.pos);
       npcs.forEach((m,j)=>{if(!m.pirate&&n.cool<0&&far(n.pos,m.pos)<1.5){say(`${n.name}이 ${m.name}을 약탈했습니다!`);npcs[j]=spawn(false,m.region);n.cool=80}})}
-    move(n,n.pirate?.16:.12);if(!n.path.length){const rl=typeof n.region=='number'?regPortIdxs(n.region):[];const tgt=rl.length&&Math.random()<0.85?rl[R(rl.length)]:R(PORTS.length);n.path=route(n.pos,P(tgt))}});
+    move(n,n.pirate?.10:.08);if(!n.path.length){const rl=typeof n.region=='number'?regPortIdxs(n.region):[];const tgt=rl.length&&Math.random()<0.85?rl[R(rl.length)]:R(PORTS.length);n.path=route(n.pos,P(tgt))}});
   const hit=npcs.find(n=>far(n.pos,me.pos)<2&&(n==me.chase||(n.pirate&&n.cool<0)));
   draw();
   if(hit){stop();return meet(hit)}
@@ -417,7 +423,7 @@ function meet(n){
   if(n.pirate)panel(`<h2>☠ ${n.name}</h2>${cTag}<br>해적선이 따라붙었습니다!<br>`,['전투',fightIt],['교섭: 통행료 15%',()=>{S.gold-=Math.floor(S.gold*.15);leave()}],[`교섭: 말로 설득 (${Math.max(10,Math.min(90,35+(lv()-cLv)*4))}%)`,()=>{if(Math.random()<Math.max(.1,Math.min(.9,.35+(lv()-cLv)*.04))){say('설득에 성공했습니다.');leave()}else{say('설득 실패!');fightIt()}}]);
   else panel(`<h2>${n.name}</h2>${cTag}<br>`,['교섭: 식량·물 10씩 (60)',()=>{S.gold-=60;S.food+=10;S.water+=10;leave()},S.gold<60],['교섭: 정보 얻기',()=>{const g=R(GOODS.length),k=PORTS.findIndex(p=>p[3].includes(g));say(`“${GOODS[g]}은(는) ${PORTS[k][0]}에서 싸게 팔더군요.”`);leave()}],['약탈 전투',fightIt],['지나가기',leave]);
 }
-let B=null,padDir={x:0,y:0};const showPad=on=>{const d=$('dpad');if(d)d.classList.toggle('on',!!on)};
+let B=null,padDir={x:0,y:0};const showPad=on=>{const d=$('dpad');if(d)d.classList.toggle('on',!!on);document.body.classList.toggle('in-battle',!!on)};
 function battle(n){
   stop();busy=true;
   const cLv=n.lv||1;
@@ -454,7 +460,7 @@ function bstep(){
     if(padDir.x)flag.dir=padDir.x>0?1:-1;
   }
   B.allies.forEach((a,k)=>{a.cd--;if(!k)return;const f=nearest(a,B.foes);if(!f)return;const d=dis(a,f);if(d>110)toward(a.pos,f.pos,1.8);if(a.cd<0&&d<200){a.cd=28;const gunSkill=a.o?a.o.s[3]:3;shot(a,f,Math.random()<.55+gunSkill*.02,true)}});
-  B.foes.forEach(f=>{const a=nearest(f,B.allies);if(!a)return;const d=dis(f,a);if(d>(B.n.pirate?50:130))toward(f.pos,a.pos,1.4);if(--f.cd<0&&d<205){f.cd=Math.max(16,38-Math.floor((f.lv||1)*0.75));const defC=Math.max(shipVal('def'),HEADS[S.head][1]=='def'?.25:0);const acc=Math.min(.78,.4+(f.lv||1)*.02);shot(f,a,Math.random()<(a==flag&&defC?acc*(1-defC):acc),false)}});
+  B.foes.forEach(f=>{const a=nearest(f,B.allies);if(!a)return;const d=dis(f,a);if(d>(B.n.pirate?50:130))toward(f.pos,a.pos,0.9);if(--f.cd<0&&d<205){f.cd=Math.max(16,38-Math.floor((f.lv||1)*0.75));const defC=Math.max(shipVal('def'),HEADS[S.head][1]=='def'?.25:0);const acc=Math.min(.78,.4+(f.lv||1)*.02);shot(f,a,Math.random()<(a==flag&&defC?acc*(1-defC):acc),false)}});
   B.shots.forEach(q=>{q.p+=.2;if(q.p<1||!q.hit)return;const t=q.t;
     if(q.mine){if(!B.foes.includes(t))return;const atkB=shipVal('atk')+(HEADS[S.head][1]=='atk'?.15:0);const two=Math.random()<GUNS[S.gun][1]+stat(3)*.02+(job(5)?.2:0)+atkB;t.hp-=two?2:1;B.msg=two?'치명타!':'명중!';if(t.hp<=0){B.foes.splice(B.foes.indexOf(t),1);B.msg=`적선 격침! 남은 적 ${B.foes.length}척`}}
     else if(t==flag){S.hp--;S.crew=Math.max(1,S.crew-1-R(3));B.msg='기함 피격!'}
