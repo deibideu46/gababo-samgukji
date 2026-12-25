@@ -837,18 +837,64 @@ function focusDest(){
   draw();
   let t=0;const iv=setInterval(()=>{t++;if(B||Date.now()>destPulse||t>32){clearInterval(iv);if(!B)draw();return}draw()},80);
 }
+const RANK_TIERS=[
+  {need:3,  name:'준남작', gold:3000,  stat:1, xp:150,  text:'왕실의 첫 부름! 항해 일지가 학회에 등재되며 소작위가 수여됩니다.'},
+  {need:6,  name:'남작',   gold:6000,  stat:1, xp:250,  text:'귀족 회의에 이름이 올랐습니다. 각국 항구에서 선장의 이름이 회자됩니다.'},
+  {need:10, name:'자작',   gold:12000, stat:2, xp:350,  text:'대서양과 인도양의 기록이 왕실 지도고에 영구 보관됩니다!'},
+  {need:15, name:'백작',   gold:20000, stat:2, xp:500,  text:'대항해의 산증인으로 칭송받으며 성대한 연회가 열렸습니다!'},
+  {need:20, name:'공작',   gold:35000, stat:3, xp:700,  text:'세계를 한 바퀴 돌며 남긴 기록이 제국의 보물이 되었습니다!'},
+  {need:24, name:'대제독', gold:60000, stat:4, xp:1000, text:'온 바다의 비밀을 밝혀낸 전설의 항해사! 마침내 「대제독」의 영예가 수여됩니다.'}
+];
+function rankPromoted(){return S.rankPromoted||(S.rankPromoted={});}
+function nextRankInfo(){
+  const n=reportedCount();
+  return RANK_TIERS.find(t=>n<t.need)||null;
+}
+function checkRankEvents(afterFn){
+  const n=reportedCount(), pr=rankPromoted();
+  const pending=RANK_TIERS.filter(t=>n>=t.need && !pr[t.name]);
+  if(!pending.length) return afterFn();
+  const t=pending[0];
+  pr[t.name]=1;
+  S.gold+=t.gold;
+  for(let k=0;k<4;k++) S.stats[k]+=t.stat;
+  gain(t.xp); save();
+  if(t.name==='대제독'){
+    S.admiralEnded=true; save();
+    const spLine=S.spouse!=null?`반려자: <b>💍 ${hostName(S.spouse)} (${PORTS[S.spouse][0]})</b><br>`:'';
+    return panel(
+      `${portHeroHtml(S.port)}<h2>👑 중간 엔딩 · 전설의 대제독</h2>`+
+      `<p><b>${t.text}</b></p>`+
+      `발견물 보고: <b>${n}/${DISCOVERIES.length}건 완수</b><br>`+
+      `${spLine}`+
+      `항해 일수: <b>${Math.floor(S.day)}일</b> · 최종 금화: <b>${S.gold.toLocaleString()}G</b><br>`+
+      `<small>🎁 대제독 서임 보상: +${t.gold.toLocaleString()}G · 전 능력치 +${t.stat} · 경험치 +${t.xp}</small><br>`+
+      `<p>이 엔딩 이후에도 교역·블랙잭·여급·직업 목표를 계속 즐길 수 있습니다!</p>`,
+      ['⛵ 대제독으로 계속 항해하기', ()=>checkRankEvents(afterFn)]
+    );
+  }
+  return panel(
+    `${portHeroHtml(S.port)}<h2>🎖️ 작위 승급 · 「${t.name}」 서임식!</h2>`+
+    `<p>${t.text}</p>`+
+    `보고 발견물: <b>${n}건</b> 달성!<br>`+
+    `🎁 승급 보상: <b>+${t.gold.toLocaleString()}G</b> · 전 능력치 <b>+${t.stat}</b> · 경험치 +${t.xp}<br>`,
+    ['영광을 받으며 계속하기', ()=>checkRankEvents(afterFn)]
+  );
+}
 function sponsorView(){
   const unreported=Object.keys(discSet()).map(id=>DISCOVERIES[+id]).filter(d=>d&&!reportedSet()[d[0]]);
+  const nxt=nextRankInfo();
+  const nxtLine=nxt?`다음 승급(<b>${nxt.name}</b>): ${reportedCount()}/${nxt.need}건 보고 (앞으로 ${nxt.need-reportedCount()}건)`:`🏆 최고 작위 <b>대제독</b> 달성!`;
   if(!unreported.length){
-    return panel(`${portHeroHtml(S.port)}<h2>👑 후원자 보고</h2>새로 보고할 발견물이 없습니다.<br>현재 작위: <b>${nobleTitle()}</b> (보고 완료 ${reportedCount()}/${DISCOVERIES.length})<br>`,['항구로',town]);
+    return panel(`${portHeroHtml(S.port)}<h2>👑 후원자 보고</h2>새로 보고할 발견물이 없습니다.<br>현재 작위: <b>${nobleTitle()}</b> (보고 완료 ${reportedCount()}/${DISCOVERIES.length})<br>${nxtLine}<br>`,['항구로',town]);
   }
   const totalBonus=unreported.reduce((s,d)=>s+Math.round(d[4]*0.65),0);
-  panel(`${portHeroHtml(S.port)}<h2>👑 후원자 보고</h2>미보고 발견물 <b>${unreported.length}건</b><br>보고 보상 합계: <b>+${totalBonus.toLocaleString()}G</b> + 작위 점수!<br>현재 작위: <b>${nobleTitle()}</b><br><small>${unreported.map(d=>'• '+d[1]).join('<br>')}</small><br>`,
+  panel(`${portHeroHtml(S.port)}<h2>👑 후원자 보고</h2>미보고 발견물 <b>${unreported.length}건</b><br>보고 보상 합계: <b>+${totalBonus.toLocaleString()}G</b><br>현재 작위: <b>${nobleTitle()}</b> · ${nxtLine}<br><small>${unreported.map(d=>'• '+d[1]).join('<br>')}</small><br>`,
     [`👑 일괄 보고하기 (+${totalBonus.toLocaleString()}G)`,()=>{
       unreported.forEach(d=>reportedSet()[d[0]]=1);
       S.gold+=totalBonus; gain(unreported.length*70); save();
-      say(`후원자 보고 완료! +${totalBonus.toLocaleString()}G · 작위: ${nobleTitle()}`);
-      town();
+      say(`후원자 보고 완료! +${totalBonus.toLocaleString()}G · 보고 누계 ${reportedCount()}/${DISCOVERIES.length}`);
+      checkRankEvents(town);
     }],['뒤로',town]);
 }
 
