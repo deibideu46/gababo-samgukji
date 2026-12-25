@@ -578,7 +578,7 @@ function info(back){
   draw();
   panel(`<div class="cap-row"><img class="cap-pic" src="job-${S.job}.jpg" alt="${JOBS[S.job][0]}"><div><h2 style="margin:0">선장</h2>${JOBS[S.job][0]} Lv.${lv()} (경험 ${S.exp%100}/100)<br>${STAT.map((n,i)=>`${n} ${stat(i)}`).join(', ')}<br><small>출발지: ${PORTS[START_PORTS[S.job]][0]}</small></div></div>
   <h2>배</h2>${ship()[0]} (${ship()[5]||'기본'}): 내구 ${S.hp}/${S.max}, 적재 ${S.cap}<br>탐험력 +${Math.round(exploreBonus()*100)}%, 선박 속도 보너스 +${(S.ship||0)*3}%, 선원 ${S.crew}명 (최소 ${MIN[S.ship]||0}, 최대 ${MAX[S.ship]||0})<br>포 ${GUNS[S.gun][0]}, 선수상 ${HEADS[S.head][0]}
-  <h2>발견물 & 반려자</h2>발견물: <b>${discCount()}/${DISCOVERIES.length}</b> · 반려자: <b>${S.spouse!=null?`💍 ${hostName(S.spouse)} (${PORTS[S.spouse][0]})`:'미혼'}</b> · 작위: <b>${nobleTitle()}</b> · 계절풍: <b>${seasonInfo()[0]}</b><br><h2>직업 목표 (추가 보상)</h2>${goalSummaryHtml()}<br><h2>항해사</h2>${S.off.map(o=>`${offName(o)}(${offGender(o)}${o.custom?(o.pirate?'·구 해적':'·포획'):''}) Lv.${o.lv} (${o.xp}/100): ${o.s.map((v,i)=>STAT[i]+' '+v).join(', ')}${o.ship!=null?`, ${SHIPS[o.ship][0]} 선장`:''}`).join('<br>')||'없음'}<br>`,
+  <h2>발견물 & 반려자</h2>발견물: <b>${discCount()}/${DISCOVERIES.length}</b> · 반려자: <b>${S.spouse!=null?`💍 ${hostName(S.spouse)} (${PORTS[S.spouse][0]})`:'미혼'}</b> · 작위: <b>${nobleTitle()}</b> · 스토리: <b>${Math.min(storyProg(),3)}/3장</b> · 계절풍: <b>${seasonInfo()[0]}</b><br><h2>직업 목표 (추가 보상)</h2>${goalSummaryHtml()}<br><h2>항해사</h2>${S.off.map(o=>`${offName(o)}(${offGender(o)}${o.custom?(o.pirate?'·구 해적':'·포획'):''}) Lv.${o.lv} (${o.xp}/100): ${o.s.map((v,i)=>STAT[i]+' '+v).join(', ')}${o.ship!=null?`, ${SHIPS[o.ship][0]} 선장`:''}`).join('<br>')||'없음'}<br>`,
   ...S.off.filter(o=>o.lv>=10).map(o=>o.ship==null?[`${offName(o)} 선장 임명`,()=>panel('어떤 배를 맡길까요? (배 값 지불)<br>',...SHIPS.map((x,i)=>[`${x[0]} ${x[3]}`,()=>{S.gold-=x[3];o.ship=i;info(back)},S.gold<x[3]]),['취소',()=>info(back)])]:[`${offName(o)} 복귀`,()=>{S.gold+=SHIPS[o.ship][3]/2|0;o.ship=null;o.fleet=false;info(back)}]),...S.off.filter(o=>o.ship!=null).map(o=>[`${offName(o)}: ${o.fleet?'함대 동행 중 (누르면 자동무역)':'함대에 합류시키기'}`,()=>{o.fleet=!o.fleet;info(back)},!o.fleet&&S.off.filter(x=>x.fleet).length>=4]),...(nextClaimableGoal()>=0?[[`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back))]]:[]),['닫기',back]);
 }
 // 직업별: 목표, 필요 수, 현재 수, 엔딩 제목, 이야기
@@ -714,7 +714,7 @@ function explorePort(){
   const bonus=1+exploreBonus();
   const g=Math.round(d[4]*bonus), xp=Math.round(d[5]*bonus);
   S.gold+=g; gain(xp); save();
-  panel(`${portHeroHtml(S.port)}<h2>🔭 발견! 「${d[1]}」</h2><b>[${d[3]}]</b> ${d[6]}<br><br>🏆 발견 보상: <b>+${g.toLocaleString()}G</b> · 경험치 +${xp}<br>도감 달성: <b>${discCount()}/${DISCOVERIES.length}</b><br>`,['계속 항구 보기',town],...(SPONSOR_HUBS.has(S.port)?[['🏰 왕궁(성)',()=>sponsorView('royal')]]:[]),['📚 학자의 집',()=>sponsorView('scholar')],['📖 발견물 도감',()=>discoveriesView(town)]);
+  panel(`${portHeroHtml(S.port)}<h2>🔭 발견! 「${d[1]}」</h2><b>[${d[3]}]</b> ${d[6]}<br><br>🏆 발견 보상: <b>+${g.toLocaleString()}G</b> · 경험치 +${xp}<br>도감 달성: <b>${discCount()}/${DISCOVERIES.length}</b><br>`,['계속 항구 보기',town],[(currentStoryObj()&&currentStoryObj().port===S.port?'✨ 스토리 이벤트!':'📖 스토리'),storyView],...(SPONSOR_HUBS.has(S.port)?[['🏰 왕궁(성)',()=>sponsorView('royal')]]:[]),['📚 학자의 집',()=>sponsorView('scholar')],['📖 발견물 도감',()=>discoveriesView(town)]);
 }
 function discoveriesView(back,filterReg){
   const f=filterReg===undefined?-1:filterReg;
@@ -874,6 +874,7 @@ function activeDestPort(){
   }
   const clueIds=Object.keys(clueSet()).filter(id=>DISCOVERIES[+id]&&!discSet()[+id]);
   if(clueIds.length)return DISCOVERIES[+clueIds[0]][2];
+  const cs=currentStoryObj();if(cs)return cs.port;
   return null;
 }
 function focusDest(){
@@ -969,7 +970,7 @@ function sponsorView(focusMode){
   const nxtLine=nxt?`다음 승급(<b>${nxt.name}</b>): ${reportedCount()}/${nxt.need}건 보고 (앞으로 ${nxt.need-reportedCount()}건)`:`🏆 최고 작위 <b>대제독</b> 달성!`;
   const title=focusMode==='royal'?'🏰 왕궁 알현 (왕에게 보고)':focusMode==='scholar'?'📚 학자의 집 (발견물 보고)':'🏛️ 발견물 보고';
   if(!unreported.length){
-    return panel(`${portHeroHtml(S.port)}<h2>${title}</h2>새로 보고할 발견물이 없습니다.<br>현재 작위: <b>${nobleTitle()}</b> (보고 완료 ${reportedCount()}/${DISCOVERIES.length})<br>${nxtLine}<br>`,['항구로',town]);
+    return panel(`${portHeroHtml(S.port)}<h2>${title}</h2>새로 보고할 발견물이 없습니다.<br>현재 작위: <b>${nobleTitle()}</b> · 스토리: <b>${Math.min(storyProg(),3)}/3장</b> (보고 완료 ${reportedCount()}/${DISCOVERIES.length})<br>${nxtLine}<br>`,['항구로',town]);
   }
   const gGuild=unreported.reduce((s,d)=>s+Math.round(d[4]*0.85),0);
   const gScholar=unreported.reduce((s,d)=>s+Math.round(d[4]*0.55),0);
@@ -981,7 +982,81 @@ function sponsorView(focusMode){
   btns.push([`🏛️ 조합에 보고 (+${gGuild.toLocaleString()}G · 보급품 보너스)`,()=>reportDiscoveries('guild')]);
   btns.push([`📚 학자의 집에 보고 (+${gScholar.toLocaleString()}G · 경험 +${unreported.length*130})`,()=>reportDiscoveries('scholar')]);
   btns.push(['항구로',town]);
-  panel(`${portHeroHtml(S.port)}<h2>${title}</h2>미보고 발견물 <b>${unreported.length}건</b><br>현재 작위: <b>${nobleTitle()}</b> · ${nxtLine}<br><small>보고처마다 보상이 다릅니다! ${hasCastle?'(이 항구엔 🏰 성이 있어요)':'(일반 항구: 조합·학자의 집 이용)'}</small><br><small>${unreported.map(d=>'• '+d[1]).join('<br>')}</small><br>`,...btns);
+  panel(`${portHeroHtml(S.port)}<h2>${title}</h2>미보고 발견물 <b>${unreported.length}건</b><br>현재 작위: <b>${nobleTitle()}</b> · 스토리: <b>${Math.min(storyProg(),3)}/3장</b> · ${nxtLine}<br><small>보고처마다 보상이 다릅니다! ${hasCastle?'(이 항구엔 🏰 성이 있어요)':'(일반 항구: 조합·학자의 집 이용)'}</small><br><small>${unreported.map(d=>'• '+d[1]).join('<br>')}</small><br>`,...btns);
+}
+
+
+// === 6인 주인공 교차 스토리 (대항해시대2 계승) ===
+const HERO_NAMES=['상인 마르코','해적 카탈리나','모험가 조안','지도제작자 엘레나','치료사 나디아','군인 오토'];
+const HERO_STORIES=[
+  [ // 0 상인 (베네치아)
+    {ch:1, port:2,  meet:null, title:'1장 · 무너진 가문의 장부', gold:2000, xp:120, stat:[1,2], text:'베네치아 대운하의 은행가가 낡은 채무 장부를 건넵니다. "알렉산드리아의 지도제작자 엘레나가 향료 항로의 비밀을 쥐고 있네. 그녀를 찾아 거래를 트게!"'},
+    {ch:2, port:4,  meet:3,    title:'2장 · 알렉산드리아의 밀약', gold:4500, xp:220, stat:[0,1], text:'[교차 조우 · 지도제작자 엘레나] 낡은 지도 위로 두 사람의 눈이 마주칩니다. "자금을 대준다면 인도양 안전 해도를 공유하죠." 두 항해사의 첫 동맹이 맺어집니다!'},
+    {ch:3, port:10, meet:2,    title:'3장 · 말라카의 황금 독점권', gold:10000, xp:400, stat:[1,3], text:'[교차 조우 · 모험가 조안] 조안이 찾은 옛 왕실 인장이 협상을 뒤집습니다. "마르코, 이제 동서양 향료 항로는 당신 이름이오!" 가문의 영광이 완전히 부활합니다.'}
+  ],
+  [ // 1 해적 (아바나)
+    {ch:1, port:15, meet:null, title:'1장 · 붉은 깃발의 복수', gold:2200, xp:130, stat:[2,3], text:'아바나 뒷골목에서 옛 부관이 속삭입니다. "흑수함대의 행방은 리스본의 해군 장교 오토가 알고 있소. 적이지만 지금은 손을 잡아야 하오!"'},
+    {ch:2, port:0,  meet:5,    title:'2장 · 리스본의 위태로운 휴전', gold:4800, xp:240, stat:[2,3], text:'[교차 조우 · 군인 오토] 항구 안개 속 검이 교차한 뒤, 오토가 검을 거둡니다. "흑수함대는 우리 모두의 적이오. 한양 근해까지 추격해 끝냅시다."'},
+    {ch:3, port:56, meet:5,    title:'3장 · 동해의 최후 포성', gold:11000, xp:420, stat:[2,3], text:'[교차 조우 · 군인 오토] 오토의 함대와 함께 흑수함대를 격파했습니다! "해적과 제독의 기묘한 우정이군. 이 바다는 이제 당신 뜻대로 항해하시오."'}
+  ],
+  [ // 2 모험가 (리스본)
+    {ch:1, port:0,  meet:null, title:'1장 · 사라진 아버지의 나침반', gold:2000, xp:140, stat:[0,2], text:'리스본 부두에서 아버지의 낡은 나침반이 반짝입니다. 뒷면엔 「이스탄불의 상인 마르코에게 보급을 청하라」고 새겨져 있습니다.'},
+    {ch:2, port:3,  meet:0,    title:'2장 · 이스탄불의 후원자', gold:4500, xp:230, stat:[0,1], text:'[교차 조우 · 상인 마르코] "자네 아버지와 난 옛 친구였지." 마르코가 넉넉한 여비와 보급을 쥐여 주며 캘리컷의 치료사 나디아를 찾아가라 일러줍니다.'},
+    {ch:3, port:9,  meet:4,    title:'3장 · 인도양의 숨겨진 유산', gold:10500, xp:400, stat:[0,2], text:'[교차 조우 · 치료사 나디아] 나디아의 해독약 덕분에 고대 사원의 독안개를 뚫었습니다! 전설의 유산과 아버지의 마지막 항해 일지를 손에 넣었습니다.'}
+  ],
+  [ // 3 지도제작자 (런던)
+    {ch:1, port:1,  meet:null, title:'1장 · 빈 칸이 남은 세계지도', gold:2100, xp:140, stat:[0,1], text:'런던 왕립 지리학회가 의뢰합니다. "인도양과 동방의 미완성 지도를 완성해 주십시오. 먼저 고아에서 치료사 나디아와 합류하십시오."'},
+    {ch:2, port:44, meet:4,    title:'2장 · 고아의 열병과 협력', gold:4600, xp:240, stat:[0,1], text:'[교차 조우 · 치료사 나디아] 열병으로 쓰러진 측량사들을 나디아가 살려냅니다. "당신 지도가 있어야 약초가 자라는 섬을 찾을 수 있어요." 함께 동방으로 향합니다!'},
+    {ch:3, port:55, meet:0,    title:'3장 · 부산항의 대지도 완성', gold:10800, xp:430, stat:[0,1], text:'[교차 조우 · 상인 마르코] 마르코의 무역 기록까지 합쳐지자 세상에 없던 완벽한 세계지도가 탄생했습니다! 학회가 기립 박수를 보냅니다.'}
+  ],
+  [ // 4 치료사 (알렉산드리아)
+    {ch:1, port:4,  meet:null, title:'1장 · 역병을 멈출 약초', gold:2000, xp:130, stat:[1,2], text:'알렉산드리아의 의서가 전합니다. "전설의 해열초는 캘리컷 너머 밀림에 있으며, 모험가 조안이 그 길을 알고 있다."'},
+    {ch:2, port:9,  meet:2,    title:'2장 · 캘리컷의 구조와 단서', gold:4500, xp:230, stat:[0,1], text:'[교차 조우 · 모험가 조안] 밀림 열병에 쓰러진 조안을 구해내자, 그가 고맙다며 신대륙 리마의 약초 원산지 지도를 건넵니다.'},
+    {ch:3, port:18, meet:3,    title:'3장 · 리마의 황금 비약', gold:10500, xp:410, stat:[1,2], text:'[교차 조우 · 지도제작자 엘레나] 엘레나의 정밀 지도 덕분에 안데스 고원의 약초를 찾아냈습니다! 수많은 생명을 구한 성녀로 이름이 새겨집니다.'}
+  ],
+  [ // 5 군인 (이스탄불)
+    {ch:1, port:3,  meet:null, title:'1장 · 제국의 밀명', gold:2200, xp:130, stat:[2,3], text:'이스탄불 해군 본부가 명령합니다. "바다를 어지럽히는 흑수함대를 소탕하라. 아바나의 여해적 카탈리나가 그놈들의 약점을 안다."'},
+    {ch:2, port:15, meet:1,    title:'2장 · 아바나의 적과의 동침', gold:4800, xp:240, stat:[2,3], text:'[교차 조우 · 해적 카탈리나] "명예 따윈 집어치우고 일단 같이 치죠." 카탈리나의 화력 지원과 함께 흑수함대의 본거지 마닐라를 알아냅니다.'},
+    {ch:3, port:51, meet:1,    title:'3장 · 마닐라 앞바다의 결전', gold:11200, xp:430, stat:[2,3], text:'[교차 조우 · 해적 카탈리나] 마침내 흑수함대 기함을 격침! 카탈리나가 웃으며 경례합니다. "다음에 만나면 다시 적이죠, 제독님."'}
+  ]
+];
+const storyProg=()=>S.storyStep||0;
+function currentStoryObj(){
+  const list=HERO_STORIES[S.job]||HERO_STORIES[0];
+  const st=storyProg();
+  return st<list.length?list[st]:null;
+}
+function storyView(){
+  const list=HERO_STORIES[S.job]||HERO_STORIES[0];
+  const st=storyProg(), cur=currentStoryObj();
+  if(!cur){
+    return panel(`${portHeroHtml(S.port)}<h2>📖 ${HERO_NAMES[S.job]||''} 스토리 완결!</h2><b>모든 3장 교차 스토리를 완수했습니다!</b><br><small>✓ ${list.map(x=>x.title).join('<br>✓ ')}</small><br><p>이제 대항해의 전설로 자유롭게 항해하세요!</p>`,['항구로',town]);
+  }
+  const atTarget=(S.port===cur.port);
+  const meetTag=cur.meet!=null?`<br>🤝 <b>교차 인물:</b> ${HERO_NAMES[cur.meet]}`:'';
+  if(atTarget){
+    return panel(
+      `${portHeroHtml(S.port)}<h2>📖 ${cur.title}</h2>`+
+      `<p>${cur.text}</p>`+
+      `${meetTag}<br>🎁 보상: <b>+${cur.gold.toLocaleString()}G</b> · 경험치 +${cur.xp} · 능력치 상승<br>`,
+      ['✨ 이벤트 진행하고 보상 받기',()=>{
+        S.storyStep=st+1;
+        S.gold+=cur.gold; gain(cur.xp);
+        cur.stat.forEach(k=>S.stats[k]+=1);
+        save();
+        say(`📖 스토리 완료! [${cur.title}] +${cur.gold.toLocaleString()}G`);
+        storyView();
+      }],['나중에',town]
+    );
+  }
+  panel(
+    `${portHeroHtml(S.port)}<h2>📖 ${cur.title}</h2>`+
+    `진행 단계: <b>${st+1} / ${list.length}장</b><br>`+
+    `다음 목적지: <b>${PORTS[cur.port][0]}</b> 항구${meetTag}<br>`+
+    `<small>※ 지도 위 <b>📍 목적지</b> 버튼을 누르면 스토리 항구 위치가 바로 표시됩니다!</small><br>`,
+    [`📍 ${PORTS[cur.port][0]} 위치 보기`,()=>{destPortIdx=cur.port;cam=P(cur.port).slice();if(Z<10)Z=10;destPulse=Date.now()+2600;say(`📍 스토리 목적지: ${PORTS[cur.port][0]}`);draw();let t=0;const iv=setInterval(()=>{t++;if(B||Date.now()>destPulse||t>32){clearInterval(iv);if(!B)draw();return}draw()},80);town();}],
+    ['항구로',town]
+  );
 }
 
 function town(){showPad(false);padDir={x:0,y:0};
