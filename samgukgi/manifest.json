@@ -1,0 +1,17 @@
+{
+  "name": "가바보 삼국기",
+  "short_name": "가바보 삼국기",
+  "description": "한국 고대 5국(고구려·백제·신라·가야·탐라) 가위바위보 일기토 전략 게임",
+  "id": "/gababo-samgukji/samgukgi/",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#17262f",
+  "lang": "ko",
+  "icons": [
+    {"src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
