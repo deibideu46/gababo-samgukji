@@ -496,8 +496,8 @@ function info(back){
   draw();
   panel(`<div class="cap-row"><img class="cap-pic" src="job-${S.job}.jpg" alt="${JOBS[S.job][0]}"><div><h2 style="margin:0">선장</h2>${JOBS[S.job][0]} Lv.${lv()} (경험 ${S.exp%100}/100)<br>${STAT.map((n,i)=>`${n} ${stat(i)}`).join(', ')}<br><small>출발지: ${PORTS[START_PORTS[S.job]][0]}</small></div></div>
   <h2>배</h2>${ship()[0]} (${ship()[5]||'기본'}): 내구 ${S.hp}/${S.max}, 적재 ${S.cap}<br>탐험력 +${Math.round(exploreBonus()*100)}%, 선원 ${S.crew}명 (최소 ${MIN[S.ship]||0}, 최대 ${MAX[S.ship]||0})<br>포 ${GUNS[S.gun][0]}, 선수상 ${HEADS[S.head][0]}
-  <h2>항해사</h2>${S.off.map(o=>`${offName(o)}(${offGender(o)}${o.custom?(o.pirate?'·구 해적':'·포획'):''}) Lv.${o.lv} (${o.xp}/100): ${o.s.map((v,i)=>STAT[i]+' '+v).join(', ')}${o.ship!=null?`, ${SHIPS[o.ship][0]} 선장`:''}`).join('<br>')||'없음'}<br>`,
-  ...S.off.filter(o=>o.lv>=10).map(o=>o.ship==null?[`${offName(o)} 선장 임명`,()=>panel('어떤 배를 맡길까요? (배 값 지불)<br>',...SHIPS.map((x,i)=>[`${x[0]} ${x[3]}`,()=>{S.gold-=x[3];o.ship=i;info(back)},S.gold<x[3]]),['취소',()=>info(back)])]:[`${offName(o)} 복귀`,()=>{S.gold+=SHIPS[o.ship][3]/2|0;o.ship=null;o.fleet=false;info(back)}]),...S.off.filter(o=>o.ship!=null).map(o=>[`${offName(o)}: ${o.fleet?'함대 동행 중 (누르면 자동무역)':'함대에 합류시키기'}`,()=>{o.fleet=!o.fleet;info(back)},!o.fleet&&S.off.filter(x=>x.fleet).length>=4]),['닫기',back]);
+  <h2>직업 목표 (추가 보상)</h2>${goalSummaryHtml()}<br><h2>항해사</h2>${S.off.map(o=>`${offName(o)}(${offGender(o)}${o.custom?(o.pirate?'·구 해적':'·포획'):''}) Lv.${o.lv} (${o.xp}/100): ${o.s.map((v,i)=>STAT[i]+' '+v).join(', ')}${o.ship!=null?`, ${SHIPS[o.ship][0]} 선장`:''}`).join('<br>')||'없음'}<br>`,
+  ...S.off.filter(o=>o.lv>=10).map(o=>o.ship==null?[`${offName(o)} 선장 임명`,()=>panel('어떤 배를 맡길까요? (배 값 지불)<br>',...SHIPS.map((x,i)=>[`${x[0]} ${x[3]}`,()=>{S.gold-=x[3];o.ship=i;info(back)},S.gold<x[3]]),['취소',()=>info(back)])]:[`${offName(o)} 복귀`,()=>{S.gold+=SHIPS[o.ship][3]/2|0;o.ship=null;o.fleet=false;info(back)}]),...S.off.filter(o=>o.ship!=null).map(o=>[`${offName(o)}: ${o.fleet?'함대 동행 중 (누르면 자동무역)':'함대에 합류시키기'}`,()=>{o.fleet=!o.fleet;info(back)},!o.fleet&&S.off.filter(x=>x.fleet).length>=4]),...(nextClaimableGoal()>=0?[[`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back))]]:[]),['닫기',back]);
 }
 // 직업별: 목표, 필요 수, 현재 수, 엔딩 제목, 이야기
 const seen=()=>Object.keys({[START_PORTS[S.job]]:1,...S.seen}),FARAWAY=['호놀룰루','리마','시드니','부에노스아이레스','퀘벡','한양'];
@@ -508,13 +508,58 @@ const GOALS=[
 ['서로 다른 항구 50곳 방문하기',50,()=>seen().length,'완성된 세계지도','당신의 지도는 이제 모든 선원의 길잡이가 되었습니다.'],
 ['조합 의뢰 20건 완료하기',20,()=>S.done||0,'바다의 은인','항구마다 당신에게 도움받은 사람들이 마중을 나옵니다.'],
 ['해적선 25척 격파하기',25,()=>S.kills,'바다의 수호자','해적이 사라진 바다를 상선들이 마음 놓고 오갑니다.']];
+// 직업별 3단계 목표 & 추가 보상: [필요치, 보상문구, gold, statΔ[항,운,검,포], ball, exp]
+const GOAL_TIERS=[
+  [[15000,'금화 3,000 + 운영술 +2 + 경험 120',3000,[0,2,0,0],0,120],[80000,'금화 15,000 + 운영술 +4 + 경험 250',15000,[0,4,0,0],0,250],[300000,'금화 50,000 + 전 능력치 +3 (최종)',50000,[3,3,3,3],0,400]],
+  [[3,'금화 2,500 + 검술 +2 + 포탄 20',2500,[0,0,2,0],20,100],[10,'금화 10,000 + 검술 +3 · 포술 +3',10000,[0,0,3,3],25,220],[20,'금화 40,000 + 전 능력치 +3 (최종)',40000,[3,3,3,3],30,400]],
+  [[1,'금화 2,500 + 항해술 +2 + 경험 120',2500,[2,0,0,0],0,120],[3,'금화 10,000 + 항해술 +3 · 운영술 +2',10000,[3,2,0,0],0,220],[6,'금화 45,000 + 전 능력치 +3 (최종)',45000,[3,3,3,3],0,400]],
+  [[10,'금화 2,500 + 항해술 +2 + 경험 120',2500,[2,0,0,0],0,120],[25,'금화 10,000 + 항해술 +3 · 운영술 +2',10000,[3,2,0,0],0,220],[50,'금화 45,000 + 전 능력치 +3 (최종)',45000,[3,3,3,3],0,400]],
+  [[3,'금화 2,500 + 운영술 +2 + 경험 120',2500,[0,2,0,0],0,120],[10,'금화 10,000 + 항해술 +2 · 운영술 +3',10000,[2,3,0,0],0,220],[20,'금화 45,000 + 전 능력치 +3 (최종)',45000,[3,3,3,3],0,400]],
+  [[5,'금화 3,000 + 포술 +2 + 포탄 25',3000,[0,0,0,2],25,120],[12,'금화 12,000 + 포술 +3 · 검술 +2',12000,[0,0,2,3],30,220],[25,'금화 50,000 + 전 능력치 +3 (최종)',50000,[3,3,3,3],40,400]]
+];
+const goalClaimed=()=>S.goalClaimed||(S.goalClaimed={});
+function nextClaimableGoal(){
+  const cur=GOALS[S.job][2](),cl=goalClaimed(),tiers=GOAL_TIERS[S.job];
+  for(let i=0;i<tiers.length;i++){
+    const key=`${S.job}_${i}`;
+    if(!cl[key] && cur>=tiers[i][0]) return i;
+  }
+  return -1;
+}
+function claimGoalReward(tierIdx, back){
+  const tiers=GOAL_TIERS[S.job],t=tiers[tierIdx],cl=goalClaimed(),key=`${S.job}_${tierIdx}`;
+  if(cl[key])return;
+  cl[key]=1;
+  S.gold+=t[2];
+  for(let k=0;k<4;k++) S.stats[k]+=t[3][k];
+  if(t[4]) S.ball=Math.min(supMax(),S.ball+t[4]);
+  if(t[5]) gain(t[5]);
+  save();
+  say(`🏆 ${tierIdx+1}단계 목표 달성 보상! ${t[1]}`);
+  if(tierIdx===2 && !S.ended) return ending();
+  (back||town)();
+}
+function goalSummaryHtml(){
+  const G=GOALS[S.job],cur=G[2](),cl=goalClaimed(),tiers=GOAL_TIERS[S.job];
+  return tiers.map((t,i)=>{
+    const key=`${S.job}_${i}`,done=!!cl[key],ready=!done&&cur>=t[0];
+    return `${done?'✅':ready?'🎁':'▫️'} ${i+1}단계 (${Math.min(cur,t[0]).toLocaleString()}/${t[0].toLocaleString()}) → ${t[1]}`;
+  }).join('<br>');
+}
 function ending(){
   const G=GOALS[S.job];S.ended=true;save();draw();
-  panel(`<h2>🏆 엔딩: ${G[3]}</h2>${G[4]}<br>${JOBS[S.job][0]} Lv.${lv()}, ${Math.floor(S.day)}일 만에 달성!<br>`,['항해 계속하기',town]);
+  panel(`<h2>🏆 엔딩: ${G[3]}</h2>${G[4]}<br>${JOBS[S.job][0]} Lv.${lv()}, ${Math.floor(S.day)}일 만에 달성!<br>최종 보상: ${GOAL_TIERS[S.job][2][1]}<br>`,['항해 계속하기',town]);
 }
 function town(){showPad(false);padDir={x:0,y:0};
-  busy=false;S.pos=me.pos;if(S.ship<0&&S.loan&&S.gold+S.bank<SHIPS[0][3])return over();const G=GOALS[S.job];if(!S.ended&&G[2]()>=G[1])return ending();draw();save();
-  panel(`<h2>${PORTS[S.port][0]} 항구</h2>${S.ended?'🏆 ':''}목표: ${G[0]} (${G[2]()}/${G[1]})<br>지도에서 항구나 배를 누르면 출항합니다.<br>`,['교역소',trade],['항구',supply],['⛵ 출항',()=>depart()],['은행',bank],['정보',()=>info(town)],['조선소',yard],['조합',guild],['주점',tavern]);
+  busy=false;S.pos=me.pos;if(S.ship<0&&S.loan&&S.gold+S.bank<SHIPS[0][3])return over();
+  const G=GOALS[S.job],clIdx=nextClaimableGoal();
+  if(!S.ended&&G[2]()>=G[1]&&goalClaimed()[`${S.job}_2`])return ending();
+  draw();save();
+  const nextT=GOAL_TIERS[S.job].find((_,i)=>!goalClaimed()[`${S.job}_${i}`]);
+  const gLine=nextT?`${G[0].split(' ')[0]} 목표: ${G[2]().toLocaleString()}/${nextT[0].toLocaleString()} (보상: ${nextT[1]})`:'🏆 모든 단계 목표 완료!';
+  const btns=[];
+  if(clIdx>=0) btns.push([`🎁 ${clIdx+1}단계 목표 보상 받기`,()=>claimGoalReward(clIdx,town)]);
+  panel(`<h2>${PORTS[S.port][0]} 항구</h2>${S.ended?'🏆 ':''}${gLine}<br>지도에서 항구나 배를 누르면 출항합니다.<br>`,...btns,['교역소',trade],['항구',supply],['⛵ 출항',()=>depart()],['은행',bank],['정보',()=>info(town)],['조선소',yard],['조합',guild],['주점',tavern]);
 }
 const AREAS=['유럽','아프리카·중동','아시아·오세아니아','아메리카·태평양'];
 const area=([,lon,lat])=>lon<-30?3:lon>=60?2:lat>=36&&lon<45?0:1;
