@@ -24,7 +24,13 @@ button:disabled{opacity:.4}
 #intro-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,12,24,.35) 0%,rgba(4,12,24,.12) 38%,rgba(4,12,24,.55) 75%,rgba(4,12,24,.94) 100%);z-index:1}
 #intro-snd{position:absolute;top:calc(14px + env(safe-area-inset-top,0));right:14px;z-index:3;background:rgba(10,24,38,.72);color:#ffe49b;border:1px solid #d4af57;border-radius:999px;padding:7px 14px;font-size:13px}
 @keyframes heroFadeOut{0%{opacity:1}100%{opacity:0;visibility:hidden}}
-.disc-hero{position:relative;border-radius:12px;overflow:hidden;border:2px solid #ffd24d;margin:0 0 10px;box-shadow:0 0 18px rgba(255,210,77,.45);animation:titlePop .55s cubic-bezier(.2,1.25,.35,1) both}.disc-hero img{display:block;width:100%;max-height:175px;object-fit:cover}.disc-badge{position:absolute;top:8px;left:8px;background:rgba(12,18,24,.82);color:#ffe47a;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:800;border:1px solid #ffd24d}
+@keyframes discFlash{
+  0%{opacity:0;transform:scale(.55);box-shadow:0 0 42px rgba(255,235,130,.98);filter:brightness(1.75)}
+  55%{opacity:1;transform:scale(1.06);box-shadow:0 0 28px rgba(255,210,77,.8);filter:brightness(1.12)}
+  100%{opacity:1;transform:scale(1);box-shadow:0 0 18px rgba(255,210,77,.45);filter:brightness(1)}
+}
+.disc-hero{position:relative;border-radius:12px;overflow:hidden;border:2px solid #ffd24d;margin:0 0 10px;box-shadow:0 0 18px rgba(255,210,77,.45);animation:discFlash .65s cubic-bezier(.2,1.25,.35,1) both}.disc-hero img{display:block;width:100%;max-height:175px;object-fit:cover}.disc-badge{position:absolute;top:8px;left:8px;background:rgba(12,18,24,.82);color:#ffe47a;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:800;border:1px solid #ffd24d}
+.story-cast{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 8px}.story-cast img{width:64px;height:80px;object-fit:cover;border-radius:8px;border:2px solid #ffd24d;box-shadow:0 4px 12px rgba(0,0,0,.45)}.story-cast span{font-size:18px;font-weight:900;color:#ffe47a}
 #intro-hero{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;padding:0 16px;text-align:center;animation:heroFadeOut 1.4s ease 3s forwards}
 @keyframes titlePop{
   0%{opacity:0;transform:scale(.12) translateY(18px);filter:blur(8px)}
@@ -444,7 +450,7 @@ function draw(){
   // Draw visible outdoor (field) discovery pins outside ports!
   if(typeof DISCOVERIES!=='undefined')DISCOVERIES.forEach(d=>{
     if(discSet()[d[0]]||!isFieldDisc(d))return;
-    const fp=fieldPos(d),[fx,fy]=xy(fp);
+    const fp=fieldPos(d),fx=X(fp[0]),fy=Y(fp[1]);
     if(fx<-20||fx>380||fy<-20||fy>420)return;
     c.save();c.translate(fx,fy);
     c.fillStyle='#ffb82e';c.strokeStyle='#2c1012';c.lineWidth=1.4;
@@ -460,7 +466,7 @@ function draw(){
   });
   const mx=X(me.pos[0])+(me.path.length?0:11),my=Y(me.pos[1])-(me.path.length?0:5);
   if(shipPulse>Date.now()){const r=20+((Date.now()/35)%20);c.strokeStyle='#ffe14d';c.lineWidth=3;c.beginPath();c.arc(mx,my,r,0,7);c.stroke()}
-  if(destPulse>Date.now()&&destPortIdx!=null&&PORTS[destPortIdx]){const[dx,dy]=xy(P(destPortIdx));const r=18+((Date.now()/30)%22);c.strokeStyle='#00e5ff';c.lineWidth=3.5;c.beginPath();c.arc(dx,dy,r,0,7);c.stroke();c.fillStyle='#00e5ff';c.font='bold 12px sans-serif';c.fillText('📍 목적지',dx+12,dy-10)}
+  if(destPulse>Date.now()&&destPortIdx!=null&&PORTS[destPortIdx]){const dp=P(destPortIdx),dx=X(dp[0]),dy=Y(dp[1]);const r=18+((Date.now()/30)%22);c.strokeStyle='#00e5ff';c.lineWidth=3.5;c.beginPath();c.arc(dx,dy,r,0,7);c.stroke();c.fillStyle='#00e5ff';c.font='bold 12px sans-serif';c.fillText('📍 목적지',dx+12,dy-10)}
   boat(mx,my,'player',me.dir||1,'★ 내 배','#ffe46b');
   $('stat').textContent=`📅 ${date1492(S.day)}, 금화 ${S.gold}, ${ship()[0]} ${S.hp}/${S.max}, 화물 ${used()}/${S.cap}, 식량 ${Math.ceil(S.food)} 물 ${Math.ceil(S.water)} 포탄 ${S.ball} 자재 ${S.mat}, 선원 ${S.crew}`;
 }
@@ -1101,11 +1107,19 @@ function explorePort(){
   }
   finishDiscovery(list[0],town);
 }
+function discoveryDetailView(d,back,filterReg){
+  const rep=!!reportedSet()[d[0]];
+  const rTag=REG_NAMES[portRegion(d[2])];
+  panel(`<div class="disc-hero"><img src="${discImg(d)}" alt="${d[1]}"><span class="disc-badge">${d[3]} · ${rep?'보고 완료':'미보고'}</span></div><h2>📖 ${d[1]}</h2><p>${d[6]}</p><small>지역: <b>${rTag}</b> · 인근 항구: <b>${PORTS[d[2]][0]}</b> · 유형: <b>${isFieldDisc(d)?'항구 밖(호감작)':'항구 안'}</b><br>발견 보상: <b>${d[4].toLocaleString()}G</b> · 경험치 +${d[5]}</small><br>`,
+    ...(!rep?[['📜 지금 바로 보고하기',()=>pickDiscoveryToReport(d)]]:[]),
+    ['← 도감 목록으로',()=>discoveriesView(back,filterReg)],['닫기',back||town]);
+}
 function discoveriesView(back,filterReg){
   const f=filterReg===undefined?-1:filterReg;
   const regTabs=[['전체',-1],...REG_NAMES.map((rn,idx)=>[rn,idx])];
   const shown=DISCOVERIES.filter(d=>f===-1||portRegion(d[2])===f);
   const foundShown=shown.filter(d=>discSet()[d[0]]).length;
+  const foundBtns=shown.filter(d=>discSet()[d[0]]).map(d=>[`🖼️ ${d[1]}${reportedSet()[d[0]]?' [보고]':''}`,()=>discoveryDetailView(d,back,f)]);
   const rows=shown.map(d=>{
     const found=!!discSet()[d[0]], clued=!!clueSet()[d[0]], rep=!!reportedSet()[d[0]];
     const rTag=REG_NAMES[portRegion(d[2])];
@@ -1118,7 +1132,7 @@ function discoveriesView(back,filterReg){
     const cnt=list.filter(d=>discSet()[d[0]]).length;
     return [`${f===idx?'▸ ':''}${lbl} ${cnt}/${list.length}`,()=>discoveriesView(back,idx)];
   });
-  panel(`<h2>📖 발견물 도감 (${discCount()}/${DISCOVERIES.length})</h2><b>${f===-1?'전체 지역':REG_NAMES[f]}</b> · 발견 ${foundShown}/${shown.length}<br><div style="max-height:220px;overflow-y:auto;text-align:left;padding:4px 2px;font-size:13px;line-height:1.45">${rows}</div>`,...tabBtns,['닫기',back||town]);
+  panel(`<h2>📖 발견물 도감 (${discCount()}/${DISCOVERIES.length})</h2><b>${f===-1?'전체 지역':REG_NAMES[f]}</b> · 발견 ${foundShown}/${shown.length}<br><small>아래 버튼을 누르면 발견물 이미지와 상세 설명을 볼 수 있어요!</small><br><div style="max-height:175px;overflow-y:auto;text-align:left;padding:4px 2px;font-size:13px;line-height:1.45">${rows}</div>`,...foundBtns,...tabBtns,['닫기',back||town]);
 }
 function hostessView(){
   draw();save();
@@ -1488,13 +1502,15 @@ function storyView(){
   const list=HERO_STORIES[S.job]||HERO_STORIES[0];
   const st=storyProg(), cur=currentStoryObj();
   if(!cur){
-    return panel(`${portHeroHtml(S.port)}<h2>📖 ${HERO_NAMES[S.job]||''} 스토리 완결!</h2><b>모든 3장 교차 스토리를 완수했습니다!</b><br><small>✓ ${list.map(x=>x.title).join('<br>✓ ')}</small><br><p>이제 대항해의 전설로 자유롭게 항해하세요!</p>`,['항구로',town]);
+    return panel(`${portHeroHtml(S.port)}<div class="story-cast"><img src="job-${S.job}.jpg" alt="${HERO_NAMES[S.job]||''}"><span>🏆</span></div><h2>📖 ${HERO_NAMES[S.job]||''} 스토리 완결!</h2><b>모든 10장 대서사시 『리베르타스의 새벽』을 완수했습니다!</b><br><small>✓ ${list.map(x=>x.title).join('<br>✓ ')}</small><br><p>이제 대항해의 전설로 자유롭게 항해하세요!</p>`,['항구로',town]);
   }
   const atTarget=(S.port===cur.port);
   const meetTag=cur.meet!=null?`<br>🤝 <b>교차 인물:</b> ${HERO_NAMES[cur.meet]}`:'';
+  const castHtml=cur.meet!=null?`<div class="story-cast"><img src="job-${S.job}.jpg" alt="${HERO_NAMES[S.job]||''}"><span>🤝</span><img src="job-${cur.meet}.jpg" alt="${HERO_NAMES[cur.meet]||''}"></div>`:`<div class="story-cast"><img src="job-${S.job}.jpg" alt="${HERO_NAMES[S.job]||''}"></div>`;
+  const sceneBg=`<div class="disc-hero"><img src="${portRegionBg(cur.port)}" alt="${PORTS[cur.port][0]}"><span class="disc-badge">${cur.title} · ${PORTS[cur.port][0]}</span></div>`;
   if(atTarget){
     return panel(
-      `${portHeroHtml(S.port)}<h2>📖 ${cur.title}</h2>`+
+      `${sceneBg}${castHtml}<h2>📖 ${cur.title}</h2>`+
       `<p>${cur.text}</p>`+
       `${meetTag}<br>🎁 보상: <b>+${cur.gold.toLocaleString()}G</b> · 경험치 +${cur.xp} · 능력치 상승<br>`,
       ['✨ 이벤트 진행하고 보상 받기',()=>{
