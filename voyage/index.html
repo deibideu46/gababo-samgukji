@@ -757,6 +757,7 @@ function win(k){
   const shipBtns=[
     ['이 배로 갈아타기 (지금 배 매각)',()=>{S.gold+=(ship()[3]||0)/2|0;S.ship=t;S.cap=cap;S.max=hp;S.hp=Math.ceil(hp/2);S.crew=Math.min(S.crew,MAX[t]);
       let over=used()-cap;for(const id in S.cargo){if(over<=0)break;const d=Math.min(over,S.cargo[id]);S.cargo[id]-=d;over-=d;if(!S.cargo[id])delete S.cargo[id]}finish(`${name}을(를) 나포해 갈아탔습니다`)},S.crew<MIN[t]],
+    [`📥 나포선 보관하기 (함대 예비선)`,()=>{S.fleetShips=S.fleetShips||[];S.fleetShips.push(t);finish(`${name}을(를) 함대 예비선으로 보관했습니다! (정보 → 함대 편성에서 선장에게 배정 가능)`)}],
     [`팔기 (${price/2|0})`,()=>{S.gold+=price/2|0;finish('나포한 배를 팔았습니다')}],
     ...(o?[[`${offName(o)}에게 맡기기 (자동무역)`,()=>{o.ship=t;finish('나포한 배를 항해사에게 맡겼습니다')}]]:[])
   ];
@@ -786,12 +787,45 @@ function bank(){
     ['1000 예금',()=>{S.gold-=1000;S.bank+=1000;bank()},S.gold<1000],['전액 예금',()=>{S.bank+=S.gold;S.gold=0;bank()},!S.gold],['전액 인출',()=>{S.gold+=dep;S.bank-=dep;bank()},!dep],
     ...(L?[[`상환 ${L.amt}`,()=>{S.gold-=L.amt;S.loan=null;bank()},S.gold<L.amt]]:[2000,5000,20000].map(n=>[`${n} 대출`,()=>{S.gold+=n;S.loan={amt:n*1.1|0,due:S.day+365,y:1};bank()}])),['나가기',town]);
 }
+function pickCaptainShip(o,back,isSwap){
+  const res=S.fleetShips||(S.fleetShips=[]);
+  const btns=[];
+  res.forEach((si,ri)=>{
+    btns.push([`[보유/나포] ${SHIPS[si][0]} (무료 배정)`,()=>{
+      const picked=res.splice(ri,1)[0];
+      if(isSwap&&o.ship!=null)res.push(o.ship);
+      o.ship=picked;o.fleet=true;save();info(back);
+    }]);
+  });
+  SHIPS.forEach((x,i)=>{
+    btns.push([`[새로 구입] ${x[0]} ${x[3]}G`,()=>{
+      if(S.gold<x[3])return;
+      S.gold-=x[3];
+      if(isSwap&&o.ship!=null)res.push(o.ship);
+      o.ship=i;o.fleet=true;save();info(back);
+    },S.gold<x[3]]);
+  });
+  btns.push(['취소',()=>info(back)]);
+  panel(`<h2>${isSwap?'🔄 배 교체':'⭐ 함대 선장 임명'} · ${offName(o)}</h2>보유/나포 예비선을 무료로 주거나 새 배를 사서 맡기세요.<br>`,...btns);
+}
 function info(back){
   draw();
+  const res=S.fleetShips||(S.fleetShips=[]);
+  const activeEscorts=S.off.filter(x=>x.fleet&&x.ship!=null).length;
+  const fleetFull=activeEscorts>=4;
+  const fleetBtns=[];
+  S.off.filter(o=>o.lv>=10).forEach(o=>{
+    if(o.ship==null){
+      fleetBtns.push([`⭐ ${offName(o)} 함대 선장 임명`,()=>pickCaptainShip(o,back,false),fleetFull]);
+    }else{
+      fleetBtns.push([`🔄 ${offName(o)} 교체 (${SHIPS[o.ship][0]})`,()=>pickCaptainShip(o,back,true)]);
+      fleetBtns.push([`⏏️ ${offName(o)} 해임`,()=>{res.push(o.ship);o.ship=null;o.fleet=false;save();info(back)}]);
+    }
+  });
   panel(`<div class="cap-row"><img class="cap-pic" src="job-${S.job}.jpg" alt="${JOBS[S.job][0]}"><div><h2 style="margin:0">선장</h2>${JOBS[S.job][0]} Lv.${lv()} (경험 ${S.exp%100}/100)<br>${STAT.map((n,i)=>`${n} ${stat(i)}`).join(', ')}<br><small>출발지: ${PORTS[START_PORTS[S.job]][0]}</small></div></div>
   <h2>배</h2>${ship()[0]} (${ship()[5]||'기본'}): 내구 ${S.hp}/${S.max}, 적재 ${S.cap}<br>탐험력 +${Math.round(exploreBonus()*100)}%, 선박 속도 보너스 +${(S.ship||0)*3}%, 선원 ${S.crew}명 (최소 ${MIN[S.ship]||0}, 최대 ${MAX[S.ship]||0})<br>포 ${GUNS[S.gun][0]}${S.gun?` (사거리 ${gunRange(S.gun)}칸 · 피해 ${gunDmg(S.gun)})`:''}, 선수상 ${HEADS[S.head][0]}
-  <h2>발견물 & 반려자</h2>발견물: <b>${discCount()}/${DISCOVERIES.length}</b> · 반려자: <b>${S.spouse!=null?`💍 ${hostName(S.spouse)} (${PORTS[S.spouse][0]})`:'미혼'}</b> · 작위: <b>${nobleTitle()}</b> · 스토리: <b>${Math.min(storyProg(),3)}/3장</b> · 계절풍: <b>${seasonInfo()[0]}</b><br>해역 허가: <b>${REG_NAMES.filter((_,i)=>lv()>=REG_REQ_LV[i]).length}/7개 해역 개방</b><br><h2>직업 목표 (추가 보상)</h2>${goalSummaryHtml()}<br><h2>항해사</h2>${S.off.map(o=>`${offName(o)}(${offGender(o)}${o.custom?(o.pirate?'·구 해적':'·포획'):''}) Lv.${o.lv} (${o.xp}/100): ${o.s.map((v,i)=>STAT[i]+' '+v).join(', ')}${o.ship!=null?`, ${SHIPS[o.ship][0]} 선장`:''}`).join('<br>')||'없음'}<br>`,
-  ...S.off.filter(o=>o.lv>=10).map(o=>o.ship==null?[`${offName(o)} 선장 임명`,()=>panel('어떤 배를 맡길까요? (배 값 지불)<br>',...SHIPS.map((x,i)=>[`${x[0]} ${x[3]}`,()=>{S.gold-=x[3];o.ship=i;info(back)},S.gold<x[3]]),['취소',()=>info(back)])]:[`${offName(o)} 복귀`,()=>{S.gold+=SHIPS[o.ship][3]/2|0;o.ship=null;o.fleet=false;info(back)}]),...S.off.filter(o=>o.ship!=null).map(o=>[`${offName(o)}: ${o.fleet?'함대 동행 중 (누르면 자동무역)':'함대에 합류시키기'}`,()=>{o.fleet=!o.fleet;info(back)},!o.fleet&&S.off.filter(x=>x.fleet).length>=4]),...(nextClaimableGoal()>=0?[[`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back))]]:[]),['닫기',back]);
+  <h2>발견물 & 반려자</h2>발견물: <b>${discCount()}/${DISCOVERIES.length}</b> · 반려자: <b>${S.spouse!=null?`💍 ${hostName(S.spouse)} (${PORTS[S.spouse][0]})`:'미혼'}</b> · 작위: <b>${nobleTitle()}</b> · 스토리: <b>${Math.min(storyProg(),3)}/3장</b> · 계절풍: <b>${seasonInfo()[0]}</b><br>해역 허가: <b>${REG_NAMES.filter((_,i)=>lv()>=REG_REQ_LV[i]).length}/7개 해역 개방</b><br><h2>직업 목표 (추가 보상)</h2>${goalSummaryHtml()}<br><h2>⚓ 함대 편성 (${activeEscorts+1}/5척)</h2><small>① 항해사를 Lv.10 이상 육성 → ② 새로 사거나 나포한 배 배정 → ③ 선장 임명/교체/해임</small><br>보유/나포 예비선: <b>${res.length?res.map(si=>SHIPS[si][0]).join(', '):'없음'}</b><br><h2>항해사</h2>${S.off.map(o=>`${offName(o)}(${offGender(o)}${o.custom?(o.pirate?'·구 해적':'·포획'):''}) Lv.${o.lv}${o.lv<10?' (Lv.10 필요)':' (임명 가능)'} (${o.xp}/100): ${o.s.map((v,i)=>STAT[i]+' '+v).join(', ')}${o.ship!=null?`, ${SHIPS[o.ship][0]} 선장`:''}`).join('<br>')||'없음'}<br>`,
+  ...fleetBtns,...(nextClaimableGoal()>=0?[[`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back))]]:[]),['닫기',back]);
 }
 // 직업별: 목표, 필요 수, 현재 수, 엔딩 제목, 이야기
 const seen=()=>Object.keys({[START_PORTS[S.job]]:1,...S.seen}),FARAWAY=['호놀룰루','리마','시드니','부에노스아이레스','퀘벡','한양'];

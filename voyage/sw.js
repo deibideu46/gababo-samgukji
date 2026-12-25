@@ -1,3 +1,3 @@
-const C='gababo-voyage-v37';
+const C='gababo-voyage-v38';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['/','manifest.json','icon192.png','icon512.png','world-earth.jpg','disc-plant.jpg','disc-animal.jpg','disc-nature.jpg','disc-arch.jpg','disc-ruin.jpg','disc-sphinx.jpg','disc-fish.jpg','disc-penguin.jpg','port-bg.jpg','tavern-hostess.jpg','hostess-3.jpg','hostess-2.jpg','hostess-1.jpg','port-americas.jpg','port-asia.jpg','port-arabia.jpg','ship-pirate.png','ship-merchant.png','ship-ally.png','ship-player.png','intro.webp','bgm-sea.mp3','bgm-battle.mp3','bgm-port.mp3','job-0.jpg','job-1.jpg','job-2.jpg','job-3.jpg','job-4.jpg','job-5.jpg'])))});
 self.addEventListener('fetch',e=>{if(e.request.method!='GET')return;e.respondWith(fetch(e.request).then(r=>{if(r.ok){const x=r.clone();caches.open(C).then(c=>c.put(e.request,x))}return r}).catch(()=>caches.match(e.request)))});
