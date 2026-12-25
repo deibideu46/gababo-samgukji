@@ -1,4 +1,4 @@
-const CACHE = 'gababo-samgukji-v2-12';
+const CACHE = 'gababo-samgukji-v2-13';
 const CORE = [
   './',
   './index.html',
@@ -12,7 +12,8 @@ const CORE = [
   './bgm-battle.mp3',
   './map-china-earth.jpg',
   './hero-duel.jpg',
-  './army-battle.jpg'
+  './army-battle.jpg',
+  './capture.jpg'
 ];
 
 self.addEventListener('install', (e) => {

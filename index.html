@@ -256,7 +256,7 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 </head><body>
 <div id="big-result" onclick="this.classList.remove('open')"><div class="br-box" id="br-box"><div class="br-word" id="br-word"></div><div class="br-sub" id="br-sub"></div></div></div><div id="intro-overlay" role="dialog" aria-modal="true" aria-label="가바보 삼국지 오프닝">
   <div class="intro-box">
-    <video id="intro-video" src="./intro.mp4" poster="./intro-poster.jpg" playsinline muted autoplay loop preload="auto"></video>
+    <video id="intro-video" src="./intro.mp4" poster="./intro-poster.jpg" playsinline autoplay loop preload="auto"></video>
     <div class="intro-shade">
       <h2 class="intro-title">가바보 삼국지</h2>
     </div>
@@ -279,7 +279,7 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 <div style="overflow:auto;max-height:70vh"><svg id="map" viewBox="0 0 360 400"></svg></div>
 <div id="panel"></div>
 <div id="log"></div>
-<div class="footer-bar"><button id="preview-ending" class="preview-btn" type="button">엔딩 미리보기</button><span class="version-tag">v2-10</span><button id="reset">처음부터</button></div>
+<div class="footer-bar"><button id="preview-ending" class="preview-btn" type="button">엔딩 미리보기</button><span class="version-tag">v2-13</span><button id="reset">처음부터</button></div>
 <div id="shop-modal" role="dialog" aria-modal="true" aria-label="가바보삼국지 상점">
   <div class="shop-card">
     <div class="shop-head"><h2>🛒 군량·책략 상점</h2><button type="button" class="shop-close" id="shop-close">닫기</button></div>
@@ -626,10 +626,27 @@ function show(msg){
   const arena=armyImg+`<div class="duel-arena">${card(me_,false,allyState,allyDmg)}<div class="vs-col">VS</div>${card(foe,true,foeState,u?foeDmg:(lastFx&&lastFx.p==1?lastFx.dmg:0))}</div>`;
   let clash='';
   if(duelEnd){
+    stopAuto();
     const gHtml=duelEnd.grow?`<div class="grow-pill">📈 ${duelEnd.grow.name} 무력 +${duelEnd.grow.delta}! (${duelEnd.grow.before} → ${duelEnd.grow.after})</div>`:'';
-    clash=`<div class="result-banner ${duelEnd.won?'win':'lose'}">${duelEnd.won?'🏆':'💥'} ${duelEnd.winner.n} 승리! ${duelEnd.loser.n} 포획!${gHtml}</div>`;
-    fight.duelEnd=null;
-  }else if(lastFx){
+    const nextReady=!over1();
+    const capStage=`<div class="battle-stage hero" style="border-color:${duelEnd.won?'#ffd23f':'#ff6b57'};box-shadow:0 0 22px ${duelEnd.won?'rgba(255,210,63,.45)':'rgba(255,80,60,.45)'}"><img src="./capture.jpg" alt="장수 포획" style="animation:duel-cam-pan 6s ease-in-out infinite alternate"/><div class="battle-stage-shade"><span>⛓️ ${duelEnd.loser.n} 포획!</span><span>${duelEnd.winner.n} 승</span></div></div>`;
+    const capBanner=`<div class="result-banner ${duelEnd.won?'win':'lose'}" style="margin:8px 0">${duelEnd.won?'🏆':'💥'} ${duelEnd.winner.n} 승리! ${duelEnd.loser.n} 포획!${gHtml}</div>`;
+    const goBtn=btn(nextReady?'⚔️ 병력 전투 시작':'🏁 전투 결과 확인',()=>{
+      fight.duelEnd=null;
+      if(over1())finish();
+      else show('전면 병력 전투 개시! 손을 내세요.');
+    });
+    goBtn.style.width='100%';
+    goBtn.style.padding='12px 16px';
+    goBtn.style.fontSize='1rem';
+    goBtn.style.fontWeight='900';
+    goBtn.style.background='linear-gradient(180deg,#ffd966,#c98a12)';
+    goBtn.style.color='#1a1204';
+    goBtn.style.border='2px solid #fff0b3';
+    panel(`<div class="panel-head"><span class="panel-title">⛓️ ${C[c].n} 일기토 결판</span><span class="wall-badge">성벽 ${wallIcons}</span></div>${capStage}${capBanner}`,goBtn);
+    return;
+  }
+  if(lastFx){
     const label=lastFx.p==1?`승리!${lastFx.dmg?` -${lastFx.dmg}`:''}`:lastFx.p==2?`패배!${lastFx.dmg?` -${lastFx.dmg}`:''}`:(!u&&lastFx.wallHit?'비김 · 성벽 -1만':'비김!');
     clash=`<div class="clash-bar"><span class="clash-hand">${lastFx.myH}</span><span class="clash-badge ${resCls}">${label}</span><span class="clash-hand">${lastFx.foeH}</span></div>`;
   }else{
@@ -645,7 +662,7 @@ function show(msg){
     const dmg=wasDuel?(f0.hit||0):(p==1||p==2?1:(p==0&&attacking&&wallBefore>0?1:0));
     f0.lastFx={myH:h,foeH:hands[j],p,dmg,wallHit:p==0&&wallBefore>0};
     const m=`나 ${h} 적 ${hands[j]}: ${p==1?'승리':p==2?'패배':'비김'}${f0.hit?`, 피해 ${f0.hit}`:''}`;
-    over1()?(stopAuto(),say(m),finish()):show(m);
+    (over1()&&!f0.duelEnd)?(stopAuto(),say(m),finish()):show(m);
   });b.setAttribute('aria-label',['가위','바위','보'][i]);box.append(b)});
   const wise=(attacking?A:D).filter(g=>WIT[g.n]).sort((p,q)=>WIT[q.n]-WIT[p.n])[0];
   const plans=!u&&wise&&!fight.used?[['화계',0,'1~3만'],['수공',.15,'2~3만']].flatMap(([k,minus,dmg])=>[
@@ -717,7 +734,7 @@ function show(msg){
       f0.duelEnd={winner:me_,loser:foe,won:true,grow:gInfo};
       f0.duel=null;
     }
-    over1()?(stopAuto(),finish()):show(`💥 ${me_.n}의 [${mySkill}]! ${foe.n}에게 치명타 ${rawDmg}!`);
+    (over1()&&!f0.duelEnd)?(stopAuto(),finish()):show(`💥 ${me_.n}의 [${mySkill}]! ${foe.n}에게 치명타 ${rawDmg}!`);
   })]:[];
   if(skillBtns[0]){skillBtns[0].style.background='linear-gradient(180deg,#ffe066,#c98a12)';skillBtns[0].style.color='#1d1404';skillBtns[0].style.fontWeight='800';skillBtns[0].style.borderColor='#fff0a6';}
   const hintHtml=fight.aiNextHand!==null?`<div class="hint-banner">🔮 천리안 예언: 상대의 다음 수는 <b>${hands[fight.aiNextHand]} ${['가위','바위','보'][fight.aiNextHand]}</b> 입니다!</div>`:'';
@@ -1129,21 +1146,62 @@ battle = function(...args){ _origBattle(...args); playBgm('battle'); };
 const _origShowEnding = showEnding;
 showEnding = function(isPreview){ _origShowEnding(isPreview); playBgm('title'); };
 
-// Intro overlay controls
+// Intro overlay controls (auto-start sound on load with first-touch fallback)
 const introOv = $('intro-overlay');
 const introVid = $('intro-video');
 const introSoundBtn = $('intro-sound-btn');
+let introUserMuted = false;
+function syncIntroVidBtn(){
+  if(!introSoundBtn) return;
+  introSoundBtn.textContent = introVid.muted ? '🔊 영상 소리 켜기' : '🔇 영상 소리 끄기';
+}
+function tryPlayIntroSound(fromUser){
+  if(fromUser) introUserMuted = false;
+  introVid.muted = false;
+  introVid.volume = 0.7;
+  const p = introVid.play();
+  if(p && typeof p.then === 'function'){
+    syncIntroVidBtn();
+    p.then(()=>{ syncIntroVidBtn(); })
+     .catch(()=>{
+       if(!fromUser){
+         introVid.muted = true;
+         introVid.play().catch(()=>{});
+       }
+       syncIntroVidBtn();
+     });
+  } else {
+    syncIntroVidBtn();
+  }
+}
 function closeIntro(){
   introOv.classList.add('hide');
   introVid.pause();
   unlockBgm(fight ? 'battle' : (me ? 'map' : 'title'));
 }
 $('intro-start').onclick = closeIntro;
-introSoundBtn.onclick = () => {
-  introVid.muted = !introVid.muted;
-  introVid.play().catch(()=>{});
-  introSoundBtn.textContent = introVid.muted ? '🔊 영상 소리 켜기' : '🔇 영상 소리 끄기';
+introSoundBtn.onclick = (e) => {
+  e.stopPropagation();
+  if(introVid.muted){
+    tryPlayIntroSound(true);
+  } else {
+    introUserMuted = true;
+    introVid.muted = true;
+    syncIntroVidBtn();
+  }
 };
+function unlockIntroOnGesture(e){
+  if(introUserMuted) return;
+  if(e && e.target && (e.target.id === 'intro-sound-btn' || e.target.id === 'intro-start')) return;
+  if(!introOv.classList.contains('hide') && (introVid.muted || introVid.paused)){
+    tryPlayIntroSound(false);
+  } else if(!bgmUnlocked && introOv.classList.contains('hide')){
+    unlockBgm(fight ? 'battle' : (me ? 'map' : 'title'));
+  }
+}
+['pointerdown','touchstart','click','keydown'].forEach(ev => {
+  document.addEventListener(ev, unlockIntroOnGesture, {capture:true, passive:true});
+});
 const introShade = introOv.querySelector('.intro-shade');
 function restartIntroTitle(){
   if(!introShade) return;
@@ -1154,18 +1212,14 @@ function restartIntroTitle(){
 }
 $('intro-replay').onclick = () => {
   bgmAudio.pause();
+  introUserMuted = false;
   introOv.classList.remove('hide');
   restartIntroTitle();
   introVid.currentTime = 0;
-  introVid.muted = !bgmEnabled;
-  introSoundBtn.textContent = introVid.muted ? '🔊 영상 소리 켜기' : '🔇 영상 소리 끄기';
-  introVid.play().catch(()=>{});
+  tryPlayIntroSound(false);
 };
-document.addEventListener('pointerdown', () => {
-  if(!bgmUnlocked && introOv.classList.contains('hide')){
-    unlockBgm(fight ? 'battle' : (me ? 'map' : 'title'));
-  }
-}, {once:true});
+// Attempt immediate unmuted playback on launch
+tryPlayIntroSound(false);
 
 // === Monetization & StoreBridge SDK Adapter (v2-5) ===
 const IS_PRO_EDITION = new URLSearchParams(location.search).get('edition') === 'pro';
