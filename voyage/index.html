@@ -875,16 +875,16 @@ function hostessView(){
       save();
       panel(`<div class="host-card"><img class="host-pic" src="${portHostImg(S.port)}" alt="${n}"><div><b>${n}의 귀띔</b><br>"${near[6]}"<br><small>→ <b>${PORTS[near[2]][0]}</b> 항구에서 [🔭 주변 탐험]을 눌러 보세요! (호감 +4)</small></div></div>`,['고마워! (뒤로)',hostessView],['항구로',town]);
     }],
-    ['🍷 한 잔 사주기 (150G · 호감 +15)',()=>{
-      if(S.gold<150)return hostessView();
-      S.gold-=150; affMap()[pi]=Math.min(100,affVal(pi)+15); save();
-      say(`${n}에게 와인을 대접했습니다! 호감도 ${affMap()[pi]}/100`); hostessView();
-    },S.gold<150],
-    ['🎁 귀한 선물 (500G · 호감 +30)',()=>{
-      if(S.gold<500)return hostessView();
-      S.gold-=500; affMap()[pi]=Math.min(100,affVal(pi)+30); save();
-      say(`${n}이(가) 선물을 받고 기뻐합니다! 호감도 ${affMap()[pi]}/100`); hostessView();
-    },S.gold<500]
+    (()=>{const cdMap=S.hostCD||(S.hostCD={});const left=Math.max(0,30-(Math.floor(S.day)-(cdMap[pi]??-999)));return [left>0?`🍷 한 잔 사주기 (${left}일 후 가능)`:'🍷 한 잔 사주기 (150G · 호감 +15)',()=>{
+      if(left>0||S.gold<150)return hostessView();
+      S.gold-=150; cdMap[pi]=Math.floor(S.day); affMap()[pi]=Math.min(100,affVal(pi)+15); save();
+      say(`${n}에게 와인을 대접했습니다! 호감도 ${affMap()[pi]}/100 (다음 선물 30일 후)`); hostessView();
+    },left>0||S.gold<150];})(),
+    (()=>{const cdMap=S.hostCD||(S.hostCD={});const left=Math.max(0,30-(Math.floor(S.day)-(cdMap[pi]??-999)));return [left>0?`🎁 귀한 선물 (${left}일 후 가능)`:'🎁 귀한 선물 (500G · 호감 +30)',()=>{
+      if(left>0||S.gold<500)return hostessView();
+      S.gold-=500; cdMap[pi]=Math.floor(S.day); affMap()[pi]=Math.min(100,affVal(pi)+30); save();
+      say(`${n}이(가) 선물을 받고 기뻐합니다! 호감도 ${affMap()[pi]}/100 (다음 선물 30일 후)`); hostessView();
+    },left>0||S.gold<500];})()
   ];
   if(!isSpouse && S.spouse==null && v>=100){
     const canMarry=discCount()>=3 || S.gold>=5000;
@@ -969,6 +969,22 @@ function blackjackMenu(){
     ['주점으로 돌아가기',tavern]);
 }
 
+
+
+// === 1492년 대항해시대 실시간 날짜 ===
+function date1492(d){
+  const total=Math.max(0,Math.floor(d||1)-1);
+  const start=new Date(Date.UTC(1492,3,1)); // 1492년 4월 1일 시작
+  start.setUTCDate(start.getUTCDate()+total);
+  return `${start.getUTCFullYear()}년 ${start.getUTCMonth()+1}월 ${start.getUTCDate()}일`;
+}
+setInterval(()=>{
+  if(typeof S==='undefined'||!S||typeof B!=='undefined'&&B)return;
+  if($('intro-overlay')&&$('intro-overlay').style.display!=='none')return;
+  if($('char-overlay')&&$('char-overlay').style.display==='flex')return;
+  S.day+=0.12;
+  const dt=$('clock1492');if(dt)dt.textContent=`📅 ${date1492(S.day)}`;
+},1000);
 
 // === 계절풍 · 후원자 보고/작위 · 목적지 보기 ===
 function seasonInfo(){
@@ -1059,7 +1075,7 @@ function reportOneDiscovery(discId,mode){
     reportedSet()[d[0]]=1;
     S.gold+=gold; gain(xp); S.food=Math.min(supMax(),S.food+5); S.water=Math.min(supMax(),S.water+5);
     save();
-    say(`🏰 왕에게 [${d[1]}] 보고 완료! +${gold.toLocaleString()}G · 경험치 +${xp} · 왕실 보급 +5`);
+    say(`🏰 왕궁에 [${d[1]}] 보고 완료! +${gold.toLocaleString()}G · 경험치 +${xp} · 왕실 보급 +5`);
     return checkRankEvents(()=>sponsorView('royal'));
   }
   if(mode==='scholar'){
@@ -1069,8 +1085,17 @@ function reportOneDiscovery(discId,mode){
     const stUp=Math.floor(reportedCount()/3)-Math.floor(prevN/3);
     if(stUp>0){S.stats[0]+=stUp;S.stats[1]+=stUp;}
     S.gold+=gold; gain(xp); save();
-    say(`📚 학자의 집에 [${d[1]}] 보고! +${gold.toLocaleString()}G · 경험치 +${xp}${stUp>0?` · 항해/운영 +${stUp}`:''}`);
+    say(`📚 학자 저택에 [${d[1]}] 보고! +${gold.toLocaleString()}G · 경험치 +${xp}${stUp>0?` · 항해/운영 +${stUp}`:''}`);
     return checkRankEvents(()=>sponsorView('scholar'));
+  }
+  if(mode==='church'){
+    const gold=Math.round(d[4]*0.45), xp=110;
+    reportedSet()[d[0]]=1;
+    S.gold+=gold; gain(xp); S.hp=Math.min(S.max,S.hp+1);
+    S.food=Math.min(supMax(),S.food+6); S.water=Math.min(supMax(),S.water+6);
+    save();
+    say(`⛪ 교회에 [${d[1]}] 봉헌 보고! +${gold.toLocaleString()}G · 경험치 +${xp} · 내구 +1 · 식량·물 +6 축복`);
+    return checkRankEvents(()=>sponsorView('church'));
   }
   // guild
   const gold=Math.round(d[4]*0.85), xp=60;
@@ -1082,31 +1107,28 @@ function reportOneDiscovery(discId,mode){
 }
 function pickDiscoveryToReport(d,focusMode){
   const hasCastle=SPONSOR_HUBS.has(S.port), isCount=reportedCount()>=15;
-  const gGuild=Math.round(d[4]*0.85), gScholar=Math.round(d[4]*0.55), gRoyal=Math.round(d[4]*1.0);
+  const gGuild=Math.round(d[4]*0.85), gScholar=Math.round(d[4]*0.55), gRoyal=Math.round(d[4]*1.0), gChurch=Math.round(d[4]*0.45);
   const btns=[];
   if(hasCastle){
-    btns.push([isCount?`🏰 왕에게 보고 (+${gRoyal.toLocaleString()}G · 경험 +100)`:`🏰 왕궁 알현 (백작 이상 · ${reportedCount()}/15)`,()=>reportOneDiscovery(d[0],'royal'),!isCount]);
+    btns.push([isCount?`🏰 왕궁 보고 (+${gRoyal.toLocaleString()}G · 경험 +100)`:`🏰 왕궁 (백작 이상 · ${reportedCount()}/15)`,()=>reportOneDiscovery(d[0],'royal'),!isCount]);
   }
-  btns.push([`🏛️ 조합 보고 (+${gGuild.toLocaleString()}G · 포탄/식량 보급)`,()=>reportOneDiscovery(d[0],'guild')]);
-  btns.push([`📚 학자의 집 보고 (+${gScholar.toLocaleString()}G · 경험 +130)`,()=>reportOneDiscovery(d[0],'scholar')]);
+  btns.push([`📚 학자 저택 (+${gScholar.toLocaleString()}G · 경험 +130 · 능력치↑)`,()=>reportOneDiscovery(d[0],'scholar')]);
+  btns.push([`🏛️ 조합 보고 (+${gGuild.toLocaleString()}G · 포탄·식량 보급)`,()=>reportOneDiscovery(d[0],'guild')]);
+  btns.push([`⛪ 교회 보고 (+${gChurch.toLocaleString()}G · 내구+1 · 식량·물+6)`,()=>reportOneDiscovery(d[0],'church')]);
   btns.push(['목록으로',()=>sponsorView(focusMode)]);
-  panel(`${portHeroHtml(S.port)}<h2>🔭 ${d[1]}</h2><small>${d[3]} · ${PORTS[d[2]][0]}</small><p>${d[6]||''}</p><b>보고할 곳을 선택하세요 (보상이 다릅니다!)</b><br>`,...btns);
+  panel(`${portHeroHtml(S.port)}<h2>🔭 ${d[1]}</h2><small>${d[3]} · ${PORTS[d[2]][0]}</small><p>${d[6]||''}</p><b>보고할 기관을 선택하세요!</b><br>`,...btns);
 }
 function sponsorView(focusMode){
   const unreported=Object.keys(discSet()).map(id=>DISCOVERIES[+id]).filter(d=>d&&!reportedSet()[d[0]]);
   const hasCastle=SPONSOR_HUBS.has(S.port);
   const nxt=nextRankInfo();
   const nxtLine=nxt?`다음 승급(<b>${nxt.name}</b>): ${reportedCount()}/${nxt.need}건 보고 (앞으로 ${nxt.need-reportedCount()}건)`:`🏆 최고 작위 <b>대제독</b> 달성!`;
-  const title=focusMode==='royal'?'🏰 왕궁 알현 (개별 보고)':focusMode==='scholar'?'📚 학자의 집 (개별 보고)':'🏛️ 발견물 보고 (개별)';
   if(!unreported.length){
-    return panel(`${portHeroHtml(S.port)}<h2>${title}</h2>새로 보고할 발견물이 없습니다.<br>현재 작위: <b>${nobleTitle()}</b> (보고 완료 ${reportedCount()}/${DISCOVERIES.length})<br>${nxtLine}<br>`,['항구로',town]);
+    return panel(`${portHeroHtml(S.port)}<h2>📜 발견물 보고</h2>새로 보고할 발견물이 없습니다.<br>현재 작위: <b>${nobleTitle()}</b> (보고 완료 ${reportedCount()}/${DISCOVERIES.length})<br>${nxtLine}<br><small>발견 시 왕궁·학자 저택·조합·교회에 하나씩 보고할 수 있어요!</small><br>`,['항구로',town]);
   }
-  const btns=unreported.map(d=>{
-    const rTag=hasCastle?'왕궁/조합/학자':'조합/학자';
-    return [`📌 ${d[1]} (${d[3]}) → 보고하기`,()=>pickDiscoveryToReport(d,focusMode)];
-  });
+  const btns=unreported.map(d=>[`📌 ${d[1]} (${d[3]}) → 보고처 선택`,()=>pickDiscoveryToReport(d,focusMode)]);
   btns.push(['항구로',town]);
-  panel(`${portHeroHtml(S.port)}<h2>${title}</h2>미보고 발견물 <b>${unreported.length}건</b> · <b>하나씩 선택해 보고하세요!</b><br>현재 작위: <b>${nobleTitle()}</b> · ${nxtLine}<br>`,...btns);
+  panel(`${portHeroHtml(S.port)}<h2>📜 발견물 보고 (${unreported.length}건)</h2>하나씩 선택해 <b>왕궁·학자 저택·조합·교회</b> 중 보고하세요!<br>현재 작위: <b>${nobleTitle()}</b> · ${nxtLine}<br><small>${hasCastle?'※ 이 항구엔 🏰 왕궁이 있습니다.':'※ 일반 항구 (학자 저택·조합·교회 이용)'}</small><br>`,...btns);
 }
 // === 6인 주인공 교차 스토리 (대항해시대2 계승) ===
 const HERO_NAMES=['상인 마르코','해적 카탈리나','모험가 데이빗','지도제작자 엘레나','치료사 나디아','군인 코난'];
@@ -1192,7 +1214,7 @@ function town(){showPad(false);padDir={x:0,y:0};
   if(clIdx>=0) btns.push([`🎁 ${clIdx+1}단계 목표 보상 받기`,()=>claimGoalReward(clIdx,town)]);
   const nearD=nearbyUndiscovered(S.port);
   if(nearD.length) btns.push([`🔭 주변 탐험 (발견물 ${nearD.length})`,explorePort]);
-  panel(`${portHeroHtml(S.port)}${S.ended?'🏆 ':''}${gLine}<br>지도에서 항구나 배를 누르면 출항합니다.<br>`,...btns,['교역소',trade],['항구',supply],['⛵ 출항',()=>depart()],['은행',bank],['정보',()=>info(town)],['조선소',yard],['조합',guild],['주점',tavern],['📖 발견물 도감',()=>discoveriesView(town)]);
+  panel(`${portHeroHtml(S.port)}${S.ended?'🏆 ':''}${gLine}<br>지도에서 항구나 배를 누르면 출항합니다.<br>`,...btns,['교역소',trade],['항구',supply],['⛵ 출항',()=>depart()],['은행',bank],['정보',()=>info(town)],['조선소',yard],['조합',guild],['주점',tavern],['📜 발견물 보고',()=>sponsorView()],[(currentStoryObj()&&currentStoryObj().port===S.port?'✨ 스토리 이벤트!':'📖 스토리'),storyView],['📖 발견물 도감',()=>discoveriesView(town)]);
 }
 const AREAS=['유럽','아프리카·중동','아시아·오세아니아','아메리카·태평양'];
 const area=([,lon,lat])=>lon<-30?3:lon>=60?2:lat>=36&&lon<45?0:1;
