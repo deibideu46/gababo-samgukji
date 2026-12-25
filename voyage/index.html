@@ -442,11 +442,18 @@ function battle(n){
 }
 const dis=(a,b)=>Math.hypot(a.pos[0]-b.pos[0],a.pos[1]-b.pos[1]),nearest=(a,l)=>l.slice().sort((x,y)=>dis(a,x)-dis(a,y))[0];
 function board(fn){const f=nearest(B.allies[0],B.foes);if(dis(B.allies[0],f)>60){B.msg='더 가까이 붙으세요';return}stop();B.target=f;fn(f)}
-function bpanel(){panel('<h2>해전</h2>아래 ▲▼◀▶ 방향 버튼으로 내 기함을 조종하세요. 항해사 함대(Lv.10+, 최대 4척)는 자동으로 싸워요.<br>',['💥 발포',fire],['⚔ 일기토',()=>board(()=>duel(100,100,'손을 내세요'))],['🗡 백병전',()=>board(f=>melee(f.crew,'손을 내세요'))],['도주',()=>{const me_=B.allies[0];if(dis(me_,nearest(me_,B.foes))>180||Math.random()<.4)finish('도주했습니다');else B.msg='도주 실패!'}])}
+function bpanel(){
+  const escPct=Math.min(85,Math.round(35+stat(0)*2+(S.ship||0)*1.2+(has('dodge')?15:0)));
+  panel('<h2>해전</h2>아래 ▲▼◀▶ 버튼으로 기함 조종 · 항해사 함대 자동 전투<br>',
+    [S.gun?'💥 발포':'💥 발포 (대포 없음)',fire,!S.gun],
+    ['⚔ 일기토',()=>board(()=>duel(100,100,'손을 내세요'))],
+    ['🗡 백병전',()=>board(f=>melee(f.crew,'손을 내세요'))],
+    [`도주 (${escPct}%)`,()=>{const me_=B.allies[0];const far_=dis(me_,nearest(me_,B.foes))>180;if(far_||Math.random()<escPct/100)finish('도주 성공! 교역품과 식량·물을 모두 지켰습니다.');else B.msg='도주 실패! 적선이 추격합니다!'}]);
+}
 const shot=(a,t,hit,mine)=>B.shots.push({a:a.pos.slice(),t,b:t.pos.slice(),p:0,hit,mine});
 function fire(){
   const a=B.allies[0],f=nearest(a,B.foes);
-  if(a.cd>0)return;if(!S.ball){B.msg='포탄이 없습니다';return}if(dis(a,f)>220){B.msg='사거리 밖입니다';return}
+  if(a.cd>0)return;if(!S.gun){B.msg='대포가 없습니다! 조선소에서 장착하세요';return}if(!S.ball){B.msg='포탄이 없습니다';return}if(dis(a,f)>220){B.msg='사거리 밖입니다';return}
   S.ball--;a.cd=15;shot(a,f,Math.random()<.95-dis(a,f)/350,true);
 }
 function toward(a,t,v){const dx=t[0]-a[0],dy=t[1]-a[1],l=Math.hypot(dx,dy);if(l>v){a[0]+=dx/l*v;a[1]+=dy/l*v}}
@@ -560,7 +567,7 @@ function melee(foes,msg){
     if(foes<=0)return take();if(S.crew<=1)return lose();
     melee(foes,`적 ${hands[j]}: ${r==1?`승리, 적 ${d}명 제압`:r==2?`패배, 선원 ${d}명 잃음`:'비김'}`)}]));
 }
-function lose(){S.hp=1;S.cargo={};S.gold=Math.floor(S.gold/2);S.crew=Math.max(1,Math.ceil(S.crew/2));finish('패배. 화물, 금화 절반, 선원 절반을 잃었습니다.',true)}
+function lose(){S.hp=1;S.cargo={};S.gold=Math.floor(S.gold/2);S.crew=Math.max(1,Math.ceil(S.crew/2));finish('패배. 교역품을 모두 잃었습니다. (식량·물은 그대로 유지됩니다!)',true)}
 function finish(m,defeat){stop();showPad(false);padDir={x:0,y:0};say(m);if(B&&B.n)B.n.cool=80;B=null;busy=false;me.chase=null;if(defeat){me.path=[];me.dest=null;return atSea(`<h2>패배</h2>${m}${S.crew<MIN[S.ship]?`<br>선원 부족(${S.crew}/${MIN[S.ship]}명)으로 절반 속도로 피항할 수 있어요.`:''}`)}if(me.dest!=null)go();else atSea()}
 function wreck(){
   stop();const i=PORTS.map((p,i)=>i).sort((a,b)=>far(me.pos,P(a))-far(me.pos,P(b)))[0];
@@ -987,17 +994,17 @@ function sponsorView(focusMode){
 
 
 // === 6인 주인공 교차 스토리 (대항해시대2 계승) ===
-const HERO_NAMES=['상인 마르코','해적 카탈리나','모험가 조안','지도제작자 엘레나','치료사 나디아','군인 오토'];
+const HERO_NAMES=['상인 마르코','해적 카탈리나','모험가 데이빗','지도제작자 엘레나','치료사 나디아','군인 코난'];
 const HERO_STORIES=[
   [ // 0 상인 (베네치아)
     {ch:1, port:2,  meet:null, title:'1장 · 무너진 가문의 장부', gold:2000, xp:120, stat:[1,2], text:'베네치아 대운하의 은행가가 낡은 채무 장부를 건넵니다. "알렉산드리아의 지도제작자 엘레나가 향료 항로의 비밀을 쥐고 있네. 그녀를 찾아 거래를 트게!"'},
     {ch:2, port:4,  meet:3,    title:'2장 · 알렉산드리아의 밀약', gold:4500, xp:220, stat:[0,1], text:'[교차 조우 · 지도제작자 엘레나] 낡은 지도 위로 두 사람의 눈이 마주칩니다. "자금을 대준다면 인도양 안전 해도를 공유하죠." 두 항해사의 첫 동맹이 맺어집니다!'},
-    {ch:3, port:10, meet:2,    title:'3장 · 말라카의 황금 독점권', gold:10000, xp:400, stat:[1,3], text:'[교차 조우 · 모험가 조안] 조안이 찾은 옛 왕실 인장이 협상을 뒤집습니다. "마르코, 이제 동서양 향료 항로는 당신 이름이오!" 가문의 영광이 완전히 부활합니다.'}
+    {ch:3, port:10, meet:2,    title:'3장 · 말라카의 황금 독점권', gold:10000, xp:400, stat:[1,3], text:'[교차 조우 · 모험가 데이빗] 데이빗이 찾은 옛 왕실 인장이 협상을 뒤집습니다. "마르코, 이제 동서양 향료 항로는 당신 이름이오!" 가문의 영광이 완전히 부활합니다.'}
   ],
   [ // 1 해적 (아바나)
-    {ch:1, port:15, meet:null, title:'1장 · 붉은 깃발의 복수', gold:2200, xp:130, stat:[2,3], text:'아바나 뒷골목에서 옛 부관이 속삭입니다. "흑수함대의 행방은 리스본의 해군 장교 오토가 알고 있소. 적이지만 지금은 손을 잡아야 하오!"'},
-    {ch:2, port:0,  meet:5,    title:'2장 · 리스본의 위태로운 휴전', gold:4800, xp:240, stat:[2,3], text:'[교차 조우 · 군인 오토] 항구 안개 속 검이 교차한 뒤, 오토가 검을 거둡니다. "흑수함대는 우리 모두의 적이오. 한양 근해까지 추격해 끝냅시다."'},
-    {ch:3, port:56, meet:5,    title:'3장 · 동해의 최후 포성', gold:11000, xp:420, stat:[2,3], text:'[교차 조우 · 군인 오토] 오토의 함대와 함께 흑수함대를 격파했습니다! "해적과 제독의 기묘한 우정이군. 이 바다는 이제 당신 뜻대로 항해하시오."'}
+    {ch:1, port:15, meet:null, title:'1장 · 붉은 깃발의 복수', gold:2200, xp:130, stat:[2,3], text:'아바나 뒷골목에서 옛 부관이 속삭입니다. "흑수함대의 행방은 리스본의 해군 장교 코난이 알고 있소. 적이지만 지금은 손을 잡아야 하오!"'},
+    {ch:2, port:0,  meet:5,    title:'2장 · 리스본의 위태로운 휴전', gold:4800, xp:240, stat:[2,3], text:'[교차 조우 · 군인 코난] 항구 안개 속 검이 교차한 뒤, 코난이 검을 거둡니다. "흑수함대는 우리 모두의 적이오. 한양 근해까지 추격해 끝냅시다."'},
+    {ch:3, port:56, meet:5,    title:'3장 · 동해의 최후 포성', gold:11000, xp:420, stat:[2,3], text:'[교차 조우 · 군인 코난] 코난의 함대와 함께 흑수함대를 격파했습니다! "해적과 제독의 기묘한 우정이군. 이 바다는 이제 당신 뜻대로 항해하시오."'}
   ],
   [ // 2 모험가 (리스본)
     {ch:1, port:0,  meet:null, title:'1장 · 사라진 아버지의 나침반', gold:2000, xp:140, stat:[0,2], text:'리스본 부두에서 아버지의 낡은 나침반이 반짝입니다. 뒷면엔 「이스탄불의 상인 마르코에게 보급을 청하라」고 새겨져 있습니다.'},
@@ -1010,8 +1017,8 @@ const HERO_STORIES=[
     {ch:3, port:55, meet:0,    title:'3장 · 부산항의 대지도 완성', gold:10800, xp:430, stat:[0,1], text:'[교차 조우 · 상인 마르코] 마르코의 무역 기록까지 합쳐지자 세상에 없던 완벽한 세계지도가 탄생했습니다! 학회가 기립 박수를 보냅니다.'}
   ],
   [ // 4 치료사 (알렉산드리아)
-    {ch:1, port:4,  meet:null, title:'1장 · 역병을 멈출 약초', gold:2000, xp:130, stat:[1,2], text:'알렉산드리아의 의서가 전합니다. "전설의 해열초는 캘리컷 너머 밀림에 있으며, 모험가 조안이 그 길을 알고 있다."'},
-    {ch:2, port:9,  meet:2,    title:'2장 · 캘리컷의 구조와 단서', gold:4500, xp:230, stat:[0,1], text:'[교차 조우 · 모험가 조안] 밀림 열병에 쓰러진 조안을 구해내자, 그가 고맙다며 신대륙 리마의 약초 원산지 지도를 건넵니다.'},
+    {ch:1, port:4,  meet:null, title:'1장 · 역병을 멈출 약초', gold:2000, xp:130, stat:[1,2], text:'알렉산드리아의 의서가 전합니다. "전설의 해열초는 캘리컷 너머 밀림에 있으며, 모험가 데이빗이 그 길을 알고 있다."'},
+    {ch:2, port:9,  meet:2,    title:'2장 · 캘리컷의 구조와 단서', gold:4500, xp:230, stat:[0,1], text:'[교차 조우 · 모험가 데이빗] 밀림 열병에 쓰러진 데이빗을 구해내자, 그가 고맙다며 신대륙 리마의 약초 원산지 지도를 건넵니다.'},
     {ch:3, port:18, meet:3,    title:'3장 · 리마의 황금 비약', gold:10500, xp:410, stat:[1,2], text:'[교차 조우 · 지도제작자 엘레나] 엘레나의 정밀 지도 덕분에 안데스 고원의 약초를 찾아냈습니다! 수많은 생명을 구한 성녀로 이름이 새겨집니다.'}
   ],
   [ // 5 군인 (이스탄불)
