@@ -1034,63 +1034,64 @@ function checkRankEvents(afterFn){
     ['영광을 받으며 계속하기', ()=>checkRankEvents(afterFn)]
   );
 }
-function reportDiscoveries(mode){
-  const unreported=Object.keys(discSet()).map(id=>DISCOVERIES[+id]).filter(d=>d&&!reportedSet()[d[0]]);
-  if(!unreported.length){say('새로 보고할 발견물이 없습니다.');return sponsorView();}
+function reportOneDiscovery(discId,mode){
+  const d=DISCOVERIES[discId];
+  if(!d||!discSet()[d[0]]||reportedSet()[d[0]]){say('이미 보고했거나 미발견 상태입니다.');return sponsorView(mode);}
   if(mode==='royal'){
-    if(reportedCount()<15){say('왕궁 알현은 백작(보고 15건) 이상만 가능합니다.');return sponsorView();}
-    const gold=unreported.reduce((s,d)=>s+Math.round(d[4]*1.0),0);
-    const xp=unreported.length*100;
-    unreported.forEach(d=>reportedSet()[d[0]]=1);
-    S.gold+=gold; gain(xp); S.food=Math.min(supMax(),S.food+10); S.water=Math.min(supMax(),S.water+10);
+    if(reportedCount()<15){say('왕궁 알현은 백작(보고 15건) 이상만 가능합니다.');return sponsorView(mode);}
+    const gold=Math.round(d[4]*1.0), xp=100;
+    reportedSet()[d[0]]=1;
+    S.gold+=gold; gain(xp); S.food=Math.min(supMax(),S.food+5); S.water=Math.min(supMax(),S.water+5);
     save();
-    say(`🏰 왕에게 보고 완료! +${gold.toLocaleString()}G · 경험치 +${xp} · 왕실 보급 +10`);
-    return checkRankEvents(town);
+    say(`🏰 왕에게 [${d[1]}] 보고 완료! +${gold.toLocaleString()}G · 경험치 +${xp} · 왕실 보급 +5`);
+    return checkRankEvents(()=>sponsorView('royal'));
   }
   if(mode==='scholar'){
-    const gold=unreported.reduce((s,d)=>s+Math.round(d[4]*0.55),0);
-    const xp=unreported.length*130;
+    const gold=Math.round(d[4]*0.55), xp=130;
     const prevN=reportedCount();
-    unreported.forEach(d=>reportedSet()[d[0]]=1);
+    reportedSet()[d[0]]=1;
     const stUp=Math.floor(reportedCount()/3)-Math.floor(prevN/3);
     if(stUp>0){S.stats[0]+=stUp;S.stats[1]+=stUp;}
     S.gold+=gold; gain(xp); save();
-    say(`📚 학자의 집 보고! +${gold.toLocaleString()}G · 경험치 +${xp}${stUp>0?` · 항해/운영 +${stUp}`:''}`);
-    return checkRankEvents(town);
+    say(`📚 학자의 집에 [${d[1]}] 보고! +${gold.toLocaleString()}G · 경험치 +${xp}${stUp>0?` · 항해/운영 +${stUp}`:''}`);
+    return checkRankEvents(()=>sponsorView('scholar'));
   }
   // guild
-  const gold=unreported.reduce((s,d)=>s+Math.round(d[4]*0.85),0);
-  const xp=unreported.length*60;
-  unreported.forEach(d=>reportedSet()[d[0]]=1);
-  S.gold+=gold; gain(xp); S.ball=Math.min(supMax(),S.ball+unreported.length*4); S.food=Math.min(supMax(),S.food+unreported.length*3);
+  const gold=Math.round(d[4]*0.85), xp=60;
+  reportedSet()[d[0]]=1;
+  S.gold+=gold; gain(xp); S.ball=Math.min(supMax(),S.ball+4); S.food=Math.min(supMax(),S.food+3);
   save();
-  say(`🏛️ 조합 보고 완료! +${gold.toLocaleString()}G · 경험치 +${xp} · 포탄/식량 보급`);
-  return checkRankEvents(town);
+  say(`🏛️ 조합에 [${d[1]}] 보고 완료! +${gold.toLocaleString()}G · 경험치 +${xp} · 포탄 +4 · 식량 +3`);
+  return checkRankEvents(()=>sponsorView('guild'));
+}
+function pickDiscoveryToReport(d,focusMode){
+  const hasCastle=SPONSOR_HUBS.has(S.port), isCount=reportedCount()>=15;
+  const gGuild=Math.round(d[4]*0.85), gScholar=Math.round(d[4]*0.55), gRoyal=Math.round(d[4]*1.0);
+  const btns=[];
+  if(hasCastle){
+    btns.push([isCount?`🏰 왕에게 보고 (+${gRoyal.toLocaleString()}G · 경험 +100)`:`🏰 왕궁 알현 (백작 이상 · ${reportedCount()}/15)`,()=>reportOneDiscovery(d[0],'royal'),!isCount]);
+  }
+  btns.push([`🏛️ 조합 보고 (+${gGuild.toLocaleString()}G · 포탄/식량 보급)`,()=>reportOneDiscovery(d[0],'guild')]);
+  btns.push([`📚 학자의 집 보고 (+${gScholar.toLocaleString()}G · 경험 +130)`,()=>reportOneDiscovery(d[0],'scholar')]);
+  btns.push(['목록으로',()=>sponsorView(focusMode)]);
+  panel(`${portHeroHtml(S.port)}<h2>🔭 ${d[1]}</h2><small>${d[3]} · ${PORTS[d[2]][0]}</small><p>${d[6]||''}</p><b>보고할 곳을 선택하세요 (보상이 다릅니다!)</b><br>`,...btns);
 }
 function sponsorView(focusMode){
   const unreported=Object.keys(discSet()).map(id=>DISCOVERIES[+id]).filter(d=>d&&!reportedSet()[d[0]]);
   const hasCastle=SPONSOR_HUBS.has(S.port);
-  const isCount=reportedCount()>=15;
   const nxt=nextRankInfo();
   const nxtLine=nxt?`다음 승급(<b>${nxt.name}</b>): ${reportedCount()}/${nxt.need}건 보고 (앞으로 ${nxt.need-reportedCount()}건)`:`🏆 최고 작위 <b>대제독</b> 달성!`;
-  const title=focusMode==='royal'?'🏰 왕궁 알현 (왕에게 보고)':focusMode==='scholar'?'📚 학자의 집 (발견물 보고)':'🏛️ 발견물 보고';
+  const title=focusMode==='royal'?'🏰 왕궁 알현 (개별 보고)':focusMode==='scholar'?'📚 학자의 집 (개별 보고)':'🏛️ 발견물 보고 (개별)';
   if(!unreported.length){
-    return panel(`${portHeroHtml(S.port)}<h2>${title}</h2>새로 보고할 발견물이 없습니다.<br>현재 작위: <b>${nobleTitle()}</b> · 스토리: <b>${Math.min(storyProg(),3)}/3장</b> (보고 완료 ${reportedCount()}/${DISCOVERIES.length})<br>${nxtLine}<br>`,['항구로',town]);
+    return panel(`${portHeroHtml(S.port)}<h2>${title}</h2>새로 보고할 발견물이 없습니다.<br>현재 작위: <b>${nobleTitle()}</b> (보고 완료 ${reportedCount()}/${DISCOVERIES.length})<br>${nxtLine}<br>`,['항구로',town]);
   }
-  const gGuild=unreported.reduce((s,d)=>s+Math.round(d[4]*0.85),0);
-  const gScholar=unreported.reduce((s,d)=>s+Math.round(d[4]*0.55),0);
-  const gRoyal=unreported.reduce((s,d)=>s+Math.round(d[4]*1.0),0);
-  const btns=[];
-  if(hasCastle){
-    btns.push([isCount?`🏰 왕에게 보고 (+${gRoyal.toLocaleString()}G · 경험 +${unreported.length*100})`:`🏰 왕궁 알현 (백작 이상 · 현재 ${reportedCount()}/15)`,()=>reportDiscoveries('royal'),!isCount]);
-  }
-  btns.push([`🏛️ 조합에 보고 (+${gGuild.toLocaleString()}G · 보급품 보너스)`,()=>reportDiscoveries('guild')]);
-  btns.push([`📚 학자의 집에 보고 (+${gScholar.toLocaleString()}G · 경험 +${unreported.length*130})`,()=>reportDiscoveries('scholar')]);
+  const btns=unreported.map(d=>{
+    const rTag=hasCastle?'왕궁/조합/학자':'조합/학자';
+    return [`📌 ${d[1]} (${d[3]}) → 보고하기`,()=>pickDiscoveryToReport(d,focusMode)];
+  });
   btns.push(['항구로',town]);
-  panel(`${portHeroHtml(S.port)}<h2>${title}</h2>미보고 발견물 <b>${unreported.length}건</b><br>현재 작위: <b>${nobleTitle()}</b> · 스토리: <b>${Math.min(storyProg(),3)}/3장</b> · ${nxtLine}<br><small>보고처마다 보상이 다릅니다! ${hasCastle?'(이 항구엔 🏰 성이 있어요)':'(일반 항구: 조합·학자의 집 이용)'}</small><br><small>${unreported.map(d=>'• '+d[1]).join('<br>')}</small><br>`,...btns);
+  panel(`${portHeroHtml(S.port)}<h2>${title}</h2>미보고 발견물 <b>${unreported.length}건</b> · <b>하나씩 선택해 보고하세요!</b><br>현재 작위: <b>${nobleTitle()}</b> · ${nxtLine}<br>`,...btns);
 }
-
-
 // === 6인 주인공 교차 스토리 (대항해시대2 계승) ===
 const HERO_NAMES=['상인 마르코','해적 카탈리나','모험가 데이빗','지도제작자 엘레나','치료사 나디아','군인 코난'];
 const HERO_STORIES=[
