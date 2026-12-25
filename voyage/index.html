@@ -5,19 +5,31 @@
 <meta name="claude:search" content="항구를 오가며 교역하고 해적과 가위바위보로 싸우는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
-:root{--bg:#eee6d0;--ink:#20303a;--card:#fbf6e6}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#121e26;--ink:#efe6cc;--card:#1d303b}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#121e26;--ink:#efe6cc;--card:#1d303b}
+:root{color-scheme:dark;--bg:#0a1420;--ink:#edf2f7;--card:#122132;--card2:#182b40;--gold:#e6be63;--muted:#9eb3c8;--border:#263c54}
 :root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Nanum Myeongjo",serif}
-main{max-width:520px;margin:auto;padding:10px}
-h1{font-size:1.3rem;margin:0}h2{font-size:1.1rem;margin:4px 0}
-svg{display:block;width:100%;background:#1f5c8c;border:4px ridge #a87b35;box-sizing:border-box}
-svg text{fill:#fff;font-size:5.5px;paint-order:stroke;stroke:#14252e;stroke-width:1.5px;font-weight:700;text-anchor:middle}
-button{font:inherit;color:var(--ink);background:var(--card);border:1px solid #b8943f;border-radius:6px;padding:7px 11px;margin:3px}
-button:disabled{opacity:.4}
-#panel{background:var(--card);padding:10px;border-radius:6px;margin-top:8px}
-#map{display:block;width:100%;touch-action:none;border:4px ridge #a87b35;box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at top,#14263b 0%,#0a1420 55%,#070e17 100%);color:var(--ink);font:14px/1.48 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;min-height:100vh}
+main{max-width:520px;margin:auto;padding:10px 10px calc(76px + env(safe-area-inset-bottom,0))}
+h1{font-size:1.25rem;font-weight:800;letter-spacing:.04em;color:#f5d784;margin:0 0 8px;display:flex;align-items:center;gap:6px}
+h1::before{content:"⚓";font-size:1.05rem}
+h2{font-size:1.05rem;font-weight:800;color:#f5d784;margin:2px 0 6px}
+svg{display:block;width:100%;background:#122a40;border:1px solid var(--border);border-radius:12px;box-sizing:border-box}
+svg text{fill:#fff;font-size:5.5px;paint-order:stroke;stroke:#0a1420;stroke-width:1.5px;font-weight:700;text-anchor:middle}
+button{font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:linear-gradient(180deg,#1d334c 0%,#142538 100%);border:1px solid #355270;border-radius:10px;padding:8px 12px;margin:3px;cursor:pointer;transition:transform .08s,border-color .15s,background .15s}
+button:active{transform:scale(.97);border-color:var(--gold)}
+button:disabled{opacity:.38;cursor:not-allowed}
+#panel{background:var(--card);border:1px solid var(--border);padding:12px;border-radius:14px;margin-top:8px;box-shadow:0 8px 24px rgba(0,0,0,.32)}
+#stat{background:var(--card)!important;border:1px solid var(--border)!important;border-radius:12px!important;padding:9px 11px!important;margin:8px 0!important;font-size:12.5px!important;line-height:1.55!important;color:#dce6f2!important;box-shadow:0 4px 14px rgba(0,0,0,.24)}
+#stat b,#panel b{color:#ffe49b}
+#panel small,#stat small{color:var(--muted)}
+#log{background:rgba(18,33,50,.85);border:1px solid var(--border);border-radius:10px;padding:7px 11px;margin-top:8px;font-size:12.5px;color:#dce6f2;min-height:18px}
+#map{display:block;width:100%;touch-action:none;border:1.5px solid #2e4b69;border-radius:12px;box-sizing:border-box;box-shadow:0 10px 26px rgba(0,0,0,.4)}
+#in,#out,#mine,#dest,#snd{background:#132437;border:1px solid #2d4966;border-radius:999px;padding:6px 12px;font-size:12.5px;margin:6px 3px 2px 0;color:#eef4fa}
+#dest{border-color:#c9a44b;color:#ffe6a3;background:linear-gradient(180deg,#2d2a1b 0%,#1f1c12 100%)}
+#bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(10,20,32,.95);backdrop-filter:blur(12px);border-top:1px solid #263c54;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0));max-width:540px;margin:0 auto}
+#bottom-nav button{background:transparent;border:none;border-radius:10px;padding:5px 2px;margin:0;color:#9eb3c8;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px}
+#bottom-nav button span{font-size:17px;line-height:1}
+#bottom-nav button:active{background:rgba(230,190,99,.14);color:#ffe49b}
+body.in-battle #bottom-nav{display:none!important}
 #intro-overlay,#char-overlay{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:#081624;color:#fbf6e6;overflow-y:auto}
 #intro-overlay{align-items:center;justify-content:space-between;padding:24px 20px calc(36px + env(safe-area-inset-bottom,0));box-sizing:border-box}
 #intro-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
@@ -120,8 +132,15 @@ body.in-battle #panel button{padding:8px 10px;margin:3px;font-size:14px}
 <div id="stat" style="background:rgba(255,250,235,.9);border:1px solid #c9b996;border-radius:8px;padding:7px 9px;margin:6px 0;font-size:13px;line-height:1.45;color:#2c2216"></div>
 <div id="panel"></div>
 <div id="log"></div>
-<div style="text-align:right;margin-top:60px"><button id="new">새 게임</button></div>
+<div style="text-align:right;margin-top:20px"><button id="new">새 게임</button></div>
 </main>
+<nav id="bottom-nav" aria-label="하단 메뉴">
+  <button id="nv-sail" type="button"><span>🧭</span>항해</button>
+  <button id="nv-trade" type="button"><span>📦</span>교역</button>
+  <button id="nv-yard" type="button"><span>⚓</span>조선</button>
+  <button id="nv-story" type="button"><span>📜</span>스토리</button>
+  <button id="nv-fleet" type="button"><span>👥</span>선단</button>
+</nav>
 <script>
 
 const GOODS=[],BASE=[];
@@ -1666,6 +1685,13 @@ function input(){
   el.onpointerup=e=>{if(s&&!moved){const r=el.getBoundingClientRect(),k=el.width/r.width;tap((e.clientX-r.left)*k,(e.clientY-r.top)*k)}s=null};
   $('in').onclick=()=>{Z=Math.min(40,Z*1.4);draw()};$('out').onclick=()=>{Z=Math.max(2,Z/1.4);draw()};
   $('dest').onclick=focusDest;
+const navOk=()=>typeof S!=='undefined'&&S&&!B;
+const nvSail=$('nv-sail'),nvTrade=$('nv-trade'),nvYard=$('nv-yard'),nvStory=$('nv-story'),nvFleet=$('nv-fleet');
+if(nvSail)nvSail.onclick=()=>{if(!navOk())return;if(far(me.pos,P(S.port))<=1)town();else atSea();};
+if(nvTrade)nvTrade.onclick=()=>{if(!navOk())return;if(far(me.pos,P(S.port))<=1)trade();else say('교역소는 항구에서만 이용할 수 있습니다.');};
+if(nvYard)nvYard.onclick=()=>{if(!navOk())return;if(far(me.pos,P(S.port))<=1)yard();else say('조선소·도크는 항구에서만 이용할 수 있습니다.');};
+if(nvStory)nvStory.onclick=()=>{if(!navOk())return;storyView();};
+if(nvFleet)nvFleet.onclick=()=>{if(!navOk())return;info(town);};
   $('mine').onclick=()=>{
     if(B){say('전투 중에는 노란 돛이 내 기함입니다! 바다를 터치해 이동하세요.');return}
     if(!me||!S)return;
