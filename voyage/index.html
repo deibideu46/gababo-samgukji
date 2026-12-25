@@ -95,7 +95,7 @@ button:disabled{opacity:.4}
 <main>
 <h1>가바보 항해</h1>
 <canvas id="map" width="360" height="400"></canvas>
-<button id="in">＋</button><button id="out">－</button><button id="mine">내 배 보기</button><button id="snd">🔊 음악 끄기</button>
+<button id="in">＋</button><button id="out">－</button><button id="mine">내 배 보기</button><button id="dest">📍 목적지</button><button id="snd">🔊 음악 끄기</button>
 <div id="dpad" aria-label="전투 이동 버튼">
   <span></span><button id="d-up" type="button">▲</button><span></span>
   <button id="d-left" type="button">◀</button><button id="d-down" type="button">▼</button><button id="d-right" type="button">▶</button>
@@ -113,6 +113,34 @@ const PORTS=[['리스본',-9,39,[0]],['런던',0,51,[1],-7],['베네치아',12,4
 // 항구별 특산품과 기준가 (PORTS 순서)
 `와인40 올리브유45 코르크30 정어리20 소금15 타일60|양모50 모직물80 주석70 석탄35 맥주30 시계300|유리80 거울110 레이스150 가죽공예90 종이50 향수180|융단170 커피70 견과40 터키석220 도자타일95 장미유190|면화45 파피루스55 대추야자25 밀20 향료160 유향210|상아140 야자유40 땅콩25 북60 고무수지75 사금260|다이아400 타조깃120 치즈45 양고기35 포도40 모피110|흑단130 호박90 캐슈넛55 산호100 코코넛20 바오밥15|몰약180 모카커피95 진주280 낙타가죽50 아라비아검65 단검120|후추120 계피140 생강90 면직물70 루비350 코끼리조각200|육두구210 정향230 사프란250 주석기70 등나무35 장뇌110|비단160 도자기150 차110 옥240 한약재100 폭죽45|은200 칠기130 부채60 일본도270 다시마25 인삼300|양털40 오팔230 유칼립투스50 육포30 캥거루가죽80 진주조개90|은세공220 옥수수20 고추35 카카오100 선인장염료85 흑요석75|설탕70 담배90 럼주65 시가130 마호가니120 바나나15|모피코트190 대구30 메이플25 목재35 철45 총기260|커피원두75 브라질우드105 에메랄드380 오렌지20 앵무새150 카사바15|알파카90 감자18 키니네170 황금상320 구아노40 퀴노아35`
 .split('|').forEach((t,k)=>PORTS[k][3]=t.split(' ').map(q=>{const[,n,b]=q.match(/(\D+)(\d+)/);GOODS.push(n);BASE.push(+b);return GOODS.length-1}));
+
+// === 추가 50개 세계 항구 (총 69개!) ===
+const EXTRA_PORTS=[
+  // 유럽·지중해 (12)
+  ['세비야',-6,37.4,[0,1,2,3]],['바르셀로나',2.2,41.4,[0,1,4,5]],['마르세유',5.4,43.3,[0,1,12,13]],
+  ['제노바',8.9,44.4,[12,13,14,15]],['나폴리',14.3,40.8,[1,2,12,15]],['암스테르담',4.9,52.4,[6,7,8,10]],
+  ['함부르크',10,53.5,[6,7,9,10]],['코펜하겐',12.6,55.7,[6,8,9,10]],['스톡홀름',18.1,59.3,[6,7,9,11]],
+  ['더블린',-6.3,53.3,[6,7,10,11]],['아테네',23.7,37.9,[1,18,19,20]],['라구사',18.1,42.6,[12,14,16,18]],
+  // 아프리카 (9)
+  ['탕헤르',-5.8,35.8,[0,24,25,26]],['알제',3.1,36.8,[24,25,26,27]],['튀니스',10.2,36.8,[18,24,26,27]],
+  ['트리폴리',13.2,32.9,[24,25,26,28]],['카보베르데',-23.5,14.9,[30,31,32,33]],['라고스',3.4,6.5,[30,31,34,35]],
+  ['루안다',13.2,-8.8,[30,33,34,35]],['몸바사',39.7,-4.0,[42,43,44,45]],['잔지바르',39.2,-6.2,[42,43,46,47]],
+  // 중동·인도 (9)
+  ['무스카트',58.6,23.6,[48,49,50,51]],['호르무즈',56.3,27.1,[48,49,50,52]],['바스라',47.8,30.5,[48,49,52,53]],
+  ['제다',39.2,21.5,[24,48,49,50]],['고아',73.8,15.5,[54,55,56,57]],['코친',76.3,9.9,[54,55,57,58]],
+  ['마드라스',80.3,13.1,[54,56,57,59]],['콜롬보',79.9,6.9,[54,55,56,60]],['호르무즈해협',55.0,26.0,[48,50,51,53]],
+  // 동남아·동아시아·오세아니아 (11)
+  ['아체',95.3,5.5,[60,61,62,63]],['자카르타',106.8,-6.2,[60,61,63,64]],['마닐라',121.0,14.6,[60,62,64,65]],
+  ['마카오',113.5,22.2,[66,67,68,69]],['취안저우',118.6,24.9,[66,67,68,70]],['상하이',121.5,31.2,[66,67,69,71]],
+  ['부산',129.0,35.2,[72,73,74,77]],['한양',126.9,37.5,[66,72,73,77]],['에도',139.7,35.7,[72,73,74,75]],
+  ['호놀룰루',-157.8,21.3,[78,79,80,82]],['멜버른',145.0,-37.8,[78,79,80,81]],
+  // 아메리카·카리브 (9)
+  ['퀘벡',-71.2,46.8,[96,97,98,99]],['뉴욕',-74.0,40.7,[96,97,99,100]],['베라크루스',-96.1,19.2,[84,85,86,87]],
+  ['카르타헤나',-75.5,10.4,[90,91,92,93]],['산토도밍고',-69.9,18.5,[90,91,92,94]],['부에노스아이레스',-58.4,-34.6,[102,103,104,106]],
+  ['발파라이소',-71.6,-33.0,[108,109,110,111]],['파나마',-79.5,9.0,[84,90,92,108]],['살바도르',-38.5,-12.9,[102,103,105,107]]
+];
+EXTRA_PORTS.forEach(p=>PORTS.push(p));
+
 // 직업, 특기
 const JOBS=[['상인','구매가 10% 할인'],['해적','해전 전리품 2배'],['모험가','발견 확률과 보상 2배'],['지도제작자','항해 기간 25% 단축'],['치료사','도착할 때마다 선체 1 회복'],['군인','해전에서 30% 확률로 2배 피해']];
 // 직업별 시작 항구: 베네치아, 아바나, 리스본, 런던, 알렉산드리아, 이스탄불
@@ -211,7 +239,7 @@ function route(a,b){
   const path=[cells[0]];for(let i=0;i<cells.length-1;){let j=Math.min(cells.length-1,i+60);while(j>i+1&&!clear(cells[i],cells[j]))j--;path.push(cells[j]);i=j}
   path.push(b.slice());return path;
 }
-let S,price,foe,me,npcs=[],timer,Z=10,cam=null,busy=false,tick=0,shipPulse=0;
+let S,price,foe,me,npcs=[],timer,Z=10,cam=null,busy=false,tick=0,shipPulse=0,destPulse=0,destPortIdx=null;
 const $=id=>document.getElementById(id),cv=()=>$('map');
 // 선원 최소/최대 (30종)
 const MIN=[5,8,7,8,8,10,9,10,10,15,12,20,18,15,22,25,20,38,20,28,35,38,40,48,30,55,60,70,80,85];
@@ -241,7 +269,26 @@ const OFF=[
 ];
 const offName=o=>o.custom&&o.name?o.name:(OFF[o.id]?offName(o):'항해사');
 const offGender=o=>o.custom?(o.gender||'여'):(OFF[o.id]?OFF[o.id][7]:'남');
+const OFFICER_HUBS=new Set([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,21,31,42,50,55,56]);
+const HOSTESS_HUBS=new Set([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,21,23,51,55,56,65]);
+const SPONSOR_HUBS=new Set([0,1,2,3,4,11,12,55,56]);
+const hasHostess=pi=>HOSTESS_HUBS.has(pi);
+function portRegionBg(pi){
+  const r=portRegion(pi);
+  if(r===0||r===1)return 'port-bg.jpg';
+  if(r===2||r===3||r===4)return 'port-arabia.jpg';
+  if(r===5)return 'port-asia.jpg';
+  return 'port-americas.jpg';
+}
+function portHostImg(pi){
+  const r=portRegion(pi);
+  if(r===0||r===1)return 'tavern-hostess.jpg';
+  if(r===2||r===3||r===4)return 'hostess-1.jpg';
+  if(r===5)return 'hostess-2.jpg';
+  return 'hostess-3.jpg';
+}
 function portOfficers(portIdx){
+  if(!OFFICER_HUBS.has(portIdx))return [];
   const r=portRegion(portIdx);
   const pool=OFF.map((x,i)=>i).filter(i=>OFF[i][6]===r);
   if(pool.length<=3)return pool;
@@ -323,6 +370,7 @@ function draw(){
   npcs.forEach(n=>boat(X(n.pos[0]),Y(n.pos[1]),n.pirate?'pirate':'merchant',n.dir||1,Z>5?(n.pirate?`☠ Lv.${n.lv||1}`:`Lv.${n.lv||1}`):'',n.pirate?'#ff8a7a':'#cde8ff'));
   const mx=X(me.pos[0])+(me.path.length?0:11),my=Y(me.pos[1])-(me.path.length?0:5);
   if(shipPulse>Date.now()){const r=20+((Date.now()/35)%20);c.strokeStyle='#ffe14d';c.lineWidth=3;c.beginPath();c.arc(mx,my,r,0,7);c.stroke()}
+  if(destPulse>Date.now()&&destPortIdx!=null&&PORTS[destPortIdx]){const[dx,dy]=xy(P(destPortIdx));const r=18+((Date.now()/30)%22);c.strokeStyle='#00e5ff';c.lineWidth=3.5;c.beginPath();c.arc(dx,dy,r,0,7);c.stroke();c.fillStyle='#00e5ff';c.font='bold 12px sans-serif';c.fillText('📍 목적지',dx+12,dy-10)}
   boat(mx,my,'player',me.dir||1,'★ 내 배','#ffe46b');
   $('stat').textContent=`${Math.floor(S.day)}일, 금화 ${S.gold}, ${ship()[0]} ${S.hp}/${S.max}, 화물 ${used()}/${S.cap}, 식량 ${Math.ceil(S.food)} 물 ${Math.ceil(S.water)} 포탄 ${S.ball} 자재 ${S.mat}, 선원 ${S.crew}`;
 }
@@ -338,7 +386,7 @@ function atSea(notice){
 }
 function step(){
   tick++;
-  const speed=1+(has('fast')?(shipVal('fast')||BONUS[ship()[0]]||.1):0)+exploreBonus()*.5+stat(0)*.02+(job(3)?.25:0),hungry=S.food<=0||S.water<=0,v=.6*speed*(hungry||S.crew<MIN[S.ship]?.5:1),use=.1*(has('save')?(1-Math.max(.3,shipVal('save'))):1)*Math.max(.4,1-stat(1)*.015)*(1+S.crew/200);
+  const speed=1+(has('fast')?(shipVal('fast')||BONUS[ship()[0]]||.1):0)+exploreBonus()*.5+stat(0)*.02+(job(3)?.25:0),hungry=S.food<=0||S.water<=0,v=.18*speed*seasonWindMult()*(hungry||S.crew<MIN[S.ship]?.5:1),use=.1*(has('save')?(1-Math.max(.3,shipVal('save'))):1)*Math.max(.4,1-stat(1)*.015)*(1+S.crew/200);
   const day=Math.floor(S.day);S.day+=.1;S.food=Math.max(0,S.food-use);S.water=Math.max(0,S.water-use);S.bank*=1+.05/300;
   if(hungry&&Math.floor(S.day)>day){const lost=Math.min(S.crew,Math.max(1,Math.ceil(S.crew*.1)));S.crew-=lost;say(`식량이나 물이 없어 선원 ${lost}명이 줄었습니다. 남은 선원 ${S.crew}명`)}
   if(hungry&&!S.crew)return wreck();
@@ -523,7 +571,7 @@ function info(back){
   draw();
   panel(`<div class="cap-row"><img class="cap-pic" src="job-${S.job}.jpg" alt="${JOBS[S.job][0]}"><div><h2 style="margin:0">선장</h2>${JOBS[S.job][0]} Lv.${lv()} (경험 ${S.exp%100}/100)<br>${STAT.map((n,i)=>`${n} ${stat(i)}`).join(', ')}<br><small>출발지: ${PORTS[START_PORTS[S.job]][0]}</small></div></div>
   <h2>배</h2>${ship()[0]} (${ship()[5]||'기본'}): 내구 ${S.hp}/${S.max}, 적재 ${S.cap}<br>탐험력 +${Math.round(exploreBonus()*100)}%, 선원 ${S.crew}명 (최소 ${MIN[S.ship]||0}, 최대 ${MAX[S.ship]||0})<br>포 ${GUNS[S.gun][0]}, 선수상 ${HEADS[S.head][0]}
-  <h2>발견물 & 반려자</h2>발견물: <b>${discCount()}/${DISCOVERIES.length}</b> · 반려자: <b>${S.spouse!=null?`💍 ${hostName(S.spouse)} (${PORTS[S.spouse][0]})`:'미혼'}</b><br><h2>직업 목표 (추가 보상)</h2>${goalSummaryHtml()}<br><h2>항해사</h2>${S.off.map(o=>`${offName(o)}(${offGender(o)}${o.custom?(o.pirate?'·구 해적':'·포획'):''}) Lv.${o.lv} (${o.xp}/100): ${o.s.map((v,i)=>STAT[i]+' '+v).join(', ')}${o.ship!=null?`, ${SHIPS[o.ship][0]} 선장`:''}`).join('<br>')||'없음'}<br>`,
+  <h2>발견물 & 반려자</h2>발견물: <b>${discCount()}/${DISCOVERIES.length}</b> · 반려자: <b>${S.spouse!=null?`💍 ${hostName(S.spouse)} (${PORTS[S.spouse][0]})`:'미혼'}</b> · 작위: <b>${nobleTitle()}</b> · 계절풍: <b>${seasonInfo()[0]}</b><br><h2>직업 목표 (추가 보상)</h2>${goalSummaryHtml()}<br><h2>항해사</h2>${S.off.map(o=>`${offName(o)}(${offGender(o)}${o.custom?(o.pirate?'·구 해적':'·포획'):''}) Lv.${o.lv} (${o.xp}/100): ${o.s.map((v,i)=>STAT[i]+' '+v).join(', ')}${o.ship!=null?`, ${SHIPS[o.ship][0]} 선장`:''}`).join('<br>')||'없음'}<br>`,
   ...S.off.filter(o=>o.lv>=10).map(o=>o.ship==null?[`${offName(o)} 선장 임명`,()=>panel('어떤 배를 맡길까요? (배 값 지불)<br>',...SHIPS.map((x,i)=>[`${x[0]} ${x[3]}`,()=>{S.gold-=x[3];o.ship=i;info(back)},S.gold<x[3]]),['취소',()=>info(back)])]:[`${offName(o)} 복귀`,()=>{S.gold+=SHIPS[o.ship][3]/2|0;o.ship=null;o.fleet=false;info(back)}]),...S.off.filter(o=>o.ship!=null).map(o=>[`${offName(o)}: ${o.fleet?'함대 동행 중 (누르면 자동무역)':'함대에 합류시키기'}`,()=>{o.fleet=!o.fleet;info(back)},!o.fleet&&S.off.filter(x=>x.fleet).length>=4]),...(nextClaimableGoal()>=0?[[`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back))]]:[]),['닫기',back]);
 }
 // 직업별: 목표, 필요 수, 현재 수, 엔딩 제목, 이야기
@@ -615,7 +663,7 @@ const affVal=pi=>affMap()[pi]||0;
 const affTitle=v=>v>=100?'💍 배우자 후보':v>=70?'💕 연인':v>=40?'😊 호감':v>=15?'🙂 지인':'첫 만남';
 function portHeroHtml(pi){
   const p=PORTS[pi],sp=S.spouse!=null?` · 💍 ${hostName(S.spouse)}와 부부`:'';
-  return `<div class="port-hero"><img src="port-bg.jpg" alt="${p[0]} 항구"><div class="ph-cap"><span>${p[0]} 항구</span><span class="ph-sub">${REG_NAMES[portRegion(pi)]} · 발견 ${discCount()}/${DISCOVERIES.length}${sp}</span></div></div>`;
+  return `<div class="port-hero"><img src="${portRegionBg(pi)}" alt="${p[0]} 항구"><div class="ph-cap"><span>${p[0]} 항구</span><span class="ph-sub">${REG_NAMES[portRegion(pi)]} · 발견 ${discCount()}/${DISCOVERIES.length}${sp}</span></div></div>`;
 }
 function nearbyUndiscovered(pi){
   return DISCOVERIES.filter(d=>d[2]===pi && !discSet()[d[0]]);
@@ -629,7 +677,7 @@ function explorePort(){
   const bonus=1+exploreBonus();
   const g=Math.round(d[4]*bonus), xp=Math.round(d[5]*bonus);
   S.gold+=g; gain(xp); save();
-  panel(`${portHeroHtml(S.port)}<h2>🔭 발견! 「${d[1]}」</h2><b>[${d[3]}]</b> ${d[6]}<br><br>🏆 발견 보상: <b>+${g.toLocaleString()}G</b> · 경험치 +${xp}<br>도감 달성: <b>${discCount()}/${DISCOVERIES.length}</b><br>`,['계속 항구 보기',town],['📖 발견물 도감',()=>discoveriesView(town)]);
+  panel(`${portHeroHtml(S.port)}<h2>🔭 발견! 「${d[1]}」</h2><b>[${d[3]}]</b> ${d[6]}<br><br>🏆 발견 보상: <b>+${g.toLocaleString()}G</b> · 경험치 +${xp}<br>도감 달성: <b>${discCount()}/${DISCOVERIES.length}</b><br>`,['계속 항구 보기',town],...(SPONSOR_HUBS.has(S.port)?[['👑 후원자 보고',sponsorView]]:[]),['📖 발견물 도감',()=>discoveriesView(town)]);
 }
 function discoveriesView(back){
   const rows=DISCOVERIES.map(d=>{
@@ -657,7 +705,7 @@ function hostessView(){
       clueSet()[near[0]]=1;
       affMap()[pi]=Math.min(100,affVal(pi)+4);
       save();
-      panel(`<div class="host-card"><img class="host-pic" src="tavern-hostess.jpg" alt="${n}"><div><b>${n}의 귀띔</b><br>"${near[6]}"<br><small>→ <b>${PORTS[near[2]][0]}</b> 항구에서 [🔭 주변 탐험]을 눌러 보세요! (호감 +4)</small></div></div>`,['고마워! (뒤로)',hostessView],['항구로',town]);
+      panel(`<div class="host-card"><img class="host-pic" src="${portHostImg(S.port)}" alt="${n}"><div><b>${n}의 귀띔</b><br>"${near[6]}"<br><small>→ <b>${PORTS[near[2]][0]}</b> 항구에서 [🔭 주변 탐험]을 눌러 보세요! (호감 +4)</small></div></div>`,['고마워! (뒤로)',hostessView],['항구로',town]);
     }],
     ['🍷 한 잔 사주기 (150G · 호감 +15)',()=>{
       if(S.gold<150)return hostessView();
@@ -675,11 +723,11 @@ function hostessView(){
     btns.push(['💍 청혼·결혼하기 (발견 3종 또는 5,000G)',()=>{
       if(!canMarry)return;
       S.spouse=pi; gain(300); save();
-      panel(`<div class="host-card"><img class="host-pic" src="tavern-hostess.jpg" alt="${n}"><div><b>💍 결혼 축하합니다!</b><br>${PORTS[pi][0]}의 ${n}와(과) 부부가 되었습니다!<br><small>영구 반려자 버프: 항구 입항 시 식량·물 보급 보너스 + 경험치 +300</small></div></div>`,['행복하게 항해하기',town]);
+      panel(`<div class="host-card"><img class="host-pic" src="${portHostImg(S.port)}" alt="${n}"><div><b>💍 결혼 축하합니다!</b><br>${PORTS[pi][0]}의 ${n}와(과) 부부가 되었습니다!<br><small>영구 반려자 버프: 항구 입항 시 식량·물 보급 보너스 + 경험치 +300</small></div></div>`,['행복하게 항해하기',town]);
     },!canMarry]);
   }
   btns.push(['주점으로 돌아가기',tavern]);
-  panel(`<h2>${PORTS[pi][0]} 주점 여급 · ${n}</h2><div class="host-card"><img class="host-pic" src="tavern-hostess.jpg" alt="${n}"><div style="flex:1"><b>${n}</b> · ${isSpouse?'💍 사랑하는 배우자':affTitle(v)}<div class="aff-bar"><i style="width:${Math.min(100,v)}%"></i></div><small>호감도 ${v}/100</small><br>${msg}</div></div>${clueTxt}`,...btns);
+  panel(`<h2>${PORTS[pi][0]} 주점 여급 · ${n}</h2><div class="host-card"><img class="host-pic" src="${portHostImg(S.port)}" alt="${n}"><div style="flex:1"><b>${n}</b> · ${isSpouse?'💍 사랑하는 배우자':affTitle(v)}<div class="aff-bar"><i style="width:${Math.min(100,v)}%"></i></div><small>호감도 ${v}/100</small><br>${msg}</div></div>${clueTxt}`,...btns);
 }
 
 // === 주점 블랙잭 미니게임 ===
@@ -753,6 +801,57 @@ function blackjackMenu(){
     ['주점으로 돌아가기',tavern]);
 }
 
+
+// === 계절풍 · 후원자 보고/작위 · 목적지 보기 ===
+function seasonInfo(){
+  const m=Math.floor((S.day-1)/30)%4;
+  return [['🌸 봄 무역풍',1.05],['☀️ 여름 남서풍',1.12],['🍂 가을 편서풍',1.02],['❄️ 겨울 북동풍',0.92]][m];
+}
+const seasonWindMult=()=>seasonInfo()[1];
+const reportedSet=()=>S.reported||(S.reported={});
+const reportedCount=()=>Object.keys(reportedSet()).length;
+function nobleTitle(){
+  const n=reportedCount();
+  if(n>=24)return '대제독';if(n>=20)return '공작';if(n>=15)return '백작';
+  if(n>=10)return '자작';if(n>=6)return '남작';if(n>=3)return '준남작';return '평민';
+}
+function activeDestPort(){
+  if(S.quest){
+    if(S.quest.type==='deliver'&&S.quest.to!=null)return S.quest.to;
+    if(S.quest.type==='buy'){
+      if((S.cargo[S.quest.g]||0)>=10)return S.quest.from;
+      const srcIdx=PORTS.findIndex(p=>p[3].includes(S.quest.g));
+      return srcIdx>=0?srcIdx:S.quest.from;
+    }
+    if(S.quest.type==='hunt')return S.quest.from;
+  }
+  const clueIds=Object.keys(clueSet()).filter(id=>DISCOVERIES[+id]&&!discSet()[+id]);
+  if(clueIds.length)return DISCOVERIES[+clueIds[0]][2];
+  return null;
+}
+function focusDest(){
+  const idx=activeDestPort();
+  if(idx==null){say('현재 진행 중인 조합 의뢰나 여급 단서가 없습니다.');return;}
+  destPortIdx=idx; cam=P(idx).slice(); if(Z<10)Z=10; destPulse=Date.now()+2600;
+  say(`📍 목적지: ${PORTS[idx][0]} 항구 위치로 이동했습니다.`);
+  draw();
+  let t=0;const iv=setInterval(()=>{t++;if(B||Date.now()>destPulse||t>32){clearInterval(iv);if(!B)draw();return}draw()},80);
+}
+function sponsorView(){
+  const unreported=Object.keys(discSet()).map(id=>DISCOVERIES[+id]).filter(d=>d&&!reportedSet()[d[0]]);
+  if(!unreported.length){
+    return panel(`${portHeroHtml(S.port)}<h2>👑 후원자 보고</h2>새로 보고할 발견물이 없습니다.<br>현재 작위: <b>${nobleTitle()}</b> (보고 완료 ${reportedCount()}/${DISCOVERIES.length})<br>`,['항구로',town]);
+  }
+  const totalBonus=unreported.reduce((s,d)=>s+Math.round(d[4]*0.65),0);
+  panel(`${portHeroHtml(S.port)}<h2>👑 후원자 보고</h2>미보고 발견물 <b>${unreported.length}건</b><br>보고 보상 합계: <b>+${totalBonus.toLocaleString()}G</b> + 작위 점수!<br>현재 작위: <b>${nobleTitle()}</b><br><small>${unreported.map(d=>'• '+d[1]).join('<br>')}</small><br>`,
+    [`👑 일괄 보고하기 (+${totalBonus.toLocaleString()}G)`,()=>{
+      unreported.forEach(d=>reportedSet()[d[0]]=1);
+      S.gold+=totalBonus; gain(unreported.length*70); save();
+      say(`후원자 보고 완료! +${totalBonus.toLocaleString()}G · 작위: ${nobleTitle()}`);
+      town();
+    }],['뒤로',town]);
+}
+
 function town(){showPad(false);padDir={x:0,y:0};
   busy=false;S.pos=me.pos;if(S.ship<0&&S.loan&&S.gold+S.bank<SHIPS[0][3])return over();
   const G=GOALS[S.job],clIdx=nextClaimableGoal();
@@ -804,14 +903,20 @@ function guild(){
 }
 function tavern(){
   draw();save();const top=MAX[S.ship]||0,add=Math.min(5,top-S.crew);
-  const local=portOfficers(S.port);
-  const rName=REG_NAMES[portRegion(S.port)], hn=hostName(S.port), hv=affVal(S.port);
-  const spTag=S.spouse===S.port?'💍 배우자':affTitle(hv);
-  panel(`<h2>주점 · ${PORTS[S.port][0]}</h2><div class="host-card"><img class="host-pic" src="tavern-hostess.jpg" alt="${hn}"><div><b>여급 ${hn}</b> · ${spTag}<br><small>호감도 ${hv}/100 · 정보·퀘스트·결혼</small><br><small>선원 ${S.crew}명 (최소 ${MIN[S.ship]||0}, 최대 ${top}) · ${rName}</small></div></div>`,
-    [`👩 여급 ${hn} (정보·호감·결혼)`,hostessView],
-    ['🃏 블랙잭 게임',blackjackMenu],
-    [`선원 ${add}명 고용 ${add*30}`,()=>{S.crew+=add;S.gold-=add*30;tavern()},add<=0||S.gold<add*30],['선원 5명 해고',()=>{S.crew=Math.max(0,S.crew-5);tavern()},!S.crew],
-    ...local.map(i=>{const[n,a,b,c,d,cost,,gen]=OFF[i];const have=S.off.some(o=>!o.custom&&o.id==i);return[have?`${n}(${gen}) · 고용함`:`${n}(${gen}): 항${a} 운${b} 검${c} 포${d}, ${cost}`,()=>{S.gold-=cost;S.off.push({id:i,lv:1,xp:0,s:[a,b,c,d],ship:null,fleet:false});tavern()},have||S.gold<cost]}),['나가기',town]);
+  const local=portOfficers(S.port), rName=REG_NAMES[portRegion(S.port)], hasH=hasHostess(S.port);
+  const hn=hostName(S.port), hv=affVal(S.port), spTag=S.spouse===S.port?'💍 배우자':affTitle(hv);
+  const hostBox=hasH?`<div class="host-card"><img class="host-pic" src="${portHostImg(S.port)}" alt="${hn}"><div><b>여급 ${hn}</b> · ${spTag}<br><small>호감도 ${hv}/100 · 정보·퀘스트·결혼</small><br><small>선원 ${S.crew}명 (최소 ${MIN[S.ship]||0}, 최대 ${top}) · ${rName}</small></div></div>`:
+    `<p><small>이곳은 작은 항구라 주점 여급이 상주하지 않습니다. 주요 거점 항구에서 여급과 항해사를 만나 보세요!</small><br>선원 ${S.crew}명 (최소 ${MIN[S.ship]||0}, 최대 ${top}) · ${rName}</p>`;
+  const btns=[];
+  if(hasH) btns.push([`👩 여급 ${hn} (정보·호감·결혼)`,hostessView]);
+  btns.push(['🃏 블랙잭 게임',blackjackMenu]);
+  btns.push([`선원 ${add}명 고용 ${add*30}`,()=>{S.crew+=add;S.gold-=add*30;tavern()},add<=0||S.gold<add*30]);
+  btns.push(['선원 5명 해고',()=>{S.crew=Math.max(0,S.crew-5);tavern()},!S.crew]);
+  if(local.length){
+    local.forEach(i=>{const[n,a,b,c,d,cost,,gen]=OFF[i];const have=S.off.some(o=>!o.custom&&o.id==i);btns.push([have?`${n}(${gen}) · 고용함`:`${n}(${gen}): 항${a} 운${b} 검${c} 포${d}, ${cost}`,()=>{S.gold-=cost;S.off.push({id:i,lv:1,xp:0,s:[a,b,c,d],ship:null,fleet:false});tavern()},have||S.gold<cost])});
+  }
+  btns.push(['나가기',town]);
+  panel(`<h2>주점 · ${PORTS[S.port][0]}</h2>${hostBox}`,...btns);
 }
 function tap(x,y){
   if(B)return;if(busy)return;
@@ -842,6 +947,7 @@ function input(){
   el.onpointermove=e=>{if(!s||B)return;const k=el.width/el.clientWidth,dx=(e.clientX-s[0])*k,dy=(e.clientY-s[1])*k;if(Math.hypot(dx,dy)>8){moved=true;cam=[(s[2]-dx/Z+360)%360,s[3]-dy/Z];draw()}};
   el.onpointerup=e=>{if(s&&!moved){const r=el.getBoundingClientRect(),k=el.width/r.width;tap((e.clientX-r.left)*k,(e.clientY-r.top)*k)}s=null};
   $('in').onclick=()=>{Z=Math.min(40,Z*1.4);draw()};$('out').onclick=()=>{Z=Math.max(2,Z/1.4);draw()};
+  $('dest').onclick=focusDest;
   $('mine').onclick=()=>{
     if(B){say('전투 중에는 노란 돛이 내 기함입니다! 바다를 터치해 이동하세요.');return}
     if(!me||!S)return;
