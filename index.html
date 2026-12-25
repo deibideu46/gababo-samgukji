@@ -279,7 +279,7 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 <div style="overflow:auto;max-height:70vh"><svg id="map" viewBox="0 0 360 400"></svg></div>
 <div id="panel"></div>
 <div id="log"></div>
-<div class="footer-bar"><button id="preview-ending" class="preview-btn" type="button">엔딩 미리보기</button><span class="version-tag">v2-7</span><button id="reset">처음부터</button></div>
+<div class="footer-bar"><button id="preview-ending" class="preview-btn" type="button">엔딩 미리보기</button><span class="version-tag">v2-8</span><button id="reset">처음부터</button></div>
 <div id="shop-modal" role="dialog" aria-modal="true" aria-label="가바보삼국지 상점">
   <div class="shop-card">
     <div class="shop-head"><h2>🛒 군량·책략 상점</h2><button type="button" class="shop-close" id="shop-close">닫기</button></div>
@@ -387,9 +387,12 @@ function start(){
   const fWrap=document.createElement('div');fWrap.className='scene-foot';fWrap.append(btn('📖 게임 방법',()=>help(start)));
   panel('<b>시나리오를 고르세요</b>',gWrap,fWrap);
 }
+const factionCities=f=>own.filter(o=>o===f).length;
+const territoryBonus=f=>Math.min(6,Math.max(0,factionCities(f)-1)); // 성 2개부터 추가 1개당 장수 최대 병력 +1만 (최대 +6만)
+const effMax=g=>g.max+(g.f&&g.f!=='-'?territoryBonus(g.f):0);
 function load(k){
   scene=SC[k];
-  scene[2].split(';').forEach(t=>{const[f,cs,gs]=t.split('='),ids=cs.split(',').map(n=>n-1);F[f]=[f,COL[f]];ids.forEach(i=>own[i]=f);gs.split(',').forEach((n,j)=>{const m=M[n],max=Math.max(2,Math.round(m/12));G.push({n,m,c:ids[j%ids.length],f,t:max,max,lord:j===0})});if(ids.length>1){const rc=safeRearCity(f,null);const ld=G.find(g=>g.f===f&&g.lord);if(ld&&rc!==null)ld.c=rc;}});
+  scene[2].split(';').forEach(t=>{const[f,cs,gs]=t.split('='),ids=cs.split(',').map(n=>n-1);F[f]=[f,COL[f]];ids.forEach(i=>own[i]=f);const tb=Math.min(6,Math.max(0,ids.length-1));gs.split(',').forEach((n,j)=>{const m=M[n],base=Math.max(2,Math.round(m/12)),startT=base+tb;G.push({n,m,c:ids[j%ids.length],f,t:startT,max:base,lord:j===0})});if(ids.length>1){const rc=safeRearCity(f,null);const ld=G.find(g=>g.f===f&&g.lord);if(ld&&rc!==null)ld.c=rc;}});
   draw();
   panel(`<b>${scene[0]}</b>: 세력을 고르세요<br>`,...Object.keys(F).slice(1).map(f=>{const m=C.filter((c,i)=>own[i]==f);return btn(m.length>1?`${f} (${m[0].n} 등 ${m.length}곳)`:`${f} (${m[0].n})`,()=>{me=f;draw();help(idle)})}),btn('뒤로',start));
 }
@@ -436,7 +439,8 @@ function draw(){
 function info(i){
   const g=at(i),best=[...g].sort((a,b)=>b.m-a.m)[0],f=own[i];
   const isCap=f!=='-'&&G.some(x=>x.f===f&&x.lord&&x.c===i);
-  const cells=[['병사',sum(g)+'만'],['현역장수',g.length],['최고 무력',best?best.m:0],['성벽',3]];
+  const fCnt=f!=='-'?factionCities(f):0,tb=f!=='-'?territoryBonus(f):0;
+  const cells=[['병사',sum(g)+'만'],['현역장수',g.length],['최고 무력',best?best.m:0],['영토',fCnt?`${fCnt}곳 (+${tb}만)`:'-']];
   return `<h2>${i+1}. ${C[i].n}${isCap?' <span style="font-size:.78rem;color:#ffd23f">👑 수도</span>':''}</h2><div>군주 ${G.length&&f!='-'?f:'없음'}, 태수 ${best?best.n:'없음'}</div><div class="grid">${cells.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`;
 }
 function idle(){
@@ -584,7 +588,7 @@ function show(msg){
   const a=u?u.a:A[0],d=u?u.d:D[0];
   const me_=attacking?a:d,foe=attacking?d:a,hands=['✌️','✊','✋'];
   const getCur=g=>u?(g==u.a?u.ha:u.hd):g.t;
-  const getMax=g=>u?(g==u.a?u.maxHa:u.maxHd):Math.max(g.max||g.t,g.t,1);
+  const getMax=g=>u?(g==u.a?u.maxHa:u.maxHd):Math.max(effMax(g),g.t,1);
   const resCls=lastFx?({1:'win',2:'lose',0:'draw'}[lastFx.p]):'';
   const allyState=lastFx?(lastFx.p==1?'winner':lastFx.p==2?'loser':'draw'):'';
   const foeState=lastFx?(lastFx.p==2?'winner':lastFx.p==1?'loser':'draw'):'';
@@ -838,7 +842,21 @@ function next(){
   if(end())return;
   const f=queue.shift();
   if(!f){
-    turn++;G.forEach(g=>{if(g.t<g.max)g.t++});
+    turn++;
+    // 기본 징병: 영토 보너스가 포함된 effMax까지 매달 +1만
+    G.forEach(g=>{const mx=effMax(g);if(g.t<mx)g.t++;});
+    // 대국 징병 보너스: 성 3개마다 매달 병력 부족 장수 1명에게 +1만 추가 징병!
+    Object.keys(F).filter(k=>k!=='-').forEach(fk=>{
+      const cnt=factionCities(fk),bonusRolls=Math.floor(cnt/3);
+      if(!bonusRolls)return;
+      const needy=G.filter(g=>g.f===fk&&g.c>=0&&g.t<effMax(g)).sort((a,b)=>a.t-b.t);
+      let given=0;
+      for(let bi=0;bi<bonusRolls&&bi<needy.length;bi++){
+        const tg=needy[bi],mx=effMax(tg);
+        if(tg.t<mx){tg.t++;given++;}
+      }
+      if(given>0)say(`🏛 ${fk}, 영토(${cnt}곳) 징병 보너스 +${given}만`);
+    });
     const mine=C.map((x,i)=>i).filter(i=>own[i]==me);
     if(Math.random()<.35)found.push(mine[Math.random()*mine.length|0]);
     const k=SC.indexOf(scene),[when,text,run]=EV[k];
