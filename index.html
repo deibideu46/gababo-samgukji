@@ -279,7 +279,7 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 <div style="overflow:auto;max-height:70vh"><svg id="map" viewBox="0 0 360 400"></svg></div>
 <div id="panel"></div>
 <div id="log"></div>
-<div class="footer-bar"><button id="preview-ending" class="preview-btn" type="button">엔딩 미리보기</button><span class="version-tag">v2-6</span><button id="reset">처음부터</button></div>
+<div class="footer-bar"><button id="preview-ending" class="preview-btn" type="button">엔딩 미리보기</button><span class="version-tag">v2-7</span><button id="reset">처음부터</button></div>
 <div id="shop-modal" role="dialog" aria-modal="true" aria-label="가바보삼국지 상점">
   <div class="shop-card">
     <div class="shop-head"><h2>🛒 군량·책략 상점</h2><button type="button" class="shop-close" id="shop-close">닫기</button></div>
@@ -389,7 +389,7 @@ function start(){
 }
 function load(k){
   scene=SC[k];
-  scene[2].split(';').forEach(t=>{const[f,cs,gs]=t.split('='),ids=cs.split(',').map(n=>n-1);F[f]=[f,COL[f]];ids.forEach(i=>own[i]=f);gs.split(',').forEach((n,j)=>{const m=M[n],max=Math.max(2,Math.round(m/12));G.push({n,m,c:ids[j%ids.length],f,t:max,max,lord:j===0})})});
+  scene[2].split(';').forEach(t=>{const[f,cs,gs]=t.split('='),ids=cs.split(',').map(n=>n-1);F[f]=[f,COL[f]];ids.forEach(i=>own[i]=f);gs.split(',').forEach((n,j)=>{const m=M[n],max=Math.max(2,Math.round(m/12));G.push({n,m,c:ids[j%ids.length],f,t:max,max,lord:j===0})});if(ids.length>1){const rc=safeRearCity(f,null);const ld=G.find(g=>g.f===f&&g.lord);if(ld&&rc!==null)ld.c=rc;}});
   draw();
   panel(`<b>${scene[0]}</b>: 세력을 고르세요<br>`,...Object.keys(F).slice(1).map(f=>{const m=C.filter((c,i)=>own[i]==f);return btn(m.length>1?`${f} (${m[0].n} 등 ${m.length}곳)`:`${f} (${m[0].n})`,()=>{me=f;draw();help(idle)})}),btn('뒤로',start));
 }
@@ -460,7 +460,7 @@ function choose(){
 function battle(A,from,c,attacking){
   A.sort((a,b)=>b.m-a.m);
   const D=ready(c);
-  fight={A,D,from,c,attacking,atkF:A[0]?.f,defF:D[0]?.f,oldOwner:own[c],wall:3,duel:null,used:false,aiNextHand:null,revived:false,snapA:A.map(g=>({g,t:g.t})),snapD:D.map(g=>({g,t:g.t}))};
+  fight={A,D,from,c,attacking,atkF:A[0]?.f,defF:D[0]?.f,oldOwner:own[c],wall:3,duel:null,used:false,aiNextHand:null,revived:false,capLostFactions:new Set(),initCapOwner:(own[c]!=='-'&&G.some(g=>g.f===own[c]&&g.lord&&g.c===c))?own[c]:null,snapA:A.map(g=>({g,t:g.t})),snapD:D.map(g=>({g,t:g.t}))};
   if(!fight.D.length)return finish();
   const mine=attacking?A:fight.D;
   draw();
@@ -482,7 +482,43 @@ function battle(A,from,c,attacking){
     show(`일기토를 피하고 병력전으로 돌입합니다! (아군 전체 -1만${lostTxt})`);
   }));
 }
-function captive(g,f,city){g.f=f;g.c=city;g.t=0;say(`⛓ ${g.n}, ${F[f][0]}에 포획`)}
+function safeRearCity(f, exclude){
+  const list=C.map((_,i)=>i).filter(i=>own[i]===f&&i!==exclude);
+  if(!list.length)return null;
+  list.sort((a,b)=>{
+    const ea=adj(a).filter(k=>own[k]!==f&&own[k]!=='-').length;
+    const eb=adj(b).filter(k=>own[k]!==f&&own[k]!=='-').length;
+    if(ea!==eb)return ea-eb; // 적과 맞닿은 곳이 가장 적은 후방 성 우선!
+    const ma=adj(a).filter(k=>own[k]!==f).length;
+    const mb=adj(b).filter(k=>own[k]!==f).length;
+    if(ma!==mb)return ma-mb;
+    return sum(at(b))-sum(at(a));
+  });
+  return list[0];
+}
+function promoteCapital(f, exclude){
+  const rem=G.filter(g=>g.f===f);
+  rem.forEach(g=>g.lord=false);
+  if(!rem.length)return null;
+  const rc=safeRearCity(f, exclude);
+  if(rc===null)return null;
+  // 가능하면 가장 강한 생존 장수를 새 군주로 옹립하고 후방 수도로 천도
+  const alive=rem.filter(g=>g.c>=0).sort((a,b)=>b.m-a.m);
+  const newLord=alive[0]||rem[0];
+  newLord.lord=true;
+  newLord.c=rc;
+  return {lord:newLord,city:rc};
+}
+function captive(g,f,city){
+  const oldF=g.f,wasLord=!!g.lord;
+  g.lord=false; // 포로가 된 군주는 군주 지위 해제 (상대 수도 2개 버그 방지!)
+  g.f=f;g.c=city;g.t=0;
+  say(`⛓ ${g.n}${wasLord?'(구 군주)':''}, ${F[f][0]}에 포획`);
+  if(wasLord&&oldF&&oldF!=='-'&&fight){
+    if(!fight.capLostFactions)fight.capLostFactions=new Set();
+    fight.capLostFactions.add(oldF);
+  }
+}
 function resolve(r){ // r: 1 공격측 승, 2 수비측 승, 0 비김
   const x=fight,{A,D,duel:u}=x;
   if(u){
@@ -726,22 +762,27 @@ function finish(){
   }
   if(atkWin){
     const f=atkF;
-    const wasCapital=old!=='-'&&G.some(g=>g.f===old&&g.lord&&g.c===c);
+    const lostSet=new Set(fight.capLostFactions||[]);
+    if(old!=='-'&&(fight.initCapOwner===old||G.some(g=>g.f===old&&g.lord&&g.c===c)))lostSet.add(old);
     if(f&&f!=='-')own[c]=f;
     if(old=='-'&&f==me)found.push(c);
     at(c).filter(g=>g.f!=f).forEach(g=>{
-      const home=adj(c).find(k=>own[k]==old);
-      home!==undefined?g.c=home:captive(g,f,c);
+      const home=safeRearCity(old,c);
+      if(home!==null){g.c=home;}else{captive(g,f,c);}
     });
     A.forEach(g=>g.c=c);
-    say(`🏯 ${F[f]?.[0]||f}, ${C[c].n}${wasCapital?'(수도)':''} 점령`);
+    const wasAnyCap=lostSet.size>0;
+    say(`🏯 ${F[f]?.[0]||f}, ${C[c].n}${wasAnyCap?'(수도)':''} 점령`);
     let capMsg='';
-    if(wasCapital){
+    lostSet.forEach(lf=>{
+      if(lf===f||!lf||lf==='-')return;
       let affected=0;
-      G.filter(g=>g.f===old&&g.c>=0).forEach(g=>{if(g.t>1){g.t=Math.max(1,g.t-1);affected++;}});
-      capMsg=` (수도 함락! ${old} 전 장수 -1만)`;
-      say(`👑 ${old} 수도 ${C[c].n} 함락! 사기 붕괴로 전 장수 병력 -1만 (${affected}명 감소)`);
-    }
+      G.filter(g=>g.f===lf&&g.c>=0).forEach(g=>{if(g.t>1){g.t=Math.max(1,g.t-1);affected++;}});
+      const moved=promoteCapital(lf,c);
+      capMsg+=` (수도 함락! ${lf} 전 장수 -1만)`;
+      say(`👑 ${lf} 수도 ${C[c].n} 함락! 사기 붕괴로 전 장수 병력 -1만 (${affected}명 감소)`);
+      if(moved)say(`🏛 ${lf} 새 군주 ${moved.lord.n} 옹립 · 후방 ${C[moved.city].n}으로 천도!`);
+    });
     if(playerWasAtk)showBigResult(true,`${C[c].n} 점령!${capMsg}`);
     else if(playerWasDef)showBigResult(false,`${C[c].n} 함락${capMsg}`);
   }else{
