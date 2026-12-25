@@ -279,7 +279,7 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 <div style="overflow:auto;max-height:70vh"><svg id="map" viewBox="0 0 360 400"></svg></div>
 <div id="panel"></div>
 <div id="log"></div>
-<div class="footer-bar"><button id="preview-ending" class="preview-btn" type="button">엔딩 미리보기</button><span class="version-tag">v2-5</span><button id="reset">처음부터</button></div>
+<div class="footer-bar"><button id="preview-ending" class="preview-btn" type="button">엔딩 미리보기</button><span class="version-tag">v2-6</span><button id="reset">처음부터</button></div>
 <div id="shop-modal" role="dialog" aria-modal="true" aria-label="가바보삼국지 상점">
   <div class="shop-card">
     <div class="shop-head"><h2>🛒 군량·책략 상점</h2><button type="button" class="shop-close" id="shop-close">닫기</button></div>
@@ -389,7 +389,7 @@ function start(){
 }
 function load(k){
   scene=SC[k];
-  scene[2].split(';').forEach(t=>{const[f,cs,gs]=t.split('='),ids=cs.split(',').map(n=>n-1);F[f]=[f,COL[f]];ids.forEach(i=>own[i]=f);gs.split(',').forEach((n,j)=>{const m=M[n],max=Math.max(2,Math.round(m/12));G.push({n,m,c:ids[j%ids.length],f,t:max,max})})});
+  scene[2].split(';').forEach(t=>{const[f,cs,gs]=t.split('='),ids=cs.split(',').map(n=>n-1);F[f]=[f,COL[f]];ids.forEach(i=>own[i]=f);gs.split(',').forEach((n,j)=>{const m=M[n],max=Math.max(2,Math.round(m/12));G.push({n,m,c:ids[j%ids.length],f,t:max,max,lord:j===0})})});
   draw();
   panel(`<b>${scene[0]}</b>: 세력을 고르세요<br>`,...Object.keys(F).slice(1).map(f=>{const m=C.filter((c,i)=>own[i]==f);return btn(m.length>1?`${f} (${m[0].n} 등 ${m.length}곳)`:`${f} (${m[0].n})`,()=>{me=f;draw();help(idle)})}),btn('뒤로',start));
 }
@@ -413,6 +413,7 @@ function draw(){
   h+='</g><g id="castles">';
   castleOrder.forEach(i=>{
     const {n,x,y}=C[i], t=sum(at(i)), col=F[own[i]][1], isSel=i===sel, isMe=me&&own[i]==me;
+    const isCap=own[i]!=='-'&&G.some(g=>g.f===own[i]&&g.lord&&g.c===i);
     const cy=y-11;
     // Miniature 3D fortress: shadow + stone keep + battlement wall + curved tile roof + faction banner!
     h+=`<g class="city-castle${isSel?' sel-pop':''}" data-i="${i}">`
@@ -423,8 +424,8 @@ function draw(){
       +`<path d="M${x-7.5} ${cy+1.4}Q${x} ${cy-1.1} ${x+7.5} ${cy+1.4}L${x+5.8} ${cy+.2}Q${x} ${cy-1.6} ${x-5.8} ${cy+.2}Z" fill="${col}" stroke="#1f1810" stroke-width=".6"/>`
       +`<path d="M${x-6.2} ${cy-2.2}Q${x} ${cy-6.4} ${x+6.2} ${cy-2.2}Z" fill="${col}" stroke="#1f1810" stroke-width=".65"/>`
       +`<line x1="${x}" y1="${cy-4.6}" x2="${x}" y2="${cy-8.8}" stroke="#3a2a18" stroke-width=".9"/>`
-      +`<polygon points="${x},${cy-8.8} ${x+5.2},${cy-7.2} ${x},${cy-5.8}" fill="${isMe?'#ffd23f':col}" stroke="#1f1810" stroke-width=".4"/>`
-      +`<text x="${x}" y="${y+1}" style="font-size:${isSel?'9.5px':'8.2px'}">${isMe?'★':''}${n}</text>`
+      +`<polygon points="${x},${cy-8.8} ${x+5.2},${cy-7.2} ${x},${cy-5.8}" fill="${isCap||isMe?'#ffd23f':col}" stroke="#1f1810" stroke-width=".4"/>`
+      +`<text x="${x}" y="${y+1}" style="font-size:${isSel?'9.5px':'8.2px'}">${isCap?'👑':(isMe?'★':'')}${n}</text>`
       +(t?`<text x="${x}" y="${y+10.5}" style="fill:#ffe9a0!important;font-size:7.6px">${t}만</text>`:'')
       +`</g>`;
   });
@@ -434,8 +435,9 @@ function draw(){
 }
 function info(i){
   const g=at(i),best=[...g].sort((a,b)=>b.m-a.m)[0],f=own[i];
+  const isCap=f!=='-'&&G.some(x=>x.f===f&&x.lord&&x.c===i);
   const cells=[['병사',sum(g)+'만'],['현역장수',g.length],['최고 무력',best?best.m:0],['성벽',3]];
-  return `<h2>${i+1}. ${C[i].n}</h2><div>군주 ${G.length&&f!='-'?f:'없음'}, 태수 ${best?best.n:'없음'}</div><div class="grid">${cells.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`;
+  return `<h2>${i+1}. ${C[i].n}${isCap?' <span style="font-size:.78rem;color:#ffd23f">👑 수도</span>':''}</h2><div>군주 ${G.length&&f!='-'?f:'없음'}, 태수 ${best?best.n:'없음'}</div><div class="grid">${cells.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`;
 }
 function idle(){
   sel=fight=null;draw();
@@ -724,15 +726,24 @@ function finish(){
   }
   if(atkWin){
     const f=atkF;
+    const wasCapital=old!=='-'&&G.some(g=>g.f===old&&g.lord&&g.c===c);
     if(f&&f!=='-')own[c]=f;
     if(old=='-'&&f==me)found.push(c);
     at(c).filter(g=>g.f!=f).forEach(g=>{
       const home=adj(c).find(k=>own[k]==old);
       home!==undefined?g.c=home:captive(g,f,c);
     });
-    A.forEach(g=>g.c=c);say(`🏯 ${F[f]?.[0]||f}, ${C[c].n} 점령`);
-    if(playerWasAtk)showBigResult(true,`${C[c].n} 점령!`);
-    else if(playerWasDef)showBigResult(false,`${C[c].n} 함락`);
+    A.forEach(g=>g.c=c);
+    say(`🏯 ${F[f]?.[0]||f}, ${C[c].n}${wasCapital?'(수도)':''} 점령`);
+    let capMsg='';
+    if(wasCapital){
+      let affected=0;
+      G.filter(g=>g.f===old&&g.c>=0).forEach(g=>{if(g.t>1){g.t=Math.max(1,g.t-1);affected++;}});
+      capMsg=` (수도 함락! ${old} 전 장수 -1만)`;
+      say(`👑 ${old} 수도 ${C[c].n} 함락! 사기 붕괴로 전 장수 병력 -1만 (${affected}명 감소)`);
+    }
+    if(playerWasAtk)showBigResult(true,`${C[c].n} 점령!${capMsg}`);
+    else if(playerWasDef)showBigResult(false,`${C[c].n} 함락${capMsg}`);
   }else{
     say(`${C[c].n} 수성 성공`);
     if(playerWasAtk)showBigResult(false,`${C[c].n} 공략 실패`);
@@ -853,6 +864,7 @@ function next(){
       if(isEmptyEnemy)score+=85; // 빈집 털기 최우선!
       if(enemyOwner==='-')score+=55;
       if(enemyCount===1&&enemyOwner!=='-')score+=70; // 멸망 직전 세력 마무리
+      if(enemyOwner!=='-'&&G.some(g=>g.f===enemyOwner&&g.lord&&g.c===t))score+=18; // 적 수도(군주 소재 성) 우선 공략
       score+=backdoor*18; // 뒤로 돌아 빈 성을 노릴 수 있는 거점 우대
       score-=newNeighbors*5; // 여러 곳에 노출되는 돌출부 페널티
       if(defSum>0&&defList[0]&&pool[0].m>=defList[0].m)score+=12;
