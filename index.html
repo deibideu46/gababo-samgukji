@@ -220,6 +220,34 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 .br-sub{margin-top:10px;font-size:1.05rem;font-weight:800;opacity:.96}
 @keyframes br-fade{from{opacity:0}to{opacity:1}}
 @keyframes br-pop{from{transform:scale(.55);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* In-game Store & Monetization UI */
+.shop-btn{background:linear-gradient(135deg,#b47d14,#f2c14e)!important;color:#1b1202!important;font-weight:800!important;border:1px solid #ffe599!important}
+.inv-bar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 4px;font-size:.78rem}
+.inv-pill{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:3px 9px;font-weight:700;color:#eef4f8}
+.inv-pill.pass{background:linear-gradient(135deg,#996515,#e0b145);color:#1a1203;border-color:#ffe599}
+.hint-banner{margin:6px 0;padding:7px 10px;border-radius:10px;background:rgba(138,79,255,.22);border:1px solid #b88cff;color:#f3ebff;font-weight:800;text-align:center;font-size:.9rem}
+.mon-bar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+.mon-btn{padding:6px 10px;border-radius:8px;border:1px solid #6f8ca3;background:#223a48;color:#eaf4fb;font-size:.82rem;font-weight:700;cursor:pointer}
+.mon-btn.oracle{border-color:#b88cff;background:#3a2459;color:#f3eaff}
+.mon-btn.skip{border-color:#ffd166;background:#4a3511;color:#fff2cc}
+.mon-btn.strat{border-color:#ff8a65;background:#4f2116;color:#ffe6dd}
+#shop-modal,#ad-modal,#revive-modal{position:fixed;inset:0;z-index:140;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);padding:14px}
+#shop-modal.open,#ad-modal.open,#revive-modal.open{display:flex}
+.shop-card{width:min(440px,100%);max-height:88vh;overflow:auto;background:#162530;border:2px solid #d4af37;border-radius:16px;padding:16px;color:#edf5fa;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+.shop-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.shop-head h2{margin:0;font-size:1.2rem;color:#ffe28a}
+.shop-note{font-size:.78rem;color:#bcd0de;background:rgba(255,255,255,.06);border-radius:8px;padding:8px 10px;margin-bottom:10px;line-height:1.45}
+.shop-item{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#1f3341;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.shop-item.featured{border-color:#ffd166;background:linear-gradient(135deg,#2a3220,#213847)}
+.shop-item-title{font-weight:800;font-size:.94rem;color:#fff6d6}
+.shop-item-desc{font-size:.78rem;color:#bed2df;margin-top:2px}
+.shop-buy{white-space:nowrap;padding:7px 11px;border-radius:8px;border:none;font-weight:800;font-size:.82rem;cursor:pointer;background:linear-gradient(135deg,#d49b24,#f5c758);color:#1d1403}
+.shop-buy:disabled{opacity:.55;cursor:default}
+.shop-buy.ad{background:#34699a;color:#eef7ff}
+.shop-close{background:#2a4050;color:#fff;border:1px solid #59768b;border-radius:8px;padding:5px 10px;cursor:pointer;font-weight:700}
+.ad-box{width:min(360px,100%);background:#101c24;border:2px solid #5ea8dc;border-radius:16px;padding:22px;text-align:center;color:#eaf4fb}
+.ad-count{font-size:2.4rem;font-weight:900;color:#ffd166;margin:10px 0}
 </style><link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#17262f">
 <meta name="mobile-web-app-capable" content="yes">
@@ -245,11 +273,38 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
   <button type="button" onclick="document.getElementById('map').style.width=(this.big=!this.big)?'180%':'100%';this.textContent=this.big?'지도 축소':'지도 확대'">지도 확대</button>
   <button type="button" id="intro-replay">오프닝 보기</button>
   <button type="button" id="bgm-toggle">🔊 BGM ON</button>
+  <button type="button" id="shop-open" class="shop-btn">🛒 상점</button>
 </div>
+<div class="inv-bar" id="inv-bar"></div>
 <div style="overflow:auto;max-height:70vh"><svg id="map" viewBox="0 0 360 400"></svg></div>
 <div id="panel"></div>
 <div id="log"></div>
-<div class="footer-bar"><button id="preview-ending" class="preview-btn" type="button">엔딩 미리보기</button><span class="version-tag">v2</span><button id="reset">처음부터</button></div>
+<div class="footer-bar"><button id="preview-ending" class="preview-btn" type="button">엔딩 미리보기</button><span class="version-tag">v2-5</span><button id="reset">처음부터</button></div>
+<div id="shop-modal" role="dialog" aria-modal="true" aria-label="가바보삼국지 상점">
+  <div class="shop-card">
+    <div class="shop-head"><h2>🛒 군량·책략 상점</h2><button type="button" class="shop-close" id="shop-close">닫기</button></div>
+    <div class="shop-note">※ 현재는 <b>체험용 결제 모드</b>입니다. 원스토어/구글 플레이 결제 SDK(<code>StoreBridge</code>) 연결 시 실제 인앱결제·보상형 광고로 자동 전환됩니다.</div>
+    <div id="shop-items"></div>
+  </div>
+</div>
+<div id="ad-modal" role="dialog" aria-modal="true" aria-label="보상형 광고">
+  <div class="ad-box">
+    <div style="font-weight:800;font-size:1.05rem;color:#8fd3ff">📺 보상형 광고 (체험 모드)</div>
+    <div class="ad-count" id="ad-count">3</div>
+    <div id="ad-desc" style="font-size:.86rem;color:#c2d7e6">잠시 후 보상이 지급됩니다…</div>
+  </div>
+</div>
+<div id="revive-modal" role="dialog" aria-modal="true" aria-label="전투 재도전">
+  <div class="ad-box" style="border-color:#ffd166">
+    <div style="font-weight:900;font-size:1.25rem;color:#ffe28a">🛡️ 패배 직전! 재도전할까요?</div>
+    <p id="revive-desc" style="font-size:.88rem;color:#d6e4ee;margin:10px 0 14px">부활권 1장 또는 광고 1편으로 이번 전투를 처음 병력으로 다시 치릅니다.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
+      <button type="button" class="shop-buy" id="revive-use">🛡️ 부활권 사용</button>
+      <button type="button" class="shop-buy ad" id="revive-ad">📺 광고 보고 재도전</button>
+      <button type="button" class="shop-close" id="revive-skip">패배 수용</button>
+    </div>
+  </div>
+</div>
 <div id="ending-overlay" role="dialog" aria-modal="true" aria-label="천하통일 엔딩 크레딧">
   <div class="ending-frame">
     <div class="ending-hero">
@@ -403,7 +458,7 @@ function choose(){
 function battle(A,from,c,attacking){
   A.sort((a,b)=>b.m-a.m);
   const D=ready(c);
-  fight={A,D,from,c,attacking,atkF:A[0]?.f,defF:D[0]?.f,oldOwner:own[c],wall:3,duel:null,used:false};
+  fight={A,D,from,c,attacking,atkF:A[0]?.f,defF:D[0]?.f,oldOwner:own[c],wall:3,duel:null,used:false,aiNextHand:null,revived:false,snapA:A.map(g=>({g,t:g.t})),snapD:D.map(g=>({g,t:g.t}))};
   if(!fight.D.length)return finish();
   const mine=attacking?A:fight.D;
   draw();
@@ -464,10 +519,10 @@ function wipe(){
     if(Math.random()<.35)captive(g,foe.f,city);else say(`${g.n} 부대 전멸, 후퇴`);
   });
 }
-function scheme(kind,w){
-  const x=fight,foe=(x.attacking?x.D:x.A)[0],p=WIT[w.n]/130-(kind=='수공'?.15:0),low=kind=='수공'?2:1;
+function scheme(kind,w,guaranteed){
+  const x=fight,foe=(x.attacking?x.D:x.A)[0],p=guaranteed?1:(WIT[w.n]/130-(kind=='수공'?.15:0)),low=kind=='수공'?2:1;
   x.used=true;let m=`${w.n}의 ${kind} 실패`;
-  if(Math.random()<p){const n=low+Math.floor(Math.random()*(4-low));foe.t=Math.max(0,foe.t-n);m=`${w.n}의 ${kind} 성공! ${foe.n} 병력 ${n}만 감소`}
+  if(Math.random()<p){const n=low+Math.floor(Math.random()*(4-low));foe.t=Math.max(0,foe.t-n);m=`${guaranteed?'🔥 확정! ':''}${w.n}의 ${kind} 성공! ${foe.n} 병력 ${n}만 감소`}
   say(m);wipe();over1()?finish():show(m);
 }
 const over1=()=>!fight.duel&&(!fight.A.length||!fight.D.length);
@@ -484,7 +539,7 @@ function scheduleAuto(){
     if(!autoBattle||!fight||over1())return;
     const btns=$('panel').querySelectorAll('.rps button');
     if(btns.length===3){btns[Math.floor(Math.random()*3)].click();}
-  },680);
+  },hasPass()?280:680);
 }
 function show(msg){
   const{A,D,duel:u,attacking,c,wall,lastFx,duelEnd}=fight;draw();
@@ -532,7 +587,9 @@ function show(msg){
   }
   const box=document.createElement('div');box.className='rps';
   hands.forEach((h,i)=>{const b=btn(h,(ev)=>{if(ev&&ev.isTrusted&&autoBattle){stopAuto();}
-    const j=Math.random()*3|0,p=(i-j+3)%3,r=p&&!attacking?3-p:p;
+    const j=(fight.aiNextHand!==null&&fight.aiNextHand!==undefined)?fight.aiNextHand:(Math.random()*3|0);
+    fight.aiNextHand=null;
+    const p=(i-j+3)%3,r=p&&!attacking?3-p:p;
     const wasDuel=!!fight.duel,wallBefore=fight.wall;
     fight.hit=0;const f0=fight;resolve(r);
     const dmg=wasDuel?(f0.hit||0):(p==1||p==2?1:(p==0&&attacking&&wallBefore>0?1:0));
@@ -541,17 +598,60 @@ function show(msg){
     over1()?(stopAuto(),say(m),finish()):show(m);
   });b.setAttribute('aria-label',['가위','바위','보'][i]);box.append(b)});
   const wise=(attacking?A:D).filter(g=>WIT[g.n]).sort((p,q)=>WIT[q.n]-WIT[p.n])[0];
-  const plans=!u&&wise&&!fight.used?[['화계',0,'1~3만'],['수공',.15,'2~3만']].map(([k,minus,dmg])=>btn(`${wise.n} ${k} ${Math.round((WIT[wise.n]/130-minus)*100)}% (${dmg})`,()=>{fight.lastFx=null;scheme(k,wise)})):[];
+  const plans=!u&&wise&&!fight.used?[['화계',0,'1~3만'],['수공',.15,'2~3만']].flatMap(([k,minus,dmg])=>[
+    btn(`${wise.n} ${k} ${Math.round((WIT[wise.n]/130-minus)*100)}% (${dmg})`,()=>{fight.lastFx=null;scheme(k,wise,false)}),
+    btn(`🔥 ${k} 100% (책략권 ${inv.strat})`,()=>{
+      if(inv.strat>0){inv.strat--;saveInv();fight.lastFx=null;scheme(k,wise,true);}
+      else{openShop();}
+    })
+  ]):[];
   const autoBar=document.createElement('div');autoBar.className='auto-bar';
-  const autoBtn=btn(autoBattle?'✋ 수동전투로 전환':'🤖 자동전투',()=>{
+  const speedMs=hasPass()?280:680;
+  const autoBtn=btn(autoBattle?'✋ 수동전투로 전환':(hasPass()?'🤖 2배속 자동전투':'🤖 자동전투'),()=>{
     autoBattle=!autoBattle;
     if(autoBattle){scheduleAuto();}else{stopAuto();}
     show(msg);
   });
   autoBtn.className='auto-btn'+(autoBattle?' on':'');
   autoBar.append(autoBtn);
-  if(autoBattle){const hSpan=document.createElement('span');hSpan.className='auto-hint';hSpan.textContent='화면 터치 시 수동 전환';autoBar.append(hSpan);}
-  panel(`${head}${arena}${clash}`,box,autoBar,...plans,
+  if(autoBattle){const hSpan=document.createElement('span');hSpan.className='auto-hint';hSpan.textContent=hasPass()?'2배속 진행 중 · 터치 시 수동':'화면 터치 시 수동 전환';autoBar.append(hSpan);}
+  // Monetization bar: 천리안 두루마리 · 전투 스킵
+  const monBar=document.createElement('div');monBar.className='mon-bar';
+  const oracleBtn=btn(fight.aiNextHand!==null?`🔮 다음 수 공개됨`:`🔮 천리안 (${inv.oracle})`,()=>{
+    if(fight.aiNextHand!==null)return;
+    if(inv.oracle>0){
+      inv.oracle--;saveInv();
+      fight.aiNextHand=Math.floor(Math.random()*3);
+      show(`천리안 발동! 상대의 다음 수가 보입니다.`);
+    }else{
+      watchRewardedAd('천리안 1회 투시',()=>{
+        fight.aiNextHand=Math.floor(Math.random()*3);
+        show(`천리안 발동! 상대의 다음 수가 보입니다.`);
+      });
+    }
+  });
+  oracleBtn.className='mon-btn oracle';
+  monBar.append(oracleBtn);
+  if(!u){
+    const skipBtn=btn(hasPass()?'⚡ 즉시 스킵':'⚡ 스킵 (광고/패스)',()=>{
+      const execSkip=()=>{
+        stopAuto();
+        while(!over1()){
+          const pi=Math.floor(Math.random()*3),pj=Math.floor(Math.random()*3);
+          const pp=(pi-pj+3)%3,rr=pp&&!attacking?3-pp:pp;
+          fight.hit=0;resolve(rr);
+        }
+        say('⚡ 전투 스킵 완료');
+        finish();
+      };
+      if(hasPass())execSkip();
+      else watchRewardedAd('전투 즉시 스킵',execSkip);
+    });
+    skipBtn.className='mon-btn skip';
+    monBar.append(skipBtn);
+  }
+  const hintHtml=fight.aiNextHand!==null?`<div class="hint-banner">🔮 천리안 예언: 상대의 다음 수는 <b>${hands[fight.aiNextHand]} ${['가위','바위','보'][fight.aiNextHand]}</b> 입니다!</div>`:'';
+  panel(`${head}${armyImg}${hintHtml}<div class="duel-arena">${card(me_,false,allyState,allyDmg)}<div class="vs-col">VS</div>${card(foe,true,foeState,u?foeDmg:(lastFx&&lastFx.p==1?lastFx.dmg:0))}</div>${clash}`,box,autoBar,monBar,...plans,
     ...(attacking&&!u?[btn('퇴각',()=>{stopAuto();say('퇴각했습니다');enemy()})]:[]));
   if(autoBattle){
     const pEl=$('panel');
@@ -598,6 +698,30 @@ function finish(){
   const defF=fight.defF||D[0]?.f||old;
   const playerWasAtk=(atkF===me);
   const playerWasDef=(!playerWasAtk&&(defF===me||old===me));
+  const playerLost=(playerWasAtk&&!atkWin)||(playerWasDef&&atkWin);
+  // 패배 직전 부활권 / 광고 재도전 제안 (1회)
+  if(playerLost&&!fight.revived&&(fight.snapA?.length||fight.snapD?.length)){
+    const rm=$('revive-modal');
+    if(rm){
+      $('revive-desc').textContent=inv.revive>0
+        ? `보유 부활권 ${inv.revive}장 · 이번 전투를 처음 병력으로 다시 치를까요?`
+        : `부활권이 없습니다. 짧은 광고 1편(체험 3초)으로 재도전할 수 있어요!`;
+      $('revive-use').style.display=inv.revive>0?'inline-block':'none';
+      const restoreFight=()=>{
+        fight.revived=true;fight.wall=3;fight.used=false;fight.duel=null;fight.lastFx=null;fight.aiNextHand=null;
+        fight.A=fight.snapA.map(s=>{s.g.t=s.t;return s.g;});
+        fight.D=fight.snapD.map(s=>{s.g.t=s.t;return s.g;});
+        rm.classList.remove('open');
+        say('🛡️ 부활권 발동! 전투 재도전');
+        show('부활 완료! 처음 병력으로 다시 승부하세요.');
+      };
+      $('revive-use').onclick=()=>{inv.revive--;saveInv();restoreFight();};
+      $('revive-ad').onclick=()=>{rm.classList.remove('open');watchRewardedAd('전투 재도전',restoreFight);};
+      $('revive-skip').onclick=()=>{rm.classList.remove('open');fight.revived=true;finish();};
+      rm.classList.add('open');
+      return;
+    }
+  }
   if(atkWin){
     const f=atkF;
     if(f&&f!=='-')own[c]=f;
@@ -943,6 +1067,96 @@ document.addEventListener('pointerdown', () => {
     unlockBgm(fight ? 'battle' : (me ? 'map' : 'title'));
   }
 }, {once:true});
+
+// === Monetization & StoreBridge SDK Adapter (v2-5) ===
+const IS_PRO_EDITION = new URLSearchParams(location.search).get('edition') === 'pro';
+const INV_KEY = 'gababo_inv_v1';
+const inv = Object.assign(
+  { pass: IS_PRO_EDITION, oracle: IS_PRO_EDITION ? 5 : 1, revive: IS_PRO_EDITION ? 3 : 1, strat: IS_PRO_EDITION ? 3 : 1 },
+  JSON.parse(localStorage.getItem(INV_KEY) || '{}')
+);
+if (IS_PRO_EDITION) inv.pass = true;
+function hasPass(){ return !!(inv.pass || IS_PRO_EDITION); }
+function saveInv(){ localStorage.setItem(INV_KEY, JSON.stringify(inv)); renderInvBar(); }
+function renderInvBar(){
+  const el = $('inv-bar'); if (!el) return;
+  el.innerHTML =
+    `<span class="inv-pill ${hasPass()?'pass':''}">${hasPass()?'👑 쾌적 패스 ON (광고제거·2배속)':'📺 무료판 (광고/상점)'}</span>` +
+    `<span class="inv-pill">🔮 천리안 ${inv.oracle}</span>` +
+    `<span class="inv-pill">🛡️ 부활권 ${inv.revive}</span>` +
+    `<span class="inv-pill">🔥 100% 책략 ${inv.strat}</span>`;
+}
+// 실제 원스토어/구글플레이 결제·AdMob SDK 연동 시 이 객체만 교체하면 됩니다.
+const StoreBridge = {
+  purchase(sku, priceLabel, onSuccess){
+    if (window.OneStoreBilling?.purchase) return window.OneStoreBilling.purchase(sku, onSuccess);
+    if (window.GooglePlayBilling?.purchase) return window.GooglePlayBilling.purchase(sku, onSuccess);
+    // 체험 모드: 실제 결제 없음
+    if (confirm(`[체험용 결제] ${sku}\n가격: ${priceLabel}\n실제 과금 없이 즉시 지급하여 테스트할까요?`)) {
+      onSuccess();
+    }
+  },
+  showRewardedAd(label, onReward){
+    if (window.AdBridge?.showRewarded) return window.AdBridge.showRewarded(onReward);
+    const modal = $('ad-modal'), cntEl = $('ad-count'), descEl = $('ad-desc');
+    if (!modal) return onReward();
+    let t = 3;
+    cntEl.textContent = t;
+    descEl.textContent = `${label} 보상 준비 중… (광고 SDK 연결 전 3초 체험)`;
+    modal.classList.add('open');
+    const iv = setInterval(() => {
+      t--;
+      if (t <= 0) {
+        clearInterval(iv);
+        modal.classList.remove('open');
+        onReward();
+      } else {
+        cntEl.textContent = t;
+      }
+    }, 1000);
+  }
+};
+function watchRewardedAd(label, onReward){
+  if (hasPass()) return onReward();
+  StoreBridge.showRewardedAd(label, onReward);
+}
+const SHOP_CATALOG = [
+  { id:'pass_noads', featured:true, title:'👑 광고 제거 + 쾌적 패스', desc:'영구 광고 제거 · 전투 즉시 스킵 · 2배속 자동전투 해금 (1회 구매)', price:'₩3,900', owned:()=>hasPass(), grant:()=>{ inv.pass=true; } },
+  { id:'oracle_5', title:'🔮 천리안 두루마리 5장', desc:'상대가 다음 턴에 낼 가위·바위·보 패를 미리 투시합니다', price:'₩1,100', grant:()=>{ inv.oracle+=5; } },
+  { id:'revive_3', title:'🛡️ 승리 부활권 3장', desc:'패배 직전 전투를 처음 병력으로 1회 재도전합니다', price:'₩1,100', grant:()=>{ inv.revive+=3; } },
+  { id:'strat_3', title:'🔥 천재일우 책략권 3장', desc:'화계·수공을 100% 확정 성공으로 발동합니다', price:'₩1,100', grant:()=>{ inv.strat+=3; } }
+];
+function renderShop(){
+  const box = $('shop-items'); if (!box) return;
+  box.innerHTML = '';
+  SHOP_CATALOG.forEach(item => {
+    const owned = item.owned && item.owned();
+    const row = document.createElement('div');
+    row.className = 'shop-item' + (item.featured ? ' featured' : '');
+    row.innerHTML = `<div><div class="shop-item-title">${item.title}</div><div class="shop-item-desc">${item.desc}</div></div>`;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'shop-buy';
+    b.textContent = owned ? '보유중' : item.price;
+    b.disabled = !!owned;
+    b.onclick = () => StoreBridge.purchase(item.title, item.price, () => {
+      item.grant(); saveInv(); renderShop();
+      say(`🛒 ${item.title} 지급 완료 (체험 모드)`);
+    });
+    row.append(b); box.append(row);
+  });
+  const adRow = document.createElement('div');
+  adRow.className = 'shop-item';
+  adRow.innerHTML = `<div><div class="shop-item-title">🎁 무료 천리안 1장 받기</div><div class="shop-item-desc">짧은 보상형 광고 1편(체험 3초)을 보고 1장을 받습니다</div></div>`;
+  const ab = document.createElement('button');
+  ab.type = 'button'; ab.className = 'shop-buy ad'; ab.textContent = '📺 광고 보기';
+  ab.onclick = () => { $('shop-modal').classList.remove('open'); watchRewardedAd('천리안 1장', () => { inv.oracle++; saveInv(); say('🎁 천리안 두루마리 1장 지급!'); }); };
+  adRow.append(ab); box.append(adRow);
+}
+function openShop(){ renderShop(); $('shop-modal')?.classList.add('open'); }
+if ($('shop-open')) $('shop-open').onclick = openShop;
+if ($('shop-close')) $('shop-close').onclick = () => $('shop-modal').classList.remove('open');
+if ($('shop-modal')) $('shop-modal').onclick = (e) => { if (e.target.id === 'shop-modal') $('shop-modal').classList.remove('open'); };
+renderInvBar();
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => {
