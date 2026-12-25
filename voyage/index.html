@@ -431,7 +431,7 @@ function draw(){
   };
   npcs.forEach(n=>boat(X(n.pos[0]),Y(n.pos[1]),n.pirate?'pirate':'merchant',n.dir||1,Z>5?(n.pirate?`☠ Lv.${n.lv||1}`:`Lv.${n.lv||1}`):'',n.pirate?'#ff8a7a':'#cde8ff'));
   // Draw visible outdoor (field) discovery pins outside ports!
-  DISCOVERIES.forEach(d=>{
+  if(typeof DISCOVERIES!=='undefined')DISCOVERIES.forEach(d=>{
     if(discSet()[d[0]]||!isFieldDisc(d))return;
     const fp=fieldPos(d),[fx,fy]=xy(fp);
     if(fx<-20||fx>380||fy<-20||fy>420)return;
@@ -1024,8 +1024,8 @@ function discImg(d){
   if(d[3]==='동물')return 'disc-animal.jpg';
   return 'disc-plant.jpg';
 }
-const hospMap=()=>S.hosp||(S.hosp={});
-const isFieldDisc=d=>d&&(d[3]==='자연'||d[3]==='동물'||d[3]==='식물');
+function hospMap(){return S.hosp||(S.hosp={});}
+function isFieldDisc(d){return !!(d&&(d[3]==='자연'||d[3]==='동물'||d[3]==='식물'));}
 function fieldPos(d){
   const p=P(d[2]);
   const ang=((d[0]*137.5)%360)*Math.PI/180;
