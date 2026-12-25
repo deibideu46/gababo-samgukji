@@ -948,12 +948,13 @@ function discImg(d){
   return 'disc-plant.jpg';
 }
 const hospMap=()=>S.hosp||(S.hosp={});
+const isFieldDisc=d=>d&&(d[3]==='자연'||d[3]==='동물'||d[3]==='식물');
 function seaUndiscovered(){
   const list=[];
   for(const d of DISCOVERIES){
-    if(discSet()[d[0]])continue;
+    if(discSet()[d[0]]||!isFieldDisc(d))continue;
     const p=P(d[2]);
-    if(far(me.pos,p)<=32)list.push({d,dist:far(me.pos,p)});
+    if(far(me.pos,p)<=36)list.push({d,dist:far(me.pos,p)});
   }
   return list.sort((a,b)=>a.dist-b.dist).map(x=>x.d);
 }
@@ -964,7 +965,9 @@ function finishDiscovery(d,backFn){
   const bonus=1+exploreBonus();
   const g=Math.round(d[4]*bonus), xp=Math.round(d[5]*bonus);
   S.gold+=g; gain(xp); save();
-  panel(`<div class="disc-hero"><img src="${discImg(d)}" alt="${d[1]}"><span class="disc-badge">✨ 짜잔! 발견! · ${d[3]}</span></div><h2>🎉 ${d[1]} 발견!</h2><p>${d[6]}</p>🏆 발견 보상: <b>+${g.toLocaleString()}G</b> · 경험치 +${xp}<br>도감 달성: <b>${discCount()}/${DISCOVERIES.length}</b><br>`,['📜 지금 바로 보고하기',()=>pickDiscoveryToReport(d)],['돌아가기',backFn||town],['📖 발견물 도감',()=>discoveriesView(backFn||town)]);
+  const nextSea=seaUndiscovered();
+  const moreBtn=nextSea.length?[`🧭 다음 호감작 (${nextSea[0][1]})`,()=>tribeNegotiate(nextSea[0],backFn)]:null;
+  panel(`<div class="disc-hero"><img src="${discImg(d)}" alt="${d[1]}"><span class="disc-badge">✨ 짜잔! 발견! · ${d[3]}</span></div><h2>🎉 ${d[1]} 발견!</h2><p>${d[6]}</p>🏆 발견 보상: <b>+${g.toLocaleString()}G</b> · 경험치 +${xp}<br>도감 달성: <b>${discCount()}/${DISCOVERIES.length}</b><br>`,...(moreBtn?[moreBtn]:[]),['📜 지금 바로 보고하기',()=>pickDiscoveryToReport(d)],['돌아가기',backFn||town],['📖 발견물 도감',()=>discoveriesView(backFn||town)]);
 }
 function tribeNegotiate(d,backFn,msg){
   const cur=hospMap()[d[0]]||0;
@@ -995,9 +998,13 @@ function tribeNegotiate(d,backFn,msg){
   panel(`<h2>🧭 원주민 교섭 · ${PORTS[d[2]][0]} 부근</h2><p>${note}</p><div style="margin:6px 0;background:#1d2b36;border-radius:8px;overflow:hidden;height:16px;border:1px solid #ffd24d"><div style="width:${barW}%;height:100%;background:linear-gradient(90deg,#f5b942,#28c76f)"></div></div><small>환대: <b>${cur}/100</b> · 남은 식량: <b>${Math.ceil(S.food)}</b></small><br>`,...btns);
 }
 function explorePort(){
-  const list=nearbyUndiscovered(S.port);
-  if(!list.length){say('이 항구 주변의 발견물은 모두 찾았습니다!');return town();}
-  tribeNegotiate(list[0],town);
+  const list=nearbyUndiscovered(S.port).filter(d=>!isFieldDisc(d));
+  if(!list.length){
+    const field=nearbyUndiscovered(S.port).filter(isFieldDisc);
+    if(field.length){say(`이곳의 항구 발견물은 모두 찾았습니다! 항구 밖 바다로 나가면 ${field[0][1]} 등 원주민 교섭(호감작)이 가능합니다.`);return town();}
+    say('이 항구 주변의 발견물은 모두 찾았습니다!');return town();
+  }
+  finishDiscovery(list[0],town);
 }
 function discoveriesView(back,filterReg){
   const f=filterReg===undefined?-1:filterReg;
