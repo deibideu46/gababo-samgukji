@@ -1,4 +1,4 @@
-const CACHE = 'gababo-samgukji-v2-9';
+const CACHE = 'gababo-samgukji-v2-10';
 const CORE = [
   './',
   './index.html',
