@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
-<title>가바보 항해</title>
+<title>가바보대항해</title>
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#2b6378">
 <meta name="claude:search" content="항구를 오가며 교역하고 해적과 가위바위보로 싸우는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -83,7 +83,7 @@ body.in-battle #panel button{padding:8px 10px;margin:3px;font-size:14px}
   <div id="intro-scrim"></div>
   <button id="intro-snd">🔊 소리 켜기</button>
   <div id="intro-hero">
-    <h1 id="intro-title">가바보 항해</h1>
+    <h1 id="intro-title">가바보대항해</h1>
     <p id="intro-sub">바람을 타고 세계의 항구를 누비세요</p>
   </div>
   <div id="intro-content">
@@ -99,7 +99,7 @@ body.in-battle #panel button{padding:8px 10px;margin:3px;font-size:14px}
   <div id="char-grid"></div>
 </div>
 <main>
-<h1>가바보 항해</h1>
+<h1>가바보대항해</h1>
 <canvas id="map" width="360" height="400"></canvas>
 <button id="in">＋</button><button id="out">－</button><button id="mine">내 배 보기</button><button id="dest">📍 목적지</button><button id="snd">🔊 음악 끄기</button>
 <div id="dpad" aria-label="전투 이동 버튼">
@@ -449,7 +449,7 @@ function battle(n){
     foes:Array.from({length:count},(_,k)=>{
       const type=Math.min(SHIPS.length-1,Math.max(0,Math.floor(cLv*1.1)+R(5)-1));
       const hp=(n.pirate?3:2)+Math.floor(cLv*0.55)+Math.floor(type/6)+(k===0?2:0);
-      return{type,lv:cLv,gx:fPos[k][0],gy:fPos[k][1],dir:-1,hp,max:hp,crew:MIN[type]+Math.floor(cLv*1.8)+R(8),sword:2+Math.floor(cLv*0.75)+R(3),gun:Math.min(18,Math.floor(cLv*0.85))};
+      return{type,lv:cLv,isLeader:k===0,gx:fPos[k][0],gy:fPos[k][1],dir:-1,hp,max:hp,crew:MIN[type]+Math.floor(cLv*1.8)+R(8),sword:2+Math.floor(cLv*0.75)+R(3),gun:Math.min(18,Math.floor(cLv*0.85))};
     })};
   showPad(true);bdraw();bpanel();
 }
@@ -511,7 +511,7 @@ function fireAt(f){
       const two=Math.random()<GUNS[S.gun][1]+stat(3)*.02+(job(5)?.2:0)+atkB;
       f.hp-=two?2:1;
       B.msg=two?`치명타! 적선 -2 (남은 HP ${Math.max(0,f.hp)})`:`명중! 적선 -1 (남은 HP ${Math.max(0,f.hp)})`;
-      if(f.hp<=0){B.foes.splice(B.foes.indexOf(f),1);B.msg=`적선 격침! 남은 적 ${B.foes.length}척`;}
+      if(f.hp<=0){if(f.isLeader){B.caught.push(f.type);B.foes=[];B.msg='적 대장선 격파! 남은 적선들이 도주합니다!';return win(2);}B.foes.splice(B.foes.indexOf(f),1);B.msg=`적선 격침! 남은 적 ${B.foes.length}척`;}
     }else B.msg='빗나갔습니다!';
     if(!B.foes.length)return win(B.caught.length?2:1);
     bdraw();bpanel();
@@ -541,7 +541,7 @@ function endTurn(){
     if(mdis(a,f)>2)stepToward(a,f,2);
     if(mdis(a,f)<=3){
       const gunSkill=a.o?a.o.s[3]:3;
-      if(Math.random()<.55+gunSkill*.02){f.hp--;if(f.hp<=0){B.foes.splice(B.foes.indexOf(f),1);}}
+      if(Math.random()<.55+gunSkill*.02){f.hp--;if(f.hp<=0){if(f.isLeader){B.caught.push(f.type);B.foes=[];return win(2);}B.foes.splice(B.foes.indexOf(f),1);}}
     }
   }
   if(!B.foes.length)return win(B.caught.length?2:1);
@@ -565,7 +565,7 @@ function endTurn(){
   bdraw();bpanel();
 }
 function take(){
-  const f=B.target;B.caught.push(f.type);B.foes.splice(B.foes.indexOf(f),1);
+  const f=B.target;B.caught.push(f.type);if(f.isLeader){B.foes=[];return win(2);}B.foes.splice(B.foes.indexOf(f),1);
   if(!B.foes.length)return win(2);
   B.msg=`적선 나포! 남은 적 ${B.foes.length}척`;B.phase='player';bdraw();bpanel();
 }
@@ -601,7 +601,7 @@ function bdraw(){
     c.fillStyle=col;c.fillText(label,x,y+21);
   };
   B.allies.forEach((a,k)=>drawUnit(a,k?'ally':'player',k?a.hp:S.hp,k?(a.max||a.hp):S.max,k?`${a.hp}`:`★${S.hp}/${S.max}`,k?'#98f0a4':'#ffe46b',false));
-  B.foes.forEach(f=>drawUnit(f,B.n.pirate?'pirate':'merchant',f.hp,f.max||f.hp,`Lv${f.lv}·${f.hp}`,'#ff9e92',B.phase==='player'&&!B.acted&&S.gun&&S.ball>0&&inRange(flag,f)));
+  B.foes.forEach(f=>drawUnit(f,B.n.pirate?'pirate':'merchant',f.hp,f.max||f.hp,f.isLeader?`★대장 ${f.hp}`:`Lv${f.lv}·${f.hp}`,f.isLeader?'#ffd24d':'#ff9e92',B.phase==='player'&&!B.acted&&S.gun&&S.ball>0&&inRange(flag,f)));
   B.shots.forEach(q=>{
     const x=q.a[0]+(q.b[0]-q.a[0])*q.p,y=q.a[1]+(q.b[1]-q.a[1])*q.p-Math.sin(q.p*Math.PI)*18;
     c.fillStyle='#ff9a3c';c.beginPath();c.arc(x,y,5,0,7);c.fill();
