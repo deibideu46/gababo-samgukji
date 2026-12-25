@@ -855,6 +855,7 @@ const BGM_SRC = {
 };
 const bgmAudio = new Audio();
 bgmAudio.loop = true;
+bgmAudio.preload = 'auto';
 bgmAudio.volume = 0.42;
 let bgmEnabled = true;
 let bgmCurrent = '';
@@ -941,6 +942,10 @@ document.addEventListener('pointerdown', () => {
 }, {once:true});
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+      .then((reg) => { reg.update().catch(() => {}); })
+      .catch(() => {});
+  });
 }
 </script></body></html>
