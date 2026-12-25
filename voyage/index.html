@@ -280,6 +280,14 @@ const MAX=[20,30,28,30,36,40,36,48,40,56,48,60,70,55,72,85,70,130,75,95,115,130,
 const STAT=['항해술','운영술','검술','포술'];
 // 항해사 24명 (남녀 균형 12/12): [이름, 항해, 운영, 검술, 포술, 고용비, 지역(0~6), 성별]
 const REG_NAMES=['유럽·지중해','카리브·북미','중남미·태평양','서·남아프리카','동아프리카·중동','인도·동남아','동아시아·오세아니아'];
+const REG_REQ_LV=[1,9,12,4,7,10,14];
+function portReqLv(pi){
+  if(typeof START_PORTS!=='undefined'&&START_PORTS[S.job]===pi)return 1;
+  return REG_REQ_LV[portRegion(pi)]||1;
+}
+function canSailPort(pi){
+  return lv()>=portReqLv(pi);
+}
 const REG_PORTS=[
   ['리스본','런던','베네치아','이스탄불','알렉산드리아','마르세유','제노바','아테네','튀니스','알제','암스테르담','함부르크','코펜하겐','스톡홀름','바르셀로나','발렌시아','세비야','나폴리','팔레르모','낭트','브리스톨','더블린','오슬로','단치히','리가'],
   ['아바나','산후안','카르타헤나','파나마','보스턴','퀘벡'],
@@ -396,7 +404,7 @@ function draw(){
     if(Z>4||i==S.port||i==me.dest){
       const w=c.measureText(p[0]).width+8,bx=x-w/2,by=y+6,bw=w,bh=15;
       const clash=i!=S.port&&i!=me.dest&&placed.some(r=>bx<r[2]&&bx+bw>r[0]&&by<r[3]&&by+bh>r[1]);
-      if(!clash){placed.push([bx,by,bx+bw,by+bh]);text(p[0],x,y+18,i==S.port?'#ffe169':'#fff')}
+      if(!clash){placed.push([bx,by,bx+bw,by+bh]);const locked=lv()<portReqLv(i);text(locked?`🔒${p[0]}`:p[0],x,y+18,i==S.port?'#ffe169':locked?'#d0c6b5':'#fff')}
     }
   });
   const boat=(x,y,kind,dir,label,lcol)=>{
@@ -457,7 +465,7 @@ function step(){
 }
 function arrive(){S.port=me.dest;S.seen={...S.seen,[me.dest]:1};me.dest=null;S.pos=me.pos;market();if(job(4)&&S.hp<S.max)S.hp++;say(`${PORTS[S.port][0]} 입항`);town()}
 const ready=(allowLimping)=>{if(S.ship>=0&&(S.crew>=MIN[S.ship]||(allowLimping&&S.crew>=1)))return true;say(S.ship<0?'배가 없습니다. 조선소에서 사세요.':`선원이 ${MIN[S.ship]}명 이상 필요합니다. 주점에서 고용하세요.`);return false};
-function sail(i,allowLimping){const limping=allowLimping||(far(me.pos,P(S.port))>1&&S.crew>=1);if(!ready(limping))return;me.chase=null;me.dest=i;me.path=route(me.pos,P(i));go()}
+function sail(i,allowLimping){const req=portReqLv(i);if(!allowLimping&&lv()<req){say(`🔒 [${REG_NAMES[portRegion(i)]}] 해역은 Lv.${req} 이상부터 항해할 수 있습니다! (현재 Lv.${lv()})`);return;}const limping=allowLimping||(far(me.pos,P(S.port))>1&&S.crew>=1);if(!ready(limping))return;me.chase=null;me.dest=i;me.path=route(me.pos,P(i));go()}
 function meet(n){
   busy=true;me.chase=null;
   const leave=()=>{n.cool=80;if(me.dest!=null)go();else atSea()};
@@ -725,7 +733,7 @@ function info(back){
   draw();
   panel(`<div class="cap-row"><img class="cap-pic" src="job-${S.job}.jpg" alt="${JOBS[S.job][0]}"><div><h2 style="margin:0">선장</h2>${JOBS[S.job][0]} Lv.${lv()} (경험 ${S.exp%100}/100)<br>${STAT.map((n,i)=>`${n} ${stat(i)}`).join(', ')}<br><small>출발지: ${PORTS[START_PORTS[S.job]][0]}</small></div></div>
   <h2>배</h2>${ship()[0]} (${ship()[5]||'기본'}): 내구 ${S.hp}/${S.max}, 적재 ${S.cap}<br>탐험력 +${Math.round(exploreBonus()*100)}%, 선박 속도 보너스 +${(S.ship||0)*3}%, 선원 ${S.crew}명 (최소 ${MIN[S.ship]||0}, 최대 ${MAX[S.ship]||0})<br>포 ${GUNS[S.gun][0]}, 선수상 ${HEADS[S.head][0]}
-  <h2>발견물 & 반려자</h2>발견물: <b>${discCount()}/${DISCOVERIES.length}</b> · 반려자: <b>${S.spouse!=null?`💍 ${hostName(S.spouse)} (${PORTS[S.spouse][0]})`:'미혼'}</b> · 작위: <b>${nobleTitle()}</b> · 스토리: <b>${Math.min(storyProg(),3)}/3장</b> · 계절풍: <b>${seasonInfo()[0]}</b><br><h2>직업 목표 (추가 보상)</h2>${goalSummaryHtml()}<br><h2>항해사</h2>${S.off.map(o=>`${offName(o)}(${offGender(o)}${o.custom?(o.pirate?'·구 해적':'·포획'):''}) Lv.${o.lv} (${o.xp}/100): ${o.s.map((v,i)=>STAT[i]+' '+v).join(', ')}${o.ship!=null?`, ${SHIPS[o.ship][0]} 선장`:''}`).join('<br>')||'없음'}<br>`,
+  <h2>발견물 & 반려자</h2>발견물: <b>${discCount()}/${DISCOVERIES.length}</b> · 반려자: <b>${S.spouse!=null?`💍 ${hostName(S.spouse)} (${PORTS[S.spouse][0]})`:'미혼'}</b> · 작위: <b>${nobleTitle()}</b> · 스토리: <b>${Math.min(storyProg(),3)}/3장</b> · 계절풍: <b>${seasonInfo()[0]}</b><br>해역 허가: <b>${REG_NAMES.filter((_,i)=>lv()>=REG_REQ_LV[i]).length}/7개 해역 개방</b><br><h2>직업 목표 (추가 보상)</h2>${goalSummaryHtml()}<br><h2>항해사</h2>${S.off.map(o=>`${offName(o)}(${offGender(o)}${o.custom?(o.pirate?'·구 해적':'·포획'):''}) Lv.${o.lv} (${o.xp}/100): ${o.s.map((v,i)=>STAT[i]+' '+v).join(', ')}${o.ship!=null?`, ${SHIPS[o.ship][0]} 선장`:''}`).join('<br>')||'없음'}<br>`,
   ...S.off.filter(o=>o.lv>=10).map(o=>o.ship==null?[`${offName(o)} 선장 임명`,()=>panel('어떤 배를 맡길까요? (배 값 지불)<br>',...SHIPS.map((x,i)=>[`${x[0]} ${x[3]}`,()=>{S.gold-=x[3];o.ship=i;info(back)},S.gold<x[3]]),['취소',()=>info(back)])]:[`${offName(o)} 복귀`,()=>{S.gold+=SHIPS[o.ship][3]/2|0;o.ship=null;o.fleet=false;info(back)}]),...S.off.filter(o=>o.ship!=null).map(o=>[`${offName(o)}: ${o.fleet?'함대 동행 중 (누르면 자동무역)':'함대에 합류시키기'}`,()=>{o.fleet=!o.fleet;info(back)},!o.fleet&&S.off.filter(x=>x.fleet).length>=4]),...(nextClaimableGoal()>=0?[[`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back))]]:[]),['닫기',back]);
 }
 // 직업별: 목표, 필요 수, 현재 수, 엔딩 제목, 이야기
