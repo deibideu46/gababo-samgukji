@@ -62,6 +62,9 @@ button:disabled{opacity:.4}
 #dpad button:active{background:#c89c3b;color:#111}
 body.in-battle h1,body.in-battle #stat,body.in-battle #in,body.in-battle #out,body.in-battle #mine,body.in-battle #dest,body.in-battle #snd{display:none}
 body.in-battle #map{max-height:310px;width:100%;object-fit:contain;background:#0b273c;border-width:2px}
+body.in-battle #panel{background:#2c1012!important;color:#ead8b3!important;border:2px solid #c9a96e!important;border-radius:4px!important;box-shadow:0 4px 12px rgba(0,0,0,.55)!important;font-family:serif!important;}
+body.in-battle #panel button{background:#dfd3ba!important;color:#2c1012!important;border:1.5px solid #6e552c!important;border-radius:3px!important;font-weight:700!important;box-shadow:inset 0 1px 0 #f7f2e4!important;}
+body.in-battle #panel button:disabled{opacity:.45!important;}
 body.in-battle #dpad{display:none!important}
 body.in-battle #dpad button{font-size:16px}
 body.in-battle #panel{margin-top:4px;padding:7px 8px}
@@ -637,49 +640,72 @@ function take(){
 function bdraw(){
   const c=cv().getContext('2d');
   const g=c.createLinearGradient(0,0,0,400);g.addColorStop(0,'#0b2c44');g.addColorStop(.5,'#154866');g.addColorStop(1,'#092030');
-  c.fillStyle=g;c.fillRect(0,0,360,400);
+  // Classic Uncharted Waters 3 antique parchment ocean + ornate frame!
+  c.fillStyle='#2f4a73';c.fillRect(0,0,360,400);
+  c.fillStyle='#c9a96e';c.fillRect(4,54,352,278);
+  c.strokeStyle='#6e552c';c.lineWidth=2;c.strokeRect(4,54,352,278);
+  const pg=c.createLinearGradient(0,58,0,328);
+  pg.addColorStop(0,'#f4edd5');pg.addColorStop(0.5,'#ebe2c4');pg.addColorStop(1,'#e2d6b2');
+  c.fillStyle=pg;c.fillRect(8,58,344,270);
+  // Subtle hand-drawn parchment wave ripples
+  c.strokeStyle='rgba(145,128,88,0.22)';c.lineWidth=1;
+  for(let wy=68;wy<326;wy+=11){
+    c.beginPath();
+    for(let wx=12;wx<348;wx+=18){
+      c.moveTo(wx,wy);c.quadraticCurveTo(wx+6,wy+(wy%22?2:-2),wx+12,wy);
+    }
+    c.stroke();
+  }
   const flag=B.allies[0];
-  // Draw 8x6 tactical ocean grid
+  // Draw 12x9 tactical antique map grid
   for(let gy=0;gy<GROWS;gy++)for(let gx=0;gx<GCOLS;gx++){
     const px=gx*GCELL,py=GTOP+gy*GCELL;
     const d=Math.abs(gx-flag.gx)+Math.abs(gy-flag.gy);
     const canMove=B.phase==='player'&&d>0&&d<=B.moves&&!occupied(gx,gy);
-    c.fillStyle=canMove?'rgba(60,185,255,0.28)':(gx+gy)%2?'rgba(255,255,255,0.035)':'rgba(0,0,0,0.05)';
-    c.fillRect(px+1,py+1,GCELL-2,GCELL-2);
-    c.strokeStyle=canMove?'rgba(95,215,255,0.75)':'rgba(170,220,245,0.16)';
-    c.lineWidth=canMove?1.5:1;
+    if(canMove){c.fillStyle='rgba(58,132,162,0.24)';c.fillRect(px+1,py+1,GCELL-2,GCELL-2);}
+    c.strokeStyle=canMove?'rgba(38,108,140,0.85)':'rgba(130,112,76,0.20)';
+    c.lineWidth=canMove?1.4:0.8;
     c.strokeRect(px+1,py+1,GCELL-2,GCELL-2);
   }
-  // Draw ships on tiles
-  c.font='bold 9px sans-serif';c.textAlign='center';
+  // Ornamental corner medallions
+  [[5,55],[349,55],[5,325],[349,325]].forEach(([mx,my])=>{
+    c.fillStyle='#8c6f3e';c.fillRect(mx,my,6,6);
+    c.fillStyle='#f4edd5';c.fillRect(mx+1.5,my+1.5,3,3);
+  });
+  // Draw ships on antique parchment tiles
+  c.font='bold 8.5px serif';c.textAlign='center';
   const drawUnit=(u,kind,hp,maxHp,label,col,targetable)=>{
     const[x,y]=gCenter(u.gx,u.gy);
-    if(targetable){c.strokeStyle='#ff5c5c';c.lineWidth=2.5;c.strokeRect(u.gx*GCELL+2,GTOP+u.gy*GCELL+2,GCELL-4,GCELL-4);}
-    const im=SHIP_IMGS[kind],sw=kind==='player'?38:34;
+    if(targetable){c.strokeStyle='#a62921';c.lineWidth=2.2;c.strokeRect(u.gx*GCELL+2,GTOP+u.gy*GCELL+2,GCELL-4,GCELL-4);}
+    const im=SHIP_IMGS[kind],sw=kind==='player'?30:27;
     if(im&&im.complete&&im.naturalWidth){
       const sh=Math.round(sw*im.naturalHeight/im.naturalWidth);
-      c.save();c.translate(x,y+8);if((u.dir||1)<0)c.scale(-1,1);c.drawImage(im,-sw/2,-sh*0.85,sw,sh);c.restore();
-    }else{c.fillStyle=col;c.fillRect(x-10,y-8,20,12);}
-    const bw=32,bh=3.5,bx=x-bw/2,by=y+11,pct=Math.max(0,Math.min(1,hp/Math.max(1,maxHp)));
-    c.fillStyle='rgba(0,0,0,.7)';c.fillRect(bx,by,bw,bh);
-    c.fillStyle=pct>.5?'#5de07c':pct>.25?'#f5c542':'#f05a4f';c.fillRect(bx,by,Math.round(bw*pct),bh);
-    c.fillStyle=col;c.fillText(label,x,y+21);
+      c.save();c.translate(x,y+6);if((u.dir||1)<0)c.scale(-1,1);c.drawImage(im,-sw/2,-sh*0.85,sw,sh);c.restore();
+    }else{c.fillStyle=col;c.fillRect(x-8,y-6,16,10);}
+    const bw=24,bh=3,bx=x-bw/2,by=y+8,pct=Math.max(0,Math.min(1,hp/Math.max(1,maxHp)));
+    c.fillStyle='rgba(44,16,18,.75)';c.fillRect(bx,by,bw,bh);
+    c.fillStyle=pct>.5?'#3a8a4b':pct>.25?'#c89228':'#a62921';c.fillRect(bx,by,Math.round(bw*pct),bh);
+    c.fillStyle=col;c.fillText(label,x,y+16);
   };
-  B.allies.forEach((a,k)=>drawUnit(a,k?'ally':'player',k?a.hp:S.hp,k?(a.max||a.hp):S.max,k?`${a.hp}`:`★${S.hp}/${S.max}`,k?'#98f0a4':'#ffe46b',false));
-  B.foes.forEach(f=>drawUnit(f,B.n.pirate?'pirate':'merchant',f.hp,f.max||f.hp,f.isLeader?`★대장 ${f.hp}`:`Lv${f.lv}·${f.hp}`,f.isLeader?'#ffd24d':'#ff9e92',B.phase==='player'&&!B.acted&&S.gun&&S.ball>0&&inRange(flag,f)));
+  B.allies.forEach((a,k)=>drawUnit(a,k?'ally':'player',k?a.hp:S.hp,k?(a.max||a.hp):S.max,k?`${a.hp}`:`★${S.hp}/${S.max}`,k?'#255d34':'#5b3a08',false));
+  B.foes.forEach(f=>drawUnit(f,B.n.pirate?'pirate':'merchant',f.hp,f.max||f.hp,f.isLeader?`★대장${f.hp}`:`Lv${f.lv}·${f.hp}`,f.isLeader?'#8a1f1b':'#5e2420',B.phase==='player'&&!B.acted&&S.gun&&S.ball>0&&inRange(flag,f)));
   B.shots.forEach(q=>{
     const x=q.a[0]+(q.b[0]-q.a[0])*q.p,y=q.a[1]+(q.b[1]-q.a[1])*q.p-Math.sin(q.p*Math.PI)*18;
-    c.fillStyle='#ff9a3c';c.beginPath();c.arc(x,y,5,0,7);c.fill();
+    c.fillStyle='#3b1a10';c.beginPath();c.arc(x,y,4.2,0,7);c.fill();
+    c.fillStyle='#e06d2c';c.beginPath();c.arc(x-1,y-1,2,0,7);c.fill();
   });
-  c.fillStyle='rgba(5,16,28,0.82)';c.fillRect(0,0,360,54);c.fillRect(0,334,360,66);
-  c.fillStyle='#ffe8a8';c.font='bold 12px serif';c.textAlign='left';
-  c.fillText(`⚔ 타일 해전 · ${B.turn}턴 · ${B.wind}`,8,20);
-  c.fillStyle='#cfe9ff';c.font='bold 11px sans-serif';
-  c.fillText(`아군 ${B.allies.length}척 vs Lv.${B.cLv} ${B.n.name} ${B.foes.length}척 · 포탄 ${S.ball}`,8,41);
-  c.fillStyle='#fff';c.font='bold 12px sans-serif';
-  c.fillText(B.msg,8,358);
-  c.fillStyle='#9ad0ff';c.font='11px sans-serif';
-  c.fillText('파란 칸: 이동 가능  |  빨간 테두리: 포격 사거리(3칸)',8,382);
+  // Dark burgundy mahogany top & bottom UW3 frames
+  c.fillStyle='#2c1012';c.fillRect(0,0,360,52);c.fillRect(0,334,360,66);
+  c.strokeStyle='#c9a96e';c.lineWidth=1.5;c.strokeRect(2,2,356,48);c.strokeRect(2,336,356,62);
+  c.fillStyle='#f0dcab';c.font='bold 12px serif';c.textAlign='left';
+  c.fillText(`⚔ 해상전투 · ${B.turn}턴 · ${B.wind}`,10,20);
+  c.fillStyle='#dfd3ba';c.font='11px serif';
+  c.fillText(`아군 ${B.allies.length}척 vs Lv.${B.cLv} ${B.n.name} ${B.foes.length}척 · 포탄 ${S.ball}`,10,39);
+  c.fillStyle='#f5e7c4';c.font='bold 11.5px serif';
+  c.fillText(B.msg,10,358);
+  c.fillStyle='#d4bf92';c.font='10.5px serif';
+  const gInfo=S.gun?`${GUNS[S.gun][0]} 사거리 ${gunRange(S.gun)}칸 · 피해 ${gunDmg(S.gun)}`:'대포 미장착 (백병전·일기토만)';
+  c.fillText(`청록 칸: 이동  |  붉은 테두리: ${gInfo}`,10,382);
 }
 function duel(a,b,msg){
   const hands=['✌️','✊','✋'];
