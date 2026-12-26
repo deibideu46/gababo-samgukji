@@ -100,6 +100,10 @@ body.in-battle #panel button{padding:8px 10px;margin:3px;font-size:14px}
 .bj-card{display:inline-flex;align-items:center;justify-content:center;width:38px;height:52px;background:#fffdf6;border:1.5px solid #8c7a56;border-radius:6px;font-weight:800;font-size:14px;box-shadow:0 2px 4px rgba(0,0,0,.15)}
 .bj-card.red{color:#b82525}.bj-card.blk{color:#1d242e}.bj-card.back{background:linear-gradient(135deg,#24486b,#162f47);color:#ffe49b}
 
+@keyframes candleGlow{0%,100%{box-shadow:inset 0 0 38px rgba(255,152,102,.32),0 0 18px rgba(235,130,110,.25)}50%{box-shadow:inset 0 0 56px rgba(255,190,120,.46),0 0 26px rgba(245,155,130,.36)}}
+.home-mood{position:relative;border-radius:14px;padding:12px;margin:6px 0 10px;background:radial-gradient(circle at 50% 25%,#4a2530 0%,#24121b 65%,#140b12 100%);border:1px solid rgba(244,196,138,.45);animation:candleGlow 3.2s ease-in-out infinite}
+.home-mood .host-pic{border-color:#f2b88b!important;box-shadow:0 0 16px rgba(255,186,120,.38)}
+.home-mood small{color:#f3d2be}
 </style></head><body>
 <div id="intro-overlay">
   <img id="intro-bg" src="intro.webp" alt="바다를 항해하는 범선">
@@ -1446,7 +1450,8 @@ function homeView(){
         const name=(isBoy?KID_BOYS:KID_GIRLS)[R(8)];
         kids.push({name,gender:isBoy?'아들':'딸',bornDay:Math.floor(S.day)});
         gain(60);save();
-        panel(`<div class="host-card"><img class="host-pic" src="${w.img}" style="${w.style||''}" alt="${w.name}"><div><b>🎉 축하합니다! 새 생명이 태어났어요!</b><br>사랑스러운 ${isBoy?'아들':'딸'} <b>${name}</b>을(를) 얻었습니다! (+경험치 60)</div></div>`,['🏡 집으로',homeView]);
+        if(typeof playFanfare==='function')playFanfare('discovery');
+        panel(`<div class="home-mood"><div class="host-card"><img class="host-pic" src="${w.img}" style="${w.style||''}" alt="${w.name}"><div><b>🎉 축하합니다! 새 생명이 태어났어요!</b><br>사랑스러운 ${isBoy?'아들':'딸'} <b>${name}</b>을(를) 얻었습니다! (+경험치 60)<br><small>🕯️ 따뜻한 촛불 아래 두 사람의 사랑이 결실을 맺었습니다.</small></div></div></div>`,['🏡 집으로',homeView]);
       }else{
         save();
         say(`아직 소식이 없네요… 6개월(180일) 뒤에 다시 시도할 수 있어요!`);
@@ -1455,7 +1460,7 @@ function homeView(){
     },cdLeft>0]);
   }
   btns.push(['항구로',town]);
-  panel(`<h2>🏡 ${PORTS[w.homePort][0]} 신혼집</h2><div class="host-card"><img class="host-pic" src="${w.img}" style="${w.style||''}" alt="${w.name}"><div><b>💍 아내 ${w.name}</b><br>"여보, 집에 오셔서 너무 좋아요! 오늘도 푹 쉬세요."<br><small>※ 출산 확률 기본 35% (만점 호감 50%) · 180일 쿨다운 · 최대 3명<br>※ 16세가 되면 항해사 영입 & 주인공 교체(세대 계승) 가능!</small></div></div><b>👨‍👩‍👧 우리 가족 (${kids.length}/3명)</b><br>${kidsHtml}<br>`,...btns);
+  panel(`<h2>🏡 ${PORTS[w.homePort][0]} 신혼집</h2><div class="home-mood"><div class="host-card"><img class="host-pic" src="${w.img}" style="${w.style||''}" alt="${w.name}"><div><b>🕯️ 💍 아내 ${w.name}</b><br>"촛불을 밝혀 두었어요… 오늘 밤만큼은 바다를 잊고 쉬세요, 여보."<br><small>※ 출산 확률 기본 35% (만점 호감 50%) · 180일 쿨다운 · 최대 3명<br>※ 16세가 되면 항해사 영입 & 주인공 교체(세대 계승) 가능!</small></div></div></div><b>👨‍👩‍👧 우리 가족 (${kids.length}/3명)</b><br>${kidsHtml}<br>`,...btns);
 }
 function hostessView(){
   draw();save();
