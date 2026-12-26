@@ -1113,7 +1113,8 @@ function tradeManageView(back){
   const res=S.fleetShips||(S.fleetShips=[]);
   const mult=[1.0,1.4,1.65,1.25,1.45,1.8,2.1];
   const traders=S.off.filter(o=>o.trade&&o.ship!=null);
-  const idleOff=S.off.filter(o=>!o.fleet&&!o.trade&&o.ship==null);
+  const idleOff=S.off.filter(o=>!o.fleet&&!o.trade&&o.ship==null&&o.lv>=10);
+  const lowOff=S.off.filter(o=>!o.fleet&&!o.trade&&o.ship==null&&o.lv<10);
   const lines=traders.length?traders.map(o=>`• <b>${offName(o)}</b> (Lv.${o.lv}) · ${SHIPS[o.ship][0]} · <b>${REG_NAMES[o.tradeReg||0]}</b> (${mult[o.tradeReg||0].toFixed(2)}배)`).join('<br>'):'배치된 자동무역 선장이 없습니다.';
   const btns=[];
   traders.forEach(o=>{
@@ -1123,6 +1124,9 @@ function tradeManageView(back){
   });
   idleOff.forEach(o=>{
     btns.push([`💰 ${offName(o)}(Lv.${o.lv}) 자동무역 선장 임명`,()=>pickCaptainShip(o,back,false,true)]);
+  });
+  lowOff.forEach(o=>{
+    btns.push([`🔒 ${offName(o)}(Lv.${o.lv}) — Lv.10 필요`,()=>{},true]);
   });
   btns.push(['← 정보로 돌아가기',()=>info(back)]);
   panel(`<h2>💰 자동무역 관리</h2><small>전투 함대와 별도로 운영됩니다. 10일마다 자동 수익 + 항해사 경험치!</small><br><b>현재 교역 선단 (${traders.length}척):</b><br>${lines}<br><br>보유/나포 예비선: <b>${res.length?res.map(si=>SHIPS[si][0]).join(', '):'없음'}</b><br>`,...btns);
@@ -1528,49 +1532,85 @@ const HOME_SCENES=[
      ['"촛불을 조금만 더 밝혀 둘까?"',10,'"네… 지금 이 순간을 오래도록 기억하고 싶어요."']
    ]}
 ];
-function homeView(lastMsg){
+function homeView(lastMsg,tab){
   draw();save();
   const w=S.wife;
   if(!w||!w.homeBought||S.port!==w.homePort)return town();
   if(w.homeMood==null)w.homeMood=0;
+  const curTab=(tab==='info'||tab==='heart')?tab:'heart';
+  const msgStr=(typeof lastMsg==='string')?lastMsg:'';
+  const curDate=new Date(1492,4,1+Math.floor(S.day||0));
+  const curYear=curDate.getFullYear(), curMonth=curDate.getMonth()+1;
+  if(w.wedMonth==null){w.wedMonth=curMonth;w.wedYear=curYear;}
   const mood=Math.max(0,Math.min(100,Math.floor(w.homeMood)));
   const sc=HOME_SCENES.find(s=>mood>=s.min&&mood<=s.max)||HOME_SCENES[0];
   const kids=w.kids||(w.kids=[]);
-  const cdLeft=w.lastTryDay!=null?Math.max(0,180-Math.floor(S.day-w.lastTryDay)):0;
+  const cdLeft=w.lastTryDay!=null?Math.max(0,30-Math.floor(S.day-w.lastTryDay)):0;
   const kidsHtml=kids.length
     ? kids.map(k=>{const age=Math.max(0,Math.floor((S.day-k.bornDay)/365));return `• <b>${k.name}</b> (${k.gender}) — ${kidStage(age)}${k.hired?' · [항해사 합류]':''}`;}).join('<br>')
     : '아직 자녀가 없습니다.';
-  const btns=[];
-  if(kids.length<3&&mood>=100){
-    btns.push([cdLeft>0?`✨ 사랑의 결실 (${cdLeft}일 후 가능)`:'✨ 사랑의 결실 (임신 시도 · 확률 50%)',()=>{
-      if(cdLeft>0)return homeView();
-      w.lastTryDay=Math.floor(S.day);
-      w.homeMood=20;
-      if(Math.random()<0.5){
-        const isBoy=Math.random()<0.5;
-        const name=(isBoy?KID_BOYS:KID_GIRLS)[R(8)];
-        kids.push({name,gender:isBoy?'아들':'딸',bornDay:Math.floor(S.day)});
-        gain(60);save();
-        if(typeof playFanfare==='function')playFanfare('discovery');
-        panel(`<div class="home-mood"><img src="home-birth.jpg" alt="새 생명 탄생" style="width:100%;border-radius:10px;margin-bottom:10px;border:1px solid rgba(230,190,99,.45)"><div class="host-card"><img class="host-pic" src="${w.img}" alt="${w.name}"><div><b>🎉 축하합니다! 새 생명이 찾아왔어요!</b><br>사랑스러운 ${isBoy?'아들':'딸'} <b>${name}</b>을(를) 얻었습니다! (+경험치 60)<br><small>💖 호감도 100 달성으로 두 사람의 사랑이 결실을 맺었습니다. (다음 아이를 위해 호감도가 20으로 재시작됩니다)</small></div></div></div>`,['🏡 집으로',homeView]);
-      }else{
+  const isAnnivMonth=(curMonth===w.wedMonth);
+  const annivReady=isAnnivMonth && (w.lastAnnivYear||0)<curYear;
+  const btns=[
+    [curTab==='heart'?'✔ 💖 하트 (호감·사랑의 결실)':'💖 하트 (호감·사랑의 결실)',()=>homeView('','heart')],
+    [curTab==='info'?'✔ 💬 정보·대화 (기념일 선물)':'💬 정보·대화 (기념일 선물)',()=>homeView('','info')]
+  ];
+  let bodyHtml='';
+  if(curTab==='heart'){
+    if(kids.length<3&&mood>=100){
+      btns.push([cdLeft>0?`✨ 사랑의 결실 (${cdLeft}일 후 가능)`:'✨ 사랑의 결실 (확률 50%)',()=>{
+        if(cdLeft>0)return homeView('','heart');
+        w.lastTryDay=Math.floor(S.day);
+        w.homeMood=20;
+        if(Math.random()<0.5){
+          const isBoy=Math.random()<0.5;
+          const name=(isBoy?KID_BOYS:KID_GIRLS)[R(8)];
+          kids.push({name,gender:isBoy?'아들':'딸',bornDay:Math.floor(S.day)});
+          gain(60);save();
+          if(typeof playFanfare==='function')playFanfare('discovery');
+          panel(`<div class="home-mood"><img src="home-birth.jpg" alt="새 생명 탄생" style="width:100%;border-radius:10px;margin-bottom:10px;border:1px solid rgba(230,190,99,.45)"><div class="host-card"><img class="host-pic" src="${w.img}" alt="${w.name}"><div><b>🎉 축하합니다! 새 생명이 찾아왔어요!</b><br>사랑스러운 ${isBoy?'아들':'딸'} <b>${name}</b>을(를) 얻었습니다! (+경험치 60)<br><small>💖 호감도 100 달성으로 두 사람의 사랑이 결실을 맺었습니다. (다음 아이를 위해 호감도가 20으로 재시작됩니다)</small></div></div></div>`,['🏡 집으로',()=>homeView('','heart')]);
+        }else{
+          save();
+          if(typeof playFanfare==='function')playFanfare('story');
+          panel(`<div class="home-mood"><img src="home-stage3.jpg" alt="따뜻한 밤" style="width:100%;border-radius:10px;margin-bottom:10px;border:1px solid rgba(230,190,99,.45)"><div class="host-card"><img class="host-pic" src="${w.img}" alt="${w.name}"><div><b>🌙 따뜻한 밤을 함께 보냈습니다</b><br>"조금 아쉽지만… 당신과 함께한 오늘 밤이 정말 행복했어요."<br><small>※ 아직 새 생명 소식이 없습니다. <b>30일 뒤</b> 호감도를 다시 100으로 채우면 사랑의 결실을 다시 맺을 수 있어요!</small></div></div></div>`,['🏡 집으로',()=>homeView('','heart')]);
+        }
+      },cdLeft>0]);
+    }
+    sc.choices.forEach(([label,delta,reply])=>{
+      btns.push([`💬 ${label}`,()=>{
+        const prev=mood;
+        w.homeMood=Math.min(100,prev+delta);
+        const nextSc=HOME_SCENES.find(s=>w.homeMood>=s.min&&w.homeMood<=s.max)||HOME_SCENES[0];
+        if(typeof playFanfare==='function'&&nextSc!==sc)playFanfare('story');
         save();
-        if(typeof playFanfare==='function')playFanfare('story');
-        panel(`<div class="home-mood"><img src="home-stage3.jpg" alt="따뜻한 밤" style="width:100%;border-radius:10px;margin-bottom:10px;border:1px solid rgba(230,190,99,.45)"><div class="host-card"><img class="host-pic" src="${w.img}" alt="${w.name}"><div><b>🌙 따뜻한 밤을 함께 보냈습니다</b><br>"조금 아쉽지만… 당신과 함께한 오늘 밤이 정말 행복했어요."<br><small>※ 아직 새 생명 소식이 없습니다. 180일 뒤 호감도를 다시 100으로 채우면 재도전할 수 있어요!</small></div></div></div>`,['🏡 집으로',homeView]);
-      }
-    },cdLeft>0]);
-  }
-  sc.choices.forEach(([label,delta,reply])=>{
-    btns.push([`💬 ${label}`,()=>{
-      const prev=mood;
-      w.homeMood=Math.min(100,prev+delta);
-      const nextSc=HOME_SCENES.find(s=>w.homeMood>=s.min&&w.homeMood<=s.max)||HOME_SCENES[0];
-      if(typeof playFanfare==='function'&&nextSc!==sc)playFanfare('story');
+        const upTag=w.homeMood>=100?' · 💖 100 달성! 사랑의 결실 개방!':(nextSc!==sc?` · ✨ ${nextSc.stage} 해금!`:'');
+        homeView(`${reply} <b style="color:#f4c96b">(호감도 +${delta}${upTag})</b>`,'heart');
+      }]);
+    });
+    const barW=mood;
+    const replyBox=msgStr?`<div style="margin:6px 0 8px;padding:7px 10px;border-radius:8px;background:rgba(230,190,99,.14);border:1px solid rgba(230,190,99,.35);font-size:12px">${msgStr}</div>`:'';
+    bodyHtml=`<div class="home-mood"><img src="${sc.img}" alt="${sc.stage}" style="width:100%;border-radius:10px;margin-bottom:8px;border:1px solid rgba(230,190,99,.45)"><div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:4px"><span><b>${sc.stage}</b></span><span style="color:#f4c96b"><b>💖 호감도 ${mood}/100</b></span></div><div style="height:7px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;margin-bottom:8px"><div style="height:100%;width:${barW}%;background:linear-gradient(90deg,#d86a7c,#f4c96b)"></div></div><div class="host-card"><img class="host-pic" src="${w.img}" alt="${w.name}"><div><b>💍 아내 ${w.name}</b><br>${sc.line}<br><small>※ 선택에 따라 호감도가 오르며 <b>40 · 80</b>에서 컷신이 바뀝니다. <b>100 달성 시 사랑의 결실(50% · 30일 주기)</b> 개방!</small></div></div>${replyBox}</div><b>👨‍👩‍👧 우리 가족 (${kids.length}/3명)</b><br>${kidsHtml}<br>`;
+  }else{
+    btns.push(['🎁 결혼기념일 선물 받기'+(annivReady?' (지금 가능!)':` (${w.wedMonth}월)`),()=>{
+      if(!annivReady)return;
+      w.lastAnnivYear=curYear;
+      const giftPool=ITEMS.filter(x=>x[2]==='w'||x[2]==='a'||x[2]==='g');
+      const pick=giftPool[R(giftPool.length)];
+      bagMap()[pick[0]]=(bagMap()[pick[0]]||0)+1;
       save();
-      const upTag=w.homeMood>=100?' · 💖 100 달성! 임신 시도 개방!':(nextSc!==sc?` · ✨ ${nextSc.stage} 해금!`:'');
-      homeView(`${reply} <b style="color:#f4c96b">(호감도 +${delta}${upTag})</b>`);
+      if(typeof playFanfare==='function')playFanfare('discovery');
+      homeView(`"여보, 우리 결혼기념일 축하해요! 그동안 아껴 둔 <b>${pick[1]}</b>을(를) 드릴게요 💕"`,'info');
+    },!annivReady]);
+    btns.push(['🗣️ 아내에게 새 정보 듣기 (발견물 단서)',()=>{
+      const unk=DISCOVERIES.filter(d=>!discSet()[d[0]]&&!clueSet()[d[0]]);
+      if(!unk.length)return homeView('"우와, 이제 세상의 모든 발견물을 다 찾아오셨네요!"','info');
+      const d=unk[R(unk.length)];
+      clueSet()[d[0]]=1;save();
+      homeView(`"이웃 상인에게 들었는데, <b>${PORTS[d[2]][0]}</b> 근처에 <b>${d[3]}</b> 계열의 귀한 흔적이 있대요! (${d[1]})"`,'info');
     }]);
-  });
+    const replyBox=msgStr?`<div style="margin:6px 0 8px;padding:7px 10px;border-radius:8px;background:rgba(230,190,99,.14);border:1px solid rgba(230,190,99,.35);font-size:12px">${msgStr}</div>`:'';
+    bodyHtml=`<div class="host-card"><img class="host-pic" src="${w.img}" alt="${w.name}"><div><b>💬 아내 ${w.name}의 소식</b><br><small>• 결혼기념월: <b>매년 ${w.wedMonth}월</b> (현재 ${curMonth}월 · ${annivReady?'<b style="color:#f4c96b">선물 수령 가능!</b>':'기념월에 방문하면 선물 증정'})<br>• 집에서 대화하면 새로운 <b>발견물 정밀 단서</b>를 알려줍니다.</small></div></div>${replyBox}<b>👨‍👩‍👧 우리 가족 (${kids.length}/3명)</b><br>${kidsHtml}<br>`;
+  }
   kids.forEach(k=>{
     const age=Math.max(0,Math.floor((S.day-k.bornDay)/365));
     if(age>=16&&!k.hired){
@@ -1607,9 +1647,7 @@ function homeView(lastMsg){
     }
   });
   btns.push(['항구로',town]);
-  const barW=mood;
-  const replyBox=lastMsg?`<div style="margin:6px 0 8px;padding:7px 10px;border-radius:8px;background:rgba(230,190,99,.14);border:1px solid rgba(230,190,99,.35);font-size:12px">${lastMsg}</div>`:'';
-  panel(`<h2>🏡 ${PORTS[w.homePort][0]} 신혼집</h2><div class="home-mood"><img src="${sc.img}" alt="${sc.stage}" style="width:100%;border-radius:10px;margin-bottom:8px;border:1px solid rgba(230,190,99,.45)"><div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:4px"><span><b>${sc.stage}</b></span><span style="color:#f4c96b"><b>💖 호감도 ${mood}/100</b></span></div><div style="height:7px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;margin-bottom:8px"><div style="height:100%;width:${barW}%;background:linear-gradient(90deg,#d86a7c,#f4c96b)"></div></div><div class="host-card"><img class="host-pic" src="${w.img}" alt="${w.name}"><div><b>💍 아내 ${w.name}</b><br>${sc.line}<br><small>※ 선택에 따라 호감도가 오르며 <b>40 · 80</b>에서 컷신이 바뀝니다. <b>100 달성 시 임신 시도(50%)</b> 가능!</small></div></div>${replyBox}</div><b>👨‍👩‍👧 우리 가족 (${kids.length}/3명)</b><br>${kidsHtml}<br>`,...btns);
+  panel(`<h2>🏡 ${PORTS[w.homePort][0]} 신혼집</h2>${bodyHtml}`,...btns);
 }
 function hostessView(){
   draw();save();
