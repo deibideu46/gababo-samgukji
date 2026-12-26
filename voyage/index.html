@@ -1823,9 +1823,10 @@ function yard(){
 const list=(t,b)=>panel(`<h2>${t}</h2>`,...b,['뒤로',yard]);
 function guild(){
   draw();save();const q=S.quest;
-  if(q){const ready=q.type=='deliver'?S.port==q.to:q.type=='buy'?S.port==q.from&&(S.cargo[q.g]||0)>=10:S.port==q.from&&S.kills>=q.need;
+  if(q){const ready=q.type=='deliver'?(S.port==q.to||far(me.pos,P(q.to))<=2):q.type=='buy'?S.port==q.from&&(S.cargo[q.g]||0)>=10:S.port==q.from&&S.kills>=q.need;
     const pay=Math.round(q.pay*(1+exploreBonus()));
-    return panel(`<h2>조합</h2>진행 중: ${q.text}<br>보상 ${pay}${exploreBonus()>0?` (탐험 +${Math.round(exploreBonus()*100)}%)`:''}<br>`,['완료 보고',()=>{if(q.type=='buy'){S.cargo[q.g]-=10;if(!S.cargo[q.g])delete S.cargo[q.g]}S.gold+=pay;gain(Math.round(80*(1+exploreBonus())));S.done=(S.done||0)+1;S.quest=null;say(`의뢰 완료! 금화 ${pay}`);guild()},!ready],['포기',()=>{S.quest=null;guild()}],['나가기',town])}
+    const locLine=`<small>현재 위치: <b>${PORTS[S.port][0]}</b>${q.type=='deliver'?` → 목적지: <b>${PORTS[q.to][0]}</b>`:` → 보고처: <b>${PORTS[q.from][0]}</b>`}</small><br>`;
+    return panel(`<h2>조합</h2>진행 중: ${q.text}<br>${locLine}보상 ${pay}${exploreBonus()>0?` (탐험 +${Math.round(exploreBonus()*100)}%)`:''}<br>`,['완료 보고',()=>{if(q.type=='buy'){S.cargo[q.g]-=10;if(!S.cargo[q.g])delete S.cargo[q.g]}S.gold+=pay;gain(Math.round(80*(1+exploreBonus())));S.done=(S.done||0)+1;S.quest=null;say(`의뢰 완료! 금화 ${pay}`);guild()},!ready],['포기',()=>{S.quest=null;guild()}],['나가기',town])}
   const to=(S.port+1+R(PORTS.length-1))%PORTS.length,g=R(GOODS.length),where=PORTS.find(p=>p[3].includes(g))[0],n=1+R(3);
   const offers=[{type:'deliver',to,text:`${PORTS[to][0]} 조합에 서신 전달`,pay:300+Math.round(dist(S.port,to)*15)},{type:'buy',g,from:S.port,text:`${GOODS[g]} 10개 납품 (산지: ${where})`,pay:BASE[g]*25},{type:'hunt',from:S.port,need:S.kills+n,text:`해적선 ${n}척 격파 후 이곳에 보고`,pay:n*1500}];
   panel('<h2>조합</h2>의뢰는 하나씩 받을 수 있어요.<br>',...offers.map(o=>[`${o.text}: ${o.pay}`,()=>{S.quest=o;guild()}]),['나가기',town]);
