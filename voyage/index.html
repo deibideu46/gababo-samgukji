@@ -500,11 +500,12 @@ function atSea(notice){
   const seaD=seaUndiscovered();
   panel(`${msg}${seaD.length?`<br>✨ 근처에 <b>${seaD[0][1]}</b> 흔적이 있습니다!`:''}<br>`,...(seaD.length?[[`🧭 발견물 탐험 (원주민 교섭)`,()=>tribeNegotiate(seaD[0],atSea)]]:[]),[`⛵ 가까운 항구(${PORTS[nearPort][0]})로`,()=>sail(nearPort,true)],[`자재로 수리 (${S.mat})`,()=>{S.mat--;S.hp++;atSea()},!S.mat||S.hp>=S.max],['정보',()=>info(()=>atSea())]);
 }
+const SHIP_SPD=[7,8,8,9,9,11,11,10,12,14, 7,9,8,8,8,10,10,9,9,9, 6,6,7,7,8,8,9,8,9,8];
 function step(){
   tick++;
   const shipPen=(lv()<(SHIP_REQ_LV[S.ship]||1))?0.7:1.0;
-  const shipTier=(1+(S.ship||0)*0.03)*shipPen;
-  const speed=shipTier*(1+(has('fast')?(shipVal('fast')||BONUS[ship()[0]]||.1):0)+exploreBonus()*.5+stat(0)*.02+(job(3)?.25:0)),hungry=S.food<=0||S.water<=0,v=.18*speed*seasonWindMult()*(hungry||S.crew<MIN[S.ship]?.5:1),use=.03*(has('save')?(1-Math.max(.3,shipVal('save'))):1)*Math.max(.4,1-stat(1)*.015)*(1+S.crew/200);
+  const spdRatio=((SHIP_SPD[S.ship]||7)/7)*shipPen;
+  const speed=spdRatio*(1+(has('fast')?(shipVal('fast')||BONUS[ship()[0]]||.1):0)+exploreBonus()*.3+stat(0)*.012+(job(3)?.25:0)),hungry=S.food<=0||S.water<=0,v=.12*speed*seasonWindMult()*(hungry||S.crew<MIN[S.ship]?.5:1),use=.03*(has('save')?(1-Math.max(.3,shipVal('save'))):1)*Math.max(.4,1-stat(1)*.015)*(1+S.crew/200);
   const day=Math.floor(S.day);S.day+=.1;S.food=Math.max(0,S.food-use);S.water=Math.max(0,S.water-use);S.bank*=1+.05/300;
   if((S.food>0&&S.food<=5||S.water>0&&S.water<=5)&&tick%30===0)say('⚠ 식량·물이 얼마 남지 않았습니다! 가까운 항구에서 보급하세요.');
   if(hungry&&Math.floor(S.day)>day&&Math.floor(S.day)%2===0){if(S.crew>1){S.crew--;say(`⚠ 식량·물 부족! 선원 1명 이탈 (남은 ${S.crew}명). 가까운 항구로 피항하세요!`)}}
@@ -517,7 +518,9 @@ function step(){
     if(n.pirate){const prey=[me,...npcs.filter(m=>!m.pirate)].filter(m=>far(n.pos,m.pos)<(m==me&&has('dodge')?7:14)).sort((a,b)=>far(n.pos,a.pos)-far(n.pos,b.pos))[0];
       if(prey&&n.cool<0&&tick%5==0)n.path=route(n.pos,prey.pos);
       npcs.forEach((m,j)=>{if(!m.pirate&&n.cool<0&&far(n.pos,m.pos)<1.5){say(`${n.name}이 ${m.name}을 약탈했습니다!`);npcs[j]=spawn(false,m.region);n.cool=80}})}
-    move(n,n.pirate?.10:.08);if(!n.path.length){const rl=typeof n.region=='number'?regPortIdxs(n.region):[];const tgt=rl.length&&Math.random()<0.85?rl[R(rl.length)]:R(PORTS.length);n.path=route(n.pos,P(tgt))}});
+    const nShipIdx=n.pirate?Math.min(19,10+Math.floor((n.lv||1)/3)):Math.min(29,20+Math.floor((n.lv||1)/3));
+    const nSpd=.12*((SHIP_SPD[nShipIdx]||7)/7);
+    move(n,nSpd);if(!n.path.length){const rl=typeof n.region=='number'?regPortIdxs(n.region):[];const tgt=rl.length&&Math.random()<0.85?rl[R(rl.length)]:R(PORTS.length);n.path=route(n.pos,P(tgt))}});
   const hit=npcs.find(n=>far(n.pos,me.pos)<2&&(n==me.chase||(n.pirate&&n.cool<0)));
   draw();
   if(hit){stop();return meet(hit)}
@@ -798,7 +801,14 @@ function win(k){
     [`팔기 (${price/2|0})`,()=>{S.gold+=price/2|0;finish('나포한 배를 팔았습니다')}],
     ...(o?[[`${offName(o)}에게 맡기기 (자동무역)`,()=>{o.ship=t;finish('나포한 배를 항해사에게 맡겼습니다')}]]:[])
   ];
-  if(recruitBtn)shipBtns.unshift([`🤝 선장 등용 후 배 팔기 (+${price/2|0})`,()=>{S.gold+=price/2|0;if(!S.off.some(x=>x.custom&&x.name===capObj.name&&x.lv===capObj.lv))S.off.push(capObj);finish(`${capObj.name} 선장을 등용하고 나포선도 팔았습니다!`)}]);
+  if(recruitBtn){
+    shipBtns.unshift([`🤝 선장 등용 후 배 팔기 (+${price/2|0})`,()=>{S.gold+=price/2|0;if(!S.off.some(x=>x.custom&&x.name===capObj.name&&x.lv===capObj.lv))S.off.push(capObj);finish(`${capObj.name} 선장을 등용하고 나포선도 팔았습니다!`)}]);
+    shipBtns.unshift([`🤝 선장 등용 + 배도 가져오기 (예비선 보관)`,()=>{
+      if(!S.off.some(x=>x.custom&&x.name===capObj.name&&x.lv===capObj.lv))S.off.push(capObj);
+      S.fleetShips=S.fleetShips||[];S.fleetShips.push(t);
+      finish(`${capObj.name} 선장을 등용하고 ${name}도 예비선으로 가져왔습니다! (출항 전 조선소 → 도크에 맡기거나 선장에게 배정하세요)`);
+    }]);
+  }
   panel(`<h2>⚓ 선박 나포</h2>${msg}<br>적선 ${name}: 적재 ${cap}, 내구 ${hp}, 최소 선원 ${MIN[t]}명 (내 선원 ${S.crew}명)${capLine}<br>`,...shipBtns);
 }
 function melee(foes,msg){
@@ -1066,7 +1076,7 @@ function isFieldDisc(d){return !!(d&&(d[3]==='자연'||d[3]==='동물'||d[3]==='
 function fieldPos(d){
   const p=P(d[2]);
   const ang=((d[0]*137.5)%360)*Math.PI/180;
-  const dist=5.5+(d[0]%3)*2.2;
+  const dist=2.4+(d[0]%3)*0.9;
   return [p[0]+Math.cos(ang)*dist, p[1]+Math.sin(ang)*dist*0.75];
 }
 const FIELD_REACH=5;
