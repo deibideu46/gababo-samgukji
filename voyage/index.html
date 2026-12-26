@@ -1069,8 +1069,9 @@ function fieldPos(d){
   const dist=5.5+(d[0]%3)*2.2;
   return [p[0]+Math.cos(ang)*dist, p[1]+Math.sin(ang)*dist*0.75];
 }
-const FIELD_REACH=12;
+const FIELD_REACH=5;
 function seaUndiscovered(){
+  if(far(me.pos,P(S.port))<=1)return [];
   const list=[];
   for(const d of DISCOVERIES){
     if(discSet()[d[0]]||!isFieldDisc(d))continue;
@@ -1084,11 +1085,11 @@ function finishDiscovery(d,backFn){
   delete clueSet()[d[0]];
   delete hospMap()[d[0]];
   const bonus=1+exploreBonus();
-  const g=Math.round(d[4]*bonus), xp=Math.round(d[5]*bonus);
-  S.gold+=g; gain(xp); save();
-  const nextSea=seaUndiscovered();
+  const xp=Math.max(15,Math.round(d[5]*0.3*bonus));
+  gain(xp); save();
+  const nextSea=isFieldDisc(d)?seaUndiscovered():[];
   const moreBtn=nextSea.length?[`🧭 다음 호감작 (${nextSea[0][1]})`,()=>tribeNegotiate(nextSea[0],backFn)]:null;
-  panel(`<div class="disc-hero"><img src="${discImg(d)}" alt="${d[1]}"><span class="disc-badge">✨ 짜잔! 발견! · ${d[3]}</span></div><h2>🎉 ${d[1]} 발견!</h2><p>${d[6]}</p>🏆 발견 보상: <b>+${g.toLocaleString()}G</b> · 경험치 +${xp}<br>도감 달성: <b>${discCount()}/${DISCOVERIES.length}</b><br>`,...(moreBtn?[moreBtn]:[]),['📜 지금 바로 보고하기',()=>pickDiscoveryToReport(d)],['돌아가기',backFn||town],['📖 발견물 도감',()=>discoveriesView(backFn||town)]);
+  panel(`<div class="disc-hero"><img src="${discImg(d)}" alt="${d[1]}"><span class="disc-badge">✨ 짜잔! 발견! · ${d[3]}</span></div><h2>🎉 ${d[1]} 발견!</h2><p>${d[6]}</p>🏆 발견 경험치: <b>+${xp}</b> <small>(큰 금화 보상은 왕궁·학자·조합·교회에 보고 시 지급!)</small><br>도감 달성: <b>${discCount()}/${DISCOVERIES.length}</b><br>`,...(moreBtn?[moreBtn]:[]),['📜 지금 바로 보고하기',()=>pickDiscoveryToReport(d)],['돌아가기',backFn||town],['📖 발견물 도감',()=>discoveriesView(backFn||town)]);
 }
 function tribeNegotiate(d,backFn,msg){
   if(far(me.pos,fieldPos(d))>FIELD_REACH){
