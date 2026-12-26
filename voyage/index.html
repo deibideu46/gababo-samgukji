@@ -1471,7 +1471,7 @@ const HERO_STORIES=[
   [ // 2 모험가 (리스본 0)
     {ch:1,port:0,meet:null,title:'1장 · 출항의 징표',gold:1500,xp:100,stat:[0,2],text:'실종된 스승이 남긴 바늘 없는 황동 나침반과 찢긴 항해일지를 얻고 첫 출항합니다!'},
     {ch:2,port:1,meet:3,title:'2장 · 안개 낀 첫 조우',gold:2200,xp:140,stat:[0,1],text:'[교차 조우 · 지도제작자] 암초 지대에서 대립 끝에 공동 탐사에 합의했습니다. (인연 1단계)'},
-    {ch:3,port:1,meet:3,title:'3장 · 검열된 항로',gold:3000,xp:180,stat:[0,1],text:'야간 항해로 검문선을 뚫고 스승의 첫 번째 관측 기록을 되찾았습니다.'},
+    {ch:3,port:0,meet:3,title:'3장 · 검열된 항로',gold:3000,xp:180,stat:[0,1],text:'야간 항해로 검문선을 뚫고 리스본으로 복귀해 스승의 첫 번째 관측 기록을 되찾았습니다.'},
     {ch:4,port:4,meet:4,title:'4장 · 역병과 황금',gold:4000,xp:220,stat:[0,1],text:'[교차 조우 · 치료사] 구호 물자를 옮기며 15년 전 원정대 생존자의 소문을 들었습니다.'},
     {ch:5,port:3,meet:5,title:'5장 · 포화 속의 휴전',gold:5200,xp:260,stat:[0,2],text:'[교차 조우 · 군인] 포위된 상선을 호위 탈출시키며 갈등의 실마리를 보았습니다.'},
     {ch:6,port:15,meet:1,title:'6장 · 카리브의 유령선',gold:6800,xp:320,stat:[0,2],text:'[교차 조우 · 해적] 스승의 유품 3종을 회수하고 해적에게 진심으로 사과했습니다!'},
@@ -1482,7 +1482,7 @@ const HERO_STORIES=[
   ],
   [ // 3 지도제작자 (런던 1)
     {ch:1,port:1,meet:null,title:'1장 · 출항의 징표',gold:1500,xp:100,stat:[0,1],text:'검열로 불타버린 아버지의 원본 백지 해도 조각을 밀반출해 런던을 탈출합니다!'},
-    {ch:2,port:1,meet:2,title:'2장 · 안개 낀 첫 조우',gold:2200,xp:140,stat:[0,1],text:'[교차 조우 · 모험가] 실측 자료의 가치를 인정하고 파트너가 되었습니다. (인연 1단계)'},
+    {ch:2,port:0,meet:2,title:'2장 · 안개 낀 첫 조우',gold:2200,xp:140,stat:[0,1],text:'[교차 조우 · 모험가] 리스본에서 모험가의 실측 자료를 확인하고 파트너가 되었습니다. (인연 1단계)'},
     {ch:3,port:3,meet:5,title:'3장 · 검열된 항로',gold:3000,xp:180,stat:[0,1],text:'[교차 조우 · 군인] 해도의 진위를 알아본 군인이 상부 보고를 누락하고 길을 터줬습니다!'},
     {ch:4,port:4,meet:4,title:'4장 · 역병과 황금',gold:4000,xp:220,stat:[0,1],text:'[교차 조우 · 치료사] 구호선 최단 항로를 계산해 봉쇄를 뚫고 입항했습니다.'},
     {ch:5,port:3,meet:5,title:'5장 · 포화 속의 휴전',gold:5200,xp:260,stat:[0,1],text:'에게해 조류·암초 데이터를 제공해 납치 선원 호송선의 탈출로를 열었습니다.'},
@@ -1506,7 +1506,7 @@ const HERO_STORIES=[
   ],
   [ // 5 군인 (이스탄불 3)
     {ch:1,port:3,meet:null,title:'1장 · 출항의 징표',gold:1600,xp:100,stat:[2,3],text:'훈장 속 기밀 지령서에서 제국의 거짓 명령을 발견하고 진실을 찾아 출항합니다.'},
-    {ch:2,port:3,meet:1,title:'2장 · 안개 낀 첫 조우',gold:2400,xp:140,stat:[2,3],text:'[교차 조우 · 해적] 에게해에서 해적과 격돌해 서로의 기량을 인정했습니다. (인연 1단계)'},
+    {ch:2,port:29,meet:1,title:'2장 · 안개 낀 첫 조우',gold:2400,xp:140,stat:[2,3],text:'[교차 조우 · 해적] 아테네 에게해에서 해적과 격돌해 서로의 기량을 인정했습니다. (인연 1단계)'},
     {ch:3,port:1,meet:3,title:'3장 · 검열된 항로',gold:3200,xp:180,stat:[0,2],text:'[교차 조우 · 지도제작자] 해도의 진위를 확인하고 상부 보고를 누락해 놓아줬습니다.'},
     {ch:4,port:4,meet:4,title:'4장 · 역병과 황금',gold:4200,xp:220,stat:[2,3],text:'[교차 조우 · 치료사] 전쟁세에 지친 알렉산드리아행 구호선을 몰래 호위했습니다.'},
     {ch:5,port:3,meet:1,title:'5장 · 포화 속의 휴전',gold:5500,xp:260,stat:[2,3],text:'[교차 조우 · 해적] 해적의 진심을 알고 포문을 거두며 휴전했습니다! (군인+해적 시너지)'},
@@ -1523,6 +1523,16 @@ function currentStoryObj(){
   const st=storyProg();
   return st<list.length?list[st]:null;
 }
+function storyReq(job,ch){
+  if(ch!==1)return {ok:true,txt:''};
+  if(job===0)return {ok:used()>=5||(S.done||0)>=1,txt:'교역품 5개 이상 적재 또는 조합 의뢰 1건 완료'};
+  if(job===1)return {ok:(S.kills||0)>=1,txt:'해전 1승 이상 달성 (호송선 나포)'};
+  if(job===2)return {ok:discCount()>=1,txt:'발견물 1곳 이상 탐사 완료'};
+  if(job===3)return {ok:discCount()>=1,txt:'발견물 1곳 이상 측량(탐사) 완료'};
+  if(job===4)return {ok:Math.ceil(S.food)>=25||discCount()>=1,txt:'식량 25 이상 확보 또는 발견물 1곳 탐사'};
+  if(job===5)return {ok:(S.kills||0)>=1,txt:'인근 해적 정찰선 1척 이상 격퇴'};
+  return {ok:true,txt:''};
+}
 function storyView(){
   const list=HERO_STORIES[S.job]||HERO_STORIES[0];
   const st=storyProg(), cur=currentStoryObj();
@@ -1530,26 +1540,29 @@ function storyView(){
     return panel(`${portHeroHtml(S.port)}<div class="story-cast"><img src="job-${S.job}.jpg" alt="${HERO_NAMES[S.job]||''}"><span>🏆</span></div><h2>📖 ${HERO_NAMES[S.job]||''} 스토리 완결!</h2><b>모든 10장 대서사시 『리베르타스의 새벽』을 완수했습니다!</b><br><small>✓ ${list.map(x=>x.title).join('<br>✓ ')}</small><br><p>이제 대항해의 전설로 자유롭게 항해하세요!</p>`,['항구로',town]);
   }
   const atTarget=(S.port===cur.port);
+  const rq=storyReq(S.job,cur.ch);
   const meetTag=cur.meet!=null?`<br>🤝 <b>교차 인물:</b> ${HERO_NAMES[cur.meet]}`:'';
   const castHtml=cur.meet!=null?`<div class="story-cast"><img src="job-${S.job}.jpg" alt="${HERO_NAMES[S.job]||''}"><span>🤝</span><img src="job-${cur.meet}.jpg" alt="${HERO_NAMES[cur.meet]||''}"></div>`:`<div class="story-cast"><img src="job-${S.job}.jpg" alt="${HERO_NAMES[S.job]||''}"></div>`;
   const sceneBg=`<div class="disc-hero"><img src="${portRegionBg(cur.port)}" alt="${PORTS[cur.port][0]}"><span class="disc-badge">${cur.title} · ${PORTS[cur.port][0]}</span></div>`;
   if(atTarget){
+    const reqLine=rq.txt?`<br>${rq.ok?'✅':'🔒'} <b>완료 조건:</b> ${rq.txt}`:'';
     return panel(
       `${sceneBg}${castHtml}<h2>📖 ${cur.title}</h2>`+
       `<p>${cur.text}</p>`+
-      `${meetTag}<br>🎁 보상: <b>+${cur.gold.toLocaleString()}G</b> · 경험치 +${cur.xp} · 능력치 상승<br>`,
-      ['✨ 이벤트 진행하고 보상 받기',()=>{
+      `${meetTag}${reqLine}<br>🎁 보상: <b>+${cur.gold.toLocaleString()}G</b> · 경험치 +${cur.xp} · 능력치 상승<br>`,
+      [rq.ok?'✨ 이벤트 진행하고 보상 받기':'🔒 조건 달성 후 진행 가능',()=>{
+        if(!rq.ok)return;
         S.storyStep=st+1;
         S.gold+=cur.gold; gain(cur.xp);
         cur.stat.forEach(k=>S.stats[k]+=1);
         save();
         say(`📖 스토리 완료! [${cur.title}] +${cur.gold.toLocaleString()}G`);
-        storyView();
-      }],['나중에',town]
+        panel(`${sceneBg}${castHtml}<h2>✨ ${cur.title} 완료!</h2><p>${cur.text}</p>🏆 보상: <b>+${cur.gold.toLocaleString()}G</b> · 경험치 +${cur.xp} · 능력치 +1 상승<br>`,['다음 장으로 →',storyView],['항구로',town]);
+      },!rq.ok],['나중에',town]
     );
   }
   panel(
-    `${portHeroHtml(S.port)}<h2>📖 ${cur.title}</h2>`+
+    `${sceneBg}${castHtml}<h2>📖 ${cur.title}</h2>`+
     `진행 단계: <b>${st+1} / ${list.length}장</b><br>`+
     `다음 목적지: <b>${PORTS[cur.port][0]}</b> 항구${meetTag}<br>`+
     `<small>※ 지도 위 <b>📍 목적지</b> 버튼을 누르면 스토리 항구 위치가 바로 표시됩니다!</small><br>`,
