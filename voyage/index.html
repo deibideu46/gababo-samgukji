@@ -2201,11 +2201,17 @@ function input(){
     btns.push([`📂 슬롯 ${k} 불러오기`,()=>{
       if(!data||!data.S){say(`슬롯 ${k}이 비어 있습니다.`);return;}
       S=data.S;
+      if(data.pos)S.pos=data.pos;
+      closeOverlays();
+      ensureACtx();
+      audioUnlocked=true;
+      if(!npcs||!npcs.length){begin();}
       me.pos=data.pos||P(S.port);
       me.path=[];me.dest=null;me.chase=null;
       save();market();cam=null;draw();
       say(`슬롯 ${k} 진행 상황을 불러왔습니다!`);
-      town();
+      far(me.pos,P(S.port))<=1?town():atSea();
+      syncMusic(true);
     },!data]);
   });
   btns.push(['닫기',back||(()=>far(me.pos,P(S.port))<=1?town():atSea())]);
@@ -2360,12 +2366,17 @@ function desiredMode(){
 function syncMusic(force){
   const m=desiredMode();
   if(muted){Object.values(BGM).forEach(a=>a.pause());stopSynth();curMode=m;return}
-  if(!force&&m===curMode)return;
+  if(!force&&m===curMode){
+    if(!m.startsWith('reg_')&&BGM[m]&&BGM[m].paused){
+      const rp=BGM[m].play();
+      if(rp&&typeof rp.catch==='function')rp.catch(()=>{});
+    }
+    return;
+  }
   curMode=m;
   if(m.startsWith('reg_')){
     Object.values(BGM).forEach(a=>{a.pause();a.currentTime=0});
     startSynthTheme(Number(m.slice(4)));
-    audioUnlocked=true;
     return;
   }
   stopSynth();
@@ -2423,7 +2434,7 @@ try{const raw=JSON.parse(localStorage.getItem('voyage5'));if(raw&&raw.cargo)save
 if(savedGame){
   $('btn-continue').style.display='block';
   $('btn-new-start').className='intro-btn secondary';
-  $('btn-continue').onclick=()=>{S=savedGame;closeOverlays();begin()};
+  $('btn-continue').onclick=()=>{S=savedGame;closeOverlays();ensureACtx();audioUnlocked=true;begin();syncMusic(true)};
 }
 const _bls=$('btn-load-slot');
 if(_bls)_bls.onclick=()=>{closeOverlays();if(!S){S={job:0,port:0,day:0,gold:3000,exp:0,stats:[2,2,2,2],ship:0,cap:25,hp:25,max:25,crew:10,cargo:{},food:20,water:20,ball:10,mat:3,gun:0,head:0,off:[],seen:{},kills:0,done:0};me={pos:P(0),path:[],dest:null,chase:null};}saveLoadView(()=>{document.getElementById('intro-overlay').style.display='flex';});};
