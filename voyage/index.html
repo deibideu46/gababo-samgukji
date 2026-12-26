@@ -79,7 +79,7 @@ body.in-battle #bottom-nav{display:none!important}
 #dpad button{margin:0;padding:0;font-size:18px;font-weight:700;border-radius:10px;background:rgba(20,44,64,.9);color:#ffe6a3;border:1.5px solid #d4af57;touch-action:none;user-select:none}
 #dpad button:active{background:#c89c3b;color:#111}
 body.in-battle h1,body.in-battle #stat,body.in-battle #in,body.in-battle #out,body.in-battle #mine,body.in-battle #dest,body.in-battle #snd{display:none}
-body.in-battle #map{max-height:310px;width:100%;object-fit:contain;background:#0b273c;border-width:2px}
+body.in-battle #map{width:100%;max-width:360px;aspect-ratio:360/400;height:auto;display:block;margin:0 auto;background:#0b273c;border-width:2px}
 body.in-battle #panel{background:#2c1012!important;color:#ead8b3!important;border:2px solid #c9a96e!important;border-radius:4px!important;box-shadow:0 4px 12px rgba(0,0,0,.55)!important;font-family:serif!important;}
 body.in-battle #panel button{background:#dfd3ba!important;color:#2c1012!important;border:1.5px solid #6e552c!important;border-radius:3px!important;font-weight:700!important;box-shadow:inset 0 1px 0 #f7f2e4!important;}
 body.in-battle #panel button:disabled{opacity:.45!important;}
@@ -111,6 +111,7 @@ body.in-battle #panel button{padding:8px 10px;margin:3px;font-size:14px}
   </div>
   <div id="intro-content">
     <button id="btn-continue" class="intro-btn primary" style="display:none">이어하기</button>
+    <button id="btn-load-slot" class="intro-btn" style="background:rgba(19,36,55,.92);border:1px solid #d4af37;color:#f5e7c4">📂 저장 슬롯 불러오기</button>
     <button id="btn-new-start" class="intro-btn primary">새 게임 시작</button>
   </div>
 </div>
@@ -368,7 +369,8 @@ function portOfficers(portIdx){
   const r=portRegion(portIdx);
   const pool=OFF.map((x,i)=>i).filter(i=>OFF[i][6]===r);
   if(pool.length<=3)return pool;
-  const start=portIdx%pool.length;
+  const shift=Math.floor(((typeof S!=='undefined'&&S&&S.day)||0)/30);
+  const start=(portIdx+shift)%pool.length;
   return [0,1,2].map(k=>pool[(start+k)%pool.length]);
 }
 const CAP_F=['클라라','로자','이사벨','메리','나디아','세라','카타리나','하은','아야','리나','파티마','소피아'];
@@ -575,13 +577,17 @@ function battle(n){
   const count=Math.max(1,Math.min(5,(n.pirate?2:1)+Math.floor(cLv/5)+Math.floor(fleet.length/2)+R(2)));
   const fPos=[[9,2],[8,1],[10,3],[7,2],[10,1]];
   const windDirs=['→ 동풍','← 서풍','↓ 남풍','↑ 북풍'];
+  const wIds=['w_cut','w_rap','w_dam','w_azt','w_gua'];
+  const aIds=['a_lea','a_bri','a_chn','a_sil','a_eld'];
+  const gearIdx=Math.min(4,Math.floor(cLv/6));
+  const fEqW=wIds[gearIdx], fEqA=aIds[gearIdx];
   B={n,count,cLv,caught:[],shots:[],turn:1,phase:'player',moves:flagMaxMoves(),acted:false,wind:windDirs[R(4)],
     msg:`1턴 · 파란 칸 터치로 이동! (남은 이동 ${flagMaxMoves()})`,
     allies,
     foes:Array.from({length:count},(_,k)=>{
       const type=Math.min(SHIPS.length-1,Math.max(0,Math.floor(cLv*1.1)+R(5)-1));
       const hp=(n.pirate?3:2)+Math.floor(cLv*0.55)+Math.floor(type/6)+(k===0?2:0);
-      return{type,lv:cLv,isLeader:k===0,gx:fPos[k][0],gy:fPos[k][1],dir:-1,hp,max:hp,crew:MIN[type]+Math.floor(cLv*1.8)+R(8),sword:2+Math.floor(cLv*0.75)+R(3),gun:Math.min(18,Math.floor(cLv*0.85))};
+      return{type,lv:cLv,isLeader:k===0,gx:fPos[k][0],gy:fPos[k][1],dir:-1,hp,max:hp,crew:MIN[type]+Math.floor(cLv*1.8)+R(8),sword:2+Math.floor(cLv*0.75)+R(3),gun:Math.min(18,Math.floor(cLv*0.85)),eqW:fEqW,eqA:fEqA};
     })};
   showPad(true);bdraw();bpanel();
 }
@@ -784,9 +790,14 @@ function bdraw(){
 }
 function duel(a,b,msg){
   const hands=['✌️','✊','✋'];
-  panel(`<h2>일기토</h2>나 ${a}, 적장 ${b}<br>${msg}<br>`,...hands.map((h,i)=>[h,()=>{
+  const myW=eqAtk(S.eqW), myA=eqDef(S.eqA);
+  const foeW=B.target.eqW?eqAtk(B.target.eqW):Math.floor((B.cLv||1)/3);
+  const foeA=B.target.eqA?eqDef(B.target.eqA):Math.floor((B.cLv||1)/4);
+  const gearLine=`<small>내 장비: ${eqName(S.eqW)||'맨손'}(+${myW}) / ${eqName(S.eqA)||'천옷'}(-${myA}) vs 적: ${eqName(B.target.eqW)||'검'}(+${foeW}) / ${eqName(B.target.eqA)||'가죽'}(-${foeA})</small><br>`;
+  panel(`<h2>일기토</h2>나 ${a}, 적장 ${b}<br>${gearLine}${msg}<br>`,...hands.map((h,i)=>[h,()=>{
     const j=R(3),r=(i-j+3)%3;let d=0;
-    if(r==1){d=15+R(15)+stat(2)*2;b-=d}if(r==2){d=15+R(15)+B.target.sword*2;a-=d}
+    if(r==1){d=Math.max(5,15+R(15)+stat(2)*2+myW-foeA);b-=d}
+    if(r==2){d=Math.max(4,15+R(15)+B.target.sword*2+foeW-myA);a-=d}
     if(b<=0)return take();if(a<=0)return lose();
     duel(a,b,`적 ${hands[j]}: ${r==1?`승리, ${d} 피해를 줌`:r==2?`패배, ${d} 피해를 받음`:'비김'}`)}]));
 }
@@ -927,7 +938,7 @@ function info(back){
   panel(`<div class="cap-row"><img class="cap-pic" src="job-${S.job}.jpg" alt="${JOBS[S.job][0]}"><div><h2 style="margin:0">선장</h2>${JOBS[S.job][0]} Lv.${lv()} (경험 ${S.exp%100}/100)<br>${STAT.map((n,i)=>`${n} ${stat(i)}`).join(', ')}<br><small>출발지: ${PORTS[START_PORTS[S.job]][0]}</small><br><small>${(HERO_PROFILES[S.job]||{}).ability||''} · ${(HERO_PROFILES[S.job]||{}).ship||''}</small></div></div><small style="display:block;margin:4px 0;color:#5a4620">${(HERO_PROFILES[S.job]||{}).sum||''} (${(HERO_PROFILES[S.job]||{}).syn||''})</small>
   <h2>배</h2>${ship()[0]} (${ship()[5]||'기본'}): 내구 ${S.hp}/${S.max}, 적재 ${S.cap}<br>탐험력 +${Math.round(exploreBonus()*100)}%, 선박 속도 보너스 +${(S.ship||0)*3}%, 선원 ${S.crew}명 (최소 ${MIN[S.ship]||0}, 최대 ${MAX[S.ship]||0})<br>포 ${GUNS[S.gun][0]}${S.gun?` (사거리 ${gunRange(S.gun)}칸 · 피해 ${gunDmg(S.gun)})`:''}, 선수상 ${HEADS[S.head][0]}
   <h2>발견물 & 반려자</h2>발견물: <b>${discCount()}/${DISCOVERIES.length}</b> · 반려자: <b>${S.spouse!=null?`💍 ${hostName(S.spouse)} (${PORTS[S.spouse][0]})`:'미혼'}</b> · 작위: <b>${nobleTitle()}</b> · 스토리: <b>${Math.min(storyProg(),10)}/10장</b> · 계절풍: <b>${seasonInfo()[0]}</b><br>해역 허가: <b>${REG_NAMES.filter((_,i)=>lv()>=REG_REQ_LV[i]).length}/7개 해역 개방</b><br><h2>직업 목표 (추가 보상)</h2>${goalSummaryHtml()}<br><h2>⚓ 함대 편성 (${activeEscorts+1}/5척)</h2><small>① 항해사를 Lv.10 이상 육성 → ② 새로 사거나 나포한 배 배정 → ③ 선장 임명/교체/해임</small><br>보유/나포 예비선: <b>${res.length?res.map(si=>SHIPS[si][0]).join(', '):'없음'}</b><br><h2>항해사</h2>${S.off.map(o=>{const loy=Math.floor(o.loyalty==null?(o.custom?40:70):o.loyalty);const grace=(o.custom&&o.recruitedDay!=null&&loy<60)?` · 유예 D-${Math.max(0,30-Math.floor(S.day-o.recruitedDay))}`:'';return `${offName(o)}(${offGender(o)}${o.custom?(o.pirate?'·구 해적':'·포획'):''}) Lv.${o.lv}${o.lv<10?' (Lv.10 필요)':' (임명 가능)'} · ❤️충성 ${loy}${loy<60?'⚠':''}${grace} (${o.xp}/100): ${o.s.map((v,i)=>STAT[i]+' '+v).join(', ')}${o.ship!=null?`, ${SHIPS[o.ship][0]} 선장`:''}`}).join('<br>')||'없음'}<br>`,
-  ...fleetBtns,...(nextClaimableGoal()>=0?[[`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back))]]:[]),['닫기',back]);
+  ...fleetBtns,['🎒 가방·장비 장착',()=>equipView(()=>info(back))],...(nextClaimableGoal()>=0?[[`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back))]]:[]),['닫기',back]);
 }
 // 직업별: 목표, 필요 수, 현재 수, 엔딩 제목, 이야기
 const seen=()=>Object.keys({[START_PORTS[S.job]]:1,...S.seen}),FARAWAY=['호놀룰루','리마','시드니','부에노스아이레스','퀘벡','한양'];
@@ -1119,16 +1130,92 @@ function seaUndiscovered(){
   }
   return list.sort((a,b)=>a.dist-b.dist).map(x=>x.d);
 }
+const ITEMS=[
+  // [id, name, type('w'|'a'|'g'), val(공격/방어/호감), price, regions([]=전지역), desc]
+  ['w_cut','커틀러스','w',4,600,[],'기본 선원용 짧은 곡도'],
+  ['w_rap','레이피어','w',8,1800,[0],'유럽 귀족들의 예리한 찌르기 검'],
+  ['w_dam','다마스쿠스 검','w',13,4200,[4,5],'아랍·인도 명검! 파형 문양이 새겨진 강철'],
+  ['w_azt','아즈텍 흑요석 창','w',15,5200,[1,2],'신대륙 전사의 날카로운 흑요석 창'],
+  ['w_gua','청룡언월도','w',18,9500,[6],'동아시아(중국) 전설의 대도! 압도적 공격력'],
+  ['a_lea','가죽 갑옷','a',3,500,[],'기본 선원용 가죽 흉갑'],
+  ['a_bri','브리간딘 갑옷','a',7,1900,[0,3],'유럽·아프리카 실전용 철판 흉갑'],
+  ['a_chn','아라비아 사슬갑옷','a',11,4500,[4,5],'유연하면서도 견고한 중동·인도 갑옷'],
+  ['a_sil','사신 비단 갑옷','a',14,8200,[6],'동아시아 장수의 전설적 비단 명갑'],
+  ['a_eld','엘도라도 황금 흉갑','a',16,12000,[1,2],'신대륙 황금의 땅에서 전해지는 보물 갑옷'],
+  ['g_ros','향수 병','g',20,400,[],'어느 항구 여급이나 좋아하는 고급 향수'],
+  ['g_prl','페르시아 진주','g',28,1200,[4,5],'영롱한 빛의 아랍·인도 산 진주 목걸이'],
+  ['g_dia','다이아 목걸이','g',32,1800,[0,1,2],'화려한 유럽·신대륙 최고급 보석 선물'],
+  ['g_jad','옥비녀','g',36,2200,[6],'동아시아의 고귀한 옥 장신구 (호감도 대폭↑)']
+];
+const eqObj=id=>ITEMS.find(x=>x[0]===id)||null;
+const eqName=id=>{const o=eqObj(id);return o?o[1]:'';};
+const eqAtk=id=>{const o=eqObj(id);return o&&o[2]==='w'?o[3]:0;};
+const eqDef=id=>{const o=eqObj(id);return o&&o[2]==='a'?o[3]:0;};
+const bagMap=()=>S.bag||(S.bag={});
+function itemShop(){
+  const r=portRegion(S.port), rName=REG_NAMES[r];
+  const sellList=ITEMS.filter(it=>!it[5].length||it[5].includes(r));
+  const bag=bagMap();
+  const curEq=`내 장비: <b>${eqName(S.eqW)||'없음'}</b>(공+${eqAtk(S.eqW)}) · <b>${eqName(S.eqA)||'없음'}</b>(방+${eqDef(S.eqA)})`;
+  const btns=sellList.map(it=>{
+    const typeLabel=it[2]==='w'?`⚔ 공+${it[3]}`:it[2]==='a'?`🛡 방+${it[3]}`:`💐 호감+${it[3]}`;
+    const regTag=it[5].length?' [지역 명품]':'';
+    return [`${it[1]}${regTag} (${typeLabel}) · ${it[4].toLocaleString()}G`,()=>{
+      if(S.gold<it[4])return say('금화가 부족합니다.');
+      S.gold-=it[4];bag[it[0]]=(bag[it[0]]||0)+1;save();
+      say(`${it[1]} 구매 완료! (보유 ${bag[it[0]]}개)`);itemShop();
+    },S.gold<it[4]];
+  });
+  btns.push(['🎒 내 가방·장비 장착',()=>equipView(itemShop)]);
+  btns.push(['항구로',town]);
+  panel(`<h2>⚔️ 도구점 · ${PORTS[S.port][0]} (${rName})</h2>${curEq}<br><small>중국·동아시아 항구에는 청룡언월도·옥비녀 같은 지역 한정 명품이 있어요!</small><br>`,...btns);
+}
+function equipView(back){
+  const bag=bagMap();
+  const owned=ITEMS.filter(it=>(bag[it[0]]||0)>0);
+  const btns=[];
+  owned.forEach(it=>{
+    if(it[2]==='w'||it[2]==='a'){
+      const statTxt=it[2]==='w'?`공+${it[3]}`:`방+${it[3]}`;
+      btns.push([`[선장 장착] ${it[1]} (${statTxt}) · x${bag[it[0]]}`,()=>{
+        if(it[2]==='w'){if(S.eqW)bag[S.eqW]=(bag[S.eqW]||0)+1;S.eqW=it[0];}
+        else{if(S.eqA)bag[S.eqA]=(bag[S.eqA]||0)+1;S.eqA=it[0];}
+        bag[it[0]]--;save();say(`${it[1]} 장착 완료!`);equipView(back);
+      }]);
+      S.off.forEach(o=>{
+        btns.push([`[${offName(o)}] ${it[1]} 주기`,()=>{
+          if(it[2]==='w'){if(o.eqW)bag[o.eqW]=(bag[o.eqW]||0)+1;o.eqW=it[0];}
+          else{if(o.eqA)bag[o.eqA]=(bag[o.eqA]||0)+1;o.eqA=it[0];}
+          bag[it[0]]--;save();say(`${offName(o)}에게 ${it[1]} 장착 완료!`);equipView(back);
+        }]);
+      });
+    }
+  });
+  btns.push(['← 돌아가기',back||town]);
+  const summary=`선장: <b>${eqName(S.eqW)||'없음'}</b>(공+${eqAtk(S.eqW)}) / <b>${eqName(S.eqA)||'없음'}</b>(방+${eqDef(S.eqA)})<br>`+
+    (owned.length?owned.map(it=>`• ${it[1]} (${it[2]==='w'?`공+${it[3]}`:it[2]==='a'?`방+${it[3]}`:`여급선물 +${it[3]}`}) x${bag[it[0]]}`).join('<br>'):'보유 아이템이 없습니다.');
+  panel(`<h2>🎒 가방 · 장비 장착</h2>${summary}<br>`,...btns);
+}
+const nearD_check_placeholder=0;
 function finishDiscovery(d,backFn){
   discSet()[d[0]]=1;
   delete clueSet()[d[0]];
   delete hospMap()[d[0]];
   const bonus=1+exploreBonus();
   const xp=Math.max(15,Math.round(d[5]*0.3*bonus));
-  gain(xp); save();
+  gain(xp);
+  let dropMsg='';
+  if(Math.random()<0.35){
+    const r=portRegion(d[2]);
+    const pool=ITEMS.filter(it=>it[5].includes(r));
+    const pick=pool.length?pool[R(pool.length)]:ITEMS[R(ITEMS.length)];
+    bagMap()[pick[0]]=(bagMap()[pick[0]]||0)+1;
+    dropMsg=`<br>🎁 보물 획득! <b>${pick[1]}</b> (${pick[2]==='w'?`공+${pick[3]}`:pick[2]==='a'?`방+${pick[3]}`:`여급 선물 +${pick[3]}`})`;
+  }
+  save();
   const nextSea=isFieldDisc(d)?seaUndiscovered():[];
   const moreBtn=nextSea.length?[`🧭 다음 호감작 (${nextSea[0][1]})`,()=>tribeNegotiate(nextSea[0],backFn)]:null;
-  panel(`<div class="disc-hero"><img src="${discImg(d)}" alt="${d[1]}"><span class="disc-badge">✨ 짜잔! 발견! · ${d[3]}</span></div><h2>🎉 ${d[1]} 발견!</h2><p>${d[6]}</p>🏆 발견 경험치: <b>+${xp}</b> <small>(큰 금화 보상은 왕궁·학자·조합·교회에 보고 시 지급!)</small><br>도감 달성: <b>${discCount()}/${DISCOVERIES.length}</b><br>`,...(moreBtn?[moreBtn]:[]),['📜 지금 바로 보고하기',()=>pickDiscoveryToReport(d)],['돌아가기',backFn||town],['📖 발견물 도감',()=>discoveriesView(backFn||town)]);
+  panel(`<div class="disc-hero"><img src="${discImg(d)}" alt="${d[1]}"><span class="disc-badge">✨ 짜잔! 발견! · ${d[3]}</span></div><h2>🎉 ${d[1]} 발견!</h2><p>${d[6]}</p>🏆 발견 경험치: <b>+${xp}</b> <small>(큰 금화 보상은 왕궁·학자·조합·교회에 보고 시 지급!)</small>${dropMsg}<br>도감 달성: <b>${discCount()}/${DISCOVERIES.length}</b><br>`,...(moreBtn?[moreBtn]:[]),['📜 지금 바로 보고하기',()=>pickDiscoveryToReport(d)],['돌아가기',backFn||town],['📖 발견물 도감',()=>discoveriesView(backFn||town)]);
 }
 function tribeNegotiate(d,backFn,msg){
   if(far(me.pos,fieldPos(d))>FIELD_REACH){
@@ -1201,6 +1288,11 @@ function discoveriesView(back,filterReg){
 function hostessView(){
   draw();save();
   const pi=S.port, n=hostName(pi), v=affVal(pi), isSpouse=S.spouse===pi;
+  const _bag=bagMap();
+  const giftItemBtns=ITEMS.filter(it=>it[2]==='g'&&(_bag[it[0]]||0)>0).map(it=>[`💐 ${it[1]} 선물 (호감 +${it[3]}) · x${_bag[it[0]]}`,()=>{
+    _bag[it[0]]--;affMap()[pi]=Math.min(100,affVal(pi)+it[3]);save();
+    say(`“어머, ${it[1]}이라니 너무 고마워요!” (${n} 호감 +${it[3]} → ${affVal(pi)})`);hostessView();
+  }]);
   const activeClues=Object.keys(clueSet()).map(id=>DISCOVERIES[+id]).filter(d=>d&&!discSet()[d[0]]);
   const clueTxt=activeClues.length?`<small>🔍 추적 중인 단서: ${activeClues.map(d=>`<b>${PORTS[d[2]][0]}</b>(${d[3]})`).join(', ')}</small><br>`:'';
   const msg=isSpouse?`"오늘도 무사히 돌아오셨군요, 여보! 식량과 물 값을 아껴 드릴게요."`:
@@ -1236,6 +1328,7 @@ function hostessView(){
       panel(`<div class="host-card"><img class="host-pic" src="${portHostImg(S.port)}" alt="${n}"><div><b>💍 결혼 축하합니다!</b><br>${PORTS[pi][0]}의 ${n}와(과) 부부가 되었습니다!<br><small>영구 반려자 버프: 항구 입항 시 식량·물 보급 보너스 + 경험치 +300</small></div></div>`,['행복하게 항해하기',town]);
     },!canMarry]);
   }
+  if(giftItemBtns.length)btns.push(...giftItemBtns);
   btns.push(['주점으로 돌아가기',tavern]);
   panel(`<h2>${PORTS[pi][0]} 주점 여급 · ${n}</h2><div class="host-card"><img class="host-pic" src="${portHostImg(S.port)}" alt="${n}"><div style="flex:1"><b>${n}</b> · ${isSpouse?'💍 사랑하는 배우자':affTitle(v)}<div class="aff-bar"><i style="width:${Math.min(100,v)}%"></i></div><small>호감도 ${v}/100</small><br>${msg}</div></div>${clueTxt}`,...btns);
 }
@@ -1621,7 +1714,7 @@ function town(){showPad(false);padDir={x:0,y:0};
   if(clIdx>=0) btns.push([`🎁 ${clIdx+1}단계 목표 보상 받기`,()=>claimGoalReward(clIdx,town)]);
   const nearD=nearbyUndiscovered(S.port).filter(d=>!isFieldDisc(d));
   if(nearD.length) btns.push([`🔭 주변 탐험 (발견물 ${nearD.length})`,explorePort]);
-  panel(`${portHeroHtml(S.port)}${S.ended?'🏆 ':''}${gLine}<br>지도에서 항구나 배를 누르면 출항합니다.<br>`,...btns,['교역소',trade],['항구',supply],['⛵ 출항',()=>depart()],['은행',bank],['정보',()=>info(town)],['조선소',yard],['조합',guild],['주점',tavern],['📜 발견물 보고',()=>sponsorView()],[(currentStoryObj()&&currentStoryObj().port===S.port?'✨ 스토리 이벤트!':'📖 스토리'),storyView],['📖 발견물 도감',()=>discoveriesView(town)]);
+  panel(`${portHeroHtml(S.port)}${S.ended?'🏆 ':''}${gLine}<br>지도에서 항구나 배를 누르면 출항합니다.<br>`,...btns,['교역소',trade],['항구',supply],['⛵ 출항',()=>depart()],['은행',bank],['정보',()=>info(town)],['조선소',yard],['⚔️ 도구점',itemShop],['조합',guild],['주점',tavern],['📜 발견물 보고',()=>sponsorView()],[(currentStoryObj()&&currentStoryObj().port===S.port?'✨ 스토리 이벤트!':'📖 스토리'),storyView],['📖 발견물 도감',()=>discoveriesView(town)]);
 }
 const AREAS=['유럽','아프리카·중동','아시아·오세아니아','아메리카·태평양'];
 const area=([,lon,lat])=>lon<-30?3:lon>=60?2:lat>=36&&lon<45?0:1;
@@ -1752,7 +1845,7 @@ function input(){
   const el=cv();let s,moved;
   el.onpointerdown=e=>{s=[e.clientX,e.clientY,...(cam||me.pos)];moved=false;el.setPointerCapture(e.pointerId)};
   el.onpointermove=e=>{if(!s||B)return;const k=el.width/el.clientWidth,dx=(e.clientX-s[0])*k,dy=(e.clientY-s[1])*k;if(Math.hypot(dx,dy)>8){moved=true;cam=[(s[2]-dx/Z+360)%360,s[3]-dy/Z];draw()}};
-  el.onpointerup=e=>{if(s&&!moved){const r=el.getBoundingClientRect(),k=el.width/r.width;tap((e.clientX-r.left)*k,(e.clientY-r.top)*k)}s=null};
+  el.onpointerup=e=>{if(s&&!moved){const r=el.getBoundingClientRect(),kx=el.width/r.width,ky=el.height/r.height;tap((e.clientX-r.left)*kx,(e.clientY-r.top)*ky)}s=null};
   $('in').onclick=()=>{Z=Math.min(40,Z*1.4);draw()};$('out').onclick=()=>{Z=Math.max(2,Z/1.4);draw()};
   function saveLoadView(back){
   const rows=[1,2,3].map(k=>{
@@ -1920,6 +2013,8 @@ if(savedGame){
   $('btn-new-start').className='intro-btn secondary';
   $('btn-continue').onclick=()=>{S=savedGame;closeOverlays();begin()};
 }
+const _bls=$('btn-load-slot');
+if(_bls)_bls.onclick=()=>{closeOverlays();if(!S){S={job:0,port:0,day:0,gold:3000,exp:0,stats:[2,2,2,2],ship:0,cap:25,hp:25,max:25,crew:10,cargo:{},food:20,water:20,ball:10,mat:3,gun:0,head:0,off:[],seen:{},kills:0,done:0};me={pos:P(0),path:[],dest:null,chase:null};}saveLoadView(()=>{document.getElementById('intro-overlay').style.display='flex';});};
 $('btn-new-start').onclick=openCharSelect;
 $('char-back').onclick=()=>{$('char-overlay').style.display='none';$('intro-overlay').style.display='flex';syncMusic()};
 updateSndBtns();
