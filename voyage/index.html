@@ -417,7 +417,7 @@ function gain(n){
   }
   S.off.forEach(o=>{if(o.ship!=null)return;o.xp+=n;while(o.xp>=260&&o.lv<45){o.xp-=260;o.lv++;o.s[o.lv%4]++}});
 }
-const lv=()=>Math.min(45,1+Math.floor(S.exp/260)),used=()=>Object.values(S.cargo).reduce((a,b)=>a+b,0),supMax=()=>30+S.cap;
+const lv=()=>Math.min(60,1+Math.floor(S.exp/260)),used=()=>Object.values(S.cargo).reduce((a,b)=>a+b,0),supMax=()=>30+S.cap;
 const say=m=>$('log').textContent=m,save=()=>{try{localStorage.setItem('voyage5',JSON.stringify(S))}catch(e){}};
 function panel(html,...btns){$('panel').innerHTML=html;btns.forEach(([t,f,off])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;b.disabled=!!off;$('panel').append(b)})}
 function market(){price=GOODS.map((g,i)=>{const near=Math.min(...PORTS.map((q,k)=>q[3].includes(i)?dist(S.port,k):999));return Math.round(BASE[i]*(near?Math.min(2.4,.85+near/110):.55)*(.9+Math.random()*.2))})}
