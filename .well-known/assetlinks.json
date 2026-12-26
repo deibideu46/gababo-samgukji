@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.deibideu46.voyage",
+        "sha256_cert_fingerprints": ["82:C9:F3:AC:2D:4D:AF:6C:E7:CD:21:5B:B1:1F:0D:55:AF:30:8C:31:71:AE:2A:C7:59:B9:96:A3:AF:70:AB:62"]
+      }
+    }]
