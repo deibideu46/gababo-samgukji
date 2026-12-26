@@ -864,11 +864,15 @@ function win(k){
     else if((n.region===1||n.region===2)&&roll<0.40){tokMap.revenge=(tokMap.revenge||0)+1;tokenMsg='<br>☠️ <b>검은 깃발의 징표</b> 획득! (하바나·포트로열에서 퀸 앤스 리벤지 건조)';}
   }
   const msg=`승리! 금화 ${g}${got.length?', 전리품 '+got.join(', '):' (화물칸이 가득 차 물품은 못 실었습니다)'}${tokenMsg}`;
-  const capObj=n.capName?{id:-1,custom:true,name:n.capName,gender:n.gender||'남',lv:cLv,xp:0,s:(n.capStats||[4,4,4,4]).slice(),ship:null,fleet:false,pirate:n.pirate,loyalty:40,recruitedDay:Math.floor(S.day)}:null;
-  const alreadyHave=capObj&&S.off.some(o=>o.custom&&o.name===capObj.name&&o.lv===capObj.lv);
-  const recruitBtn=(capObj&&!alreadyHave)?[`🤝 ${capObj.name}(${capObj.gender}·Lv.${capObj.lv}) 항해사로 등용`,()=>{
-    if(!S.off.some(o=>o.custom&&o.name===capObj.name&&o.lv===capObj.lv))S.off.push(capObj);
-    finish(`${capObj.name}(Lv.${capObj.lv}) 선장을 항해사로 등용했습니다!`);
+  const capObj=n.capName?{id:-1,uid:`${Date.now()}_${R(99999)}`,custom:true,name:n.capName,gender:n.gender||'남',lv:cLv,xp:0,s:(n.capStats||[4,4,4,4]).slice(),ship:null,fleet:false,pirate:n.pirate,loyalty:40,recruitedDay:Math.floor(S.day||0)}:null;
+  const recruitNow=()=>{
+    if(!capObj)return;
+    if(!S.off.some(o=>o.uid&&o.uid===capObj.uid))S.off.push(capObj);
+    save();
+  };
+  const recruitBtn=capObj?[`🤝 ${capObj.name}(${capObj.gender}·Lv.${capObj.lv}) 항해사로 등용`,()=>{
+    recruitNow();
+    finish(`${capObj.name}(Lv.${capObj.lv}) 선장을 항해사로 등용했습니다! (충성도 40 · 30일 내 60 이상 유지)`);
   }]:null;
   const capLine=capObj?`<br><b>포획 선장:</b> ${capObj.name} (${capObj.gender} · Lv.${capObj.lv}) — ${capObj.s.map((v,i)=>STAT[i]+' '+v).join(', ')}`:'';
   if(k==1){
@@ -880,17 +884,17 @@ function win(k){
   const t=Math.max(...B.caught),[name,cap,hp,price]=SHIPS[t],o=S.off.find(o=>o.lv>=10&&o.ship==null);
   const shipBtns=[
     ['이 배로 갈아타기 (지금 배 매각)',()=>{S.gold+=(ship()[3]||0)/2|0;S.ship=t;S.cap=cap;S.max=hp;S.hp=Math.ceil(hp/2);S.crew=Math.min(S.crew,MAX[t]);
-      let over=used()-cap;for(const id in S.cargo){if(over<=0)break;const d=Math.min(over,S.cargo[id]);S.cargo[id]-=d;over-=d;if(!S.cargo[id])delete S.cargo[id]}finish(`${name}을(를) 나포해 갈아탔습니다`)},S.crew<MIN[t]],
-    [`📥 나포선 보관하기 (함대 예비선)`,()=>{S.fleetShips=S.fleetShips||[];S.fleetShips.push(t);finish(`${name}을(를) 함대 예비선으로 보관했습니다! (정보 → 함대 편성에서 선장에게 배정 가능)`)}],
-    [`팔기 (${price/2|0})`,()=>{S.gold+=price/2|0;finish('나포한 배를 팔았습니다')}],
-    ...(o?[[`${offName(o)}에게 맡기기 (자동무역)`,()=>{o.ship=t;finish('나포한 배를 항해사에게 맡겼습니다')}]]:[])
+      let over=used()-cap;for(const id in S.cargo){if(over<=0)break;const d=Math.min(over,S.cargo[id]);S.cargo[id]-=d;over-=d;if(!S.cargo[id])delete S.cargo[id]}save();finish(`${name}을(를) 나포해 갈아탔습니다`)},S.crew<MIN[t]],
+    [`📥 나포선 보관하기 (함대 예비선)`,()=>{S.fleetShips=S.fleetShips||[];S.fleetShips.push(t);save();finish(`${name}을(를) 함대 예비선으로 보관했습니다! (정보 → 함대 편성에서 선장에게 배정 가능)`)}],
+    [`팔기 (${price/2|0})`,()=>{S.gold+=price/2|0;save();finish('나포한 배를 팔았습니다')}],
+    ...(o?[[`${offName(o)}에게 맡기기 (자동무역)`,()=>{o.ship=t;save();finish('나포한 배를 항해사에게 맡겼습니다')}]]:[])
   ];
   if(recruitBtn){
-    shipBtns.unshift([`🤝 선장 등용 후 배 팔기 (+${price/2|0})`,()=>{S.gold+=price/2|0;if(!S.off.some(x=>x.custom&&x.name===capObj.name&&x.lv===capObj.lv))S.off.push(capObj);finish(`${capObj.name} 선장을 등용하고 나포선도 팔았습니다!`)}]);
+    shipBtns.unshift([`🤝 선장 등용 후 배 팔기 (+${price/2|0})`,()=>{S.gold+=price/2|0;recruitNow();finish(`${capObj.name} 선장을 등용하고 나포선도 팔았습니다! (충성도 40 · 30일 유예)`)}]);
     shipBtns.unshift([`🤝 선장 등용 + 배도 가져오기 (예비선 보관)`,()=>{
-      if(!S.off.some(x=>x.custom&&x.name===capObj.name&&x.lv===capObj.lv))S.off.push(capObj);
-      S.fleetShips=S.fleetShips||[];S.fleetShips.push(t);
-      finish(`${capObj.name} 선장을 등용하고 ${name}도 예비선으로 가져왔습니다! (출항 전 조선소 → 도크에 맡기거나 선장에게 배정하세요)`);
+      recruitNow();
+      S.fleetShips=S.fleetShips||[];S.fleetShips.push(t);save();
+      finish(`${capObj.name} 선장을 등용하고 ${name}도 예비선으로 가져왔습니다! (충성도 40 · 30일 유예 / 출항 전 도크에 맡기세요)`);
     }]);
   }
   panel(`<h2>⚓ 선박 나포</h2>${msg}<br>적선 ${name}: 적재 ${cap}, 내구 ${hp}, 최소 선원 ${MIN[t]}명 (내 선원 ${S.crew}명)${capLine}<br>`,...shipBtns);
@@ -1642,65 +1646,65 @@ const HERO_PROFILES=[
   {sum:'명령과 명예 사이에서 흔들리며 진짜 해군의 길을 찾는 노련한 함장.', ability:'[해전 30% 확률로 2배 피해]', syn:'해적과 인연 2단계 시 2배 피해·전리품 상승', ship:'초기: 펠루카 · 추천: 갤리 → 전열함(1급)'}
 ];
 const HERO_STORIES=[
-  [ // 0 상인 (베네치아 2)
-    {ch:1,port:2,meet:null,title:'1장 · 출항의 징표',gold:1500,xp:42,stat:[1,0],text:'금고 깊은 곳의 옛 거래 장부에서 봉인 조각을 발견했습니다. 첫 교역 차익을 내고 바다로 나섭니다.'},
-    {ch:2,port:4,meet:4,title:'2장 · 안개 낀 첫 조우',gold:2200,xp:59,stat:[1,0],text:'[교차 조우 · 치료사] 손해를 감수하고 약재를 외상으로 넘기며 인간미를 들켰습니다. (치료사 인연 1단계)'},
-    {ch:3,port:1,meet:3,title:'3장 · 검열된 항로',gold:3000,xp:76,stat:[1,0],text:'[교차 조우 · 지도제작자] 각국 상단 정보망으로 추격 함대의 경로를 교란했습니다.'},
-    {ch:4,port:4,meet:4,title:'4장 · 역병과 황금',gold:4000,xp:92,stat:[1,0],text:'[교차 조우 · 치료사] 구호 물자를 대량 조달해 상인+치료사 시너지를 해금했습니다!'},
-    {ch:5,port:3,meet:5,title:'5장 · 포화 속의 휴전',gold:5000,xp:109,stat:[1,0],text:'[교차 조우 · 군인] 분쟁 해역 피난민 수송선을 조달하고 수리·보급 자금을 전담했습니다.'},
-    {ch:6,port:15,meet:1,title:'6장 · 카리브의 유령선',gold:6500,xp:134,stat:[1,0],text:'[교차 조우 · 해적] 하바나 특산품 교역에 성공하며 제국 독점 상단의 자금 흐름을 확보했습니다.'},
-    {ch:7,port:2,meet:1,title:'7장 · 배신자의 장부',gold:8000,xp:160,stat:[1,2],text:'[교차 조우 · 해적] 비밀 장부를 탈취해 해적에게 운송 일정을 넘기며 완벽한 공범이 됩니다!'},
-    {ch:8,port:0,meet:null,title:'8장 · 여섯 개의 바늘',gold:10000,xp:189,stat:[0,1],text:'[6인 집결] 6인이 모여 봉인 조각을 결합하자 자유항 「리베르타스」의 좌표가 드러났습니다!'},
-    {ch:9,port:15,meet:null,title:'9장 · 폭풍의 벽',gold:13000,xp:231,stat:[1,0],text:'비상 화약과 식량을 끝까지 관리하며 제국 추격 함대의 폭풍 벽을 돌파했습니다!'},
-    {ch:10,port:0,meet:null,title:'10장 · 리베르타스의 새벽',gold:25000,xp:378,stat:[1,1],text:'관세 없는 자유항 첫 교역소를 개장했습니다! [엔딩: 자유 무역의 설계자]',ending:true}
+  [ // 0 상인 마르코 (베네치아 2) — 『베네치아의 황금 저울』
+    {ch:1,port:2,meet:null,title:'1장 · 위조된 어음',gold:1000,xp:42,stat:[1,0],text:'금고 깊은 곳에서 상단 회장이 서명한 이중 장부가 드러났다.<br><br>전쟁이 길어질수록 곡물 값이 세 배로 뛰는 구조였다. 베네치아의 번영 뒤엔 누군가의 피값이 깔려 있었다.'},
+    {ch:2,port:4,meet:4,title:'2장 · 알렉산드리아의 외상',gold:1400,xp:58,stat:[1,0],text:'역병으로 봉쇄된 알렉산드리아 부두에서 치료사 나디아에게 약재를 외상으로 넘겼다.<br><br>“장사꾼이 손해 보는 걸 처음 보네요.” 나디아의 말에 마르코는 웃으며 장부를 덮었다.'},
+    {ch:3,port:92,meet:null,title:'3장 · 베이루트의 밀무역단',gold:1800,xp:72,stat:[1,2],ambush:{enemyCount:2,lv:4,name:'독점 상단 사략선'},text:'베이루트 향신료 창고에서 가짜 직인이 찍힌 거래 내역을 확보했다.<br><br>꼬리를 밟힌 듯, 출항 직전 독점 상단이 고용한 사략선이 항구 밖을 막아섰다!'},
+    {ch:4,port:29,meet:null,title:'4장 · 아테네의 증언',gold:2200,xp:88,stat:[1,0],text:'파산한 선주들로부터 상단 회장의 협박 편지 원본을 사들였다.<br><br>이제 단순한 경쟁이 아니라 바다의 질서를 다시 세울 증거가 모였다.'},
+    {ch:5,port:3,meet:5,title:'5장 · 이스탄불의 보증',gold:2600,xp:104,stat:[1,2],text:'분쟁 해역 피난민 수송을 위해 군인 코난과 손을 잡았다.<br><br>“금화가 칼보다 빠를 때도 있지.” 두 사람은 조용히 술잔을 부딪쳤다.'},
+    {ch:6,port:19,meet:null,title:'6장 · 세비야의 은화 흐름',gold:3200,xp:120,stat:[1,0],ambush:{enemyCount:3,lv:6,name:'황금 저울 추격대'},text:'신대륙 은화가 베네치아 비자금으로 흘러드는 비밀 환어음을 추적했다.<br><br>세비야 앞바다에서 추격 함대가 마르코의 상선을 포위해 왔다!'},
+    {ch:7,port:1,meet:3,title:'7장 · 런던의 비밀 항로',gold:3800,xp:140,stat:[0,1],text:'지도제작자 엘레나가 관세 검문을 피하는 최단 항로를 건넸다.<br><br>이제 베네치아 독점 상단의 자금줄을 통째로 끊을 때가 왔다.'},
+    {ch:8,port:0,meet:null,title:'8장 · 리스본의 대담판',gold:4500,xp:165,stat:[1,0],ambush:{enemyCount:4,lv:9,name:'독점 상단 호위대',allies:[5]},text:'리스본 상업 회의장에 이중 장부를 폭로하자, 분노한 상단주가 무장 함대를 보냈다.<br><br>수평선 너머로 군인 코난의 호위함이 달려들었다!'},
+    {ch:9,port:15,meet:1,title:'9장 · 하바나의 자유 계약',gold:5500,xp:195,stat:[1,2],text:'신대륙 농장주들과 직접 교역 계약을 맺어 유럽 독점 가격을 절반으로 무너뜨렸다.<br><br>해적 카탈리나가 호송을 자청하며 호탕하게 웃었다.'},
+    {ch:10,port:2,meet:4,title:'10장 · 자유항의 개장',gold:15000,xp:350,stat:[1,1],ending:true,ambush:{enemyCount:5,lv:12,name:'구 상단 총함대',allies:[1,4,5]},text:'베네치아 앞바다에서 독점 상단의 마지막 함대와 맞섰다!<br><br>카탈리나·나디아·코난의 함대가 양 날개를 맡아 자유 무역의 새벽을 열었다!'}
   ],
-  [ // 1 해적 (하바나 15)
-    {ch:1,port:15,meet:null,title:'1장 · 출항의 징표',gold:1600,xp:42,stat:[2,3],text:'제국 소형 호송선을 나포하고 화물칸의 해적기 봉인 조각을 손에 넣었습니다.'},
-    {ch:2,port:3,meet:5,title:'2장 · 안개 낀 첫 조우',gold:2400,xp:59,stat:[2,3],text:'[교차 조우 · 군인] 에게해에서 군인과 격돌해 서로를 숙적으로 각인했습니다. (군인 인연 1단계)'},
-    {ch:3,port:0,meet:2,title:'3장 · 검열된 항로',gold:3200,xp:76,stat:[3,0],text:'[교차 조우 · 모험가] 서유럽 외곽 게릴라 기습으로 제국 추격대의 시선을 분산했습니다.'},
-    {ch:4,port:4,meet:4,title:'4장 · 역병과 황금',gold:4200,xp:92,stat:[2,3],text:'[교차 조우 · 치료사] 독점 약재 수송선을 털어 역병 항구에 몰래 흘려보냈습니다.'},
-    {ch:5,port:3,meet:5,title:'5장 · 포화 속의 휴전',gold:5500,xp:109,stat:[2,3],text:'[교차 조우 · 군인] 납치된 선원을 구출한 뒤 군인과 기묘한 휴전을 맺습니다! (군인+해적 시너지)'},
-    {ch:6,port:15,meet:2,title:'6장 · 카리브의 유령선',gold:7000,xp:134,stat:[2,3],text:'[교차 조우 · 모험가] 옛 선장의 유언 "복수가 아니라 자유항을 지켜라"를 마주했습니다.'},
-    {ch:7,port:2,meet:0,title:'7장 · 배신자의 장부',gold:8500,xp:160,stat:[2,1],text:'[교차 조우 · 상인] 상인이 건넨 좌표의 제국 보물선을 털며 반제국 동맹의 핵심이 됩니다!'},
-    {ch:8,port:0,meet:null,title:'8장 · 여섯 개의 바늘',gold:10500,xp:189,stat:[2,3],text:'[6인 집결] "이제는 아무도 지배하지 못하는 바다를 위해 싸우겠다!" 선언했습니다!'},
-    {ch:9,port:15,meet:5,title:'9장 · 폭풍의 벽',gold:13500,xp:231,stat:[3,2],text:'우익 기동 함대로 측면을 기습해 군인과 등을 맞대고 최종 해전을 승리로 이끌었습니다!'},
-    {ch:10,port:0,meet:null,title:'10장 · 리베르타스의 새벽',gold:26000,xp:378,stat:[2,3],text:'제국의 깃발이 닿지 않는 바다에 자유항 깃발을 게양했습니다! [엔딩: 자유항의 수문장]',ending:true}
+  [ // 1 해적 카탈리나 (하바나 15) — 『검은 깃발의 유언』
+    {ch:1,port:15,meet:null,title:'1장 · 찢긴 유언장',gold:1000,xp:42,stat:[2,3],text:'처형당한 아버지의 선실 바닥에서 불타다 남은 항해일지를 찾아냈다.<br><br>반역자가 아니라, 누군가 아버지의 함대를 제물로 바쳤던 것이다.'},
+    {ch:2,port:19,meet:null,title:'2장 · 세비야의 현상수배',gold:1400,xp:58,stat:[2,3],ambush:{enemyCount:2,lv:4,name:'왕실 순찰선'},text:'세비야 주점에서 아버지와 함께 싸웠던 늙은 포수를 만났다.<br><br>배 이름을 꺼내자마자 호루라기 소리가 울렸고, 왕실 순찰선이 닻을 올렸다!'},
+    {ch:3,port:0,meet:2,title:'3장 · 리스본의 야습',gold:1800,xp:72,stat:[3,0],text:'모험가 데이빗이 건넨 고문서에서 당시 함대 출항 서명자의 이름을 발견했다.<br><br>카탈리나의 검이 처음으로 차갑게 떨렸다.'},
+    {ch:4,port:29,meet:null,title:'4장 · 아테네의 복수',gold:2200,xp:88,stat:[2,3],ambush:{enemyCount:3,lv:6,name:'사략 헌터단'},text:'그날의 배신자가 아테네 뒷골목에서 작위를 사서 숨어 지내고 있었다.<br><br>사략 헌터들이 앞길을 가로막았지만, 카탈리나는 한 치도 물러서지 않았다!'},
+    {ch:5,port:3,meet:5,title:'5장 · 이스탄불의 휴전',gold:2600,xp:104,stat:[2,3],text:'납치된 어선 선원들을 구하려다 군인 코난과 마주쳤다.<br><br>포문을 겨누던 두 사람은 결국 서로의 진짜 적을 확인하고 등을 맞댔다.'},
+    {ch:6,port:4,meet:4,title:'6장 · 알렉산드리아의 약속',gold:3200,xp:120,stat:[2,3],text:'치료사 나디아의 구호선을 지켜 주며 아버지의 유언 “약자를 베지 마라”를 되새겼다.<br><br>해적 깃발 아래에도 지켜야 할 선이 있었다.'},
+    {ch:7,port:2,meet:0,title:'7장 · 베네치아의 거래',gold:3800,xp:140,stat:[2,1],text:'상인 마르코에게서 제국 보물선의 출항 시각을 사들였다.<br><br>이제 복수를 끝내고 바다의 주인이 누구인지 보여 줄 시간이다.'},
+    {ch:8,port:15,meet:5,title:'8장 · 카리브의 유령선',gold:4500,xp:165,stat:[2,3],ambush:{enemyCount:4,lv:9,name:'총독 사략 함대',allies:[5]},text:'하바나 해협에서 총독이 보낸 사략 함대와 정면 충돌했다!<br><br>코난의 전열함이 측면에서 포격을 퍼부으며 화력을 보탰다!'},
+    {ch:9,port:17,meet:0,title:'9장 · 붉은 바다의 추격',gold:5500,xp:195,stat:[3,2],ambush:{enemyCount:4,lv:11,name:'왕실 토벌 선단',allies:[0]},text:'남미 해안까지 밀고 온 토벌 선단을 상대로 게릴라전을 펼쳤다.<br><br>마르코의 보급 함대가 탄약과 선체를 지원했다!'},
+    {ch:10,port:15,meet:5,title:'10장 · 자유항의 수문장',gold:15000,xp:350,stat:[2,3],ending:true,ambush:{enemyCount:5,lv:13,name:'총독 직속 최정예 함대',allies:[0,2,5]},text:'마침내 카리브의 하늘 아래 최종 결전의 포성이 울렸다!<br><br>동료 함대들의 지원 포화 속에 카탈리나는 아버지의 깃발을 가장 높이 올렸다!'}
   ],
-  [ // 2 모험가 (리스본 0)
-    {ch:1,port:0,meet:null,title:'1장 · 출항의 징표',gold:1500,xp:42,stat:[0,2],text:'실종된 스승이 남긴 바늘 없는 황동 나침반과 찢긴 항해일지를 얻고 첫 출항합니다!'},
-    {ch:2,port:1,meet:3,title:'2장 · 안개 낀 첫 조우',gold:2200,xp:59,stat:[0,1],text:'[교차 조우 · 지도제작자] 암초 지대에서 대립 끝에 공동 탐사에 합의했습니다. (인연 1단계)'},
-    {ch:3,port:0,meet:3,title:'3장 · 검열된 항로',gold:3000,xp:76,stat:[0,1],text:'야간 항해로 검문선을 뚫고 리스본으로 복귀해 스승의 첫 번째 관측 기록을 되찾았습니다.'},
-    {ch:4,port:4,meet:4,title:'4장 · 역병과 황금',gold:4000,xp:92,stat:[0,1],text:'[교차 조우 · 치료사] 구호 물자를 옮기며 15년 전 원정대 생존자의 소문을 들었습니다.'},
-    {ch:5,port:3,meet:5,title:'5장 · 포화 속의 휴전',gold:5200,xp:109,stat:[0,2],text:'[교차 조우 · 군인] 포위된 상선을 호위 탈출시키며 갈등의 실마리를 보았습니다.'},
-    {ch:6,port:15,meet:1,title:'6장 · 카리브의 유령선',gold:6800,xp:134,stat:[0,2],text:'[교차 조우 · 해적] 스승의 유품 3종을 회수하고 해적에게 진심으로 사과했습니다!'},
-    {ch:7,port:2,meet:0,title:'7장 · 배신자의 장부',gold:8200,xp:160,stat:[1,0],text:'[교차 조우 · 상인] 베네치아 암시장 루트로 비밀 장부 사본을 전달해 추격을 따돌렸습니다.'},
-    {ch:8,port:0,meet:null,title:'8장 · 여섯 개의 바늘',gold:10000,xp:189,stat:[0,2],text:'[6인 집결] 6개의 봉인 조각이 나침반에 결합되며 자유항 「리베르타스」를 가리킵니다!'},
-    {ch:9,port:15,meet:3,title:'9장 · 폭풍의 벽',gold:13000,xp:231,stat:[0,3],text:'지도제작자의 계산에 맞춰 암초 지대를 선두 돌파해 추격 함대의 시선을 끌었습니다!'},
-    {ch:10,port:0,meet:null,title:'10장 · 리베르타스의 새벽',gold:25000,xp:378,stat:[0,1],text:'자유항 기념비에 스승의 일지를 봉헌하고 이름을 되찾았습니다! [엔딩: 이름의 계승자]',ending:true}
+  [ // 2 모험가 데이빗 (리스본 0) — 『바늘 없는 나침반』
+    {ch:1,port:0,meet:null,title:'1장 · 사라진 스승',gold:1000,xp:42,stat:[0,2],text:'실종된 스승이 남긴 바늘 없는 황동 나침반과 찢긴 항해일지를 손에 쥐었다.<br><br>마지막 페이지엔 단 한 줄만 적혀 있었다. “런던의 별자리를 보라.”'},
+    {ch:2,port:1,meet:3,title:'2장 · 런던의 천문대',gold:1400,xp:58,stat:[0,1],text:'지도제작자 엘레나와 함께 별자리 기록을 맞췄더니 나침반이 희미하게 떨렸다.<br><br>두 사람은 서로의 부족한 퍼즐 조각임을 직감했다.'},
+    {ch:3,port:29,meet:null,title:'3장 · 아테네의 유적 도굴단',gold:1800,xp:72,stat:[0,2],ambush:{enemyCount:2,lv:4,name:'유물 도굴 선단'},text:'고대 신전 기둥 아래서 스승의 두 번째 관측 표식을 찾았다.<br><br>같은 유물을 노린 도굴 선단이 항구 밖에서 기습해 왔다!'},
+    {ch:4,port:4,meet:4,title:'4장 · 알렉산드리아의 생존자',gold:2200,xp:88,stat:[0,1],text:'치료사 나디아가 돌보던 늙은 항해사가 15년 전 원정대의 유일한 생존자였다.<br><br>“대장은 보물이 아니라… 세상의 끝을 증명하고 싶었소.”'},
+    {ch:5,port:92,meet:null,title:'5장 · 베이루트의 황금 열쇠',gold:2600,xp:104,stat:[0,2],ambush:{enemyCount:3,lv:6,name:'검은 나침반 추격대'},text:'베이루트 골동품 상점에서 나침반의 잃어버린 바늘을 찾았다.<br><br>바늘을 끼우자마자 수평선에서 검은 깃발의 추격대가 몰려왔다!'},
+    {ch:6,port:2,meet:0,title:'6장 · 베네치아의 후원',gold:3200,xp:120,stat:[1,0],text:'상인 마르코가 대서양 횡단 원정 비용을 선뜻 내놓았다.<br><br>“미지의 바다는 언제나 가장 큰 가치를 만들지.”'},
+    {ch:7,port:15,meet:1,title:'7장 · 하바나의 폭풍 좌표',gold:3800,xp:140,stat:[0,2],text:'해적 카탈리나가 지닌 유품 속에서 스승의 마지막 궤적을 발견했다.<br><br>신대륙 너머, 아직 누구도 기록하지 못한 해협이 기다리고 있었다.'},
+    {ch:8,port:18,meet:3,title:'8장 · 리마의 황금 관측소',gold:4500,xp:165,stat:[0,3],ambush:{enemyCount:4,lv:9,name:'신디케이트 함대',allies:[3]},text:'리마 해안에서 스승의 마지막 유산을 손에 넣었다!<br><br>약탈자들이 몰려왔지만 엘레나가 암초 지대로 적을 유인하며 지원했다!'},
+    {ch:9,port:17,meet:1,title:'9장 · 미지의 해협 돌파',gold:5500,xp:195,stat:[0,2],ambush:{enemyCount:4,lv:11,name:'금단 해역 수비대',allies:[1]},text:'폭풍 속에서 봉쇄 함대를 뚫고 나아갔다.<br><br>카탈리나의 포격선이 길을 열어 주며 데이빗의 기함을 엄호했다!'},
+    {ch:10,port:18,meet:3,title:'10장 · 이름의 계승자',gold:15000,xp:350,stat:[0,1],ending:true,ambush:{enemyCount:5,lv:13,name:'유물 독점 총함대',allies:[1,3,4]},text:'스승의 이름을 되찾기 위한 마지막 항해 결전!<br><br>엘레나·카탈리나·나디아의 지원 속에 데이빗은 세상의 끝을 세상에 알렸다!'}
   ],
-  [ // 3 지도제작자 (런던 1)
-    {ch:1,port:1,meet:null,title:'1장 · 출항의 징표',gold:1500,xp:42,stat:[0,1],text:'검열로 불타버린 아버지의 원본 백지 해도 조각을 밀반출해 런던을 탈출합니다!'},
-    {ch:2,port:0,meet:2,title:'2장 · 안개 낀 첫 조우',gold:2200,xp:59,stat:[0,1],text:'[교차 조우 · 모험가] 리스본에서 모험가의 실측 자료를 확인하고 파트너가 되었습니다. (인연 1단계)'},
-    {ch:3,port:3,meet:5,title:'3장 · 검열된 항로',gold:3000,xp:76,stat:[0,1],text:'[교차 조우 · 군인] 해도의 진위를 알아본 군인이 상부 보고를 누락하고 길을 터줬습니다!'},
-    {ch:4,port:4,meet:4,title:'4장 · 역병과 황금',gold:4000,xp:92,stat:[0,1],text:'[교차 조우 · 치료사] 구호선 최단 항로를 계산해 봉쇄를 뚫고 입항했습니다.'},
-    {ch:5,port:3,meet:5,title:'5장 · 포화 속의 휴전',gold:5200,xp:109,stat:[0,1],text:'에게해 조류·암초 데이터를 제공해 납치 선원 호송선의 탈출로를 열었습니다.'},
-    {ch:6,port:15,meet:2,title:'6장 · 카리브의 유령선',gold:6800,xp:134,stat:[0,1],text:'[교차 조우 · 모험가] 스승의 관측 기록과 대조해 최종 좌표의 절반을 복원했습니다!'},
-    {ch:7,port:3,meet:5,title:'7장 · 배신자의 장부',gold:8200,xp:160,stat:[0,1],text:'[교차 조우 · 군인] 해군성 비밀 지령서를 해독해 군인의 탈영 결심을 도왔습니다.'},
-    {ch:8,port:0,meet:null,title:'8장 · 여섯 개의 바늘',gold:10000,xp:189,stat:[0,1],text:'[6인 집결] 백지 해도 위에 「리베르타스」로 가는 유일한 안전 항로를 그려냈습니다!'},
-    {ch:9,port:15,meet:null,title:'9장 · 폭풍의 벽',gold:13000,xp:231,stat:[0,1],text:'실시간 풍향·해류 계산으로 임시 자유 함대 전체를 폭풍 밖으로 인도했습니다!'},
-    {ch:10,port:0,meet:null,title:'10장 · 리베르타스의 새벽',gold:25000,xp:378,stat:[0,1],text:'검열 없는 바다의 첫 지도를 완성해 서명했습니다! [엔딩: 자유 해도의 저자]',ending:true}
+  [ // 3 지도제작자 엘레나 (런던 1) — 『검열된 백지 해도』
+    {ch:1,port:1,meet:null,title:'1장 · 불타는 지도',gold:1000,xp:42,stat:[0,1],text:'해군성이 아버지의 원본 해도를 검열·소각하던 밤, 엘레나는 단 한 장의 백지 해도를 품고 탈출했다.<br><br>불빛에 비추면 사라진 해안선이 하나씩 드러났다.'},
+    {ch:2,port:0,meet:2,title:'2장 · 리스본의 실측가',gold:1400,xp:58,stat:[0,1],text:'모험가 데이빗이 건넨 실측 자료가 백지 해도의 첫 번째 빈칸을 채웠다.<br><br>“우리가 함께 그리면, 어떤 왕도 바다를 독점할 수 없어요.”'},
+    {ch:3,port:19,meet:null,title:'3장 · 세비야의 검문선',gold:1800,xp:72,stat:[0,1],ambush:{enemyCount:2,lv:4,name:'검열국 감시선'},text:'세비야 도서관의 옛 조류 기록을 필사하다 감시관에게 들켰다.<br><br>항구 밖 검문선이 출항로를 막고 일제히 경고 포격을 쏘았다!'},
+    {ch:4,port:2,meet:0,title:'4장 · 베네치아의 잉크',gold:2200,xp:88,stat:[0,1],text:'상인 마르코가 지도의 비밀 잉크를 읽을 시약을 구해 주었다.<br><br>숨겨진 신대륙 횡단 안전 항로가 푸른 빛을 띠며 떠올랐다.'},
+    {ch:5,port:3,meet:5,title:'5장 · 이스탄불의 묵인',gold:2600,xp:104,stat:[0,1],text:'해도를 검사하던 군인 코난이 진위를 알아보고도 조용히 통과시켜 주었다.<br><br>“진실이 담긴 지도를 태우는 게 더 큰 죄지.”'},
+    {ch:6,port:4,meet:4,title:'6장 · 알렉산드리아의 등대',gold:3200,xp:120,stat:[0,1],ambush:{enemyCount:3,lv:6,name:'암흑 수색 선단'},text:'고대 도서관 사본을 확보하려는 순간, 수색 선단이 등대 앞바다를 포위했다!<br><br>엘레나는 암초 지도를 펼쳐 정면 돌파를 결행했다!'},
+    {ch:7,port:92,meet:null,title:'7장 · 베이루트의 나침반',gold:3800,xp:140,stat:[0,1],text:'동방의 천문 관측표를 더해 세계 해도의 90%를 복원했다.<br><br>이제 남은 건 대서양 너머 마지막 한 줄뿐이었다.'},
+    {ch:8,port:15,meet:2,title:'8장 · 하바나의 폭풍선',gold:4500,xp:165,stat:[0,1],ambush:{enemyCount:4,lv:9,name:'해군성 추격 함대',allies:[2]},text:'신대륙 앞바다에서 해군성 최정예 추격대가 해도를 빼앗으려 덮쳤다!<br><br>모험가 데이빗이 앞장서 추격대의 시선을 끌며 지원했다!'},
+    {ch:9,port:17,meet:5,title:'9장 · 아마존의 마지막 선',gold:5500,xp:195,stat:[0,1],ambush:{enemyCount:4,lv:11,name:'검열국 봉쇄 함대',allies:[5]},text:'마침내 마지막 빈칸을 채우는 순간, 봉쇄 함대가 포문을 열었다.<br><br>군인 코난이 방패가 되어 엘레나의 관측 시간을 벌어 주었다!'},
+    {ch:10,port:1,meet:2,title:'10장 · 자유 해도의 저자',gold:15000,xp:350,stat:[0,1],ending:true,ambush:{enemyCount:5,lv:13,name:'해군성 검열 총함대',allies:[2,4,5]},text:'런던 앞바다에서 자유 해도를 세상에 공표하기 위한 최후의 결전!<br><br>동료들의 지원 아래, 엘레나는 검열 없는 첫 세계 지도에 이름을 새겼다!'}
   ],
-  [ // 4 치료사 (알렉산드리아 4)
-    {ch:1,port:4,meet:null,title:'1장 · 출항의 징표',gold:1500,xp:42,stat:[1,0],text:'봉쇄된 알렉산드리아의 약초함 바닥에서 봉인 조각을 찾아 구호 항해를 시작합니다.'},
-    {ch:2,port:2,meet:0,title:'2장 · 안개 낀 첫 조우',gold:2200,xp:59,stat:[1,0],text:'[교차 조우 · 상인] 장부에 숨겨진 익명의 구호선 후원 기록을 알게 되었습니다.'},
-    {ch:3,port:0,meet:2,title:'3장 · 검열된 항로',gold:3000,xp:76,stat:[1,0],text:'서유럽 항구의 부상 선원들을 치료하며 모험가·지도제작자의 행방을 도왔습니다.'},
-    {ch:4,port:4,meet:0,title:'4장 · 역병과 황금',gold:4200,xp:92,stat:[1,0],text:'[교차 조우 · 상인] 역병을 잠재우고 생존자 증언서를 확보했습니다! (상인+치료사 시너지)'},
-    {ch:5,port:3,meet:5,title:'5장 · 포화 속의 휴전',gold:5400,xp:109,stat:[1,2],text:'적과 아군을 가리지 않고 치료해 군인과 해적이 처음으로 대화하게 만들었습니다!'},
-    {ch:6,port:15,meet:1,title:'6장 · 카리브의 유령선',gold:6800,xp:134,stat:[1,0],text:'괴혈병을 수습하며 모험가와 해적이 과거의 상처를 마주하도록 중재했습니다.'},
-    {ch:7,port:2,meet:0,title:'7장 · 배신자의 장부',gold:8200,xp:160,stat:[1,0],text:'[교차 조우 · 상인] 지하 거래망과 협력해 항구 밖 피난선에 구호품을 전달했습니다.'},
-    {ch:8,port:0,meet:null,title:'8장 · 여섯 개의 바늘',gold:10000,xp:189,stat:[1,0],text:'[6인 집결] 6인 함대의 지친 몸과 선체를 정비하며 정신적 구심점이 되었습니다.'},
-    {ch:9,port:15,meet:null,title:'9장 · 폭풍의 벽',gold:13000,xp:231,stat:[1,0],text:'비상 수리 3회 성공으로 포격 속에서도 함대가 무침몰로 폭풍을 돌파하게 했습니다!'},
-    {ch:10,port:0,meet:null,title:'10장 · 리베르타스의 새벽',gold:25000,xp:378,stat:[1,0],text:'누구나 치료받을 수 있는 자유항 첫 구호소를 세웠습니다! [엔딩: 국경 없는 치유자]',ending:true}
+  [ // 4 치료사 나디아 (알렉산드리아 4) — 『국경 없는 구호선』
+    {ch:1,port:4,meet:null,title:'1장 · 봉쇄된 약초함',gold:1000,xp:42,stat:[1,0],text:'알렉산드리아에 역병이 번지자 제국은 약재 값을 열 배로 올리고 항구를 닫았다.<br><br>나디아는 마지막 약초함을 싣고 밤안개 속으로 닻을 올렸다.'},
+    {ch:2,port:2,meet:0,title:'2장 · 베네치아의 약재',gold:1400,xp:58,stat:[1,0],text:'상인 마르코가 이익을 포기하고 특효약 원료를 실어 주었다.<br><br>두 사람의 조용한 동맹이 첫 생명을 구했다.'},
+    {ch:3,port:29,meet:null,title:'3장 · 아테네의 약탈선',gold:1800,xp:72,stat:[1,2],ambush:{enemyCount:2,lv:4,name:'약재 밀수단'},text:'부상당한 어민들을 치료하고 돌아오는 길, 약재를 노린 밀수단이 덮쳤다!<br><br>구호선이라도 누군가를 지키려면 맞서야 했다.'},
+    {ch:4,port:92,meet:null,title:'4장 · 베이루트의 가짜 약',gold:2200,xp:88,stat:[1,0],text:'독점 상단이 밀가루를 섞은 가짜 치료제를 팔고 있다는 증거를 잡았다.<br><br>나디아의 분노가 처음으로 바다를 향했다.'},
+    {ch:5,port:3,meet:5,title:'5장 · 이스탄불의 휴전 구호',gold:2600,xp:104,stat:[1,2],text:'적군과 아군을 가리지 않고 치료해 주자 군인 코난이 고개를 숙였다.<br><br>“당신의 깃발은 어떤 군함보다 강하군요.”'},
+    {ch:6,port:19,meet:null,title:'6장 · 세비야의 돌파',gold:3200,xp:120,stat:[1,0],ambush:{enemyCount:3,lv:6,name:'봉쇄 집행 함대'},text:'봉쇄를 뚫고 세비야 난민 항구로 약재를 실어 날랐다.<br><br>검문 함대가 앞을 막아섰지만 나디아는 뱃머리를 돌리지 않았다!'},
+    {ch:7,port:0,meet:2,title:'7장 · 리스본의 치료제',gold:3800,xp:140,stat:[1,0],text:'모험가 데이빗이 신대륙에서 가져온 희귀 약초로 완전한 치료제를 완성했다.<br><br>이제 전 세계 항구를 살릴 희망이 완성됐다.'},
+    {ch:8,port:15,meet:1,title:'8장 · 하바나의 괴혈병',gold:4500,xp:165,stat:[1,0],ambush:{enemyCount:4,lv:9,name:'제국 약재 독점선',allies:[1]},text:'하바나 항구의 환자들을 구하러 가자 독점 함대가 포격을 퍼부었다!<br><br>해적 카탈리나가 구호선을 지키며 반격에 나섰다!'},
+    {ch:9,port:4,meet:0,title:'9장 · 역병의 종식',gold:5500,xp:195,stat:[1,0],ambush:{enemyCount:4,lv:11,name:'총독 봉쇄 함대',allies:[0]},text:'마침내 알렉산드리아로 돌아와 봉쇄선 정면 돌파를 시작했다.<br><br>마르코의 상선이 물자와 화력을 보탰다!'},
+    {ch:10,port:4,meet:5,title:'10장 · 국경 없는 치유자',gold:15000,xp:350,stat:[1,0],ending:true,ambush:{enemyCount:5,lv:13,name:'제국 봉쇄 총함대',allies:[0,1,5]},text:'구호 항구를 열기 위한 마지막 해전!<br><br>상인·해적·군인이 나디아의 깃발 아래 모여, 누구나 치료받는 자유 구호소를 세웠다!'}
   ],
   [ // 5 군인 코난 (이스탄불 3) — "술탄의 비밀 장부" 독립 장편 서사 + 추격 해전 + 신대륙 아마존 최종 결전(위임 지원군)
     {ch:1,port:3,meet:null,title:'1장 · 핏빛 군령장',gold:1000,xp:45,stat:[2,3],
@@ -1741,40 +1745,79 @@ function storyReq(job,ch){
   if(job===5)return {ok:(S.kills||0)>=1,txt:'인근 해적 정찰선 1척 이상 격퇴'};
   return {ok:true,txt:''};
 }
-function storyView(){
+function storyCuts(cur){
+  const list=HERO_STORIES[S.job]||HERO_STORIES[0];
+  const nextCur=list[cur.ch]||null;
+  const parts=cur.text.split('<br><br>').map(x=>x.trim()).filter(Boolean);
+  const bgs=[
+    portRegionBg(cur.port),
+    cur.ambush?'intro.webp':(cur.meet!=null?'tavern-hostess.jpg':'disc-arch.jpg'),
+    nextCur?portRegionBg(nextCur.port):'intro.webp'
+  ];
+  const tags=[
+    `SCENE 1 · ${PORTS[cur.port][0]}`,
+    cur.ambush?`SCENE 2 · ⚔ ${cur.ambush.name}`:(cur.meet!=null?`SCENE 2 · 🤝 ${HERO_NAMES[cur.meet]}`:`SCENE 2 · 단서 추적`),
+    nextCur?`SCENE 3 · ⛵ ${PORTS[nextCur.port][0]} 출항`:`SCENE 3 · 대장정 완결`
+  ];
+  const cuts=[];
+  if(parts.length>=2){
+    cuts.push({img:bgs[0],tag:tags[0],text:parts[0]});
+    cuts.push({img:bgs[1],tag:tags[1],text:parts.slice(1).join('<br><br>')});
+  }else{
+    cuts.push({img:bgs[0],tag:tags[0],text:cur.text});
+  }
+  if(nextCur){
+    cuts.push({img:bgs[2],tag:tags[2],text:`단서가 모두 모였다. 다음 목적지는 <b>${PORTS[nextCur.port][0]}</b> 항구다.<br>닻을 올리고 진실을 향해 출항할 시간이다!`});
+  }
+  return cuts;
+}
+function storyView(cutIdx){
   const list=HERO_STORIES[S.job]||HERO_STORIES[0];
   const st=storyProg(), cur=currentStoryObj();
   if(!cur){
-    return panel(`${portHeroHtml(S.port)}<div class="story-cast"><img src="job-${S.job}.jpg" alt="${HERO_NAMES[S.job]||''}"><span>🏆</span></div><h2>📖 ${HERO_NAMES[S.job]||''} 스토리 완결!</h2><b>모든 10장 대서사시 『리베르타스의 새벽』을 완수했습니다!</b><br><small>✓ ${list.map(x=>x.title).join('<br>✓ ')}</small><br><p>이제 대항해의 전설로 자유롭게 항해하세요!</p>`,['항구로',town]);
+    return panel(`${portHeroHtml(S.port)}<div class="story-cast"><img src="job-${S.job}.jpg" alt="${HERO_NAMES[S.job]||''}"><span>🏆</span></div><h2>📖 ${HERO_NAMES[S.job]||''} 스토리 완결!</h2><b>모든 10장 대서사시를 완수했습니다!</b><br><small>✓ ${list.map(x=>x.title).join('<br>✓ ')}</small><br><p>이제 대항해의 전설로 자유롭게 항해하세요!</p>`,['항구로',town]);
   }
   const atTarget=(S.port===cur.port);
   const rq=storyReq(S.job,cur.ch);
-  const meetTag=cur.meet!=null?`<br>🤝 <b>교차 인물:</b> ${HERO_NAMES[cur.meet]}`:'';
+  const meetTag=cur.meet!=null?`<br>🤝 <b>주요 인물:</b> ${HERO_NAMES[cur.meet]}`:'';
   const castHtml=cur.meet!=null?`<div class="story-cast"><img src="job-${S.job}.jpg" alt="${HERO_NAMES[S.job]||''}"><span>🤝</span><img src="job-${cur.meet}.jpg" alt="${HERO_NAMES[cur.meet]||''}"></div>`:`<div class="story-cast"><img src="job-${S.job}.jpg" alt="${HERO_NAMES[S.job]||''}"></div>`;
   const sceneBg=`<div class="disc-hero"><img src="${portRegionBg(cur.port)}" alt="${PORTS[cur.port][0]}"><span class="disc-badge">${cur.title} · ${PORTS[cur.port][0]}</span></div>`;
   if(atTarget){
-    const reqLine=rq.txt?`<br>${rq.ok?'✅':'🔒'} <b>완료 조건:</b> ${rq.txt}`:'';
-    const ambushTag=cur.ambush?`<br>⚔ <b>전투 이벤트:</b> ${cur.ambush.name} (적 ${cur.ambush.enemyCount}척${cur.ambush.allies?` · 지원군 ${cur.ambush.allies.length}척 위임 참전!`:''})`:'';
+    const cuts=storyCuts(cur);
+    const ci=Math.max(0,Math.min(cuts.length-1,typeof cutIdx==='number'?cutIdx:0));
+    const cut=cuts[ci];
+    const isLast=(ci===cuts.length-1);
+    const cutHero=`<div class="disc-hero"><img src="${cut.img}" alt="${cut.tag}"><span class="disc-badge">${cut.tag} (${ci+1}/${cuts.length}컷)</span></div>`;
+    const reqLine=(isLast&&rq.txt)?`<br>${rq.ok?'✅':'🔒'} <b>완료 조건:</b> ${rq.txt}`:'';
+    const ambushTag=(isLast&&cur.ambush)?`<br>⚔ <b>전투 이벤트:</b> ${cur.ambush.name} (적 ${cur.ambush.enemyCount}척${cur.ambush.allies?` · 지원군 ${cur.ambush.allies.length}척 위임 참전!`:''})`:'';
     const completeChapter=()=>{
       S.storyStep=st+1;
       S.gold+=cur.gold; gain(cur.xp);
       cur.stat.forEach(k=>S.stats[k]+=1);
       save();
       say(`📖 스토리 완료! [${cur.title}] +${cur.gold.toLocaleString()}G`);
-      panel(`${sceneBg}${castHtml}<h2>✨ ${cur.title} 완료!</h2><p>${cur.text}</p>🏆 보상: <b>+${cur.gold.toLocaleString()}G</b> · 경험치 +${cur.xp} · 능력치 +1 상승<br>`,['다음 장으로 →',storyView],['항구로',town]);
+      panel(`${sceneBg}${castHtml}<h2>✨ ${cur.title} 완료!</h2><p style="line-height:1.5">${cur.text}</p>🏆 보상: <b>+${cur.gold.toLocaleString()}G</b> · 경험치 +${cur.xp} · 능력치 +1 상승<br>`,['다음 장으로 →',()=>storyView(0)],['항구로',town]);
     };
-    return panel(
-      `${sceneBg}${castHtml}<h2>📖 ${cur.title}</h2>`+
-      `<p style="line-height:1.55">${cur.text}</p>`+
-      `${meetTag}${ambushTag}${reqLine}<br>🎁 보상: <b>+${cur.gold.toLocaleString()}G</b> · 경험치 +${cur.xp} · 능력치 상승<br>`,
-      [rq.ok?(cur.ambush?'⚔ 매복 함대와 결전 시작!':'✨ 이벤트 진행하고 보상 받기'):'🔒 조건 달성 후 진행 가능',()=>{
+    const navBtns=[];
+    if(ci>0)navBtns.push(['◂ 이전 컷',()=>storyView(ci-1)]);
+    if(!isLast){
+      navBtns.push([`다음 장면 ▸ (${ci+2}/${cuts.length}컷)`,()=>storyView(ci+1)]);
+    }else{
+      navBtns.push([rq.ok?(cur.ambush?'⚔ 매복 함대와 결전 시작!':'✨ 장 완료하고 보상 받기'):'🔒 조건 달성 후 진행 가능',()=>{
         if(!rq.ok)return;
         if(cur.ambush){
           const fakeNpc={pirate:true,region:area(PORTS[cur.port]),lv:cur.ambush.lv||6,capName:cur.ambush.name,gender:'남',capStats:[6,5,7,7]};
           return battle(fakeNpc,{enemyCount:cur.ambush.enemyCount,allies:cur.ambush.allies,onWin:completeChapter});
         }
         completeChapter();
-      },!rq.ok],['나중에',town]
+      },!rq.ok]);
+    }
+    navBtns.push(['나중에',town]);
+    return panel(
+      `${cutHero}${castHtml}<h2>📖 ${cur.title}</h2>`+
+      `<p style="line-height:1.58">${cut.text}</p>`+
+      `${isLast?meetTag+ambushTag+reqLine+`<br>🎁 보상: <b>+${cur.gold.toLocaleString()}G</b> · 경험치 +${cur.xp} · 능력치 상승<br>`:''}`,
+      ...navBtns
     );
   }
   panel(
