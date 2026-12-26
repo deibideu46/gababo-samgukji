@@ -1600,13 +1600,14 @@ function hostessView(){
     btns.push(['🏡 신혼집 마련하기 (15,000G)',()=>{
       if(S.gold<15000)return;
       S.gold-=15000;
+      if(!S.wife)S.wife={pi,name:n,img:hImg,style:hSty,homeBought:false,homePort:null,kids:[],lastTryDay:null};
       S.wife.homeBought=true;
       S.wife.homePort=pi;
       S.hostGen=S.hostGen||{};
       S.hostGen[pi]=(S.hostGen[pi]||0)+1;
       affMap()[pi]=0;
       save();
-      panel(`<div class="host-card"><img class="host-pic" src="${S.wife.img}" style="${S.wife.style||''}" alt="${S.wife.name}"><div><b>🏡 신혼집 마련 완료!</b><br><b>${S.wife.name}</b>와(과) ${PORTS[pi][0]}의 새 보금자리로 이사했습니다!<br><small>• 항구 메뉴에 <b>[🏡 집]</b> 탭이 열립니다 (아이 갖기 가능!)<br>• 주점에는 <b>새 여급 ${currentHostName(pi)}</b>이(가) 새로 부임했습니다!</small></div></div>`,['🏡 신혼집으로 가기',homeView],['항구로',town]);
+      panel(`<div class="host-card"><img class="host-pic" src="${S.wife.img}" alt="${S.wife.name}"><div><b>🏡 신혼집 마련 완료!</b><br><b>${S.wife.name}</b>와(과) ${PORTS[pi][0]}의 새 보금자리로 이사했습니다!<br><small>• 항구 메뉴 <b>[주점] 바로 옆</b>에 <b>[🏡 신혼집]</b> 탭이 열렸어요!<br>• 주점에는 <b>새 여급 ${currentHostName(pi)}</b>이(가) 새로 부임했습니다!</small></div></div>`,['🏡 신혼집으로 가기',homeView],['항구로',town]);
     },S.gold<15000]);
   }else if(S.spouse==null && v>=100){
     const canMarry=discCount()>=3 || S.gold>=5000;
@@ -2077,8 +2078,13 @@ function town(){showPad(false);padDir={x:0,y:0};
   if(clIdx>=0) btns.push([`🎁 ${clIdx+1}단계 목표 보상 받기`,()=>claimGoalReward(clIdx,town)]);
   const nearD=nearbyUndiscovered(S.port).filter(d=>!isFieldDisc(d));
   if(nearD.length) btns.push([`🔭 주변 탐험 (발견물 ${nearD.length})`,explorePort]);
-  if(S.wife&&S.wife.homeBought&&S.port===S.wife.homePort) btns.unshift([`🏡 신혼집 (${S.wife.name})`,homeView]);
-  panel(`${portHeroHtml(S.port)}${S.ended?'🏆 ':''}${gLine}<br>${S.wife&&S.wife.homeBought&&S.port===S.wife.homePort?'🏡 이 항구에 <b>신혼집</b>이 있습니다! 위 버튼으로 들어가세요.<br>':''}지도에서 항구나 배를 누르면 출항합니다.<br>`,...btns,['교역소',trade],['항구',supply],['⛵ 출항',()=>depart()],['은행',bank],['정보',()=>info(town)],['조선소',yard],['⚔️ 도구점',itemShop],['조합',guild],['주점',tavern],['📜 발견물 보고',()=>sponsorView()],[(currentStoryObj()&&currentStoryObj().port===S.port?'✨ 스토리 이벤트!':'📖 스토리'),storyView],['📖 발견물 도감',()=>discoveriesView(town)]);
+  const hasHomeHere=!!(S.wife&&S.wife.homeBought&&S.port===S.wife.homePort);
+  const homeSlot=hasHomeHere
+    ? [['🏡 신혼집',homeView]]
+    : (S.wife&&!S.wife.homeBought&&S.port===S.spouse
+        ? [['🏡 신혼집 (마련)',hostessView]]
+        : []);
+  panel(`${portHeroHtml(S.port)}${S.ended?'🏆 ':''}${gLine}<br>${hasHomeHere?`🏡 이 항구에 <b>${S.wife.name}</b>와(과) 함께 사는 <b>신혼집</b>이 있습니다!<br>`:''}지도에서 항구나 배를 누르면 출항합니다.<br>`,...btns,['교역소',trade],['항구',supply],['⛵ 출항',()=>depart()],['은행',bank],['정보',()=>info(town)],['조선소',yard],['⚔️ 도구점',itemShop],['조합',guild],['주점',tavern],...homeSlot,['📜 발견물 보고',()=>sponsorView()],[(currentStoryObj()&&currentStoryObj().port===S.port?'✨ 스토리 이벤트!':'📖 스토리'),storyView],['📖 발견물 도감',()=>discoveriesView(town)]);
 }
 const AREAS=['유럽','아프리카·중동','아시아·오세아니아','아메리카·태평양'];
 const area=([,lon,lat])=>lon<-30?3:lon>=60?2:lat>=36&&lon<45?0:1;
