@@ -382,9 +382,6 @@ function portHostImg(pi){
 function hostPicStyle(pi){
   return '';
 }
-  const hue=((pi*37 + hostGenOf(pi)*83) % 300) - 40;
-  return `filter:hue-rotate(${hue}deg) saturate(1.08) contrast(1.03);`;
-}
 function offSalary(o){
   const base=o.custom?140:120;
   return base + (o.lv||1)*25 + (o.ship!=null?60:0);
@@ -1397,17 +1394,69 @@ function kidStage(ageYears){
   if(ageYears<16)return `청소년 (${ageYears}세) 🧭`;
   return `성인 (${ageYears}세) ⚔ 영입·계승 가능!`;
 }
-function homeView(){
+const HOME_SCENES=[
+  {min:0,max:39,img:'home-candle.jpg',stage:'1단계 · 촛불 아래 담소',line:'"오랜 항해로 많이 지치셨죠? 따뜻한 와인 한 잔 준비해 두었어요, 여보."',
+   choices:[
+     ['"당신 얼굴을 보니 피로가 다 사라지네."',30,'"어머… 그런 말씀 들으면 밤새 잠 못 이룰 것 같아요."'],
+     ['"항해 이야기 좀 들려줄까?"',15,'"좋아요, 먼 바다 이야기는 언제 들어도 설레요."'],
+     ['"내일 출항 준비 때문에 곧 자야 해."',5,'"네… 알겠어요. 조금 아쉽긴 하네요."']
+   ]},
+  {min:40,max:79,img:'home-stage2.jpg',stage:'2단계 · 달빛 발코니',line:'"저 달빛이 참 맑네요… 손이 차가우니까 조금만 더 가까이 오실래요?"',
+   choices:[
+     ['"이 밤이 끝나지 않았으면 좋겠어."',32,'"심장 소리가 들리는 것 같아요… 손을 꼭 잡아 주세요."'],
+     ['"당신을 위해 먼 항구에서 장미 향유를 사 왔어."',20,'"정말요? 이 향기, 평생 잊지 못할 것 같아요."'],
+     ['"바닷바람이 차니 안으로 들어갈까?"',8,'"그럴까요… 아직 조금 더 같이 있고 싶지만요."']
+   ]},
+  {min:80,max:100,img:'home-stage3.jpg',stage:'3단계 · 사랑의 맹세',line:'"오늘 밤은 그 어떤 항구보다도 당신 품이 가장 따뜻한 곳이네요…"',
+   choices:[
+     ['이마를 맞대며 조용히 품에 안는다',30,'"당신과 함께라면, 세상 끝까지라도 괜찮아요…"'],
+     ['"우리 곁에 작은 기적이 찾아와 줄까?"',22,'"저도 매일 밤 기도하고 있었어요, 여보…"'],
+     ['"촛불을 조금만 더 밝혀 둘까?"',10,'"네… 지금 이 순간을 오래도록 기억하고 싶어요."']
+   ]}
+];
+function homeView(lastMsg){
   draw();save();
   const w=S.wife;
   if(!w||!w.homeBought||S.port!==w.homePort)return town();
+  if(w.homeMood==null)w.homeMood=0;
+  const mood=Math.max(0,Math.min(100,Math.floor(w.homeMood)));
+  const sc=HOME_SCENES.find(s=>mood>=s.min&&mood<=s.max)||HOME_SCENES[0];
   const kids=w.kids||(w.kids=[]);
   const cdLeft=w.lastTryDay!=null?Math.max(0,180-Math.floor(S.day-w.lastTryDay)):0;
-  const chance=(affVal(w.homePort)>=100)?50:35;
   const kidsHtml=kids.length
     ? kids.map(k=>{const age=Math.max(0,Math.floor((S.day-k.bornDay)/365));return `• <b>${k.name}</b> (${k.gender}) — ${kidStage(age)}${k.hired?' · [항해사 합류]':''}`;}).join('<br>')
     : '아직 자녀가 없습니다.';
   const btns=[];
+  if(kids.length<3&&mood>=100){
+    btns.push([cdLeft>0?`✨ 사랑의 결실 (${cdLeft}일 후 가능)`:'✨ 사랑의 결실 (임신 시도 · 확률 50%)',()=>{
+      if(cdLeft>0)return homeView();
+      w.lastTryDay=Math.floor(S.day);
+      w.homeMood=20;
+      if(Math.random()<0.5){
+        const isBoy=Math.random()<0.5;
+        const name=(isBoy?KID_BOYS:KID_GIRLS)[R(8)];
+        kids.push({name,gender:isBoy?'아들':'딸',bornDay:Math.floor(S.day)});
+        gain(60);save();
+        if(typeof playFanfare==='function')playFanfare('discovery');
+        panel(`<div class="home-mood"><img src="home-stage3.jpg" alt="사랑의 결실" style="width:100%;border-radius:10px;margin-bottom:10px;border:1px solid rgba(230,190,99,.45)"><div class="host-card"><img class="host-pic" src="${w.img}" alt="${w.name}"><div><b>🎉 축하합니다! 새 생명이 찾아왔어요!</b><br>사랑스러운 ${isBoy?'아들':'딸'} <b>${name}</b>을(를) 얻었습니다! (+경험치 60)<br><small>💖 호감도 100 달성으로 두 사람의 사랑이 결실을 맺었습니다. (다음 아이를 위해 호감도가 20으로 재시작됩니다)</small></div></div></div>`,['🏡 집으로',homeView]);
+      }else{
+        save();
+        if(typeof playFanfare==='function')playFanfare('story');
+        panel(`<div class="home-mood"><img src="home-stage3.jpg" alt="따뜻한 밤" style="width:100%;border-radius:10px;margin-bottom:10px;border:1px solid rgba(230,190,99,.45)"><div class="host-card"><img class="host-pic" src="${w.img}" alt="${w.name}"><div><b>🌙 따뜻한 밤을 함께 보냈습니다</b><br>"조금 아쉽지만… 당신과 함께한 오늘 밤이 정말 행복했어요."<br><small>※ 아직 새 생명 소식이 없습니다. 180일 뒤 호감도를 다시 100으로 채우면 재도전할 수 있어요!</small></div></div></div>`,['🏡 집으로',homeView]);
+      }
+    },cdLeft>0]);
+  }
+  sc.choices.forEach(([label,delta,reply])=>{
+    btns.push([`💬 ${label}`,()=>{
+      const prev=mood;
+      w.homeMood=Math.min(100,prev+delta);
+      const nextSc=HOME_SCENES.find(s=>w.homeMood>=s.min&&w.homeMood<=s.max)||HOME_SCENES[0];
+      if(typeof playFanfare==='function'&&nextSc!==sc)playFanfare('story');
+      save();
+      const upTag=w.homeMood>=100?' · 💖 100 달성! 임신 시도 개방!':(nextSc!==sc?` · ✨ ${nextSc.stage} 해금!`:'');
+      homeView(`${reply} <b style="color:#f4c96b">(호감도 +${delta}${upTag})</b>`);
+    }]);
+  });
   kids.forEach(k=>{
     const age=Math.max(0,Math.floor((S.day-k.bornDay)/365));
     if(age>=16&&!k.hired){
@@ -1438,31 +1487,15 @@ function homeView(){
           save();
           panel(`<div class="host-card"><img class="host-pic" src="job-${ji}.jpg" alt="${childName}"><div><b>👑 ${gen}세대 계승 완료! (${HERO_NAMES[ji].split(' ')[0]})</b><br><b>${childName}</b>이(가) <b>자산의 50%</b>(금화 ${S.gold.toLocaleString()}G · 예금 ${S.bank.toLocaleString()}G)와 함대·도크·발견물을 물려받아 <b>새 2세대 스토리 『붉은 유산과 새로운 바다』</b>를 시작합니다!<br><small>계승 능력치: ${inhStats.map((v,i)=>STAT[i]+' '+v).join(', ')}</small></div></div>`,['새 세대 출항하기!',town]);
         }]);
-        jobBtns.push(['취소',homeView]);
-        panel(`<div class="host-card"><img class="host-pic" src="${w.img}" style="${w.style||''}" alt="${childName}"><div><b>👑 세대 계승 · 새 직업 선택</b><br><b>${childName}</b>에게 유산을 넘깁니다.<br><small>※ 상속 규칙: <b>보유 금화·은행 예금 50% 감소</b> · 새 직업 선택 · <b>2세대 전용 새 스토리</b> 개방!</small></div></div>`,...jobBtns);
+        jobBtns.push(['취소',()=>homeView()]);
+        panel(`<div class="host-card"><img class="host-pic" src="${w.img}" alt="${childName}"><div><b>👑 세대 계승 · 새 직업 선택</b><br><b>${childName}</b>에게 유산을 넘깁니다.<br><small>※ 상속 규칙: <b>보유 금화·은행 예금 50% 감소</b> · 새 직업 선택 · <b>2세대 전용 새 스토리</b> 개방!</small></div></div>`,...jobBtns);
       }]);
     }
   });
-  if(kids.length<3){
-    btns.push([cdLeft>0?`👶 아이 갖기 (${cdLeft}일 후 가능)`:`👶 아이 갖기 시도 (성공 확률 ${chance}%)`,()=>{
-      if(cdLeft>0)return homeView();
-      w.lastTryDay=Math.floor(S.day);
-      if(Math.random()<chance/100){
-        const isBoy=Math.random()<0.5;
-        const name=(isBoy?KID_BOYS:KID_GIRLS)[R(8)];
-        kids.push({name,gender:isBoy?'아들':'딸',bornDay:Math.floor(S.day)});
-        gain(60);save();
-        if(typeof playFanfare==='function')playFanfare('discovery');
-        panel(`<div class="home-mood"><img src="home-candle.jpg" alt="신혼집 촛불" style="width:100%;border-radius:10px;margin-bottom:10px;border:1px solid rgba(230,190,99,.4)"><div class="host-card"><img class="host-pic" src="${w.img}" alt="${w.name}"><div><b>🎉 축하합니다! 새 생명이 태어났어요!</b><br>사랑스러운 ${isBoy?'아들':'딸'} <b>${name}</b>을(를) 얻었습니다! (+경험치 60)<br><small>🕯️ 따뜻한 촛불 아래 두 사람의 사랑이 결실을 맺었습니다.</small></div></div></div>`,['🏡 집으로',homeView]);
-      }else{
-        save();
-        say(`아직 소식이 없네요… 6개월(180일) 뒤에 다시 시도할 수 있어요!`);
-        homeView();
-      }
-    },cdLeft>0]);
-  }
   btns.push(['항구로',town]);
-  panel(`<h2>🏡 ${PORTS[w.homePort][0]} 신혼집</h2><div class="home-mood"><img src="home-candle.jpg" alt="신혼집 촛불" style="width:100%;border-radius:10px;margin-bottom:10px;border:1px solid rgba(230,190,99,.4)"><div class="host-card"><img class="host-pic" src="${w.img}" alt="${w.name}"><div><b>🕯️ 💍 아내 ${w.name}</b><br>"촛불을 밝혀 두었어요… 오늘 밤만큼은 바다를 잊고 쉬세요, 여보."<br><small>※ 출산 확률 기본 35% (만점 호감 50%) · 180일 쿨다운 · 최대 3명<br>※ 16세가 되면 항해사 영입 & 주인공 교체(세대 계승) 가능!</small></div></div></div><b>👨‍👩‍👧 우리 가족 (${kids.length}/3명)</b><br>${kidsHtml}<br>`,...btns);
+  const barW=mood;
+  const replyBox=lastMsg?`<div style="margin:6px 0 8px;padding:7px 10px;border-radius:8px;background:rgba(230,190,99,.14);border:1px solid rgba(230,190,99,.35);font-size:12px">${lastMsg}</div>`:'';
+  panel(`<h2>🏡 ${PORTS[w.homePort][0]} 신혼집</h2><div class="home-mood"><img src="${sc.img}" alt="${sc.stage}" style="width:100%;border-radius:10px;margin-bottom:8px;border:1px solid rgba(230,190,99,.45)"><div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:4px"><span><b>${sc.stage}</b></span><span style="color:#f4c96b"><b>💖 호감도 ${mood}/100</b></span></div><div style="height:7px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;margin-bottom:8px"><div style="height:100%;width:${barW}%;background:linear-gradient(90deg,#d86a7c,#f4c96b)"></div></div><div class="host-card"><img class="host-pic" src="${w.img}" alt="${w.name}"><div><b>💍 아내 ${w.name}</b><br>${sc.line}<br><small>※ 선택에 따라 호감도가 오르며 <b>40 · 80</b>에서 컷신이 바뀝니다. <b>100 달성 시 임신 시도(50%)</b> 가능!</small></div></div>${replyBox}</div><b>👨‍👩‍👧 우리 가족 (${kids.length}/3명)</b><br>${kidsHtml}<br>`,...btns);
 }
 function hostessView(){
   draw();save();
