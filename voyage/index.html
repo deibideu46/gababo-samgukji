@@ -325,12 +325,12 @@ function canSailPort(pi){
 }
 const REG_PORTS=[
   ['리스본','런던','베네치아','이스탄불','알렉산드리아','마르세유','제노바','아테네','튀니스','알제','암스테르담','함부르크','코펜하겐','스톡홀름','바르셀로나','발렌시아','세비야','나폴리','팔레르모','낭트','브리스톨','더블린','오슬로','단치히','리가'],
-  ['아바나','산후안','카르타헤나','파나마','보스턴','퀘벡'],
-  ['아카풀코','리우','리마','부에노스아이레스','발파라이소','호놀룰루'],
+  ['하바나','산후안','카르타헤나','파나마','보스턴','퀘벡'],
+  ['아카풀코','리우데자네이루','리마','부에노스아이레스','발파라이소','호놀룰루'],
   ['카나리아','세네갈','루안다','케이프타운'],
   ['모잠비크','잔지바르','아덴','호르무즈'],
   ['고아','캘리컷','실론','페구','아체','말라카','방콕','사이공','하노이','자카르타','수라바야','브루나이','마닐라'],
-  ['광저우','마카오','취안저우','항저우','천진','부산','한양','나가사키','사카이','시드니']
+  ['광저우','마카오','취안저우','항저우','천진','동래','한양','나가사키','사카이','시드니']
 ];
 const portRegion=i=>{const n=PORTS[i][0];const k=REG_PORTS.findIndex(list=>list.includes(n));return k>=0?k:0};
 const regPortIdxs=r=>REG_PORTS[r].map(nm=>PORTS.findIndex(p=>p[0]===nm)).filter(i=>i>=0);
@@ -1580,7 +1580,7 @@ function town(){showPad(false);padDir={x:0,y:0};
   const gLine=nextT?`${G[0].split(' ')[0]} 목표: ${G[2]().toLocaleString()}/${nextT[0].toLocaleString()} (보상: ${nextT[1]})`:'🏆 모든 단계 목표 완료!';
   const btns=[];
   if(clIdx>=0) btns.push([`🎁 ${clIdx+1}단계 목표 보상 받기`,()=>claimGoalReward(clIdx,town)]);
-  const nearD=nearbyUndiscovered(S.port);
+  const nearD=nearbyUndiscovered(S.port).filter(d=>!isFieldDisc(d));
   if(nearD.length) btns.push([`🔭 주변 탐험 (발견물 ${nearD.length})`,explorePort]);
   panel(`${portHeroHtml(S.port)}${S.ended?'🏆 ':''}${gLine}<br>지도에서 항구나 배를 누르면 출항합니다.<br>`,...btns,['교역소',trade],['항구',supply],['⛵ 출항',()=>depart()],['은행',bank],['정보',()=>info(town)],['조선소',yard],['조합',guild],['주점',tavern],['📜 발견물 보고',()=>sponsorView()],[(currentStoryObj()&&currentStoryObj().port===S.port?'✨ 스토리 이벤트!':'📖 스토리'),storyView],['📖 발견물 도감',()=>discoveriesView(town)]);
 }
