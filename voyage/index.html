@@ -1672,24 +1672,46 @@ function hostessView(){
     v>=40?`"단골이 되셨네요! 바다 이야기 좀 더 들려주세요."`:
     `"어서 오세요, 선장님! 소문이 필요하시면 언제든 물어보세요."`;
   const btns=[
-    [v>=60?'🗣️ 상위 정보 듣기 (발견물 정밀 단서)':'🗣️ 정보 듣기 (발견물 단서)',()=>{
+    [v>=70?'🗣️ 상위 정보 듣기 (먼바다·고급 단서)':(v>=40?'🗣️ 중위 정보 듣기 (중거리·해적/상단)':'🗣️ 하위 정보 듣기 (근해 소문)'),()=>{
       const unk=DISCOVERIES.filter(d=>!discSet()[d[0]] && !clueSet()[d[0]]);
-      if(!unk.length){say(`${n}: 지금은 드릴 새 단서가 없어요!`);return hostessView();}
-      const near=(v>=60?(unk.find(d=>d[2]===pi)||unk.find(d=>d[4]>=1500)):unk.find(d=>d[2]===pi))||unk[R(unk.length)];
+      const myReg=portRegion(pi);
+      // 30% chance to share live pirate/merchant sea rumor instead of discovery (or when all discoveries are clued)
+      const wantRumor=(!unk.length)||(Math.random()<0.30);
+      if(wantRumor){
+        const pool=npcs.filter(x=>v>=70?x.lv>=10:(v>=40?x.lv>=4:x.lv<=6));
+        const target=pool.length?pool[R(pool.length)]:(npcs.length?npcs[R(npcs.length)]:null);
+        let rIdx=myReg;
+        if(target&&target.pos){
+          let best=0,bestD=1e9;
+          for(let k=0;k<PORTS.length;k++){const dd=far(target.pos,P(k));if(dd<bestD){bestD=dd;best=k;}}
+          rIdx=portRegion(best);
+        }
+        const rName=REG_NAMES[rIdx];
+        const rumorTxt=target
+          ? `${rName} 근해에 <b>${target.pirate?'해적선':'상선'} (Lv.${target.lv})</b>가 출몰한다는 소문이에요! ${target.pirate?'토벌 보상을 노려보세요.':'교역·약탈 기회예요.'}`
+          : `${REG_NAMES[myReg]} 바다는 요즘 잠잠한 편이에요. 항해를 떠나기 좋겠네요.`;
+        return panel(`<div class="host-card"><img class="host-pic" src="${hImg}" style="${hSty}" alt="${n}"><div><b>${n}의 ${v>=70?'상위 ':v>=40?'중위 ':'하위 '}소문</b><br>"${rumorTxt}"<br><small>※ 정보 듣기는 호감도가 오르지 않습니다. (술·선물로 호감도↑)</small></div></div>`,['고마워! (뒤로)',hostessView],['항구로',town]);
+      }
+      const tierList=v>=70
+        ? unk.filter(d=>portRegion(d[2])!==myReg||d[4]>=2000)
+        : (v>=40?unk.filter(d=>d[4]>=1000&&d[4]<=3000):unk.filter(d=>portRegion(d[2])===myReg||d[4]<=1200));
+      const pickPool=tierList.length?tierList:unk;
+      const near=pickPool[R(pickPool.length)];
       clueSet()[near[0]]=1;
-      affMap()[pi]=Math.min(100,affVal(pi)+4);
       save();
-      panel(`<div class="host-card"><img class="host-pic" src="${hImg}" style="${hSty}" alt="${n}"><div><b>${n}의 ${v>=60?'비밀 상위 ':''}귀띔</b><br>"${near[6]}"<br><small>→ <b>${PORTS[near[2]][0]}</b> 항구 근처!${v>=60?` (가치 ${near[4].toLocaleString()}G 고급 발견물)`:''} (호감 +4)</small></div></div>`,['고마워! (뒤로)',hostessView],['항구로',town]);
+      const tierTag=v>=70?'상위 먼바다 ':v>=40?'중위 ':'하위 근해 ';
+      panel(`<div class="host-card"><img class="host-pic" src="${hImg}" style="${hSty}" alt="${n}"><div><b>${n}의 ${tierTag}귀띔</b><br>"${near[6]}"<br><small>→ <b>${PORTS[near[2]][0]}</b> (${REG_NAMES[portRegion(near[2])]}) 근처!${v>=70?` (가치 ${near[4].toLocaleString()}G 고급 발견물)`:''}</small></div></div>`,['고마워! (뒤로)',hostessView],['항구로',town]);
     }],
-    (()=>{const cdMap=S.hostCD||(S.hostCD={});const left=Math.max(0,30-(Math.floor(S.day)-(cdMap[pi]??-999)));return [left>0?`🍷 한 잔 사주기 (${left}일 후 가능)`:'🍷 한 잔 사주기 (150G · 호감 +15)',()=>{
+    (()=>{const dMap=S.hostDrinkCD||(S.hostDrinkCD={});const left=Math.max(0,30-(Math.floor(S.day)-(dMap[pi]??-999)));return [left>0?`🍷 한 잔 사주기 (${left}일 후 가능)`:'🍷 한 잔 사주기 (150G · 호감 +1~5)',()=>{
       if(left>0||S.gold<150)return hostessView();
-      S.gold-=150; cdMap[pi]=Math.floor(S.day); affMap()[pi]=Math.min(100,affVal(pi)+15); save();
-      say(`${n}에게 와인을 대접했습니다! 호감도 ${affMap()[pi]}/100 (다음 선물 30일 후)`); hostessView();
+      const inc=1+R(5);
+      S.gold-=150; dMap[pi]=Math.floor(S.day); affMap()[pi]=Math.min(100,affVal(pi)+inc); save();
+      say(`${n}에게 와인을 대접했습니다! 호감도 +${inc} → ${affMap()[pi]}/100 (다음 술 대접 30일 후)`); hostessView();
     },left>0||S.gold<150];})(),
-    (()=>{const cdMap=S.hostCD||(S.hostCD={});const left=Math.max(0,30-(Math.floor(S.day)-(cdMap[pi]??-999)));return [left>0?`🎁 귀한 선물 (${left}일 후 가능)`:'🎁 귀한 선물 (500G · 호감 +30)',()=>{
+    (()=>{const gMap=S.hostGiftCD||(S.hostGiftCD={});const left=Math.max(0,30-(Math.floor(S.day)-(gMap[pi]??-999)));return [left>0?`🎁 귀한 선물 (${left}일 후 가능)`:'🎁 귀한 선물 (500G · 호감 +30)',()=>{
       if(left>0||S.gold<500)return hostessView();
-      S.gold-=500; cdMap[pi]=Math.floor(S.day); affMap()[pi]=Math.min(100,affVal(pi)+30); save();
-      say(`${n}이(가) 선물을 받고 기뻐합니다! 호감도 ${affMap()[pi]}/100 (다음 선물 30일 후)`); hostessView();
+      S.gold-=500; gMap[pi]=Math.floor(S.day); affMap()[pi]=Math.min(100,affVal(pi)+30); save();
+      say(`${n}이(가) 선물을 받고 기뻐합니다! 호감도 +30 → ${affMap()[pi]}/100 (다음 선물 30일 후)`); hostessView();
     },left>0||S.gold<500];})()
   ];
   if(wifeHereNotHome){
