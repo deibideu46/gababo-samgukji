@@ -838,6 +838,7 @@ function duel(a,b,msg){
 }
 function win(k){
   stop();showPad(false);padDir={x:0,y:0};
+  if(typeof playFanfare==='function')playFanfare('win');
   const n=B.n,cLv=n.lv||1,got=[];
   const g=Math.round((300+R(450)+cLv*140+S.ship*150)*k*(job(1)?2:1)*(has('loot')?1.5:1)*(.45+B.count*.55));
   if(B.storyOpts&&B.storyOpts.onWin){
@@ -1787,6 +1788,7 @@ function storyView(cutIdx){
     const ci=Math.max(0,Math.min(cuts.length-1,typeof cutIdx==='number'?cutIdx:0));
     const cut=cuts[ci];
     const isLast=(ci===cuts.length-1);
+    if(typeof playFanfare==='function')playFanfare('story');
     const cutHero=`<div class="disc-hero"><img src="${cut.img}" alt="${cut.tag}"><span class="disc-badge">${cut.tag} (${ci+1}/${cuts.length}컷)</span></div>`;
     const reqLine=(isLast&&rq.txt)?`<br>${rq.ok?'✅':'🔒'} <b>완료 조건:</b> ${rq.txt}`:'';
     const ambushTag=(isLast&&cur.ambush)?`<br>⚔ <b>전투 이벤트:</b> ${cur.ambush.name} (적 ${cur.ambush.enemyCount}척${cur.ambush.allies?` · 지원군 ${cur.ambush.allies.length}척 위임 참전!`:''})`:'';
@@ -2089,10 +2091,80 @@ function startJob(i){
   closeOverlays();begin();
 }
 function start(){stop();B=null;busy=true;openCharSelect()}
-// 3종 실제 BGM (항해/오프닝, 전투, 항구)
+// 3종 실제 BGM + Web Audio 해역별 오케스트라 신스(7개 해역 항구·스토리·발견물·작위 팡파르!)
 const BGM={sea:new Audio('bgm-sea.mp3'),battle:new Audio('bgm-battle.mp3'),port:new Audio('bgm-port.mp3')};
-Object.values(BGM).forEach(a=>{a.loop=true;a.volume=0.55;a.preload='auto'});
-let muted=false,curMode='',audioUnlocked=false;
+Object.values(BGM).forEach(a=>{a.loop=true;a.volume=0.52;a.preload='auto'});
+let muted=false,curMode='',audioUnlocked=false,actx=null,synthTimer=null,synthStep=0,curTrack='';
+function ensureACtx(){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return null;
+  if(!actx)actx=new AC();
+  if(actx.state==='suspended')actx.resume().catch(()=>{});
+  return actx;
+}
+function stopSynth(){if(synthTimer){clearInterval(synthTimer);synthTimer=null;}curTrack='';}
+// 7개 해역별 스케일·템포·음색 정의 (유럽=기존 MP3 + 6개 해역 실시간 오케스트라 신스!)
+const REG_THEMES={
+  1:{name:'카리브 왈츠',bpm:116,scale:[261.63,293.66,329.63,392.00,440.00,523.25],bass:[130.81,164.81,196.00,146.83],wave:'triangle',pad:'sine'},
+  2:{name:'신대륙 안데스',bpm:96,scale:[293.66,349.23,392.00,440.00,523.25,587.33],bass:[146.83,110.00,130.81,146.83],wave:'sine',pad:'triangle'},
+  3:{name:'아프리카 드럼&마림바',bpm:122,scale:[220.00,261.63,293.66,329.63,392.00,440.00],bass:[110.00,110.00,130.81,146.83],wave:'triangle',pad:'sine',drum:true},
+  4:{name:'아라비아 히자즈',bpm:102,scale:[293.66,311.13,369.99,392.00,440.00,466.16,554.37],bass:[146.83,110.00,146.83,130.81],wave:'sawtooth',pad:'triangle',soft:0.06},
+  5:{name:'인도·동남아 라가',bpm:92,scale:[261.63,293.66,329.63,370.00,392.00,440.00,493.88],bass:[130.81,130.81,196.00,130.81],wave:'sine',pad:'sine',drone:true},
+  6:{name:'동아시아 궁상각치우',bpm:88,scale:[261.63,293.66,329.63,392.00,440.00,523.25],bass:[130.81,146.83,164.81,196.00],wave:'sine',pad:'triangle'}
+};
+function playNote(freq,dur,type,vol,when){
+  const ac=ensureACtx();if(!ac||muted)return;
+  const t=when||ac.currentTime;
+  const o=ac.createOscillator(),g=ac.createGain();
+  o.type=type||'triangle';o.frequency.setValueAtTime(freq,t);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol,t+0.04);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g);g.connect(ac.destination);
+  o.start(t);o.stop(t+dur+0.05);
+}
+function startSynthTheme(key){
+  if(curTrack===key&&synthTimer)return;
+  stopSynth();
+  const th=REG_THEMES[key];if(!th)return;
+  curTrack=key;synthStep=0;
+  const ms=Math.round(60000/th.bpm/2);
+  synthTimer=setInterval(()=>{
+    if(muted||document.hidden)return;
+    const ac=ensureACtx();if(!ac)return;
+    const now=ac.currentTime, s=synthStep++;
+    const idx=(s*3 + (s%4===0?1:0) + (Math.floor(s/8)%2)) % th.scale.length;
+    if(s%2===0||Math.random()<0.45){
+      playNote(th.scale[idx],(ms/1000)*1.8,th.wave,th.soft||0.08,now);
+    }
+    if(s%4===0){
+      const b=th.bass[(s/4)%th.bass.length];
+      playNote(b,(ms/1000)*3.8,th.pad,0.09,now);
+      playNote(b*1.5,(ms/1000)*3.4,'sine',0.045,now);
+    }
+    if(th.drum&&(s%4===0||s%4===2))playNote(78,0.12,'triangle',0.11,now);
+    if(th.drone&&s%8===0)playNote(th.bass[0]*0.5,2.2,'sine',0.05,now);
+  },ms);
+}
+function playFanfare(kind){
+  if(muted)return;
+  const ac=ensureACtx();if(!ac)return;
+  const now=ac.currentTime;
+  if(kind==='discovery'){
+    // Sparkling harp + brass discovery chime!
+    [523.25,659.25,783.99,1046.5].forEach((f,i)=>playNote(f,0.65,'triangle',0.11,now+i*0.11));
+    [261.63,392.00,523.25].forEach(f=>playNote(f,1.2,'sine',0.06,now+0.45));
+  }else if(kind==='rankup'){
+    // Regal noble ceremony brass fanfare!
+    [392,392,392,523.25,659.25,783.99].forEach((f,i)=>playNote(f,i===5?1.1:0.25,'sawtooth',0.055,now+[0,0.2,0.4,0.62,0.86,1.12][i]));
+    [196,261.63,392].forEach(f=>playNote(f,1.3,'triangle',0.07,now+1.1));
+  }else if(kind==='story'){
+    // Dramatic minor strings cue for story cut!
+    [293.66,349.23,440.00].forEach((f,i)=>playNote(f,0.9,'triangle',0.07,now+i*0.18));
+  }else if(kind==='win'){
+    [392,493.88,587.33,783.99].forEach((f,i)=>playNote(f,0.75,'triangle',0.10,now+i*0.12));
+  }
+}
 function updateSndBtns(){
   const t=muted?'🔇 음악 켜기':'🔊 음악 끄기';
   const b1=$('snd'),b2=$('intro-snd');
@@ -2104,32 +2176,42 @@ function desiredMode(){
   const charOpen=$('char-overlay').style.display!=='none';
   if(introOpen||charOpen)return 'sea';
   if(B)return 'battle';
-  if(!timer&&me&&!me.path.length&&S&&far(me.pos,P(S.port))<1)return 'port';
+  if(!timer&&me&&!me.path.length&&S&&far(me.pos,P(S.port))<1){
+    const reg=typeof portReg==='function'?portReg(S.port):0;
+    return reg===0?'port':`reg_${reg}`;
+  }
   return 'sea';
 }
 function syncMusic(force){
   const m=desiredMode();
-  if(muted){Object.values(BGM).forEach(a=>a.pause());curMode=m;return}
-  if(!force&&m===curMode&&BGM[m]&&!BGM[m].paused)return;
-  Object.entries(BGM).forEach(([k,a])=>{if(k!==m){a.pause();a.currentTime=0}});
+  if(muted){Object.values(BGM).forEach(a=>a.pause());stopSynth();curMode=m;return}
+  if(!force&&m===curMode)return;
   curMode=m;
+  if(m.startsWith('reg_')){
+    Object.values(BGM).forEach(a=>{a.pause();a.currentTime=0});
+    startSynthTheme(Number(m.slice(4)));
+    audioUnlocked=true;
+    return;
+  }
+  stopSynth();
+  Object.entries(BGM).forEach(([k,a])=>{if(k!==m){a.pause();a.currentTime=0}});
   const p=BGM[m].play();
   if(p&&typeof p.then==='function'){p.then(()=>{audioUnlocked=true}).catch(()=>{})}
 }
 setInterval(()=>{if(!muted&&!document.hidden)syncMusic(false)},600);
 function unlockOnFirstTouch(){
   if(muted||audioUnlocked)return;
-  syncMusic(true);
+  ensureACtx();syncMusic(true);
 }
 ['pointerdown','touchstart','click','keydown'].forEach(ev=>document.addEventListener(ev,unlockOnFirstTouch,{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden)Object.values(BGM).forEach(a=>a.pause());
+  if(document.hidden){Object.values(BGM).forEach(a=>a.pause());stopSynth();}
   else if(!muted)syncMusic(true);
 });
 function toggleSound(){
   muted=!muted;updateSndBtns();
-  if(muted)Object.values(BGM).forEach(a=>a.pause());
-  else syncMusic(true);
+  if(muted){Object.values(BGM).forEach(a=>a.pause());stopSynth();}
+  else{ensureACtx();syncMusic(true);}
 }
 $('snd').onclick=toggleSound;
 $('intro-snd').onclick=e=>{e.stopPropagation();toggleSound()};
