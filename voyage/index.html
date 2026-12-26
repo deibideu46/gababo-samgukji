@@ -764,60 +764,98 @@ function endTurn(){
   B.phase='ai';
   const flag=B.allies[0];
   let allyLog='';
-  // 1) Allied fleet & delegated story allies auto-turn (max 2 tiles)
+  // 1) Allied fleet & delegated story allies actively clash with enemy escorts (cannon + adjacent melee + battle log!)
   for(let k=1;k<B.allies.length;k++){
-    const a=B.allies[k],f=nearest(a,B.foes);if(!f)break;
+    const a=B.allies[k];
+    const fEsc=B.foes.filter(x=>!x.isLeader);
+    const f=fEsc.length?nearest(a,fEsc):nearest(a,B.foes);
+    if(!f)break;
+    const aLabel=a.name||(a.o?offName(a.o):'호위함');
     if(mdis(a,f)>1)stepToward(a,f,2);
-    if(mdis(a,f)<=3){
+    const dNow=mdis(a,f);
+    if(dNow<=1){
+      const mSkill=a.o?a.o.s[2]:(a.gunSkill||5);
+      const md=Math.max(2,Math.floor(2+mSkill/4)+R(2));
+      f.hp-=md;
+      allyLog+=`${aLabel} 백병 -${md}! `;
+      if(f.hp<=0){
+        if(f.isLeader){B.caught.push(f.type);B.foes=[];return win(2);}
+        B.foes.splice(B.foes.indexOf(f),1);
+        allyLog+=`적 호위함 격침! `;
+      }
+    }else if(dNow<=3){
       const gunSkill=a.o?a.o.s[3]:(a.gunSkill||5);
-      if(Math.random()<.62+gunSkill*.02){
-        const ad=Math.max(1,Math.floor(1+gunSkill/5));
+      if(Math.random()<.68+gunSkill*.02){
+        const ad=Math.max(1,Math.floor(1+gunSkill/4));
         f.hp-=ad;
-        if(a.isStoryAlly)allyLog=`${a.name} 지원 포격 -${ad}! `;
-        if(f.hp<=0){if(f.isLeader){B.caught.push(f.type);B.foes=[];return win(2);}B.foes.splice(B.foes.indexOf(f),1);}
+        allyLog+=`${aLabel} 포격 -${ad}! `;
+        if(f.hp<=0){
+          if(f.isLeader){B.caught.push(f.type);B.foes=[];return win(2);}
+          B.foes.splice(B.foes.indexOf(f),1);
+          allyLog+=`적 호위함 격침! `;
+        }
       }
     }
   }
   if(!B.foes.length)return win(B.caught.length?2:1);
-  // 2) Enemy fleet tactical AI: leader hangs back behind escorts; escorts actively screen & intercept!
-  let hits=0, ambushDuel=null, ambushMelee=null;
+  // 2) Enemy fleet tactical AI: leader hangs back behind escorts; escorts fight ally escorts & intercept player!
+  let hits=0, ambushDuel=null, ambushMelee=null, foeEscortLog='';
   const enemyLeader=B.foes.find(x=>x.isLeader);
   const escortsAlive=B.foes.filter(x=>!x.isLeader);
   for(const f of B.foes.slice()){
-    const a=nearest(f,B.allies);if(!a)break;
-    const dNow=mdis(f,a);
+    const allyEsc=B.allies.slice(1);
+    const nearEsc=allyEsc.length?nearest(f,allyEsc):null;
+    const target=(!f.isLeader&&nearEsc&&mdis(f,nearEsc)<=4)?nearEsc:nearest(f,B.allies);
+    if(!target)break;
+    const dNow=mdis(f,target);
     if(f.isLeader && escortsAlive.length>0){
       if(dNow<=2){
-        const rx=Math.max(0,Math.min(GCOLS-1,f.gx+(f.gx>=a.gx?1:-1)));
-        const ry=Math.max(0,Math.min(GROWS-1,f.gy+(f.gy>=a.gy?1:-1)));
+        const rx=Math.max(0,Math.min(GCOLS-1,f.gx+(f.gx>=target.gx?1:-1)));
+        const ry=Math.max(0,Math.min(GROWS-1,f.gy+(f.gy>=target.gy?1:-1)));
         if(!occupied(rx,ry)){f.gx=rx;f.gy=ry;}
       }else if(dNow>4){
-        stepToward(f,a,1);
+        stepToward(f,target,1);
       }
-    }else if(!f.isLeader && enemyLeader){
-      if(dNow<=1){
-      }else if(mdis(flag,enemyLeader)<=5){
-        const sx=Math.round((flag.gx+enemyLeader.gx)/2);
-        const sy=Math.round((flag.gy+enemyLeader.gy)/2);
-        stepToward(f,{gx:sx,gy:sy},2);
-      }else{
-        stepToward(f,a,2);
-      }
+    }else if(!f.isLeader && enemyLeader && target===flag && mdis(flag,enemyLeader)<=5 && dNow>1){
+      const sx=Math.round((flag.gx+enemyLeader.gx)/2);
+      const sy=Math.round((flag.gy+enemyLeader.gy)/2);
+      stepToward(f,{gx:sx,gy:sy},2);
     }else if(dNow>1){
-      stepToward(f,a,2);
+      stepToward(f,target,2);
     }
-    const dAfter=mdis(f,a);
-    if(dAfter<=1&&a===flag&&!ambushDuel&&!ambushMelee){
+    const dAfter=mdis(f,target);
+    if(dAfter<=1&&target===flag&&!ambushDuel&&!ambushMelee){
       if(Math.random()<0.5)ambushDuel=f; else ambushMelee=f;
+      continue;
+    }
+    if(dAfter<=1&&target!==flag){
+      const ed=Math.max(2,1+Math.floor((f.lv||1)/5));
+      target.hp-=ed;
+      const tName=target.name||(target.o?offName(target.o):'호위함');
+      foeEscortLog+=`${tName} 피격 -${ed}! `;
+      if(target.hp<=0){
+        B.allies.splice(B.allies.indexOf(target),1);
+        if(target.o){target.o.ship=null;target.o.fleet=false;}
+        foeEscortLog+=`${tName} 퇴각! `;
+      }
       continue;
     }
     if(dAfter<=4){
       const defC=Math.max(shipVal('def'),HEADS[S.head][1]=='def'?.25:0);
       const acc=Math.max(0.32,Math.min(0.76,0.68-dAfter*0.07+(f.lv||1)*0.015));
-      if(Math.random()<(a===flag&&defC?acc*(1-defC):acc)){
+      if(Math.random()<(target===flag&&defC?acc*(1-defC):acc)){
         const ed=f.isLeader?2:1;
-        if(a===flag){S.hp=Math.max(0,S.hp-ed);S.crew=Math.max(1,S.crew-1-R(2));hits+=ed;}
-        else{a.hp-=ed;if(a.hp<=0){B.allies.splice(B.allies.indexOf(a),1);if(a.o){a.o.ship=null;a.o.fleet=false;}}}
+        if(target===flag){S.hp=Math.max(0,S.hp-ed);S.crew=Math.max(1,S.crew-1-R(2));hits+=ed;}
+        else{
+          target.hp-=ed;
+          const tName=target.name||(target.o?offName(target.o):'호위함');
+          foeEscortLog+=`${tName} 포격 -${ed}! `;
+          if(target.hp<=0){
+            B.allies.splice(B.allies.indexOf(target),1);
+            if(target.o){target.o.ship=null;target.o.fleet=false;}
+            foeEscortLog+=`${tName} 퇴각! `;
+          }
+        }
       }
     }
   }
@@ -825,7 +863,7 @@ function endTurn(){
   if(ambushDuel){B.target=ambushDuel;B.msg='⚔ 적선이 접근해 일기토를 걸어왔습니다!';return duel(100,100,'적이 먼저 일기토를 신청했습니다!');}
   if(ambushMelee){B.target=ambushMelee;B.msg='🗡 적선이 배를 붙여 백병전을 걸어왔습니다!';return melee(ambushMelee.crew,'적이 먼저 백병전을 걸어왔습니다!');}
   B.turn++;B.phase='player';B.moves=flagMaxMoves();B.acted=false;
-  B.msg=`${allyLog}${hits?`적 포격으로 기함 -${hits}! `:''}${B.turn}턴 시작 · 최대 2칸 이동!`;
+  B.msg=`${allyLog}${foeEscortLog}${hits?`적 포격으로 기함 -${hits}! `:''}${B.turn}턴 시작 · 최대 2칸 이동!`;
   bdraw();bpanel();
 }
 function take(){
@@ -1088,7 +1126,7 @@ function info(back){
       fleetBtns.push([`⏏️ ${offName(o)} 해임`,()=>{res.push(o.ship);o.ship=null;o.fleet=false;save();info(back)}]);
     }
   });
-  panel(`<div class="cap-row"><img class="cap-pic" src="job-${S.job}.jpg" alt="${JOBS[S.job][0]}"><div><h2 style="margin:0">선장</h2>${JOBS[S.job][0]} Lv.${lv()} (경험 ${S.exp%100}/100)<br>${STAT.map((n,i)=>`${n} ${stat(i)}`).join(', ')}<br><small>출발지: ${PORTS[START_PORTS[S.job]][0]}</small><br><small>${(HERO_PROFILES[S.job]||{}).ability||''} · ${(HERO_PROFILES[S.job]||{}).ship||''}</small></div></div><small style="display:block;margin:4px 0;color:#5a4620">${(HERO_PROFILES[S.job]||{}).sum||''} (${(HERO_PROFILES[S.job]||{}).syn||''})</small>
+  panel(`<div class="cap-row"><img class="cap-pic" src="job-${S.job}.jpg" alt="${JOBS[S.job][0]}"><div><h2 style="margin:0">선장</h2>${JOBS[S.job][0]} Lv.${lv()} (경험 ${S.exp%260}/260)<br>${STAT.map((n,i)=>`${n} ${stat(i)}`).join(', ')}<br><small>출발지: ${PORTS[START_PORTS[S.job]][0]}</small><br><small>${(HERO_PROFILES[S.job]||{}).ability||''} · ${(HERO_PROFILES[S.job]||{}).ship||''}</small></div></div><small style="display:block;margin:4px 0;color:#5a4620">${(HERO_PROFILES[S.job]||{}).sum||''} (${(HERO_PROFILES[S.job]||{}).syn||''})</small>
   <h2>배</h2>${ship()[0]} (${ship()[5]||'기본'}): 내구 ${S.hp}/${S.max}, 적재 ${S.cap}<br>탐험력 +${Math.round(exploreBonus()*100)}%, 선박 속도 보너스 +${(S.ship||0)*3}%, 선원 ${S.crew}명 (최소 ${MIN[S.ship]||0}, 최대 ${MAX[S.ship]||0})<br>포 ${GUNS[S.gun][0]}${S.gun?` (사거리 ${gunRange(S.gun)}칸 · 피해 ${gunDmg(S.gun)})`:''}, 선수상 ${HEADS[S.head][0]}
   <h2>발견물 & 반려자</h2>발견물: <b>${discCount()}/${DISCOVERIES.length}</b> · 반려자: <b>${S.spouse!=null?`💍 ${(S.wife&&S.wife.name)||hostName(S.spouse)} (${PORTS[S.spouse][0]}${S.wife&&S.wife.homeBought?' · 🏡 신혼집':' · 주점 거주'})`:'미혼'}</b> · 작위: <b>${nobleTitle()}</b> · 스토리: <b>${Math.min(storyProg(),10)}/10장</b> · 계절풍: <b>${seasonInfo()[0]}</b><br>해역 허가: <b>${REG_NAMES.filter((_,i)=>lv()>=REG_REQ_LV[i]).length}/7개 해역 개방</b><br><h2>직업 목표 (추가 보상)</h2>${goalSummaryHtml()}<br><h2>⚓ 함대 편성 (${activeEscorts+1}/5척)</h2><small>① 항해사를 Lv.10 이상 육성 → ② 현재 항구 도크/일반 선박 배정 → ③ 선장 임명/교체/해임</small><br>보유/나포 예비선: <b>${res.length?res.map(si=>SHIPS[si][0]).join(', '):'없음'}</b><br><h2>항해사 (매달 말일 급여 합계 ${S.off.reduce((s,o)=>s+offSalary(o),0).toLocaleString()}G)</h2>${S.off.map(o=>{const loy=Math.floor(o.loyalty==null?(o.custom?40:70):o.loyalty);const grace=(o.custom&&o.recruitedDay!=null&&loy<60)?` · 유예 D-${Math.max(0,30-Math.floor(S.day-o.recruitedDay))}`:'';return `${offName(o)}(${offGender(o)}${o.custom?(o.pirate?'·구 해적':'·포획'):''}) Lv.${o.lv}${o.lv<10?' (Lv.10 필요)':' (임명 가능)'} · ❤️충성 ${loy}${loy<60?'⚠':''}${grace} · 💰월급 ${offSalary(o).toLocaleString()}G (${o.xp}/260): ${o.s.map((v,i)=>STAT[i]+' '+v).join(', ')}${o.ship!=null?`, ${SHIPS[o.ship][0]} 선장`:''}`}).join('<br>')||'없음'}<br>`,
   ...fleetBtns,['🎒 가방·장비 장착',()=>equipView(()=>info(back))],...(nextClaimableGoal()>=0?[[`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back))]]:[]),['닫기',back]);
@@ -1598,6 +1636,7 @@ function hostessView(){
   ];
   if(wifeHereNotHome){
     btns.push(['🏡 신혼집 마련하기 (15,000G)',()=>{
+      if(S.wife&&S.wife.homeBought)return homeView();
       if(S.gold<15000)return;
       S.gold-=15000;
       if(!S.wife)S.wife={pi,name:n,img:hImg,style:hSty,homeBought:false,homePort:null,kids:[],lastTryDay:null};
