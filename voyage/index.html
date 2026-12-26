@@ -1438,7 +1438,7 @@ function homeView(lastMsg){
         kids.push({name,gender:isBoy?'아들':'딸',bornDay:Math.floor(S.day)});
         gain(60);save();
         if(typeof playFanfare==='function')playFanfare('discovery');
-        panel(`<div class="home-mood"><img src="home-stage3.jpg" alt="사랑의 결실" style="width:100%;border-radius:10px;margin-bottom:10px;border:1px solid rgba(230,190,99,.45)"><div class="host-card"><img class="host-pic" src="${w.img}" alt="${w.name}"><div><b>🎉 축하합니다! 새 생명이 찾아왔어요!</b><br>사랑스러운 ${isBoy?'아들':'딸'} <b>${name}</b>을(를) 얻었습니다! (+경험치 60)<br><small>💖 호감도 100 달성으로 두 사람의 사랑이 결실을 맺었습니다. (다음 아이를 위해 호감도가 20으로 재시작됩니다)</small></div></div></div>`,['🏡 집으로',homeView]);
+        panel(`<div class="home-mood"><img src="home-birth.jpg" alt="새 생명 탄생" style="width:100%;border-radius:10px;margin-bottom:10px;border:1px solid rgba(230,190,99,.45)"><div class="host-card"><img class="host-pic" src="${w.img}" alt="${w.name}"><div><b>🎉 축하합니다! 새 생명이 찾아왔어요!</b><br>사랑스러운 ${isBoy?'아들':'딸'} <b>${name}</b>을(를) 얻었습니다! (+경험치 60)<br><small>💖 호감도 100 달성으로 두 사람의 사랑이 결실을 맺었습니다. (다음 아이를 위해 호감도가 20으로 재시작됩니다)</small></div></div></div>`,['🏡 집으로',homeView]);
       }else{
         save();
         if(typeof playFanfare==='function')playFanfare('story');
