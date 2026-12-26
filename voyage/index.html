@@ -1719,11 +1719,12 @@ function input(){
     },!data]);
   });
   btns.push(['닫기',back||(()=>far(me.pos,P(S.port))<=1?town():atSea())]);
-  const listHtml=`• <b>🟢 자동 저장 (실시간)</b>: 항구 입항·거래·전투·발견 시 자동 저장 중<br>`+rows.map(r=>`• <b>슬롯 ${r.k}</b>: ${r.infoTxt}`).join('<br>');
+  const listHtml=`• <b>🟢 자동 저장</b>: <b>5분마다</b> 자동 저장 + 항구 입항·거래·전투·발견 시 즉시 저장<br>`+rows.map(r=>`• <b>슬롯 ${r.k}</b>: ${r.infoTxt}`).join('<br>');
   panel(`<h2>💾 저장 / 불러오기</h2><small>자동 저장과 별도로 최대 3개 슬롯에 수동 저장할 수 있어요.</small><br><br>${listHtml}<br>`,...btns);
 }
 const nvSL=$('saveload');
 if(nvSL)nvSL.onclick=()=>{if(!navOk())return;saveLoadView();};
+setInterval(()=>{if(typeof S!=='undefined'&&S&&!B){try{save();}catch(e){}}},300000);
 $('dest').onclick=focusDest;
 const navOk=()=>typeof S!=='undefined'&&S&&!B;
 const nvSail=$('nv-sail'),nvTrade=$('nv-trade'),nvYard=$('nv-yard'),nvStory=$('nv-story'),nvFleet=$('nv-fleet');
