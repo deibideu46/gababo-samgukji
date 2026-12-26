@@ -23,7 +23,7 @@ button:disabled{opacity:.38;cursor:not-allowed}
 #panel small,#stat small{color:var(--muted)}
 #log{background:rgba(18,33,50,.85);border:1px solid var(--border);border-radius:10px;padding:7px 11px;margin-top:8px;font-size:12.5px;color:#dce6f2;min-height:18px}
 #map{display:block;width:100%;touch-action:none;border:1.5px solid #2e4b69;border-radius:12px;box-sizing:border-box;box-shadow:0 10px 26px rgba(0,0,0,.4)}
-#in,#out,#mine,#dest,#snd{background:#132437;border:1px solid #2d4966;border-radius:999px;padding:6px 12px;font-size:12.5px;margin:6px 3px 2px 0;color:#eef4fa}
+#in,#out,#mine,#dest,#snd,#saveload{background:#132437;border:1px solid #2d4966;border-radius:999px;padding:6px 12px;font-size:12.5px;margin:6px 3px 2px 0;color:#eef4fa}
 #dest{border-color:#c9a44b;color:#ffe6a3;background:linear-gradient(180deg,#2d2a1b 0%,#1f1c12 100%)}
 #bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(10,20,32,.95);backdrop-filter:blur(12px);border-top:1px solid #263c54;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0));max-width:540px;margin:0 auto}
 #bottom-nav button{background:transparent;border:none;border-radius:10px;padding:5px 2px;margin:0;color:#9eb3c8;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -124,7 +124,7 @@ body.in-battle #panel button{padding:8px 10px;margin:3px;font-size:14px}
 <main>
 <h1>가바보대항해</h1>
 <canvas id="map" width="360" height="400"></canvas>
-<button id="in">＋</button><button id="out">－</button><button id="mine">내 배 보기</button><button id="dest">📍 목적지</button><button id="snd">🔊 음악 끄기</button>
+<button id="in">＋</button><button id="out">－</button><button id="mine">내 배 보기</button><button id="dest">📍 목적지</button><button id="snd">🔊 음악 끄기</button><button id="saveload">💾 저장/불러오기</button>
 <div id="dpad" aria-label="전투 이동 버튼">
   <span></span><button id="d-up" type="button">▲</button><span></span>
   <button id="d-left" type="button">◀</button><button id="d-down" type="button">▼</button><button id="d-right" type="button">▶</button>
@@ -1069,12 +1069,13 @@ function fieldPos(d){
   const dist=5.5+(d[0]%3)*2.2;
   return [p[0]+Math.cos(ang)*dist, p[1]+Math.sin(ang)*dist*0.75];
 }
+const FIELD_REACH=12;
 function seaUndiscovered(){
   const list=[];
   for(const d of DISCOVERIES){
     if(discSet()[d[0]]||!isFieldDisc(d))continue;
-    const p=P(d[2]);
-    if(far(me.pos,p)<=36)list.push({d,dist:far(me.pos,p)});
+    const dist=far(me.pos,fieldPos(d));
+    if(dist<=FIELD_REACH)list.push({d,dist});
   }
   return list.sort((a,b)=>a.dist-b.dist).map(x=>x.d);
 }
@@ -1090,6 +1091,10 @@ function finishDiscovery(d,backFn){
   panel(`<div class="disc-hero"><img src="${discImg(d)}" alt="${d[1]}"><span class="disc-badge">✨ 짜잔! 발견! · ${d[3]}</span></div><h2>🎉 ${d[1]} 발견!</h2><p>${d[6]}</p>🏆 발견 보상: <b>+${g.toLocaleString()}G</b> · 경험치 +${xp}<br>도감 달성: <b>${discCount()}/${DISCOVERIES.length}</b><br>`,...(moreBtn?[moreBtn]:[]),['📜 지금 바로 보고하기',()=>pickDiscoveryToReport(d)],['돌아가기',backFn||town],['📖 발견물 도감',()=>discoveriesView(backFn||town)]);
 }
 function tribeNegotiate(d,backFn,msg){
+  if(far(me.pos,fieldPos(d))>FIELD_REACH){
+    say(`거리가 너무 멉니다! ${d[1]} 핀 근처로 항해한 뒤 교섭하세요.`);
+    return (backFn||town)();
+  }
   const cur=hospMap()[d[0]]||0;
   if(cur>=100)return finishDiscovery(d,backFn);
   const hands=['✌️ 가위','✊ 바위','✋ 보'];
@@ -1656,7 +1661,7 @@ function tap(x,y){
   const fieldHits=DISCOVERIES.filter(d=>!discSet()[d[0]]&&isFieldDisc(d)).map(d=>({d,dist:hit(fieldPos(d))})).filter(o=>o.dist<20).sort((a,b)=>a.dist-b.dist);
   if(fieldHits.length&&(!nearPorts.length||fieldHits[0].dist<nearPorts[0].d)){
     const fd=fieldHits[0].d, fp=fieldPos(fd), cur=hospMap()[fd[0]]||0;
-    const close=far(me.pos,P(fd[2]))<=36||far(me.pos,fp)<=32;
+    const close=far(me.pos,fp)<=FIELD_REACH;
     return panel(`<h2>🧭 ${fd[1]} (${fd[3]})</h2>${PORTS[fd[2]][0]} 항구 밖 발견물 · 현재 환대 <b>${cur}/100</b><br>${close?'원주민과 가위바위보로 환대 100을 채우면 발견됩니다!':'아직 멀리 있습니다. 먼저 근처 항구로 이동하세요.'}<br>`,
       ...(close?[['🧭 원주민 교섭 (가위바위보)',()=>tribeNegotiate(fd,back)]]:[[`⛵ ${PORTS[fd[2]][0]} 쪽으로 출항`,()=>sail(fd[2],far(me.pos,P(S.port))>1)]]),
       ['취소',back]);
@@ -1684,7 +1689,42 @@ function input(){
   el.onpointermove=e=>{if(!s||B)return;const k=el.width/el.clientWidth,dx=(e.clientX-s[0])*k,dy=(e.clientY-s[1])*k;if(Math.hypot(dx,dy)>8){moved=true;cam=[(s[2]-dx/Z+360)%360,s[3]-dy/Z];draw()}};
   el.onpointerup=e=>{if(s&&!moved){const r=el.getBoundingClientRect(),k=el.width/r.width;tap((e.clientX-r.left)*k,(e.clientY-r.top)*k)}s=null};
   $('in').onclick=()=>{Z=Math.min(40,Z*1.4);draw()};$('out').onclick=()=>{Z=Math.max(2,Z/1.4);draw()};
-  $('dest').onclick=focusDest;
+  function saveLoadView(back){
+  const rows=[1,2,3].map(k=>{
+    let infoTxt='비어 있음', data=null;
+    try{const raw=localStorage.getItem('voyage_slot_'+k);if(raw)data=JSON.parse(raw);}catch(e){}
+    if(data&&data.S){
+      const ds=data.S;
+      infoTxt=`${JOBS[ds.job]||'?'} · ${PORTS[ds.port]?PORTS[ds.port][0]:'?'} · ${date1492(ds.day||0)} · ${Math.floor(ds.gold||0).toLocaleString()}G`;
+    }
+    return {k,data,infoTxt};
+  });
+  const btns=[];
+  rows.forEach(({k,data})=>{
+    btns.push([`💾 슬롯 ${k} 저장`,()=>{
+      try{
+        localStorage.setItem('voyage_slot_'+k,JSON.stringify({S,pos:me.pos,ts:Date.now()}));
+        say(`슬롯 ${k}에 현재 진행 상황을 저장했습니다!`);
+      }catch(e){say('저장에 실패했습니다.');}
+      saveLoadView(back);
+    }]);
+    btns.push([`📂 슬롯 ${k} 불러오기`,()=>{
+      if(!data||!data.S){say(`슬롯 ${k}이 비어 있습니다.`);return;}
+      S=data.S;
+      me.pos=data.pos||P(S.port);
+      me.path=[];me.dest=null;me.chase=null;
+      save();market();cam=null;draw();
+      say(`슬롯 ${k} 진행 상황을 불러왔습니다!`);
+      town();
+    },!data]);
+  });
+  btns.push(['닫기',back||(()=>far(me.pos,P(S.port))<=1?town():atSea())]);
+  const listHtml=`• <b>🟢 자동 저장 (실시간)</b>: 항구 입항·거래·전투·발견 시 자동 저장 중<br>`+rows.map(r=>`• <b>슬롯 ${r.k}</b>: ${r.infoTxt}`).join('<br>');
+  panel(`<h2>💾 저장 / 불러오기</h2><small>자동 저장과 별도로 최대 3개 슬롯에 수동 저장할 수 있어요.</small><br><br>${listHtml}<br>`,...btns);
+}
+const nvSL=$('saveload');
+if(nvSL)nvSL.onclick=()=>{if(!navOk())return;saveLoadView();};
+$('dest').onclick=focusDest;
 const navOk=()=>typeof S!=='undefined'&&S&&!B;
 const nvSail=$('nv-sail'),nvTrade=$('nv-trade'),nvYard=$('nv-yard'),nvStory=$('nv-story'),nvFleet=$('nv-fleet');
 if(nvSail)nvSail.onclick=()=>{if(!navOk())return;if(far(me.pos,P(S.port))<=1)town();else atSea();};
