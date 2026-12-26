@@ -1415,18 +1415,25 @@ function homeView(){
       }]);
     }
     if(age>=16){
-      btns.push([`👑 ${k.name}(으)로 주인공 교체 (세대 계승!)`,()=>{
-        const gen=(S.gen||1)+1;
-        const inhStats=S.stats.map(v=>Math.max(4,Math.floor(v*0.75)+R(3)));
+      btns.push([`👑 ${k.name}(으)로 주인공 교체 (자산 50% 상속 · 직업 선택)`,()=>{
         const childName=k.name;
-        S.gen=gen;
-        S.heirName=childName;
-        S.stats=inhStats;
-        S.spouse=null;
-        S.wife=null;
-        S.storyStep=0;
-        save();
-        panel(`<div class="host-card"><img class="host-pic" src="job-${S.job}.jpg" alt="${childName}"><div><b>👑 ${gen}세대 계승 완료!</b><br><b>${childName}</b>이(가) 아버지/어머니의 함대와 유산(금화·배·발견물·도크)을 물려받아 새로운 대항해를 시작합니다!<br><small>계승 능력치: ${inhStats.map((v,i)=>STAT[i]+' '+v).join(', ')}</small></div></div>`,['새 세대 출항하기!',town]);
+        const jobBtns=HERO_NAMES.map((hn,ji)=>[`${hn.split(' ')[0]} 선택`,()=>{
+          const gen=(S.gen||1)+1;
+          const inhStats=S.stats.map(v=>Math.max(4,Math.floor(v*0.75)+R(3)));
+          S.gold=Math.floor((S.gold||0)/2);
+          S.bank=Math.floor((S.bank||0)/2);
+          S.job=ji;
+          S.gen=gen;
+          S.heirName=childName;
+          S.stats=inhStats;
+          S.spouse=null;
+          S.wife=null;
+          S.storyStep=0;
+          save();
+          panel(`<div class="host-card"><img class="host-pic" src="job-${ji}.jpg" alt="${childName}"><div><b>👑 ${gen}세대 계승 완료! (${HERO_NAMES[ji].split(' ')[0]})</b><br><b>${childName}</b>이(가) <b>자산의 50%</b>(금화 ${S.gold.toLocaleString()}G · 예금 ${S.bank.toLocaleString()}G)와 함대·도크·발견물을 물려받아 <b>새 2세대 스토리 『붉은 유산과 새로운 바다』</b>를 시작합니다!<br><small>계승 능력치: ${inhStats.map((v,i)=>STAT[i]+' '+v).join(', ')}</small></div></div>`,['새 세대 출항하기!',town]);
+        }]);
+        jobBtns.push(['취소',homeView]);
+        panel(`<div class="host-card"><img class="host-pic" src="${w.img}" style="${w.style||''}" alt="${childName}"><div><b>👑 세대 계승 · 새 직업 선택</b><br><b>${childName}</b>에게 유산을 넘깁니다.<br><small>※ 상속 규칙: <b>보유 금화·은행 예금 50% 감소</b> · 새 직업 선택 · <b>2세대 전용 새 스토리</b> 개방!</small></div></div>`,...jobBtns);
       }]);
     }
   });
@@ -1842,9 +1849,24 @@ const HERO_STORIES=[
       text:'마침내 술탄 본인이 이끄는 최정예 황금 함대가 아마존 앞바다에 모습을 드러냈다.<br><br>카탈리나의 포격선, 엘레나의 정찰선, 나디아의 구호선이 양 날개로 펼쳐지며 코난의 기함을 엄호한다.<br><b>“오늘로 이 바다의 사슬을 끊는다!”</b><br><b>※ 지원군(해적·지도제작자·치료사)이 위임 전투로 자동 참전합니다!</b>'}
   ]
 ];
+const HEIR_STORY=[
+  {ch:1,port:0,meet:null,title:'계승 1장 · 반쪽짜리 유산',gold:1200,xp:50,stat:[0,1],
+    text:'부모님이 남긴 것은 거대한 명성과 절반으로 깎인 금고, 그리고 낡은 편지 한 통이었다.<br><br>“내 그림자 속에 살지 마라. 진짜 바다는 동쪽 끝, 네가 직접 개척한 항로 너머에 있다.”'},
+  {ch:2,port:19,meet:null,title:'계승 2장 · 채권자들의 습격',gold:1800,xp:65,stat:[2,3],ambush:{enemyCount:2,lv:8,name:'유산 노리는 사략선'},
+    text:'세비야 부두에서 상속세를 빌미로 유산을 빼앗으려는 귀족 세력이 앞을 막았다.<br><br>“네 부모 없이 그 함대를 지킬 수 있겠나?”<br>항구 밖에서 대기하던 사략선들이 일제히 닻을 올렸다!'},
+  {ch:3,port:4,meet:4,title:'계승 3장 · 오래된 약속',gold:2400,xp:80,stat:[1,0],
+    text:'알렉산드리아 항구에서 부모님의 옛 동료 치료사 나디아가 미소 지었다.<br><br>“눈빛이 꼭 닮았네요. 부모님이 못다 건넨 동방 항로의 반쪽 지도를 당신에게 드릴게요.”'},
+  {ch:4,port:15,meet:1,title:'계승 4장 · 신대륙의 라이벌',gold:3200,xp:105,stat:[2,3],ambush:{enemyCount:3,lv:11,name:'검은 돛 후계자 함대',allies:[1]},
+    text:'하바나 앞바다에서 같은 유산을 노리는 또 다른 젊은 선장과 맞부딪혔다!<br><br>수평선 너머에서 부모님의 인연 카탈리나가 측면을 지원하며 포문을 열었다!'},
+  {ch:5,port:17,meet:3,title:'계승 5장 · 동방으로 가는 열쇠',gold:4500,xp:135,stat:[0,2],ambush:{enemyCount:4,lv:13,name:'황실 봉쇄 선단',allies:[3]},
+    text:'아마존 해역에서 마침내 동방 직항 해도를 손에 넣었다.<br><br>봉쇄 선단이 추격해 왔지만, 엘레나의 지원 사격으로 돌파에 성공했다!'},
+  {ch:6,port:65,meet:5,title:'계승 6장 · 새로운 바다의 개척자',gold:16000,xp:300,stat:[0,3],ending:true,ambush:{enemyCount:5,lv:15,name:'동방 수호 총함대',allies:[1,3,5]},
+    text:'마침내 동아시아의 관문 한양 앞바다에 도달했다!<br><br>부모님을 뛰어넘은 새로운 전설을 증명할 마지막 결전! 동료들의 지원 속에 새 시대의 닻을 올렸다!'}
+];
+const storyList=()=>((S.gen||1)>=2)?HEIR_STORY:(HERO_STORIES[S.job]||HERO_STORIES[0]);
 const storyProg=()=>S.storyStep||0;
 function currentStoryObj(){
-  const list=HERO_STORIES[S.job]||HERO_STORIES[0];
+  const list=storyList();
   const st=storyProg();
   return st<list.length?list[st]:null;
 }
@@ -1859,7 +1881,7 @@ function storyReq(job,ch){
   return {ok:true,txt:''};
 }
 function storyCuts(cur){
-  const list=HERO_STORIES[S.job]||HERO_STORIES[0];
+  const list=storyList();
   const nextCur=list[cur.ch]||null;
   const parts=cur.text.split('<br><br>').map(x=>x.trim()).filter(Boolean);
   const bgs=[
@@ -1885,7 +1907,7 @@ function storyCuts(cur){
   return cuts;
 }
 function storyView(cutIdx){
-  const list=HERO_STORIES[S.job]||HERO_STORIES[0];
+  const list=storyList();
   const st=storyProg(), cur=currentStoryObj();
   if(!cur){
     return panel(`${portHeroHtml(S.port)}<div class="story-cast"><img src="job-${S.job}.jpg" alt="${HERO_NAMES[S.job]||''}"><span>🏆</span></div><h2>📖 ${HERO_NAMES[S.job]||''} 스토리 완결!</h2><b>모든 10장 대서사시를 완수했습니다!</b><br><small>✓ ${list.map(x=>x.title).join('<br>✓ ')}</small><br><p>이제 대항해의 전설로 자유롭게 항해하세요!</p>`,['항구로',town]);
