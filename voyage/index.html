@@ -259,6 +259,16 @@ const SHIPS=[
   ['퀸 앤스 리벤지',380,195,0,'loot','특수선 · 검은 수염의 공포의 기함 (전리품·공격 최강)']
 ];
 const SHIP_REQ_LV=[1,3,5,8,12,16,21,26,32,40, 1,4,7,11,15,20,25,30,36,42, 1,3,6,10,14,19,24,29,35,40, 18,24,22, 20,22,20,16,24];
+// [항해술, 운영술, 전투(검술·포술 중 높은 값)] — 배마다 요구 능력치 (주인공·항해사 공통)
+const SHIP_REQ_STATS=[
+  [3,0,0],[4,0,0],[5,0,0],[7,2,0],[9,2,2],[11,3,3],[13,4,4],[15,5,5],[18,6,6],[22,8,8], // 모험 0..9
+  [2,0,3],[3,0,5],[4,0,7],[5,0,9],[6,0,11],[7,2,13],[8,3,15],[10,4,18],[12,5,21],[14,6,25], // 전투 10..19
+  [2,3,0],[3,5,0],[4,7,0],[5,9,2],[6,11,2],[8,13,3],[10,16,4],[12,19,5],[14,22,6],[16,26,8], // 교역 20..29
+  [10,4,14],[12,6,18],[14,16,8],[15,6,12],[10,8,16],[11,4,15],[12,10,8],[12,4,18] // 특수선 30..37
+];
+const shipReqLabel=i=>{const r=SHIP_REQ_STATS[i]||[0,0,0];return [r[0]?`항해${r[0]}`:'',r[1]?`운영${r[1]}`:'',r[2]?`전투${r[2]}`:''].filter(Boolean).join('·')||'제한없음';};
+const playerMeetsShip=i=>{const r=SHIP_REQ_STATS[i]||[0,0,0];return stat(0)>=r[0]&&stat(1)>=r[1]&&Math.max(stat(2),stat(3))>=r[2];};
+const officerMeetsShip=(o,i)=>{const r=SHIP_REQ_STATS[i]||[0,0,0];return o&&o.s&&o.s[0]>=r[0]&&o.s[1]>=r[1]&&Math.max(o.s[2],o.s[3])>=r[2];};
 const SHIP_TYPE_LABEL=['모험','모험','모험','모험','모험','모험','모험','모험','모험','모험','전투','전투','전투','전투','전투','전투','전투','전투','전투','전투','교역','교역','교역','교역','교역','교역','교역','교역','교역','교역'];
 const ship=()=>SHIPS[S.ship]||['배 없음',0,0,0,'','',0],has=k=>ship()[4]==k||HEADS[S.head][1]==k,job=n=>S.job==n;
 const shipVal=k=>ship()[4]==k?(ship()[6]||0):0;
@@ -1061,23 +1071,28 @@ function pickCaptainShip(o,back,isSwap,forTrade){
   const done=()=>{if(forTrade){o.trade=true;o.fleet=false;if(o.tradeReg==null)o.tradeReg=0;save();tradeManageView(back);}else{o.fleet=true;o.trade=false;save();info(back);}};
   // 1) Ships parked in CURRENT PORT's dock ONLY (no free teleporting special ships!)
   hereDock.forEach((si,ri)=>{
-    btns.push([`[도크 보관선] ${SHIPS[si][0]} (무료 배정)`,()=>{
+    const okSt=officerMeetsShip(o,si);
+    const stTxt=shipReqLabel(si);
+    btns.push([`[도크 보관선] ${SHIPS[si][0]}${okSt?' (무료 배정)':` (요구: ${stTxt})`}`,()=>{
+      if(!okSt)return;
       const picked=hereDock.splice(ri,1)[0];
       if(isSwap&&o.ship!=null)hereDock.push(o.ship);
       o.ship=picked;done();
-    }]);
+    },!okSt]);
   });
-  // 2) Buy REGULAR ships ONLY (idx 0..29, NO special ships!) matching officer's level!
+  // 2) Buy REGULAR ships ONLY (idx 0..29, NO special ships!) matching officer's level & stat requirements!
   SHIPS.slice(0,30).forEach((x,i)=>{
     const req=(typeof SHIP_REQ_LV!='undefined'&&SHIP_REQ_LV[i])?SHIP_REQ_LV[i]:1;
     const canLv=o.lv>=req;
+    const canSt=officerMeetsShip(o,i);
     const canGold=S.gold>=x[3]&&x[3]>0;
-    btns.push([`[구입] ${x[0]} ${x[3].toLocaleString()}G${canLv?'':` (선장Lv.${req}필요)`}`,()=>{
-      if(!canLv||!canGold)return;
+    const reqMsg=!canLv?` (Lv.${req}필요)`:(!canSt?` (${shipReqLabel(i)}필요)`:` (${shipReqLabel(i)})`);
+    btns.push([`[구입] ${x[0]} ${x[3].toLocaleString()}G${reqMsg}`,()=>{
+      if(!canLv||!canSt||!canGold)return;
       S.gold-=x[3];
       if(isSwap&&o.ship!=null)hereDock.push(o.ship);
       o.ship=i;done();
-    },!canLv||!canGold]);
+    },!canLv||!canSt||!canGold]);
   });
   btns.push(['취소',()=>forTrade?tradeManageView(back):info(back)]);
   panel(`<h2>${forTrade?'💰 자동무역':'⭐ 함대'} ${isSwap?'배 교체':'선장 임명'} · ${offName(o)} (Lv.${o.lv})</h2><small>※ 현재 항구(<b>${PORTS[S.port][0]}</b>) 도크에 맡겨둔 배 또는 선장 레벨에 맞는 일반 선박(특수선 제외)을 구입해 줄 수 있습니다.</small><br>`,...btns);
@@ -1322,21 +1337,26 @@ function seaUndiscovered(){
   return list.sort((a,b)=>a.dist-b.dist).map(x=>x.d);
 }
 const ITEMS=[
-  // [id, name, type('w'|'a'|'g'), val(공격/방어/호감), price, regions([]=전지역), desc]
+  // [id, name, type('w'|'a'|'g'), val(공격/방어/호감), price, regions([]=전지역), desc, ports(특정 항구 한정, 옵션)]
   ['w_cut','커틀러스','w',4,600,[],'기본 선원용 짧은 곡도'],
-  ['w_rap','레이피어','w',8,1800,[0],'유럽 귀족들의 예리한 찌르기 검'],
-  ['w_dam','다마스쿠스 검','w',13,4200,[4,5],'아랍·인도 명검! 파형 문양이 새겨진 강철'],
-  ['w_azt','아즈텍 흑요석 창','w',15,5200,[1,2],'신대륙 전사의 날카로운 흑요석 창'],
-  ['w_gua','청룡언월도','w',18,9500,[6],'동아시아(중국) 전설의 대도! 압도적 공격력'],
+  ['w_sab','샤벨','w',7,1400,[], '동유럽·카리브 해적들이 즐겨 쓰는 곡도', ['라구사','베네치아','하바나','포트로열']],
+  ['w_rap','레이피어','w',8,1800,[], '스페인·이탈리아 귀족들의 예리한 펜싱검', ['세비야','리스본','바르셀로나','베네치아','제노바','마르세유']],
+  ['w_lon','롱소드','w',9,2100,[], '북유럽 기사들의 균형 잡힌 장검', ['런던','플리머스','암스테르담','함부르크']],
+  ['w_brd','브로드소드','w',10,2500,[], '영국·북해 명장들의 묵직한 양날검', ['런던','플리머스','코펜하겐','스톡홀름']],
+  ['w_sci','시미타','w',11,2900,[], '아랍·오스만 기병이 애용하는 예리한 만곡도', ['알렉산드리아','이스탄불','튀니스','알제','아덴','호르무즈','무스카트']],
+  ['w_dam','다마스쿠스 검','w',13,4200,[], '시리아 강철의 파형 문양이 새겨진 명검', ['알렉산드리아','이스탄불','호르무즈']],
+  ['w_kat','카타나','w',14,4800,[], '사카이 장인이 벼려낸 날카로운 일본도', ['사카이']],
+  ['w_azt','아즈텍 흑요석 창','w',15,5200,[], '신대륙 전사의 날카로운 흑요석 창', ['베라크루즈','하바나','리마']],
+  ['w_gua','청룡언월도','w',18,9500,[], '명나라 전설의 대도! 압도적 공격력', ['항저우','천진','취안저우','마카오']],
   ['a_lea','가죽 갑옷','a',3,500,[],'기본 선원용 가죽 흉갑'],
-  ['a_bri','브리간딘 갑옷','a',7,1900,[0,3],'유럽·아프리카 실전용 철판 흉갑'],
-  ['a_chn','아라비아 사슬갑옷','a',11,4500,[4,5],'유연하면서도 견고한 중동·인도 갑옷'],
-  ['a_sil','사신 비단 갑옷','a',14,8200,[6],'동아시아 장수의 전설적 비단 명갑'],
-  ['a_eld','엘도라도 황금 흉갑','a',16,12000,[1,2],'신대륙 황금의 땅에서 전해지는 보물 갑옷'],
+  ['a_bri','브리간딘 갑옷','a',7,1900,[], '유럽 주요 군항에서 제작되는 철판 흉갑', ['런던','세비야','리스본','베네치아','제노바','암스테르담']],
+  ['a_chn','아라비아 사슬갑옷','a',11,4500,[], '유연하면서도 견고한 중동·인도 사슬갑옷', ['알렉산드리아','이스탄불','아덴','호르무즈','고아','캘리컷']],
+  ['a_sil','사신 비단 갑옷','a',14,8200,[], '동아시아 장수의 전설적 비단 명갑', ['한양','항저우','천진','사카이']],
+  ['a_eld','엘도라도 황금 흉갑','a',16,12000,[], '신대륙 황금의 땅에서 전해지는 보물 갑옷', ['베라크루즈','리마']],
   ['g_ros','향수 병','g',20,400,[],'어느 항구 여급이나 좋아하는 고급 향수'],
-  ['g_prl','페르시아 진주','g',28,1200,[4,5],'영롱한 빛의 아랍·인도 산 진주 목걸이'],
-  ['g_dia','다이아 목걸이','g',32,1800,[0,1,2],'화려한 유럽·신대륙 최고급 보석 선물'],
-  ['g_jad','옥비녀','g',36,2200,[6],'동아시아의 고귀한 옥 장신구 (호감도 대폭↑)']
+  ['g_prl','페르시아 진주','g',28,1200,[], '영롱한 빛의 아랍·페르시아 산 진주 목걸이', ['호르무즈','아덴','무스카트','고아','실론']],
+  ['g_dia','다이아 목걸이','g',32,1800,[], '화려한 유럽·카리브 최고급 보석 선물', ['베네치아','제노바','암스테르담','런던','하바나']],
+  ['g_jad','옥비녀','g',36,2200,[], '동아시아의 고귀한 옥 장신구 (호감도 대폭↑)', ['한양','항저우','취안저우','천진']]
 ];
 const eqObj=id=>ITEMS.find(x=>x[0]===id)||null;
 const eqName=id=>{const o=eqObj(id);return o?o[1]:'';};
@@ -1344,13 +1364,13 @@ const eqAtk=id=>{const o=eqObj(id);return o&&o[2]==='w'?o[3]:0;};
 const eqDef=id=>{const o=eqObj(id);return o&&o[2]==='a'?o[3]:0;};
 const bagMap=()=>S.bag||(S.bag={});
 function itemShop(){
-  const r=portRegion(S.port), rName=REG_NAMES[r];
-  const sellList=ITEMS.filter(it=>!it[5].length||it[5].includes(r));
+  const r=portRegion(S.port), rName=REG_NAMES[r], pName=PORTS[S.port][0];
+  const sellList=ITEMS.filter(it=>it[7]?it[7].includes(pName):(!it[5].length||it[5].includes(r)));
   const bag=bagMap();
   const curEq=`내 장비: <b>${eqName(S.eqW)||'없음'}</b>(공+${eqAtk(S.eqW)}) · <b>${eqName(S.eqA)||'없음'}</b>(방+${eqDef(S.eqA)})`;
   const btns=sellList.map(it=>{
     const typeLabel=it[2]==='w'?`⚔ 공+${it[3]}`:it[2]==='a'?`🛡 방+${it[3]}`:`💐 호감+${it[3]}`;
-    const regTag=it[5].length?' [지역 명품]':'';
+    const regTag=it[7]?' [명산지 한정]':(it[5].length?' [지역 명품]':'');
     return [`${it[1]}${regTag} (${typeLabel}) · ${it[4].toLocaleString()}G`,()=>{
       if(S.gold<it[4])return say('금화가 부족합니다.');
       S.gold-=it[4];bag[it[0]]=(bag[it[0]]||0)+1;save();
@@ -1359,7 +1379,7 @@ function itemShop(){
   });
   btns.push(['🎒 내 가방·장비 장착',()=>equipView(itemShop)]);
   btns.push(['항구로',town]);
-  panel(`<h2>⚔️ 도구점 · ${PORTS[S.port][0]} (${rName})</h2>${curEq}<br><small>중국·동아시아 항구에는 청룡언월도·옥비녀 같은 지역 한정 명품이 있어요!</small><br>`,...btns);
+  panel(`<h2>⚔️ 도구점 · ${pName} (${rName})</h2>${curEq}<br><small>고증에 따라 레이피어(세비야·베네치아 등), 시미타(아랍), 카타나(사카이), 청룡언월도(중국) 등 <b>명산지 항구</b>에서만 특별 무기를 팝니다.</small><br>`,...btns);
 }
 function equipView(back){
   const bag=bagMap();
@@ -2203,7 +2223,7 @@ function yard(){
     ...spBtns,
     [`수리 ${fix}`,()=>{S.gold-=fix;S.hp=S.max;yard()},!fix||S.gold<fix],
     [`⚓ 도크 (보관 ${dockCnt}${resCnt?` · 미배정 ${resCnt}척!`:''})`,dockView],
-    ['배 구입',()=>list('배 (모험/전투/교역 30척 · 미달 시 페널티 -30%)',SHIPS.slice(0,30).map(([n,cap,hp,cost,,d],i)=>{const req=SHIP_REQ_LV[i]||1,warn=lv()<req?` ⚠요구Lv.${req}`:` [요구Lv.${req}]`;return [`${i==S.ship?'✔ ':''}[${SHIP_TYPE_LABEL[i]}] ${n}${warn}: 적재 ${cap}, 내구 ${hp}, ${d}, ${cost}G`,()=>{S.gold-=cost-old;S.ship=i;S.cap=cap;S.max=S.hp=hp;S.crew=Math.min(S.crew,MAX[i]);if(lv()<req)say(`⚠ ${n} 요구 레벨(Lv.${req}) 미달! 속도·내구 효율 -30% 페널티가 적용됩니다.`);yard()},i==S.ship||S.gold<cost-old||used()>cap];}))],
+    ['배 구입',()=>list(`배 (30척 · 내 능력치: 항해${stat(0)} · 운영${stat(1)} · 전투${Math.max(stat(2),stat(3))})`,SHIPS.slice(0,30).map(([n,cap,hp,cost,,d],i)=>{const req=SHIP_REQ_LV[i]||1,okSt=playerMeetsShip(i),stLbl=shipReqLabel(i),warn=` [${lv()<req?`⚠Lv.${req}`:`Lv.${req}`} · ${okSt?stLbl:`⚠${stLbl}`}]`;return [`${i==S.ship?'✔ ':''}[${SHIP_TYPE_LABEL[i]}] ${n}${warn}: 적재 ${cap}, 내구 ${hp}, ${d}, ${cost}G`,()=>{if(!okSt)return say(`⚠ ${n} 탑승 조건 미달! (${stLbl} 필요)`);S.gold-=cost-old;S.ship=i;S.cap=cap;S.max=S.hp=hp;S.crew=Math.min(S.crew,MAX[i]);if(lv()<req)say(`⚠ ${n} 요구 레벨(Lv.${req}) 미달! 속도·내구 효율 -30% 페널티가 적용됩니다.`);yard()},i==S.ship||!okSt||S.gold<cost-old||used()>cap];}))],
     ['포 구입',()=>list('포',GUNS.map(([n,p,c,r,d],i)=>[`${i==S.gun?'✔ ':''}${n}${i?` (사거리 ${r}칸 · 피해 ${d} · 2배 ${p*100|0}%)`:''}: ${c}G`,()=>{S.gold-=c;S.gun=i;yard()},i==S.gun||S.gold<c]))],
     ['선수상 구입',()=>list('선수상',HEADS.map(([n,,c,d],i)=>[`${i==S.head?'✔ ':''}${n} ${d} ${c}`,()=>{S.gold-=c;S.head=i;yard()},i==S.head||S.gold<c]))],['나가기',town]);
 }
