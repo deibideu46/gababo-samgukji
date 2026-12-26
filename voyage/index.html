@@ -932,17 +932,18 @@ function win(k){
   S.gold+=g;gain(Math.round(18*k+cLv*2));if(n.pirate)S.kills++;else S.raids=(S.raids||0)+1;
   const idx=npcs.indexOf(n);if(idx>=0)npcs[idx]=spawn(n.pirate,n.region);
   let tokenMsg='';
-  if(n.pirate){
+  if(n.pirate&&cLv>=10){
     const tokMap=S.tokens||(S.tokens={});
     const roll=Math.random();
-    if(n.region===6&&roll<0.30){tokMap.turtle=(tokMap.turtle||0)+1;tokenMsg='<br>🐢 <b>거북의 증표</b> 획득! (한양·동래에서 거북선 건조)';}
-    else if(n.region===6&&roll<0.52){tokMap.zhenghe=(tokMap.zhenghe||0)+1;tokenMsg='<br>🐉 <b>황실 교역 인장</b> 획득! (항주·북경·사카이에서 정화 보선 건조)';}
-    else if(n.region===0&&roll<0.22){tokMap.armada=(tokMap.armada||0)+1;tokenMsg='<br>👑 <b>왕실 건조 허가서</b> 획득! (세비야·리스본에서 무적함대 기함 건조)';}
-    else if(n.region===0&&roll<0.40){tokMap.hind=(tokMap.hind||0)+1;tokenMsg='<br>🦁 <b>영국 사략 면장</b> 획득! (런던·플리머스에서 골든 하인드 건조)';}
-    else if(n.region===0&&roll<0.55){tokMap.venice=(tokMap.venice||0)+1;tokenMsg='<br>🦅 <b>총독의 황금 인장</b> 획득! (베네치아·라구사에서 갤리어스 건조)';}
-    else if((n.region===4||n.region===3)&&roll<0.35){tokMap.ottoman=(tokMap.ottoman||0)+1;tokenMsg='<br>🌙 <b>술탄의 칙령서</b> 획득! (이스탄불·알렉산드리아에서 오스만 대갤리 건조)';}
-    else if((n.region===4||n.region===5)&&roll<0.55){tokMap.dhow=(tokMap.dhow||0)+1;tokenMsg='<br>💎 <b>대상주의 붉은 인장</b> 획득! (아덴·호르무즈·무스카트에서 로열 다우 건조)';}
-    else if((n.region===1||n.region===2)&&roll<0.40){tokMap.revenge=(tokMap.revenge||0)+1;tokenMsg='<br>☠️ <b>검은 깃발의 징표</b> 획득! (하바나·포트로열에서 퀸 앤스 리벤지 건조)';}
+    const rare=cLv>=15?1.5:1.0;
+    if(n.region===6&&roll<0.10*rare){tokMap.turtle=(tokMap.turtle||0)+1;tokenMsg='<br>🐢 <b>거북의 증표</b> 획득! (한양·동래에서 거북선 건조)';}
+    else if(n.region===6&&roll<0.18*rare){tokMap.zhenghe=(tokMap.zhenghe||0)+1;tokenMsg='<br>🐉 <b>황실 교역 인장</b> 획득! (항주·북경·사카이에서 정화 보선 건조)';}
+    else if(n.region===0&&roll<0.07*rare){tokMap.armada=(tokMap.armada||0)+1;tokenMsg='<br>👑 <b>왕실 건조 허가서</b> 획득! (세비야·리스본에서 무적함대 기함 건조)';}
+    else if(n.region===0&&roll<0.13*rare){tokMap.hind=(tokMap.hind||0)+1;tokenMsg='<br>🦁 <b>영국 사략 면장</b> 획득! (런던·플리머스에서 골든 하인드 건조)';}
+    else if(n.region===0&&roll<0.18*rare){tokMap.venice=(tokMap.venice||0)+1;tokenMsg='<br>🦅 <b>총독의 황금 인장</b> 획득! (베네치아·라구사에서 갤리어스 건조)';}
+    else if((n.region===4||n.region===3)&&roll<0.12*rare){tokMap.ottoman=(tokMap.ottoman||0)+1;tokenMsg='<br>🌙 <b>술탄의 칙령서</b> 획득! (이스탄불·알렉산드리아에서 오스만 대갤리 건조)';}
+    else if((n.region===4||n.region===5)&&roll<0.18*rare){tokMap.dhow=(tokMap.dhow||0)+1;tokenMsg='<br>💎 <b>대상주의 붉은 인장</b> 획득! (아덴·호르무즈·무스카트에서 로열 다우 건조)';}
+    else if((n.region===1||n.region===2)&&roll<0.14*rare){tokMap.revenge=(tokMap.revenge||0)+1;tokenMsg='<br>☠️ <b>검은 깃발의 징표</b> 획득! (하바나·포트로열에서 퀸 앤스 리벤지 건조)';}
   }
   const msg=`승리! 금화 ${g}${got.length?', 전리품 '+got.join(', '):' (화물칸이 가득 차 물품은 못 실었습니다)'}${tokenMsg}`;
   const capObj=n.capName?{id:-1,uid:`${Date.now()}_${R(99999)}`,custom:true,name:n.capName,gender:n.gender||'남',lv:cLv,xp:0,s:(n.capStats||[4,4,4,4]).slice(),ship:null,fleet:false,pirate:n.pirate,loyalty:40,recruitedDay:Math.floor(S.day||0)}:null;
