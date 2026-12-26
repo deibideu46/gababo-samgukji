@@ -838,7 +838,18 @@ function melee(foes,msg){
     if(foes<=0)return take();if(S.crew<=1)return lose();
     melee(foes,`적 ${hands[j]}: ${r==1?`승리, 적 ${d}명 제압`:r==2?`패배, 선원 ${d}명 잃음`:'비김'}`)}]));
 }
-function lose(){S.hp=1;S.cargo={};S.gold=Math.floor(S.gold/2);S.crew=Math.max(1,Math.ceil(S.crew/2));finish('패배. 교역품을 모두 잃었습니다. (식량·물은 그대로 유지됩니다!)',true)}
+function lose(){
+  S.hp=1;S.cargo={};S.gold=Math.floor(S.gold/2);S.crew=Math.max(1,Math.ceil(S.crew/2));
+  const drops=[];
+  S.off.forEach(o=>{
+    if(o.loyalty==null)o.loyalty=o.custom?40:70;
+    const dec=1+R(5);
+    o.loyalty=Math.max(0,o.loyalty-dec);
+    drops.push(`${offName(o)} -${dec}`);
+  });
+  const loyMsg=drops.length?`<br>💔 패배로 충성도 하락: ${drops.join(', ')}`:'';
+  finish(`패배. 교역품을 모두 잃었습니다. (식량·물은 그대로 유지됩니다!)${loyMsg}`,true);
+}
 function finish(m,defeat){stop();showPad(false);padDir={x:0,y:0};say(m);if(B&&B.n)B.n.cool=80;B=null;busy=false;me.chase=null;if(defeat){me.path=[];me.dest=null;return atSea(`<h2>패배</h2>${m}${S.crew<MIN[S.ship]?`<br>선원 부족(${S.crew}/${MIN[S.ship]}명)으로 절반 속도로 피항할 수 있어요.`:''}`)}if(me.dest!=null)go();else atSea()}
 function wreck(){
   stop();const i=PORTS.map((p,i)=>i).sort((a,b)=>far(me.pos,P(a))-far(me.pos,P(b)))[0];
