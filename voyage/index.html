@@ -1388,7 +1388,8 @@ function kidStage(ageYears){
   if(ageYears<1)return '갓난아기 🍼';
   if(ageYears<5)return `유아 (${ageYears}세) 🧸`;
   if(ageYears<12)return `소년/소녀 (${ageYears}세) 🎒`;
-  return `성장 완료 (${ageYears}세) ⚓`;
+  if(ageYears<16)return `청소년 (${ageYears}세) 🧭`;
+  return `성인 (${ageYears}세) ⚔ 영입·계승 가능!`;
 }
 function homeView(){
   draw();save();
@@ -1398,9 +1399,37 @@ function homeView(){
   const cdLeft=w.lastTryDay!=null?Math.max(0,180-Math.floor(S.day-w.lastTryDay)):0;
   const chance=(affVal(w.homePort)>=100)?50:35;
   const kidsHtml=kids.length
-    ? kids.map(k=>{const age=Math.max(0,Math.floor((S.day-k.bornDay)/365));return `• <b>${k.name}</b> (${k.gender}) — ${kidStage(age)}`;}).join('<br>')
+    ? kids.map(k=>{const age=Math.max(0,Math.floor((S.day-k.bornDay)/365));return `• <b>${k.name}</b> (${k.gender}) — ${kidStage(age)}${k.hired?' · [항해사 합류]':''}`;}).join('<br>')
     : '아직 자녀가 없습니다.';
   const btns=[];
+  kids.forEach(k=>{
+    const age=Math.max(0,Math.floor((S.day-k.bornDay)/365));
+    if(age>=16&&!k.hired){
+      btns.push([`🤝 ${k.name}(16세+) 항해사 영입 (무료·충성 100)`,()=>{
+        k.hired=true;
+        const st=S.stats.map(v=>Math.max(4,Math.floor(v*0.7)+R(3)));
+        S.off.push({id:-1,uid:`kid_${Date.now()}_${R(9999)}`,custom:true,isKid:true,name:`[자녀] ${k.name}`,gender:k.gender==='아들'?'남':'여',lv:3,xp:0,s:st,ship:null,fleet:false,loyalty:100});
+        save();
+        say(`🎉 자녀 ${k.name}(${age}세)가 항해사로 합류했습니다! (충성도 100 · 가족 보너스)`);
+        homeView();
+      }]);
+    }
+    if(age>=16){
+      btns.push([`👑 ${k.name}(으)로 주인공 교체 (세대 계승!)`,()=>{
+        const gen=(S.gen||1)+1;
+        const inhStats=S.stats.map(v=>Math.max(4,Math.floor(v*0.75)+R(3)));
+        const childName=k.name;
+        S.gen=gen;
+        S.heirName=childName;
+        S.stats=inhStats;
+        S.spouse=null;
+        S.wife=null;
+        S.storyStep=0;
+        save();
+        panel(`<div class="host-card"><img class="host-pic" src="job-${S.job}.jpg" alt="${childName}"><div><b>👑 ${gen}세대 계승 완료!</b><br><b>${childName}</b>이(가) 아버지/어머니의 함대와 유산(금화·배·발견물·도크)을 물려받아 새로운 대항해를 시작합니다!<br><small>계승 능력치: ${inhStats.map((v,i)=>STAT[i]+' '+v).join(', ')}</small></div></div>`,['새 세대 출항하기!',town]);
+      }]);
+    }
+  });
   if(kids.length<3){
     btns.push([cdLeft>0?`👶 아이 갖기 (${cdLeft}일 후 가능)`:`👶 아이 갖기 시도 (성공 확률 ${chance}%)`,()=>{
       if(cdLeft>0)return homeView();
@@ -1419,7 +1448,7 @@ function homeView(){
     },cdLeft>0]);
   }
   btns.push(['항구로',town]);
-  panel(`<h2>🏡 ${PORTS[w.homePort][0]} 신혼집</h2><div class="host-card"><img class="host-pic" src="${w.img}" style="${w.style||''}" alt="${w.name}"><div><b>💍 아내 ${w.name}</b><br>"여보, 집에 오셔서 너무 좋아요! 오늘도 푹 쉬세요."<br><small>※ 출산 확률 기본 35% (만점 호감 50%) · 180일 쿨다운 · 최대 3명</small></div></div><b>👨‍👩‍👧 우리 가족 (${kids.length}/3명)</b><br>${kidsHtml}<br>`,...btns);
+  panel(`<h2>🏡 ${PORTS[w.homePort][0]} 신혼집</h2><div class="host-card"><img class="host-pic" src="${w.img}" style="${w.style||''}" alt="${w.name}"><div><b>💍 아내 ${w.name}</b><br>"여보, 집에 오셔서 너무 좋아요! 오늘도 푹 쉬세요."<br><small>※ 출산 확률 기본 35% (만점 호감 50%) · 180일 쿨다운 · 최대 3명<br>※ 16세가 되면 항해사 영입 & 주인공 교체(세대 계승) 가능!</small></div></div><b>👨‍👩‍👧 우리 가족 (${kids.length}/3명)</b><br>${kidsHtml}<br>`,...btns);
 }
 function hostessView(){
   draw();save();
