@@ -251,6 +251,43 @@ body.in-battle #panel button:disabled{opacity:.42!important}
 .slot-newbtn{display:block;width:100%;min-height:48px;margin:2px 0 0;border-radius:10px;background:linear-gradient(180deg,#e8c264,#b8892d);color:#1b1204;border:1px solid #ffe49b;font-size:15px;font-weight:800;text-align:center}
 #audio-hint{display:none;margin:0 auto 8px;width:fit-content;max-width:100%;background:rgba(10,24,38,.78);border:1px solid rgba(232,195,106,.55);color:#ffe49b;border-radius:999px;padding:4px 12px;font-size:11.5px;font-weight:700;line-height:1.4}
 #audio-hint.on{display:block}
+/* === v84: 정보 탭 · 항해사 카드 · 은행 단위 버튼 · 선장 등용 알림 === */
+.itabs{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 7px}
+#panel .itab{flex:1 1 auto;min-height:36px;padding:5px 6px;margin:0;font-size:11.5px;font-weight:800;text-align:center!important;background:rgba(16,34,52,.9);border:1px solid #3b5f80;color:#cfe0ee;border-radius:8px;white-space:nowrap}
+#panel .itab.on{background:linear-gradient(180deg,#e8c264,#b8892d);color:#1b1204;border-color:#ffe49b}
+.icard{background:rgba(10,26,42,.55);border:1px solid rgba(232,195,106,.32);border-radius:10px;padding:7px 8px;margin:0 0 6px}
+.icard h3{margin:0 0 3px;font-size:12.5px;color:#ffe6a3}
+.istat{display:flex;flex-wrap:wrap;gap:3px 9px;font-size:11.5px;color:#f0e6cf;font-variant-numeric:tabular-nums;line-height:1.6}
+.istat b{color:#ffe49b}
+.off-card{display:flex;gap:8px;align-items:flex-start;background:linear-gradient(180deg,rgba(40,66,94,.55),rgba(18,38,58,.55));border:1px solid rgba(232,195,106,.34);border-radius:10px;padding:7px;margin:0 0 6px}
+.off-ava{width:58px;height:70px;border-radius:8px;border:1.5px solid #c9993e;flex:0 0 auto;background:#132a3e;object-fit:cover}
+.off-info{min-width:0;flex:1 1 auto;font-size:11.5px;line-height:1.5}
+.off-name{font-weight:800;color:#ffe6a3;font-size:13px}
+.off-tag{font-size:10px;font-weight:800;padding:1px 6px;border-radius:99px;background:rgba(232,195,106,.16);color:#ffe6a3;border:1px solid rgba(232,195,106,.45);margin-left:4px;white-space:nowrap}
+.off-tag.trade{background:rgba(72,160,104,.25);color:#a4e8bd;border-color:rgba(143,216,168,.5)}
+.off-tag.fleet{background:rgba(91,146,224,.25);color:#b9d6ff;border-color:rgba(126,176,255,.5)}
+.off-stat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px;margin-top:3px;font-size:10.5px;color:#e6d8b6}
+.off-stat b{color:#ffe49b}
+.bk-sec{margin:6px 0 4px;font-size:12px;font-weight:800;color:#ffe49b}
+.bk-row{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px}
+#panel .bk-row button{margin:0;flex:1 1 17%;min-width:52px;min-height:38px;text-align:center!important;padding:5px 3px;font-size:12px;font-weight:800}
+#panel .bk-row button.bk-dep{background:linear-gradient(180deg,#1e4a34,#123222);border-color:#3f8a5c}
+#panel .bk-row button.bk-wd{background:linear-gradient(180deg,#4a3a1e,#2e2210);border-color:#a98445}
+.bk-amt{display:flex;gap:4px;align-items:center;margin:4px 0 6px;flex-wrap:wrap}
+.bk-amt input{flex:1 1 110px;min-width:0;min-height:38px;border-radius:8px;border:1px solid #7a5c2e;background:#0c1c2c;color:#ffe6a3;font:inherit;font-weight:800;padding:4px 8px;font-size:13px}
+#panel .bk-amt button{margin:0;min-height:38px;flex:1 1 88px;text-align:center!important}
+#recruit-overlay{position:fixed;inset:0;z-index:75;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(4,10,18,.82)}
+#recruit-overlay.on{display:flex}
+.recruit-box{width:100%;max-width:360px;background:linear-gradient(180deg,#16304a,#0a1828);border:2px solid var(--gold2);border-radius:16px;padding:14px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.7);animation:winPop .4s cubic-bezier(.2,1.2,.35,1) both;max-height:92dvh;overflow-y:auto}
+.recruit-box.ok{border-color:#7fd8a0;box-shadow:0 0 28px rgba(127,216,160,.35),0 18px 50px rgba(0,0,0,.7)}
+.recruit-box.fail{border-color:#e0685c;box-shadow:0 0 28px rgba(224,104,92,.3),0 18px 50px rgba(0,0,0,.7)}
+.recruit-ava{width:108px;height:130px;border-radius:12px;border:2px solid #c9993e;background:#132a3e;margin:2px auto 8px;display:block;object-fit:cover}
+.recruit-banner{font-size:1.15rem;font-weight:900;letter-spacing:.05em;margin:2px 0 5px;color:#9ff0bd}
+.recruit-box.fail .recruit-banner{color:#ff9b8a}
+.recruit-name{font-size:1rem;font-weight:900;color:#ffe6a3;margin-bottom:4px}
+.recruit-stats{font-size:11.5px;color:#f0e6cf;margin-bottom:6px;line-height:1.55}
+.recruit-quote{font-size:12px;color:#e6d8b6;background:rgba(0,0,0,.25);border-radius:8px;padding:6px 8px;margin-bottom:9px;line-height:1.5}
+.recruit-box button{width:100%;min-height:44px;margin:0;text-align:center!important;font-weight:900}
 </style></head><body>
 <div id="intro-overlay">
   <img id="intro-bg" src="intro.webp" alt="바다를 항해하는 범선">
@@ -318,6 +355,7 @@ body.in-battle #panel button:disabled{opacity:.42!important}
     </div>
   </div>
 </div>
+<div id="recruit-overlay" role="dialog" aria-modal="true" aria-label="선장 등용 결과"><div class="recruit-box" id="recruit-box"></div></div>
 <script>
 
 const GOODS=[],BASE=[];
@@ -526,6 +564,7 @@ function migratePortIdx(k){
 function normalizeS(o){
   if(!o||typeof o!=='object')return o;
   const legacy=!o.v||o.v<81;
+  const preV84=!o.v||o.v<84;
   if(legacy){
     o.port=migratePortIdx(o.port);
     if(o.quest){if(o.quest.from!=null)o.quest.from=migratePortIdx(o.quest.from);if(o.quest.to!=null)o.quest.to=migratePortIdx(o.quest.to);}
@@ -535,7 +574,7 @@ function normalizeS(o){
     if(o.wife&&o.wife.homePort!=null)o.wife.homePort=migratePortIdx(o.wife.homePort);
     if(Array.isArray(o.dock))o.dock={};
   }
-  o.v=81;
+  o.v=84;
   ['gold','bank','exp','day','ship','cap','hp','max','crew','food','water','ball','mat','gun','head','kills','done','raids'].forEach(k=>{if(!Number.isFinite(+o[k]))o[k]=0;});
   if(!(o.day>=1))o.day=1;
   if(!Array.isArray(o.stats)||o.stats.length<4)o.stats=[3,3,3,3];
@@ -551,6 +590,18 @@ function normalizeS(o){
   if(o.ship==null)o.ship=-1;
   if(o.cap==null)o.cap=SHIPS[o.ship]?SHIPS[o.ship][1]:0;
   if(o.spouse!=null&&!PORTS[o.spouse])o.spouse=null;
+  // v84: 해역 13개 개편 이전 자동무역 지역(0~6) → 새 해역 인덱스
+  if(preV84&&Array.isArray(o.off)){
+    const OLD2NEW=[0,7,8,4,6,10,12];
+    o.off.forEach(of=>{if(of&&of.trade!=null&&Number.isFinite(+of.tradeReg)){const tr=+of.tradeReg;if(tr>=0&&tr<=6)of.tradeReg=OLD2NEW[tr];}});
+  }
+  if(!o.gunLoad||typeof o.gunLoad!=='object')o.gunLoad={};
+  if(!o.gunStock||typeof o.gunStock!=='object')o.gunStock={};
+  if(preV84&&+o.gun>0&&gunLoadTotal(o.gunLoad)===0&&+o.gun<GUNS.length){o.gunLoad[+o.gun]=Math.min(maxGunsOf(o.ship),4);}
+  for(const k in o.gunLoad){if(!(+k>=1&&+k<GUNS.length)||!(+o.gunLoad[k]>0))delete o.gunLoad[k];}
+  trimGunLoad(o.gunLoad,maxGunsOf(o.ship),o.gunStock);
+  o.gun=gunLoadPrimary(o.gunLoad);
+  if(Array.isArray(o.off))o.off.forEach(of=>{if(!of||typeof of!=='object')return;if(!of.gunLoad||typeof of.gunLoad!=='object')of.gunLoad={};for(const k in of.gunLoad){if(!(+k>=1&&+k<GUNS.length)||!(+of.gunLoad[k]>0))delete of.gunLoad[k];}trimGunLoad(of.gunLoad,maxGunsOf(of.ship),o.gunStock);});
   return o;
 }
 
@@ -558,6 +609,136 @@ function normalizeS(o){
 const GUNS=[['없음',0,0,0,0],['팔코넷',.08,800,2,1],['세이커',.14,2000,3,1],['컬버린',.2,4500,4,2],['캐논',.28,9000,4,3],['캐러네이드',.35,15000,3,4],['청동 중포',.45,28000,5,5]];
 const gunRange=i=>(GUNS[i]||GUNS[0])[3]||0;
 const gunDmg=i=>(GUNS[i]||GUNS[0])[4]||0;
+// === v84: 배별 대포 최대 장착 수 (38척) — 소형 2~8문, 중형 10~20문, 대형·전열함 22~40문 ===
+const SHIP_MAX_GUNS=[2,3,4,5,6,7,8,10,12,14, 3,4,6,8,10,12,16,20,28,36, 2,3,4,6,8,10,12,16,18,22, 32,40,24,20,36,26,20,34];
+const maxGunsOf=si=>SHIP_MAX_GUNS[si]||0;
+const gunLoadTotal=l=>{if(!l)return 0;let t=0;for(const k in l)t+=Math.max(0,+l[k]||0);return t};
+const gunLoadPower=l=>{if(!l)return 0;let p=0;for(const k in l)p+=Math.max(0,+l[k]||0)*(GUNS[+k]?GUNS[+k][4]:0);return p};
+const gunLoadRange=l=>{if(!l)return 0;let r=0;for(const k in l)if((+l[k]||0)>0)r=Math.max(r,GUNS[+k]?GUNS[+k][3]:0);return r};
+const gunLoadCrit=l=>{if(!l)return 0;const n=gunLoadTotal(l);if(!n)return 0;let c=0;for(const k in l)c+=(+l[k]||0)*(GUNS[+k]?GUNS[+k][1]:0);return c/n};
+const gunLoadPrimary=l=>{if(!l)return 0;let best=0;for(const k in l)if((+l[k]||0)>0&&+k>best)best=+k;return best};
+const gunLoadLabel=l=>{if(!l)return '없음';const parts=[];for(let i=1;i<GUNS.length;i++)if((+l[i]||0)>0)parts.push(`${GUNS[i][0]}×${l[i]}`);return parts.join(', ')||'없음'};
+function trimGunLoad(load,cap,stock){
+  if(!load)return 0;let t=gunLoadTotal(load),moved=0;
+  for(let i=GUNS.length-1;i>=1&&t>cap;i--){while((+load[i]||0)>0&&t>cap){load[i]=+load[i]-1;t--;moved++;if(stock)stock[i]=(+stock[i]||0)+1;if(!load[i])delete load[i];}}
+  return moved;
+}
+const myGunLoad=()=>S.gunLoad||(S.gunLoad={});
+const hasGuns=()=>gunLoadTotal(S.gunLoad||{})>0;
+function fitFlagGuns(){if(!S.gunLoad||typeof S.gunLoad!=='object')S.gunLoad={};if(!S.gunStock||typeof S.gunStock!=='object')S.gunStock={};trimGunLoad(S.gunLoad,maxGunsOf(S.ship),S.gunStock);S.gun=gunLoadPrimary(S.gunLoad);}
+function fitOfficerGuns(o){if(!o)return;if(!o.gunLoad||typeof o.gunLoad!=='object')o.gunLoad={};if(!S.gunStock||typeof S.gunStock!=='object')S.gunStock={};trimGunLoad(o.gunLoad,maxGunsOf(o.ship),S.gunStock);}
+// === v84: 전설의 해적 — 카리브해·동아프리카·인도양(인도)·동아시아 4개 해역에만 출현 ===
+const LEGENDS=[
+  {id:'teach',name:'검은 수염 티치',title:'카리브해의 공포',region:7,lvBonus:10,shipIdx:19,capStats:[40,36,42,44]},
+  {id:'avery',name:'헨리 에이버리',title:'동아프리카의 유령',region:6,lvBonus:10,shipIdx:18,capStats:[38,34,39,41]},
+  {id:'lebas',name:'올리비에 르바쉬르',title:'인도양의 재앙',region:10,lvBonus:10,shipIdx:19,capStats:[48,44,50,52]},
+  {id:'zheng',name:'국성야 정성공',title:'동아시아의 해룡',region:12,lvBonus:10,shipIdx:18,capStats:[55,50,58,60]}
+];
+const LEGEND_BY_REGION={};LEGENDS.forEach((L,i)=>{LEGEND_BY_REGION[L.region]=i});
+// === v84: 배 종류별 외형 (m: 돛대 수, rig: 돛 형태, sz: 크기, castle: 선미 누각, oars: 노 수, decks: 포열, 특수장식) ===
+const SHIP_LOOK=[
+  {m:1,rig:'lateen',sz:.82,castle:0,oars:0},                    // 0 바르카
+  {m:2,rig:'lateen',sz:.85,castle:0,oars:0},                    // 1 피나스
+  {m:1,rig:'square',sz:.78,castle:0,oars:0},                    // 2 타르탄
+  {m:2,rig:'lateen',sz:.92,castle:1,oars:0},                    // 3 카라벨 라티나
+  {m:2,rig:'square',sz:.98,castle:1,oars:0},                    // 4 카라벨 레돈다
+  {m:2,rig:'gaff',sz:1.02,castle:0,oars:0},                     // 5 스쿠너
+  {m:2,rig:'square',sz:1.02,castle:1,oars:0},                   // 6 브리그
+  {m:3,rig:'square',sz:1.12,castle:2,oars:0},                   // 7 카락
+  {m:3,rig:'square',sz:1.12,castle:1,oars:0},                   // 8 바크
+  {m:3,rig:'square',sz:1.18,castle:1,oars:0,sleek:1},           // 9 클리퍼
+  {m:1,rig:'lateen',sz:.8,castle:0,oars:5},                     // 10 펠루카
+  {m:1,rig:'gaff',sz:.88,castle:0,oars:0},                      // 11 슬루프
+  {m:2,rig:'square',sz:1.0,castle:1,oars:0},                    // 12 브리가틴
+  {m:1,rig:'lateen',sz:1.02,castle:1,oars:8},                   // 13 갤리
+  {m:2,rig:'lateen',sz:1.08,castle:1,oars:10},                  // 14 플랑드르 갤리
+  {m:3,rig:'square',sz:1.04,castle:1,oars:0},                   // 15 코르벳
+  {m:3,rig:'square',sz:1.14,castle:1,oars:0,stripe:1},          // 16 프리깃
+  {m:3,rig:'lateen',sz:1.2,castle:2,oars:10},                   // 17 갤리어스
+  {m:3,rig:'square',sz:1.28,castle:2,oars:0,decks:2},           // 18 전열함(3급)
+  {m:3,rig:'square',sz:1.4,castle:2,oars:0,decks:3},            // 19 전열함(1급)
+  {m:0,rig:'square',sz:.78,castle:0,oars:0,flat:1},             // 20 바지선
+  {m:1,rig:'square',sz:.84,castle:1,oars:0},                    // 21 코그
+  {m:2,rig:'square',sz:.9,castle:1,oars:0},                     // 22 후커
+  {m:2,rig:'square',sz:1.0,castle:2,oars:0},                    // 23 카벨
+  {m:3,rig:'square',sz:1.08,castle:1,oars:0,narrow:1},          // 24 플류트
+  {m:3,rig:'square',sz:1.16,castle:2,oars:0},                   // 25 나오
+  {m:3,rig:'square',sz:1.1,castle:1,oars:0},                    // 26 핀크
+  {m:3,rig:'square',sz:1.24,castle:2,oars:0},                   // 27 갤리온(상업)
+  {m:3,rig:'square',sz:1.32,castle:2,oars:0},                   // 28 인디아맨
+  {m:4,rig:'square',sz:1.42,castle:2,oars:0},                   // 29 대형 갤리온
+  {m:2,rig:'square',sz:1.1,castle:0,oars:0,turtle:1},           // 30 거북선
+  {m:4,rig:'square',sz:1.44,castle:2,oars:0,decks:3},           // 31 무적함대 기함
+  {m:5,rig:'junk',sz:1.5,castle:2,oars:0,junk:1},               // 32 정화 보선
+  {m:3,rig:'square',sz:1.22,castle:2,oars:0,gold:1},            // 33 골든 하인드
+  {m:3,rig:'lateen',sz:1.28,castle:2,oars:12,stripe:1},         // 34 베네치아 갤리어스
+  {m:2,rig:'lateen',sz:1.24,castle:1,oars:14},                  // 35 오스만 대갤리
+  {m:1,rig:'lateen',sz:1.06,castle:0,oars:0,dhow:1},            // 36 아라비아 로열 다우
+  {m:3,rig:'square',sz:1.34,castle:2,oars:0,dark:1}             // 37 퀸 앤스 리벤지
+];
+function drawShipShape(c,x,y,shipIdx,opt){
+  opt=opt||{};
+  const L=SHIP_LOOK[shipIdx]||SHIP_LOOK[0];
+  const kind=opt.kind||'merchant', size=opt.size||22, dir=opt.dir||1;
+  const pal=kind==='player'?{hull:'#8a5a2e',hull2:'#5d3a1a',trim:'#ffd23f',sail:'#f7ecd0',sail2:'#d9c59a',flag:'#ffd23f'}
+    :kind==='ally'?{hull:'#3d5a72',hull2:'#263b4f',trim:'#9fd0ff',sail:'#e6f0f5',sail2:'#b8cbd8',flag:'#58b0e0'}
+    :kind==='pirate'?{hull:'#3a2222',hull2:'#1f1111',trim:'#d9534f',sail:'#2b2b30',sail2:'#17171a',flag:'#e03c31'}
+    :{hull:'#96754a',hull2:'#5f4828',trim:'#e8d8a8',sail:'#f2ecd9',sail2:'#cdbf9e',flag:'#5ec08a'};
+  if(L.dark){pal.hull='#241a1a';pal.hull2='#120c0c';pal.trim='#d9534f';pal.sail='#9a2222';pal.sail2='#4a1010';pal.flag='#ff4b3e';}
+  if(L.gold){pal.hull='#8a6a1e';pal.hull2='#5a4310';pal.trim='#ffe27a';pal.sail='#f7ecd0';pal.sail2='#d9c59a';}
+  const s=size*(L.sz||1), hw=s*0.52, hh=s*0.26;
+  c.save();c.translate(x,y);if(dir<0)c.scale(-1,1);
+  c.fillStyle='rgba(0,10,20,0.35)';c.beginPath();c.ellipse(0,hh*0.8,hw*1.02,hh*0.42,0,0,7);c.fill();
+  if(L.oars){c.strokeStyle=pal.trim;c.lineWidth=Math.max(1,s*0.045);c.lineCap='round';const n=L.oars;for(let k=0;k<n;k++){const ox=-hw*0.75+(hw*1.5)*k/(n-1||1);const side=k%2?1:-1;c.beginPath();c.moveTo(ox,hh*0.18);c.lineTo(ox-s*0.09,hh*0.18+side*hh*0.78);c.stroke();}}
+  c.beginPath();
+  c.moveTo(-hw,-hh*0.1);
+  c.quadraticCurveTo(-hw*0.95,hh*0.55,-hw*0.55,hh*0.7);
+  c.lineTo(hw*0.62,hh*0.7);
+  c.quadraticCurveTo(hw*1.02,hh*0.35,hw*1.12,-hh*0.35);
+  c.quadraticCurveTo(hw*0.6,hh*0.08,-hw*0.5,hh*0.05);
+  c.closePath();
+  c.fillStyle=L.turtle?'#4c4c46':pal.hull;c.fill();
+  c.strokeStyle=pal.hull2;c.lineWidth=Math.max(1,s*0.035);c.stroke();
+  if(L.stripe||L.decks){
+    c.fillStyle=pal.trim;const rows=L.decks||1;
+    for(let r=0;r<rows;r++){const gy=hh*0.14+r*hh*0.2;for(let gx=-hw*0.62;gx<hw*0.62;gx+=s*0.14)c.fillRect(gx,gy,s*0.05,s*0.05);}
+  }
+  if(L.castle){
+    const cw=hw*(L.castle>=2?0.5:0.38),ch=hh*(L.castle>=2?0.95:0.55);
+    c.fillStyle=pal.hull;c.strokeStyle=pal.hull2;c.lineWidth=Math.max(1,s*0.03);
+    c.fillRect(-hw*0.95,-hh*0.1-ch,cw,ch);c.strokeRect(-hw*0.95,-hh*0.1-ch,cw,ch);
+    c.fillStyle=pal.trim;c.fillRect(-hw*0.95,-hh*0.1-ch,cw,Math.max(1,s*0.04));
+  }
+  if(L.turtle){
+    c.fillStyle='#6b6b60';c.beginPath();c.moveTo(-hw*0.85,-hh*0.15);c.quadraticCurveTo(0,-hh*0.95,hw*0.72,-hh*0.2);c.closePath();c.fill();c.strokeStyle='#2e2e2a';c.stroke();
+    c.strokeStyle='#d8c98a';c.lineWidth=Math.max(1,s*0.04);for(let k=0;k<5;k++){const px=-hw*0.6+k*hw*0.3;c.beginPath();c.moveTo(px,-hh*0.55);c.lineTo(px,-hh*0.86);c.stroke();}
+    c.fillStyle='#9a1f1b';c.beginPath();c.arc(hw*0.9,-hh*0.4,s*0.1,0,7);c.fill();
+  }
+  const m=L.m||0;
+  for(let k=0;k<m;k++){
+    const t=m===1?0.5:m===2?0.3+0.4*k:0.2+0.6*k/Math.max(1,m-1);
+    const mx=-hw*0.65+hw*1.35*t;
+    const mh=hh*(L.junk?3.0:L.sleek?2.7:m>=3?2.5:2.1);
+    c.strokeStyle=pal.hull2;c.lineWidth=Math.max(1,s*0.045);
+    c.beginPath();c.moveTo(mx,hh*0.08);c.lineTo(mx,-mh);c.stroke();
+    c.fillStyle=pal.flag;const fw=s*0.16,fh=s*0.09;
+    c.beginPath();c.moveTo(mx,-mh);c.lineTo(mx+fw,-mh+fh*0.5);c.lineTo(mx,-mh+fh);c.closePath();c.fill();
+    c.fillStyle=pal.sail;c.strokeStyle=pal.sail2;c.lineWidth=Math.max(.8,s*0.02);
+    if(L.rig==='lateen'){
+      c.beginPath();c.moveTo(mx-s*0.02,-mh*0.92);c.lineTo(mx+s*0.42,-mh*0.42);c.lineTo(mx+s*0.12,-mh*0.22);c.closePath();c.fill();c.stroke();
+    }else if(L.rig==='gaff'){
+      c.beginPath();c.moveTo(mx,-mh*0.9);c.lineTo(mx+s*0.32,-mh*0.82);c.lineTo(mx+s*0.3,-mh*0.3);c.lineTo(mx,-mh*0.24);c.closePath();c.fill();c.stroke();
+    }else if(L.rig==='junk'){
+      for(let b=0;b<3;b++){const sy=-mh*0.9+b*mh*0.26;const ww=s*(0.28+b*0.04);c.beginPath();c.moveTo(mx-ww*0.4,sy);c.quadraticCurveTo(mx+ww*0.5,sy-s*0.05,mx+ww*0.55,sy+s*0.07);c.lineTo(mx-ww*0.35,sy+s*0.08);c.closePath();c.fill();c.stroke();c.fillStyle='#d9a441';c.fillRect(mx-ww*0.4,sy+s*0.05,ww,s*0.025);c.fillStyle=pal.sail;}
+    }else{
+      const bands=(m>=3&&t>0.45)?2:1;
+      for(let b=0;b<bands;b++){const sw2=s*(0.32+t*0.1),sh2=mh*0.24;const sy=-mh*0.88+b*mh*0.3;c.fillRect(mx-sw2/2,sy,sw2,sh2);c.strokeRect(mx-sw2/2,sy,sw2,sh2);}
+    }
+  }
+  c.strokeStyle=pal.hull2;c.lineWidth=Math.max(1,s*0.045);
+  c.beginPath();c.moveTo(hw*0.85,hh*0.05);c.lineTo(hw*1.3,-hh*0.35);c.stroke();
+  c.restore();
+}
 // 선수상: 이름, 기능, 가격, 설명
 const HEADS=[['없음','',0,''],['갈매기','fast',1500,'속도 +10%'],['돌고래','storm',3000,'폭풍 면역'],['인어','sell',5000,'판매가 +8%'],['사자','atk',6000,'공격 +15%'],['성녀','def',8000,'피격 25% 방어'],['올빼미','save',4000,'식량·물 절약'],['해마','dodge',7000,'해적 추격 둔화'],['용','loot',12000,'전리품 +50%']];
 const SUP=[['food','식량',5],['water','물',3],['ball','포탄',20],['mat','수리자재',60]];
@@ -586,6 +767,11 @@ function snap(p){
   for(let r=0;r<40;r++){let best=-1,bd=1e9;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const ny=y+dy,m=ny*GW+(x+dx+GW)%GW,d=dx*dx+dy*dy;if(ny>=0&&ny<GH&&SEA[m]&&d<bd){bd=d;best=m}}if(best>=0)return best}
   return 90*GW+20;
 }
+function snapNear(p,maxR){
+  const x=Math.floor((p[0]+GW)%GW),y=Math.round(Math.max(0,Math.min(GH-1,p[1])));
+  for(let r=0;r<=maxR;r++){let best=-1,bd=1e9;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const ny=y+dy,m=ny*GW+(x+dx+GW)%GW,d=dx*dx+dy*dy;if(ny>=0&&ny<GH&&SEA[m]&&d<bd){bd=d;best=m}}if(best>=0)return best;}
+  return -1;
+}
 const NB=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],mid=k=>[k%GW+.5,Math.floor(k/GW)+.5];
 const clear=(a,b)=>{const dx=wd(b[0]-a[0]),dy=b[1]-a[1],n=Math.ceil(Math.hypot(dx,dy)*3);for(let i=1;i<n;i++)if(!isSea(a[0]+dx*i/n,a[1]+dy*i/n))return false;return true};
 function route(a,b){
@@ -596,41 +782,60 @@ function route(a,b){
   const path=[cells[0]];for(let i=0;i<cells.length-1;){let j=Math.min(cells.length-1,i+60);while(j>i+1&&!clear(cells[i],cells[j]))j--;path.push(cells[j]);i=j}
   path.push(b.slice());return path;
 }
-let S,price,foe,me,npcs=[],timer,Z=10,cam=null,busy=false,tick=0,shipPulse=0,destPulse=0,destPortIdx=null;
+let S,price,foe,me,npcs=[],timer,Z=10,cam=null,busy=false,tick=0,shipPulse=0,destPulse=0,destPortIdx=null,moveMarker=null;
 const $=id=>document.getElementById(id),cv=()=>$('map');
 // 선원 최소/최대 (30종)
 const MIN=[5,8,10,14,18,22,28,38,46,55, 8,12,18,30,40,48,60,75,90,120, 5,9,12,16,20,26,32,42,50,62, 40,65,55, 45,60,52,35,58];
 const MAX=[20,30,36,48,60,72,88,110,130,160, 28,40,56,80,105,125,155,190,230,280, 24,36,48,62,76,94,115,140,170,210, 120,180,220, 140,190,175,110,165];
 const STAT=['항해술','운영술','검술','포술'];
-// 항해사 24명 (남녀 균형 12/12): [이름, 항해, 운영, 검술, 포술, 고용비, 지역(0~6), 성별]
-const REG_NAMES=['유럽·지중해','카리브·북미','중남미·태평양','서·남아프리카','동아프리카·중동','인도·동남아','동아시아·오세아니아'];
-const REG_REQ_LV=[1,9,12,4,7,10,14];
+// v84: 13개 해역 — 난이도 약한 순(요구 레벨 단조 상승): 유럽→북유럽→북아프리카→동지중해 아랍권→서아프리카→남아프리카→동아프리카→카리브해→남아메리카→홍해·바스라 아랍권→인도→동남아시아→동아시아
+const REG_NAMES=['유럽','북유럽','북아프리카','동지중해 아랍권','서아프리카','남아프리카','동아프리카','카리브해','남아메리카','홍해·바스라 아랍권','인도','동남아시아','동아시아'];
+const REG_REQ_LV=[1,3,5,7,9,12,15,18,21,24,27,30,33];
+const REG_FULL_NAMES=['유럽(서유럽·지중해)','북유럽','북아프리카','동지중해 아랍권(아테네~이스탄불~알렉산드리아)','서아프리카','남아프리카','동아프리카','카리브해','남아메리카','홍해·바스라 아랍권','인도(인도양)','동남아시아','동아시아'];
+const TRADE_MULT=[1.0,1.15,1.3,1.5,1.7,1.95,2.2,2.5,2.8,3.1,3.45,3.8,4.2];
+const REG_THEME=[0,0,4,4,3,3,3,1,2,4,5,5,6];
 function portReqLv(pi){
   if(typeof START_PORTS!=='undefined'&&START_PORTS[S.job]===pi)return 1;
+  // v84: 현재 스토리 목적지 항구는 해역 잠금과 별개로 항상 개방 (스토리 진행이 레벨 잠금에 막히지 않도록)
+  try{if(typeof currentStoryObj==='function'){const cs=currentStoryObj();if(cs&&cs.port===pi)return 1;}}catch(e){}
   return REG_REQ_LV[portRegion(pi)]||1;
 }
 function canSailPort(pi){
   return lv()>=portReqLv(pi);
 }
 const REG_PORTS=[
-  ['리스본','런던','베네치아','이스탄불','알렉산드리아','마르세유','제노바','아테네','튀니스','알제','암스테르담','함부르크','코펜하겐','스톡홀름','바르셀로나','발렌시아','세비야','나폴리','팔레르모','낭트','브리스톨','더블린','오슬로','그단스크','리가'],
-  ['하바나','산후안','카르타헤나','파나마','보스턴','퀘벡'],
-  ['아카풀코','리우데자네이루','리마','부에노스아이레스','발파라이소','호놀룰루'],
-  ['라스팔마스','세네갈','루안다','케이프타운'],
-  ['모잠비크','잔지바르','아덴','호르무즈'],
-  ['고아','캘리컷','콜롬보','페구','아체','말라카','방콕','사이공','하노이','자카르타','수라바야','브루나이','마닐라'],
-  ['광저우','마카오','취안저우','항주','천진','동래','한양','나가사키','사카이','시드니']
+  ['리스본','베네치아','세비야','바르셀로나','마르세유','제노바','나폴리','라구사','포르투','히혼','보르도','낭트','말라가','발렌시아','피사','시라쿠사','칼리아리','팔레르모'], // 0 유럽
+  ['런던','암스테르담','함부르크','코펜하겐','스톡홀름','더블린','오슬로','그단스크','리가','앤트워프','브레멘','뤼베크','베르겐','에든버러','브리스톨','플리머스','도버','칼레'], // 1 북유럽
+  ['탕헤르','알제','튀니스','트리폴리','세우타','카사블랑카','라스팔마스'], // 2 북아프리카
+  ['아테네','이스탄불','알렉산드리아','테살로니키','베이루트','오데사'], // 3 동지중해 아랍권
+  ['세네갈','카보베르데','라고스','엘미나'], // 4 서아프리카
+  ['케이프타운','루안다'], // 5 남아프리카
+  ['모잠비크','몸바사','잔지바르'], // 6 동아프리카
+  ['하바나','산후안','산토도밍고','카르타헤나','파나마','베라크루스','보스턴','뉴욕','퀘벡'], // 7 카리브해
+  ['리우데자네이루','리마','부에노스아이레스','발파라이소','살바도르','아카풀코','호놀룰루'], // 8 남아메리카
+  ['아덴','무스카트','호르무즈','바스라','제다','소코트라'], // 9 홍해·바스라 아랍권
+  ['캘리컷','고아','코친','마드라스','콜롬보','디우','캘커타','퐁디셰리'], // 10 인도
+  ['말라카','아체','자카르타','마닐라','하노이','방콕','사이공','페구','브루나이','수라바야'], // 11 동남아시아
+  ['광저우','나가사키','시드니','마카오','취안저우','상하이','동래','한양','에도','멜버른','항주','북경','타이난','제주','나하','사카이','덕원','천진'] // 12 동아시아
 ];
-const portRegion=i=>{const n=PORTS[i][0];const k=REG_PORTS.findIndex(list=>list.includes(n));if(k>=0)return k;const [,lon,lat]=PORTS[i];if(lon<-30)return lon<-140?2:(lat>=18?1:2);if(lon>=60)return lon>=105?6:5;if(lat>=36)return 0;return lon<32?3:4};
+const _REG_PORT_OF={};REG_PORTS.forEach((list,r)=>list.forEach(nm=>{_REG_PORT_OF[nm]=r}));
+const portRegion=i=>{const n=PORTS[i][0];if(_REG_PORT_OF[n]!=null)return _REG_PORT_OF[n];const [,lon,lat]=PORTS[i];if(lon<-30)return lon<-140?8:(lat>=18?7:8);if(lon>=95)return lon>=105?12:11;if(lon>=60)return 10;if(lon>=40)return 9;if(lon>=32)return 3;if(lat<0)return 5;if(lat<20)return 4;return 0;};
 const regPortIdxs=r=>REG_PORTS[r].map(nm=>portIndexByName(nm)).filter(i=>i>=0);
+// 항해사 36명: [이름, 항해, 운영, 검술, 포술, 고용비, 해역(0~12), 성별]
 const OFF=[
   ['마리아',8,4,2,2,800,0,'여'],['루카',3,9,2,2,1500,0,'남'],['엘레나',6,8,3,3,1900,0,'여'],['요한',3,4,5,8,2800,0,'남'],
-  ['앤 보니',7,4,9,7,3600,1,'여'],['디에고',4,2,9,3,1400,1,'남'],['바르보사',6,4,10,8,6500,1,'남'],['카밀라',8,6,5,5,2600,1,'여'],
-  ['이소벨',7,7,4,6,2900,2,'여'],['마르코',8,5,5,4,2200,2,'남'],['발레리아',5,8,6,6,3100,2,'여'],['페르난도',6,6,8,6,3400,2,'남'],
-  ['아미나',8,6,4,4,2100,3,'여'],['콰메',6,5,8,5,2300,3,'남'],['자라',7,8,3,4,2400,3,'여'],
-  ['아이샤',7,7,3,2,2500,4,'여'],['타리크',6,5,7,8,3200,4,'남'],['야스민',5,9,4,4,2700,4,'여'],
-  ['라니',8,7,3,4,2800,5,'여'],['시라',6,5,7,7,3000,5,'남'],['메이린',7,8,4,5,3100,5,'여'],
-  ['소라',9,5,6,4,4000,6,'여'],['한',2,3,4,9,1200,6,'남'],['윤서',8,8,5,6,3800,6,'여']
+  ['앤 보니',7,4,9,7,3600,7,'여'],['디에고',4,2,9,3,1400,7,'남'],['바르보사',6,4,10,8,6500,7,'남'],['카밀라',8,6,5,5,2600,7,'여'],
+  ['이소벨',7,7,4,6,2900,8,'여'],['마르코',8,5,5,4,2200,8,'남'],['발레리아',5,8,6,6,3100,8,'여'],['페르난도',6,6,8,6,3400,8,'남'],
+  ['아미나',8,6,4,4,2100,4,'여'],['콰메',6,5,8,5,2300,4,'남'],['자라',7,8,3,4,2400,4,'여'],
+  ['아이샤',7,7,3,2,2500,6,'여'],['타리크',6,5,7,8,3200,6,'남'],['야스민',5,9,4,4,2700,6,'여'],
+  ['라니',8,7,3,4,2800,10,'여'],['시라',6,5,7,7,3000,10,'남'],['메이린',7,8,4,5,3100,10,'여'],
+  ['소라',9,5,6,4,4000,12,'여'],['한',2,3,4,9,1200,12,'남'],['윤서',8,8,5,6,3800,12,'여'],
+  ['아스트리드',7,6,4,5,2400,1,'여'],['스벤',6,8,6,4,2600,1,'남'],
+  ['유세프',5,8,7,6,2500,2,'남'],['살마',8,6,3,4,2300,2,'여'],
+  ['드라가나',6,7,5,7,3000,3,'여'],['니콜라스',5,7,8,6,3200,3,'남'],
+  ['은디베',6,6,8,5,2700,5,'남'],['아마라',8,7,4,4,2600,5,'여'],
+  ['자파르',6,5,8,7,3300,9,'남'],['레일라',7,8,4,5,3100,9,'여'],
+  ['수리야',8,7,5,5,3200,11,'여'],['아르준',6,6,8,6,3300,11,'남']
 ];
 const offName=o=>o.custom&&o.name?o.name:(OFF[o.id]?OFF[o.id][0]:'항해사');
 const offGender=o=>o.custom?(o.gender||'여'):(OFF[o.id]?OFF[o.id][7]:'남');
@@ -641,9 +846,9 @@ const hasHostess=pi=>HOSTESS_HUBS.has(pi);
 function portRegionBg(pi){
   const r=portRegion(pi);
   if(r===0||r===1)return 'port-bg.jpg';
-  if(r===2||r===3||r===4)return 'port-arabia.jpg';
-  if(r===5)return 'port-asia.jpg';
-  return 'port-americas.jpg';
+  if(r===7||r===8)return 'port-americas.jpg';
+  if(r===10||r===11||r===12)return 'port-asia.jpg';
+  return 'port-arabia.jpg';
 }
 const HOST_PICS=Array.from({length:30},(_,i)=>`host-${String(i+1).padStart(2,'0')}.jpg`);
 const HOST_NAMES_ALT=['마리아','카르멘','비앙카','마르타','아미나','연화','엘리자베스','카미유','엘레나','레일라','야스민','프리야','메이린','하나','말리카','아비바','세라피나','이사벨','아나','루나','클라라','파티마','나탈리','프레이야','다리아','네페르티티','자미라','니아','로렌','이네스'];
@@ -670,7 +875,7 @@ function portOfficers(portIdx){
   if(OFFICER_HUBS.has(portIdx)){
     if(all.length<=3)return all;
     const start=(portIdx+month)%all.length;
-    return [0,1,2].map(k=>all[(start+k)%all.length]);
+    return Array.from({length:Math.min(3,all.length)},(_,k)=>all[(start+k)%all.length]);
   }
   const slot=(portIdx%12);
   if((month%12)===slot) return [all[(portIdx+month)%all.length]];
@@ -680,7 +885,7 @@ function portOfficers(portIdx){
 const CAP_F=['클라라','로자','이사벨','메리','나디아','세라','카타리나','하은','아야','리나','파티마','소피아'];
 const CAP_M=['블랙','라파엘','헨리','에드워드','카림','지훈','켄지','페드로','호르헤','빅터','알렉스','오마르'];
 const PIRATE_BANDS=['검은 수염단','붉은 해골단','철갈고리단','폭풍 까마귀단','심연의 닻단','진홍 돛단'];
-const fresh=()=>({v:81,gold:3000,port:0,day:1,cargo:{},job:0,ship:0,cap:20,hp:5,max:5,crew:10,off:[],exp:0,stats:[3,3,3,3],gun:0,head:0,food:10,water:10,ball:5,mat:2,quest:null,kills:0,done:0,raids:0,starve:0,bank:0,loan:null,bag:{},eqW:null,eqA:null,mktTrend:{},mktStock:{},avgBuy:{},seen:{}});
+const fresh=()=>({v:84,gold:3000,port:0,day:1,cargo:{},job:0,ship:0,cap:20,hp:5,max:5,crew:10,off:[],exp:0,stats:[3,3,3,3],gun:0,gunLoad:{},gunStock:{},head:0,food:10,water:10,ball:5,mat:2,quest:null,kills:0,done:0,raids:0,starve:0,bank:0,loan:null,bag:{},eqW:null,eqA:null,mktTrend:{},mktStock:{},avgBuy:{},seen:{}});
 const stat=k=>S.stats[k]+Math.floor(Math.max(0,...S.off.filter(o=>o.ship==null).map(o=>o.s[k]))/2);
 function gain(n){
   const before=lv();S.exp+=n;
@@ -752,24 +957,37 @@ function stockInfo(pi,g){
   return o;
 }
 function marketTick(dDays){if(!(dDays>0)||typeof S==='undefined'||!S)return;const T=mktTrendMap(),M=mktStockMap();const decay=1-Math.exp(-dDays/40);for(const k in T){const v=num(T[k])||1;const nv=v+(1-v)*decay;if(Math.abs(nv-1)<0.003)delete T[k];else T[k]=Math.round(nv*10000)/10000}const today=Math.floor(num(S.day)||1);for(const k in M){const o=M[k];if(!o||typeof o!=='object')continue;if(today>=num(o.next)){const [pi,g]=k.split('_').map(Number);const cap=goodStockCap(g);o.cap=cap;o.q=cap;o.next=today+goodRestockDays(pi,g);}}}
-function spawn(pirate,region){
+function spawn(pirate,region,legendIdx){
   const reg=typeof region=='number'?region:R(REG_PORTS.length);
   const rlist=regPortIdxs(reg);
   const i=rlist.length?rlist[R(rlist.length)]:R(PORTS.length);
   let j=rlist.length>1?rlist[R(rlist.length)]:(i+1)%PORTS.length;
   if(j==i)j=rlist.length>1?rlist[(rlist.indexOf(i)+1)%rlist.length]:(i+1)%PORTS.length;
   const pos=P(i);
-  const regBase=[1,5,6,3,4,6,7][reg]||2;
-  const lv_=Math.max(1,Math.min(30,regBase+R(6)+Math.floor((typeof S!='undefined'&&S?lv():1)*0.25)));
+  // v84: 해역별 레벨 — REG_REQ_LV 순서대로 단조 상승 (전설의 해적은 지정된 4개 해역에만 출현)
+  if(legendIdx==null&&pirate&&LEGEND_BY_REGION[reg]!=null&&Math.random()<0.10)legendIdx=LEGEND_BY_REGION[reg];
+  const L=legendIdx>=0&&LEGENDS[legendIdx]?LEGENDS[legendIdx]:null;
+  if(L&&!pirate)pirate=true;
+  const regBase=REG_REQ_LV[reg]||1;
+  const plv=Math.floor((typeof S!=='undefined'&&S?lv():1)*0.15);
+  const lv_=L?Math.max(1,Math.min(60,regBase+L.lvBonus+R(3))):Math.max(1,Math.min(60,regBase+R(3)+plv));
   const isF=Math.random()<0.5;
-  const capName=(isF?CAP_F:CAP_M)[R(isF?CAP_F.length:CAP_M.length)];
-  const baseStat=2+Math.floor(lv_*0.65);
-  const capStats=pirate
-    ?[baseStat+R(3),Math.max(2,baseStat-1+R(3)),baseStat+1+R(4),baseStat+1+R(4)]
-    :[baseStat+1+R(3),baseStat+1+R(4),Math.max(2,baseStat-1+R(2)),baseStat+R(3)];
-  const rTag=reg==1?'카리브 ':'';
-  const name=pirate?`${rTag}${PIRATE_BANDS[R(PIRATE_BANDS.length)]}`:`${PORTS[i][0]} 상선`;
-  return{pirate,region:reg,pos,dir:1,path:route(pos,P(j)),cool:30,name,lv:lv_,capName,gender:isF?'여':'남',capStats};
+  const capName=L?L.name:(isF?CAP_F:CAP_M)[R(isF?CAP_F.length:CAP_M.length)];
+  // v84: NPC 상선·해적 선장은 일반 주점 항해사보다 훨씬 뛰어난 기본 능력치
+  const baseStat=6+Math.floor(lv_*1.0);
+  const capStats=L?L.capStats.slice():pirate
+    ?[baseStat+2+R(2),baseStat+R(2),baseStat+3+R(2),baseStat+3+R(2)]
+    :[baseStat+1+R(2),baseStat+1+R(2),baseStat+R(2),baseStat+1+R(2)];
+  // v84: 해역이 높을수록 더 큰 배 + 해역·레벨에 따라 포 종류·설치 개수(최대 포수 내) 상승
+  const tier=Math.max(0,Math.min(9,Math.floor((lv_-1)/4)));
+  const shipIdx=L?L.shipIdx:(pirate?Math.min(19,10+tier):Math.min(29,20+tier));
+  const maxG=SHIP_MAX_GUNS[shipIdx]||2;
+  const gunType=Math.max(1,Math.min(6,1+Math.floor((lv_-1)/7)));
+  const gunCount=Math.max(1,Math.min(maxG,Math.round(maxG*(0.4+0.05*tier))));
+  const gunLoad={[gunType]:gunCount};
+  const rTag=reg===7?'카리브 ':'';
+  const name=L?`☠ 전설의 해적 ${L.name}`:pirate?`${rTag}${PIRATE_BANDS[R(PIRATE_BANDS.length)]}`:`${PORTS[i][0]} 상선`;
+  return{pirate,region:reg,pos,dir:1,path:route(pos,P(j)),cool:30,name,lv:lv_,capName,gender:isF?'여':'남',capStats,shipIdx,gunType,gunCount,gunLoad,gunPower:gunLoadPower(gunLoad),gunRange:gunLoadRange(gunLoad),legend:L?LEGENDS.indexOf(L):null,legendTitle:L?L.title:''};
 }
 function move(o,sp){while(sp>0&&o.path.length){const t=o.path[0],dx=wd(t[0]-o.pos[0]),dy=t[1]-o.pos[1],l=Math.hypot(dx,dy);if(Math.abs(dx)>0.05)o.dir=dx>0?1:-1;if(l<=sp){o.pos=t.slice();o.path.shift();sp-=l}else{o.pos=[(o.pos[0]+dx/l*sp+360)%360,o.pos[1]+dy/l*sp];sp=0}}}
 function draw(){
@@ -810,24 +1028,14 @@ function draw(){
       if(!clash||isMain){placed.push([bx,by,bx+bw,by+bh]);const locked=lv()<portReqLv(i);text(locked?`🔒${p[0]}`:p[0],x,y+17,i==S.port?'#ffe169':i==me.dest?'#a8f0b0':locked?'#d0c6b5':'#fff')}
     }
   });
-  const boat=(x,y,kind,dir,label,lcol)=>{
-    const im=SHIP_IMGS[kind];
+  // v84: 배 종류별 외형 — ship.idx(선형)에 따라 돛·선체·노·누각이 확실히 다름
+  const boat=(x,y,kind,dir,label,lcol,shipIdx)=>{
     const sw=Math.round(Math.max(14,Math.min(24,11+Z*0.55)))+(kind=='player'?3:0);
-    if(x<-sw||x>W+sw||y<-sw||y>H+sw)return;
-    c.save();
-    c.fillStyle='rgba(0,10,20,0.42)';c.beginPath();c.ellipse(x,y+3,sw*0.40,sw*0.13,0,0,7);c.fill();
-    if(im&&im.complete&&im.naturalWidth){
-      const sh=Math.round(sw*im.naturalHeight/im.naturalWidth);
-      c.translate(x,y+4);if(dir<0)c.scale(-1,1);
-      c.drawImage(im,-sw/2,-sh*0.86,sw,sh);
-    }else{
-      c.fillStyle=kind=='pirate'?'#222':kind=='player'?'#ffd23f':'#eee';
-      c.fillRect(x-8,y-8,16,10);
-    }
-    c.restore();
-    if(label)text(label,x,y-Math.round(sw*0.92)-3,lcol||'#fff');
+    if(x<-sw*2||x>W+sw*2||y<-sw*2||y>H+sw*2)return;
+    drawShipShape(c,x,y+3,shipIdx,{kind,dir:dir||1,size:sw});
+    if(label)text(label,x,y-Math.round(sw*1.05)-4,lcol||'#fff');
   };
-  npcs.forEach(n=>boat(X(n.pos[0]),Y(n.pos[1]),n.pirate?'pirate':'merchant',n.dir||1,Z>5?(n.pirate?`☠ Lv.${n.lv||1}`:`Lv.${n.lv||1}`):'',n.pirate?'#ff8a7a':'#cde8ff'));
+  npcs.forEach(n=>boat(X(n.pos[0]),Y(n.pos[1]),n.pirate?'pirate':'merchant',n.dir||1,Z>5?(n.legend!=null?`☠전설 Lv.${n.lv||1}`:n.pirate?`☠ Lv.${n.lv||1}`:`Lv.${n.lv||1}`):'',n.pirate?'#ff8a7a':'#cde8ff',n.shipIdx!=null?n.shipIdx:(n.pirate?10:20)));
   // Draw visible outdoor (field) discovery pins outside ports!
   if(typeof DISCOVERIES!=='undefined')DISCOVERIES.forEach(d=>{
     if(discSet()[d[0]]||!isFieldDisc(d))return;
@@ -850,7 +1058,8 @@ function draw(){
   const mx=X(me.pos[0])+(me.path.length?0:11),my=Y(me.pos[1])-(me.path.length?0:5);
   if(shipPulse>Date.now()){const r=20+((Date.now()/35)%20);c.strokeStyle='#ffe14d';c.lineWidth=3;c.beginPath();c.arc(mx,my,r,0,7);c.stroke()}
   if(destPulse>Date.now()&&destPortIdx!=null&&PORTS[destPortIdx]){const dp=P(destPortIdx),dx=X(dp[0]),dy=Y(dp[1]);const r=18+((Date.now()/30)%22);c.strokeStyle='#00e5ff';c.lineWidth=3.5;c.beginPath();c.arc(dx,dy,r,0,7);c.stroke();c.fillStyle='#00e5ff';c.font='bold 12px sans-serif';c.fillText('📍 목적지',dx+12,dy-10)}
-  boat(mx,my,'player',me.dir||1,'★ 내 배','#ffe46b');
+  boat(mx,my,'player',me.dir||1,'★ 내 배','#ffe46b',S.ship);
+  if(moveMarker&&me.path.length){const tx=X(moveMarker[0]),ty=Y(moveMarker[1]);c.save();c.strokeStyle='#7fe8ff';c.lineWidth=2;c.setLineDash([5,4]);c.beginPath();c.arc(tx,ty,9+Math.sin(Date.now()/180)*2,0,7);c.stroke();c.setLineDash([]);c.beginPath();c.moveTo(tx-5,ty);c.lineTo(tx+5,ty);c.moveTo(tx,ty-5);c.lineTo(tx,ty+5);c.stroke();c.restore();}
   renderHud();updateScene();
 }
 function updateScene(){
@@ -866,14 +1075,14 @@ function updateScene(){
 }
 function stop(){clearInterval(timer);timer=null}
 function go(){stop();busy=false;cam=null;timer=setInterval(step,100);sailing()}
-function sailing(){const seaD=seaUndiscovered();panel(`항해 중${me.dest!=null?`: ${PORTS[me.dest][0]} 행`:''}${seaD.length?`<br>✨ 근처에 <b>${seaD[0][1]}</b> 흔적이 보입니다!`:''}<br>`,...(seaD.length?[[`🧭 발견물 탐험 (원주민 교섭)`,()=>{stop();tribeNegotiate(seaD[0],atSea)}]]:[]),['정지',()=>{stop();atSea()}],[`자재로 수리 (${S.mat})`,()=>{S.mat--;S.hp++;sailing()},!S.mat||S.hp>=S.max])}
+function sailing(){const seaD=seaUndiscovered();panel(`항해 중${me.dest!=null?`: ${PORTS[me.dest][0]} 행`:''}${seaD.length?`<br>✨ 근처에 <b>${seaD[0][1]}</b> 흔적이 보입니다!`:''}<br><small>👆 바다를 터치하면 그곳으로 바로 조타합니다.</small><br>`,...(seaD.length?[[`🧭 발견물 탐험 (원주민 교섭)`,()=>{stop();tribeNegotiate(seaD[0],atSea)}]]:[]),['정지',()=>{stop();atSea()}],[`자재로 수리 (${S.mat})`,()=>{S.mat--;S.hp++;sailing()},!S.mat||S.hp>=S.max])}
 function atSea(notice){
-  busy=false;draw();save();
+  busy=false;moveMarker=null;draw();save();
   const nearPort=PORTS.map((p,i)=>i).sort((a,b)=>far(me.pos,P(a))-far(me.pos,P(b)))[0];
   const lowCrew=S.ship>=0&&S.crew<MIN[S.ship];
-  const msg=notice||(lowCrew?`선원이 부족해(${S.crew}/${MIN[S.ship]}명) 절반 속도로 이동합니다. 가까운 항구에서 보충하세요.`:'바다 위에 정박했습니다. 지도에서 항구나 배를 누르세요.');
+  const msg=notice||(lowCrew?`선원이 부족해(${S.crew}/${MIN[S.ship]}명) 절반 속도로 이동합니다. 가까운 항구에서 보충하세요.`:'바다 위에 정박했습니다. 지도에서 항구·배를 누르거나, 빈 바다를 터치해 바로 이동하세요.');
   const seaD=seaUndiscovered();
-  panel(`${msg}${seaD.length?`<br>✨ 근처에 <b>${seaD[0][1]}</b> 흔적이 있습니다!`:''}<br>`,...(seaD.length?[[`🧭 발견물 탐험 (원주민 교섭)`,()=>tribeNegotiate(seaD[0],atSea)]]:[]),[`⛵ 가까운 항구(${PORTS[nearPort][0]})로`,()=>sail(nearPort,true)],[`자재로 수리 (${S.mat})`,()=>{S.mat--;S.hp++;atSea()},!S.mat||S.hp>=S.max],['정보',()=>info(()=>atSea())]);
+  panel(`${msg}${seaD.length?`<br>✨ 근처에 <b>${seaD[0][1]}</b> 흔적이 있습니다!`:''}<br><small>👆 빈 바다를 터치하면 그곳으로 바로 조타합니다.</small><br>`,...(seaD.length?[[`🧭 발견물 탐험 (원주민 교섭)`,()=>tribeNegotiate(seaD[0],atSea)]]:[]),[`⛵ 가까운 항구(${PORTS[nearPort][0]})로`,()=>sail(nearPort,true)],[`자재로 수리 (${S.mat})`,()=>{S.mat--;S.hp++;atSea()},!S.mat||S.hp>=S.max],['정보',()=>info(()=>atSea())]);
 }
 const SHIP_SPD=[7,8,8,9,9,11,11,10,12,14, 7,9,8,8,8,10,10,9,9,9, 6,6,7,7,8,8,9,8,9,8, 10,9,9, 13,9,11,14,11];
 function speedDetails(){const shipPen=(lv()<(SHIP_REQ_LV[S.ship]||1))?0.7:1.0;const base=((SHIP_SPD[S.ship]||7)/7);const fast=has('fast')?Math.max(shipVal('fast')||0,BONUS[ship()[0]]||0,.1):0;const explore=exploreBonus()*.3;const nav=stat(0)*.012;const jobB=job(3)?.25:0;const bonus=fast+explore+nav+jobB;return{shipPen,base,fast,explore,nav,jobB,bonus,mult:base*shipPen*(1+bonus)}}
@@ -911,7 +1120,7 @@ function step(){
     if(Math.floor(S.day)%10==0)S.off.forEach(o=>{
       if(o.ship==null||!o.trade||o.fleet)return;
       const rIdx=o.tradeReg||0;
-      const rm=[1.0,1.4,1.65,1.25,1.45,1.8,2.1][rIdx]||1.0;
+      const rm=TRADE_MULT[rIdx]||1.0;
       const baseG=Math.round(SHIPS[o.ship][1]*(8+o.lv)*rm*(.8+Math.random()*.4));
       if(Math.random()<0.25){
         const wB=o.eqW?(ITEMS.find(it=>it[0]===o.eqW)?.[3]||0)*3:0;
@@ -955,7 +1164,7 @@ function step(){
     if(n.pirate){const prey=[me,...npcs.filter(m=>!m.pirate)].filter(m=>far(n.pos,m.pos)<(m==me&&has('dodge')?7:14)).sort((a,b)=>far(n.pos,a.pos)-far(n.pos,b.pos))[0];
       if(prey&&n.cool<0&&tick%5==0)n.path=route(n.pos,prey.pos);
       npcs.forEach((m,j)=>{if(!m.pirate&&n.cool<0&&far(n.pos,m.pos)<1.5){say(`${n.name}이 ${m.name}을 약탈했습니다!`);npcs[j]=spawn(false,m.region);n.cool=80}})}
-    const nShipIdx=n.pirate?Math.min(19,10+Math.floor((n.lv||1)/3)):Math.min(29,20+Math.floor((n.lv||1)/3));
+    const nShipIdx=n.shipIdx!=null?n.shipIdx:(n.pirate?Math.min(19,10+Math.floor((n.lv||1)/3)):Math.min(29,20+Math.floor((n.lv||1)/3)));
     const nSpd=.12*((SHIP_SPD[nShipIdx]||7)/7);
     move(n,nSpd);if(!n.path.length){const rl=typeof n.region=='number'?regPortIdxs(n.region):[];const tgt=rl.length&&Math.random()<0.85?rl[R(rl.length)]:R(PORTS.length);n.path=route(n.pos,P(tgt))}});
   const hit=npcs.find(n=>far(n.pos,me.pos)<2&&(n==me.chase||(n.pirate&&n.cool<0)));
@@ -963,9 +1172,9 @@ function step(){
   if(hit){stop();return meet(hit)}
   if(!me.path.length){stop();if(me.dest!=null)arrive();else atSea()}
 }
-function arrive(){S.port=me.dest;S.seen={...S.seen,[me.dest]:1};me.dest=null;S.pos=me.pos;market();if(job(4)&&S.hp<S.max)S.hp++;say(`${PORTS[S.port][0]} 입항`);town()}
-const ready=(allowLimping)=>{if(S.ship<0){say('배가 없습니다. 조선소에서 사세요.');return false;}if(!allowLimping&&(S.fleetShips&&S.fleetShips.length)){say(`선장 없는 예비선이 ${S.fleetShips.length}척 있습니다! 조선소 → 도크에 맡기거나 선장에게 배정하세요.`);return false;}if(S.crew>=MIN[S.ship]||(allowLimping&&S.crew>=1))return true;say(`선원이 ${MIN[S.ship]}명 이상 필요합니다. 주점에서 고용하세요.`);return false};
-function sail(i,allowLimping){const req=portReqLv(i);if(!allowLimping&&lv()<req){say(`🔒 [${REG_NAMES[portRegion(i)]}] 해역은 Lv.${req} 이상부터 항해할 수 있습니다! (현재 Lv.${lv()})`);return;}const limping=allowLimping||(far(me.pos,P(S.port))>1&&S.crew>=1);if(!ready(limping))return;me.chase=null;me.dest=i;me.path=route(me.pos,P(i));go()}
+function arrive(){S.port=me.dest;S.seen={...S.seen,[me.dest]:1};me.dest=null;moveMarker=null;S.pos=me.pos;market();if(job(4)&&S.hp<S.max)S.hp++;say(`${PORTS[S.port][0]} 입항`);town()}
+const ready=(allowLimping)=>{if(S.ship<0){say('배가 없습니다. 조선소에서 사세요.');return false;}if(S.crew>=MIN[S.ship]||(allowLimping&&S.crew>=1))return true;say(`선원이 ${MIN[S.ship]}명 이상 필요합니다. 주점에서 고용하세요.`);return false};
+function sail(i,allowLimping){const req=portReqLv(i);if(!allowLimping&&lv()<req){say(`🔒 [${REG_NAMES[portRegion(i)]}] 해역은 Lv.${req} 이상부터 항해할 수 있습니다! (현재 Lv.${lv()})`);return;}const limping=allowLimping||(far(me.pos,P(S.port))>1&&S.crew>=1);if(!ready(limping))return;me.chase=null;me.dest=i;moveMarker=null;me.path=route(me.pos,P(i));go()}
 function meet(n){
   busy=true;me.chase=null;
   const leave=()=>{n.cool=80;if(me.dest!=null)go();else atSea()};
@@ -987,7 +1196,7 @@ const mdis=(a,b)=>Math.abs(a.gx-b.gx)+Math.abs(a.gy-b.gy);
 const gCenter=(gx,gy)=>[gx*GCELL+GCELL/2,GTOP+gy*GCELL+GCELL/2];
 const allShips=()=>[...B.allies,...B.foes];
 const occupied=(gx,gy)=>allShips().some(u=>u.gx===gx&&u.gy===gy);
-const inRange=(a,b)=>mdis(a,b)<=((a===B.allies[0])?gunRange(S.gun):3);
+const inRange=(a,b)=>mdis(a,b)<=Math.max(1,((a===B.allies[0])?gunLoadRange(S.gunLoad):(a.gunRange||1)));
 function flagMaxMoves(){return 2;}
 function floatDmg(gx,gy,text,col){
   if(!B)return;
@@ -1009,8 +1218,9 @@ function battle(n, storyOpts){
   const cLv=n.lv||1;
   const fleet=S.off.filter(o=>o.lv>=10&&o.fleet&&!o.trade&&o.ship!=null).slice(0,4);
   const aPos=[[2,6],[1,5],[3,7],[0,7],[4,7]];
-  const allies=[{gx:aPos[0][0],gy:aPos[0][1],dir:1,cd:0,sail:100,crew:num(S.crew),crewMax:Math.max(num(S.crew),MAX[S.ship]||num(S.crew)||1)},...fleet.map((o,k)=>{const ahp=SHIPS[o.ship][2],ac=Math.min(MAX[o.ship]||60,20+o.lv*2);return{gx:aPos[k+1][0],gy:aPos[k+1][1],dir:1,hp:ahp,max:ahp,sail:100,crew:ac,crewMax:ac,o,name:offName(o),meleeSkill:o.s[2],gunSkill:o.s[3]}})];
-  // Delegated story ally reinforcements (AI-controlled! v81: weakened so the player must fight)
+  const fLoad=myGunLoad();
+  const allies=[{gx:aPos[0][0],gy:aPos[0][1],dir:1,cd:0,sail:100,crew:num(S.crew),crewMax:Math.max(num(S.crew),MAX[S.ship]||num(S.crew)||1),shipIdx:S.ship,gunLoad:fLoad,gunPower:gunLoadPower(fLoad),gunRange:gunLoadRange(fLoad)},...fleet.map((o,k)=>{const ahp=SHIPS[o.ship][2],ac=Math.min(MAX[o.ship]||60,20+o.lv*2),gl=o.gunLoad||{};return{gx:aPos[k+1][0],gy:aPos[k+1][1],dir:1,hp:ahp,max:ahp,sail:100,crew:ac,crewMax:ac,o,name:offName(o),meleeSkill:o.s[2],gunSkill:o.s[3],shipIdx:o.ship,gunLoad:gl,gunPower:gunLoadPower(gl),gunRange:gunLoadRange(gl)}})];
+  // Delegated story ally reinforcements (AI-controlled)
   if(storyOpts&&storyOpts.allies){
     storyOpts.allies.forEach((aj,idx)=>{
       if(allies.length>=5)return;
@@ -1018,7 +1228,8 @@ function battle(n, storyOpts){
       const ahp=Math.max(10,Math.round(12+cLv*1.25));
       const ac=Math.max(8,Math.round(10+cLv*1.4));
       const sk=Math.min(9,3+Math.floor(cLv*0.25));
-      allies.push({gx:p[0],gy:p[1],dir:1,hp:ahp,max:ahp,sail:100,crew:ac,crewMax:ac,isStoryAlly:true,name:`[지원] ${HERO_NAMES[aj]||'동맹'}`,gunSkill:sk,meleeSkill:sk});
+      const gl={1:2};
+      allies.push({gx:p[0],gy:p[1],dir:1,hp:ahp,max:ahp,sail:100,crew:ac,crewMax:ac,isStoryAlly:true,name:`[지원] ${HERO_NAMES[aj]||'동맹'}`,gunSkill:sk,meleeSkill:sk,shipIdx:13,gunLoad:gl,gunPower:gunLoadPower(gl),gunRange:gunLoadRange(gl)});
     });
   }
   const count=(storyOpts&&storyOpts.enemyCount)?Math.min(5,storyOpts.enemyCount):Math.max(1,Math.min(5,(n.pirate?2:1)+Math.floor(cLv/5)+Math.floor(fleet.length/2)+R(2)));
@@ -1028,14 +1239,21 @@ function battle(n, storyOpts){
   const aIds=['a_lea','a_bri','a_chn','a_sil','a_eld'];
   const gearIdx=Math.min(4,Math.floor(cLv/6));
   const fEqW=wIds[gearIdx], fEqA=aIds[gearIdx];
+  // v84: NPC 함선 — 해역·레벨에 따른 선종 + 최대 포수 내 포 종류×설치 개수로 화력 산출
+  const baseShip=n.shipIdx!=null?Math.max(0,Math.min(29,n.shipIdx)):(n.pirate?Math.min(19,10+Math.floor(cLv/3)):Math.min(29,20+Math.floor(cLv/3)));
+  const baseGT=n.gunType||Math.max(1,Math.min(6,1+Math.floor((cLv-1)/7)));
+  const baseGC=Math.max(1,n.gunCount||Math.round((SHIP_MAX_GUNS[baseShip]||2)*0.5));
   const foes=Array.from({length:count},(_,k)=>{
-    const type=Math.min(29,Math.max(0,Math.floor(cLv*1.1)+R(5)-1));
-    const hp=(n.pirate?6:4)+Math.floor(cLv*1.1)+Math.floor(type/3)+(k===0?4:0);
+    const type=k===0?baseShip:Math.max(0,Math.min(29,baseShip-Math.floor(k/2)-(k%2?1:0)));
+    const gT=Math.max(1,baseGT-(k>=2?1:0)), gC=Math.max(1,k===0?baseGC:Math.round(baseGC*(k===1?0.85:0.7)));
+    const gl={[gT]:Math.min(maxGunsOf(type)||gC,gC)};
+    const hp0=(n.pirate?6:4)+Math.floor(cLv*1.1)+Math.floor(type/3)+(k===0?4:0);
+    const hp=Math.max(1,Math.round(hp0*(k===0&&n.legend!=null?2.4:1)));
     const crew=MIN[type]+Math.floor(cLv*2.1)+R(10);
-    return{type,lv:cLv,isLeader:k===0,gx:fPos[k][0],gy:fPos[k][1],dir:-1,hp,max:hp,sail:100,crew,crewMax:crew,sword:3+Math.floor(cLv*0.85)+R(3),gun:Math.min(22,Math.floor(cLv*0.9)),eqW:fEqW,eqA:fEqA};
+    return{type,lv:cLv,isLeader:k===0,gx:fPos[k][0],gy:fPos[k][1],dir:-1,hp,max:hp,sail:100,crew,crewMax:crew,sword:3+Math.floor(cLv*0.85)+R(3),gun:Math.min(22,Math.floor(cLv*0.9)),eqW:fEqW,eqA:fEqA,shipIdx:type,gunLoad:gl,gunType:gT,gunCount:gl[gT],gunPower:gunLoadPower(gl),gunRange:gunLoadRange(gl)};
   });
   B={n,count,cLv,storyOpts:storyOpts||null,caught:[],shots:[],floats:[],turn:1,phase:'player',moves:flagMaxMoves(),acted:false,wind:windDirs[R(4)],
-    msg:`1턴 · 이동 패드(▲▼◀▶/WASD) 또는 파란 칸 터치 · 적선 클릭 = 타겟 지정${storyOpts&&storyOpts.allies?' · 지원군 위임 참전!':''}`,
+    msg:`1턴 · 이동 패드(▲▼◀▶/WASD) 또는 파란 칸 터치 · 적선 클릭 = 타겟 지정 (기본 목표: 적 대장함)${storyOpts&&storyOpts.allies?' · 지원군 위임 참전!':''}`,
     allies,foes,target:foes[0]||null,flagSail:100,shake:0,fxTimer:null};
   showPad(true);bdraw();bpanel();
 }
@@ -1078,11 +1296,11 @@ function btap(x,y){
   const enemy=B.foes.find(f=>f.gx===gx&&f.gy===gy);
   if(enemy){
     B.target=enemy;
-    if(!B.acted&&S.gun&&S.ball>0&&inRange(flag,enemy))return fireAt(enemy);
+    if(!B.acted&&hasGuns()&&S.ball>0&&inRange(flag,enemy))return fireAt(enemy);
     if(mdis(flag,enemy)<=1){B.msg='적과 인접! 발포·일기토·백병전을 선택하세요.';bdraw();bpanel();return;}
-    if(!S.gun){B.msg='⚠ 대포 미장착! 인접(1칸)해서 백병전·일기토만 가능합니다.';bdraw();bpanel();return;}
+    if(!hasGuns()){B.msg='⚠ 대포 미장착! 조선소 → 포 구입·장착에서 포를 실으면 사거리 내 포격이 가능합니다.';bdraw();bpanel();return;}
     if(B.acted){B.msg='이번 턴 발포 완료. 타겟을 선택했습니다.';bdraw();bpanel();return;}
-    B.msg=`사거리 밖입니다 (${GUNS[S.gun][0]} 사거리 ${gunRange(S.gun)}칸)`;bdraw();bpanel();return;
+    B.msg=`사거리 밖입니다 (포 사거리 ${gunLoadRange(S.gunLoad)}칸 · ${gunLoadLabel(S.gunLoad)})`;bdraw();bpanel();return;
   }
   const d=Math.abs(gx-flag.gx)+Math.abs(gy-flag.gy);
   if(d>0&&d<=B.moves&&!occupied(gx,gy))return battleMoveTo(gx,gy);
@@ -1102,12 +1320,12 @@ function bpanel(){
   if(!B.target||!B.foes.includes(B.target))B.target=B.foes.find(f=>f.isLeader)||nearest(flag,B.foes)||null;
   const tgt=B.target;
   const canBoard=!!(tgt&&mdis(flag,tgt)<=1);
-  const canFire=!B.acted&&!!S.gun&&S.ball>0&&!!(tgt&&inRange(flag,tgt));
+  const canFire=!B.acted&&hasGuns()&&S.ball>0&&!!(tgt&&inRange(flag,tgt));
   const escPct=Math.min(85,Math.round(35+stat(0)*2+(S.ship||0)*1.2+(has('dodge')?15:0)));
-  const tline=tgt?`🎯 타겟: <b>${tgt.isLeader?'★대장선':'호위선'} Lv.${tgt.lv}</b> · 선체 ${Math.max(0,Math.round(tgt.hp))}/${tgt.max} · 선원 ${Math.max(0,Math.round(tgt.crew||0))} · 사거리 ${inRange(flag,tgt)?'✅ 범위 안':'❌ 범위 밖'}`:'적 없음';
+  const tline=tgt?`🎯 타겟: <b>${tgt.isLeader?'★대장선':'호위선'} Lv.${tgt.lv}</b> · 선체 ${Math.max(0,Math.round(tgt.hp))}/${tgt.max} · 선원 ${Math.max(0,Math.round(tgt.crew||0))} · 🔥${gunLoadLabel(tgt.gunLoad||{})} 화력 ${tgt.gunPower||0} 사거리 ${tgt.gunRange||1} · ${inRange(flag,tgt)?'✅ 범위 안':'❌ 범위 밖'}`:'적 없음';
   panel(`${battleCompareHtml()}<h2>⚔ ${B.turn}턴 · ${B.wind} · 이동 ${B.moves}/2</h2><div class="bmsg">${B.msg}</div><div class="btarget">${tline}</div>`,
     ['🎯 타겟 전환',cycleTarget,B.foes.length<2],
-    [S.gun?(B.acted?'💥 발포 완료':`💥 발포 (포탄 ${S.ball})`):'💥 대포 없음',fire,!canFire],
+    [hasGuns()?(B.acted?'💥 발포 완료':`💥 발포 (화력 ${gunLoadPower(S.gunLoad)} · 포탄 ${S.ball})`):'💥 대포 없음 (조선소에서 장착)',fire,!canFire],
     ['⚔ 일기토',()=>board(()=>duel(100,100,'손을 내세요')),!canBoard],
     ['🗡 백병전',()=>board(f=>melee(f.crew,'손을 내세요')),!canBoard],
     [`🏳 도주 (${escPct}%)`,()=>{if(Math.random()<escPct/100)finish('도주 성공! 교역품과 식량·물을 모두 지켰습니다.');else{B.msg='도주 실패! 턴이 넘어갑니다.';endTurn()}}],
@@ -1122,31 +1340,31 @@ function fireAt(f){
   if(!B||!f||!B.foes.includes(f))return;
   const flag=B.allies[0];
   if(B.acted){B.msg='이번 턴엔 이미 발포했습니다.';return bdraw();}
-  if(!S.gun){B.msg='대포가 없습니다! 조선소에서 장착하세요';return bdraw();}
+  if(!hasGuns()){B.msg='대포가 없습니다! 조선소 → 포 구입·장착에서 배에 포를 실으세요';return bdraw();}
   if(!S.ball){B.msg='포탄이 없습니다!';return bdraw();}
-  if(!inRange(flag,f)){B.msg=`사거리 밖입니다 (${GUNS[S.gun][0]} 사거리 ${gunRange(S.gun)}칸)`;return bdraw();}
+  if(!inRange(flag,f)){B.msg=`사거리 밖입니다 (포 사거리 ${gunLoadRange(S.gunLoad)}칸)`;return bdraw();}
   B.target=f;S.ball--;B.acted=true;renderHud();
   flashShot(flag,f,()=>{
     if(!B||!B.foes.includes(f))return;
     const atkB=shipVal('atk')+(HEADS[S.head][1]=='atk'?.15:0);
     const dist=mdis(flag,f);
-    const hitChance=Math.max(0.45,Math.min(0.84,0.82-dist*0.09+stat(3)*0.008-(f.type>=10?0.05:0)));
+    const hitChance=Math.max(0.45,Math.min(0.88,0.84-dist*0.08+stat(3)*0.008-(f.type>=17?0.05:0)));
     const hit=Math.random()<hitChance;
+    const fl=myGunLoad();
+    const F=gunLoadPower(fl);
     if(hit){
-      const gunTier=gunDmg(S.gun)||1;
-      const shipScale=0.75+Math.min(0.8,(S.ship||0)*0.035);
-      const two=Math.random()<(GUNS[S.gun][1]*0.65)+stat(3)*.015+(job(5)?.12:0)+atkB*0.5;
-      const raw=Math.max(1,Math.round((gunTier*0.75)*shipScale*(0.85+Math.random()*0.35)));
+      const two=Math.random()<gunLoadCrit(fl)*0.65+stat(3)*.015+(job(5)?.12:0)+atkB*0.5;
+      const raw=Math.max(1,Math.round((F*0.42+stat(3)*0.25)*(0.85+Math.random()*0.35)));
       const dmg=two?raw*2:raw;
       f.hp-=dmg;if(two)f.sail=Math.max(10,(f.sail||100)-15);
       floatDmg(f.gx,f.gy,'-'+dmg,two?'#ffd24d':'#ff8a5c');B.shake=Date.now()+220;
-      B.msg=two?`🔥 치명타! (${GUNS[S.gun][0]}) 적선 -${dmg} (남은 HP ${Math.max(0,f.hp)})`:`명중! (${GUNS[S.gun][0]}) 적선 -${dmg} (남은 HP ${Math.max(0,f.hp)})`;
+      B.msg=two?`🔥 치명타! (${gunLoadLabel(fl)} · 화력 ${F}) 적선 -${dmg} (남은 HP ${Math.max(0,Math.round(f.hp))})`:`명중! (${gunLoadLabel(fl)} · 화력 ${F}) 적선 -${dmg} (남은 HP ${Math.max(0,Math.round(f.hp))})`;
       if(f.hp<=0){
         if(f.isLeader){B.caught.push(f.type);B.foes=[];B.target=null;B.msg='적 대장선 격파! 남은 적선들이 도주합니다!';return win(2);}
         B.foes.splice(B.foes.indexOf(f),1);B.target=B.foes.find(x=>x.isLeader)||nearest(flag,B.foes)||null;
         B.msg=`적선 격침! 남은 적 ${B.foes.length}척`;
       }
-    }else B.msg=`💨 빗나감! (${GUNS[S.gun][0]} 명중률 ${Math.round(hitChance*100)}%)`;
+    }else B.msg=`💨 빗나감! (${gunLoadLabel(fl)} 명중률 ${Math.round(hitChance*100)}%)`;
     if(!B.foes.length)return win(B.caught.length?2:1);
     bdraw();bpanel();
   });
@@ -1154,7 +1372,7 @@ function fireAt(f){
 function fire(){
   if(!B||B.phase!=='player')return;
   let f=(B.target&&B.foes.includes(B.target))?B.target:null;
-  if(!f){f=nearest(B.allies[0],B.foes);B.target=f;}
+  if(!f){f=B.foes.find(x=>x.isLeader)||nearest(B.allies[0],B.foes);B.target=f;}
   if(f)fireAt(f);else{B.msg='조준할 적이 없습니다.';bdraw();}
 }
 function stepToward(u,target,steps){
@@ -1172,71 +1390,68 @@ function endTurn(){
   B.phase='ai';
   const flag=B.allies[0];
   let allyLog='';
-  // 1) Allied escorts & delegated story allies: v81 weakened so they support but cannot solo-clear
+  // 1) v84 아군 호위함: 적 대장함을 최우선 목표로 삼아 적극 전진·포격·백병전
   for(let k=1;k<B.allies.length;k++){
     const a=B.allies[k];if(!B.allies.includes(a))continue;
-    const fEsc=B.foes.filter(x=>!x.isLeader);
-    const f=fEsc.length?nearest(a,fEsc):nearest(a,B.foes);
+    const leader=B.foes.find(x=>x.isLeader);
+    const f=leader||nearest(a,B.foes);
     if(!f)break;
     const aLabel=a.name||(a.o?offName(a.o):'호위함');
     if(mdis(a,f)>1)stepToward(a,f,2);
     const dNow=mdis(a,f);
     if(dNow<=1){
       const mSkill=a.meleeSkill!=null?a.meleeSkill:(a.o?a.o.s[2]:5);
-      const md=Math.max(1,Math.floor(1+mSkill/5))+(Math.random()<0.25?1:0);
+      const md=Math.max(2,Math.floor(2+mSkill/4))+(Math.random()<0.3?1:0);
       f.hp-=md;floatDmg(f.gx,f.gy,'-'+md,'#7fd0ff');allyLog+=`${aLabel} 백병 -${md}! `;
-      if(f.hp<=0){
-        if(f.isLeader){B.caught.push(f.type);B.foes=[];B.target=null;return win(2);}
-        B.foes.splice(B.foes.indexOf(f),1);allyLog+=`적 호위함 격침! `;if(B.target===f)B.target=null;
-      }
-    }else if(dNow<=3){
+    }else if(dNow<=(a.gunRange||0)){
       const gunSkill=a.gunSkill!=null?a.gunSkill:(a.o?a.o.s[3]:5);
-      if(Math.random()<0.5+gunSkill*0.015){
-        const ad=Math.max(1,Math.floor(1+gunSkill/6));
+      if(Math.random()<Math.max(0.55,Math.min(0.9,0.68+gunSkill*0.012))){
+        const ad=Math.max(1,Math.round((a.gunPower||0)*0.25*(0.85+Math.random()*0.3)));
         f.hp-=ad;floatDmg(f.gx,f.gy,'-'+ad,'#7fd0ff');allyLog+=`${aLabel} 포격 -${ad}! `;
-        if(f.hp<=0){
-          if(f.isLeader){B.caught.push(f.type);B.foes=[];B.target=null;return win(2);}
-          B.foes.splice(B.foes.indexOf(f),1);allyLog+=`적 호위함 격침! `;if(B.target===f)B.target=null;
-        }
-      }
+      }else allyLog+=`${aLabel} 포격 빗나감 `;
+    }else{
+      stepToward(a,f,1); // 사거리 밖이면 한 번 더 전진
+    }
+    if(f.hp<=0){
+      if(f.isLeader){B.caught.push(f.type);B.foes=[];B.target=null;return win(2);}
+      B.foes.splice(B.foes.indexOf(f),1);allyLog+=`적 호위함 격침! `;if(B.target===f)B.target=null;
     }
   }
   if(!B.foes.length)return win(B.caught.length?2:1);
-  // 2) Enemy fleet tactical AI: attack flagship & support allies evenly; leader fights at range instead of always fleeing
+  // 2) v84 적 NPC: 플레이어 기함(나)을 최우선 목표로 적극 접근·사거리 안에서 난사
   let hits=0, ambushDuel=null, ambushMelee=null, foeEscortLog='';
   for(const f of B.foes.slice()){
     if(!B.foes.includes(f))continue;
-    const allyEsc=B.allies.slice(1);
-    let target=flag,best=mdis(f,flag)-(mdis(f,flag)<=4?1:0);
-    for(const a of allyEsc){const dd=mdis(f,a);if(dd<best){target=a;best=dd}}
-    if(!target)break;
+    let target=flag;
+    // 호위선 일부만 아군 호위함을 노림 (대부분은 나를 노림)
+    if(!f.isLeader&&B.allies.length>1&&Math.random()<0.2){
+      const alt=nearest(f,B.allies.slice(1));
+      if(alt&&mdis(f,alt)<mdis(f,flag))target=alt;
+    }
+    const range=Math.max(1,f.gunRange||1);
     const dNow=mdis(f,target);
-    const escortsLeft=B.foes.filter(x=>!x.isLeader&&x!==f).length;
-    if(f.isLeader){
-      if(escortsLeft>0){
-        if(dNow<=1&&Math.random()<0.6){
-          const cand=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[f.gx+dx,f.gy+dy]).filter(([x,y])=>x>=0&&x<GCOLS&&y>=0&&y<GROWS&&!occupied(x,y)).sort((p,q)=>(Math.abs(p[0]-target.gx)+Math.abs(p[1]-target.gy))-(Math.abs(q[0]-target.gx)+Math.abs(q[1]-target.gy))).pop();
-          if(cand){f.dir=cand[0]>=f.gx?1:-1;f.gx=cand[0];f.gy=cand[1];}
-        }else if(dNow>4){stepToward(f,target,1);}
-      }else if(dNow>1){stepToward(f,target,2);}
-    }else if(dNow>1){stepToward(f,target,2);}
+    if(dNow>1){stepToward(f,target,dNow>range?2:1);}
     const dAfter=mdis(f,target);
-    if(dAfter<=1&&target===flag&&!ambushDuel&&!ambushMelee&&Math.random()<0.5){if(Math.random()<0.5)ambushDuel=f;else ambushMelee=f;continue;}
+    if(dAfter<=1&&target===flag&&!ambushDuel&&!ambushMelee&&Math.random()<0.5){
+      if(Math.random()<0.5)ambushDuel=f;else ambushMelee=f;
+      continue;
+    }
     if(dAfter<=1&&target!==flag){
-      const ed=Math.max(1,Math.floor(1+(f.lv||1)/6)+R(2));
+      const ed=Math.max(2,Math.floor(1+(f.lv||1)/5)+R(2));
       target.hp-=ed;floatDmg(target.gx,target.gy,'-'+ed,'#ff8a7a');
       const tName=target.name||(target.o?offName(target.o):'호위함');
       foeEscortLog+=`${tName} 피격 -${ed}! `;
       if(target.hp<=0){B.allies.splice(B.allies.indexOf(target),1);if(target.o){target.o.ship=null;target.o.fleet=false;}foeEscortLog+=`${tName} 퇴각! `;}
       continue;
     }
-    if(dAfter<=4){
+    if(dAfter<=range){
       const defC=Math.max(shipVal('def'),HEADS[S.head][1]=='def'?.25:0);
-      const acc=Math.max(0.3,Math.min(0.74,0.62-dAfter*0.07+(f.lv||1)*0.015));
+      const acc=Math.max(0.35,Math.min(0.82,0.66-dAfter*0.05+(f.lv||1)*0.012));
       if(Math.random()<(target===flag&&defC?acc*(1-Math.min(.5,defC)):acc)){
-        const ed=f.isLeader?2+R(2):1+R(2);
+        let ed=Math.max(1,Math.round((f.gunPower||1)*0.07*(0.85+Math.random()*0.3)));
+        if(f.isLeader)ed=Math.max(ed+1,Math.round(ed*1.25));
         if(target===flag){
-          S.hp=Math.max(0,S.hp-ed);const cl=1+R(2);S.crew=Math.max(1,S.crew-cl);hits+=ed;B.flagSail=Math.max(10,(B.flagSail||100)-4);
+          S.hp=Math.max(0,S.hp-ed);if(ed>=3)S.crew=Math.max(1,S.crew-1);hits+=ed;B.flagSail=Math.max(10,(B.flagSail||100)-4);
           floatDmg(flag.gx,flag.gy,'-'+ed,'#ff6b5c');B.shake=Date.now()+220;
         }else{
           target.hp-=ed;floatDmg(target.gx,target.gy,'-'+ed,'#ff8a7a');
@@ -1291,21 +1506,19 @@ function bdraw(){
   }
   [[5,55],[349,55],[5,325],[349,325]].forEach(([mx,my])=>{c.fillStyle='#8c6f3e';c.fillRect(mx,my,6,6);c.fillStyle='#f4edd5';c.fillRect(mx+1.5,my+1.5,3,3);});
   c.font='bold 8.5px serif';c.textAlign='center';
-  const drawUnit=(u,kind,hp,maxHp,label,col,targetable,selected)=>{
+  const drawUnit=(u,kind,hp,maxHp,label,col,targetable,selected,shipIdx)=>{
     const[x,y]=gCenter(u.gx,u.gy);
     if(selected){c.strokeStyle='#ffd24d';c.lineWidth=2.8;c.strokeRect(u.gx*GCELL+1.5,GTOP+u.gy*GCELL+1.5,GCELL-3,GCELL-3);c.fillStyle='#ffd24d';c.font='bold 10px sans-serif';c.fillText('🎯',x,y-13);c.font='bold 8.5px serif';}
     else if(targetable){c.strokeStyle='#a62921';c.lineWidth=2.2;c.strokeRect(u.gx*GCELL+2,GTOP+u.gy*GCELL+2,GCELL-4,GCELL-4);}
-    const im=SHIP_IMGS[kind],sw=kind==='player'?30:27;
-    if(im&&im.complete&&im.naturalWidth){const sh=Math.round(sw*im.naturalHeight/im.naturalWidth);c.save();c.translate(x,y+6);if((u.dir||1)<0)c.scale(-1,1);c.drawImage(im,-sw/2,-sh*0.85,sw,sh);c.restore();}
-    else{c.fillStyle=col;c.fillRect(x-8,y-6,16,10);}
+    drawShipShape(c,x,y+3,shipIdx,{kind,dir:u.dir||1,size:kind==='player'?30:27});
     const bw=24,bh=3,bx=x-bw/2,by=y+8,pct=Math.max(0,Math.min(1,hp/Math.max(1,maxHp)));
     c.fillStyle='rgba(44,16,18,.75)';c.fillRect(bx,by,bw,bh);
     c.fillStyle=pct>.5?'#3a8a4b':pct>.25?'#c89228':'#a62921';c.fillRect(bx,by,Math.round(bw*pct),bh);
     if(u.sail!=null&&u.sail<100){c.fillStyle='rgba(230,195,106,.9)';c.fillRect(bx,by+4,Math.round(bw*Math.min(1,u.sail/100)),1.6);}
     c.fillStyle=col;c.fillText(label,x,y+16);
   };
-  B.allies.forEach((a,k)=>drawUnit(a,k?'ally':'player',k?a.hp:S.hp,k?(a.max||a.hp):S.max,k?`${Math.max(0,Math.round(a.hp))}`:`★${S.hp}/${S.max}`,k?'#255d34':'#5b3a08',false,false));
-  B.foes.forEach(f=>drawUnit(f,B.n.pirate?'pirate':'merchant',f.hp,f.max||f.hp,f.isLeader?`★대장${Math.max(0,Math.round(f.hp))}`:`Lv${f.lv}·${Math.max(0,Math.round(f.hp))}`,f.isLeader?'#8a1f1b':'#5e2420',B.phase==='player'&&!B.acted&&S.gun&&S.ball>0&&inRange(flag,f),B.target===f));
+  B.allies.forEach((a,k)=>drawUnit(a,k?'ally':'player',k?a.hp:S.hp,k?(a.max||a.hp):S.max,k?`${Math.max(0,Math.round(a.hp))}`:`★${S.hp}/${S.max}`,k?'#255d34':'#5b3a08',false,false,k?(a.shipIdx!=null?a.shipIdx:16):S.ship));
+  B.foes.forEach(f=>drawUnit(f,B.n.pirate?'pirate':'merchant',f.hp,f.max||f.hp,f.isLeader?`★대장${Math.max(0,Math.round(f.hp))}`:`Lv${f.lv}·${Math.max(0,Math.round(f.hp))}`,f.isLeader?'#8a1f1b':'#5e2420',B.phase==='player'&&!B.acted&&hasGuns()&&S.ball>0&&inRange(flag,f),B.target===f,f.type));
   B.shots.forEach(q=>{
     c.save();c.strokeStyle='rgba(255,214,102,.75)';c.lineWidth=1.6;c.setLineDash([4,3]);c.beginPath();
     for(let i=0;i<=24;i++){const u=i/24;const x=q.a[0]+(q.b[0]-q.a[0])*u,y=q.a[1]+(q.b[1]-q.a[1])*u-Math.sin(u*Math.PI)*18;if(i===0)c.moveTo(x,y);else c.lineTo(x,y);}
@@ -1320,11 +1533,11 @@ function bdraw(){
   c.fillStyle='#2c1012';c.fillRect(0,0,360,52);c.fillRect(0,334,360,66);
   c.strokeStyle='#c9a96e';c.lineWidth=1.5;c.strokeRect(2,2,356,48);c.strokeRect(2,336,356,62);
   c.fillStyle='#f0dcab';c.font='bold 12px serif';c.textAlign='left';c.fillText(`⚔ 해상전투 · ${B.turn}턴 · ${B.wind}`,10,20);
-  c.fillStyle='#dfd3ba';c.font='11px serif';c.fillText(`아군 ${B.allies.length}척 vs Lv.${B.cLv} ${B.n.name} ${B.foes.length}척 · 포탄 ${S.ball} · 내 선체 ${S.hp}/${S.max}`,10,39);
+  c.fillStyle='#dfd3ba';c.font='11px serif';const _shortN=B.n.legend!=null?`전설·${B.n.capName||'해적'}`:(B.n.name||'');c.fillText(`아군 ${B.allies.length}척 vs Lv.${B.cLv} ${_shortN} ${B.foes.length}척 · 포탄 ${S.ball} · 내 배 ${S.hp}/${S.max}`,10,39,340);
   c.fillStyle='#f5e7c4';c.font='bold 11px serif';c.fillText(B.msg,10,358);
   c.fillStyle='#d4bf92';c.font='10.5px serif';
-  const gInfo=S.gun?`${GUNS[S.gun][0]} 사거리 ${gunRange(S.gun)}칸 · 피해 ${gunDmg(S.gun)}`:'대포 미장착 (백병전·일기토만)';
-  c.fillText(`청록 칸: 이동 · 적선 클릭: 타겟·포격  |  ${gInfo}`,10,382);
+  const gInfo=hasGuns()?`${gunLoadLabel(S.gunLoad)} (화력 ${gunLoadPower(S.gunLoad)} · 사거리 ${gunLoadRange(S.gunLoad)}칸)`:'대포 미장착 (조선소에서 포 장착)';
+  c.fillText(`청록 칸: 이동 · 적선 클릭: 타겟·포격  |  ${gInfo}`,10,382,340);
   c.restore();
   renderHud();
 }
@@ -1344,11 +1557,18 @@ function duel(a,b,msg){
     B.target.crew=Math.max(1,Math.round((B.target.crew||0)*Math.max(0.2,b/100)));
     duel(a,b,`적 ${hands[j]}: ${r==1?`승리, ${d} 피해를 줌`:r==2?`패배, ${d} 피해를 받음`:'비김'}`)}]));
 }
+let WIN=null;
+function recruitChanceOf(capObj,n){
+  const fame=reportedCount();
+  let p=0.30+(lv()-capObj.lv)*0.025+num(S.stats[2])*0.008+Math.min(0.15,fame*0.003)+(nobleTitle()!=='평민'?0.05:0)-(n&&n.legend!=null?0.20:0)-(capObj.pirate?0.03:0);
+  return Math.max(0.08,Math.min(0.9,Math.round(p*100)/100));
+}
 function win(k){
   stop();showPad(false);padDir={x:0,y:0};
   if(typeof playFanfare==='function')playFanfare('win');
   const n=B.n,cLv=n.lv||1,got=[];
-  const g=Math.round((120+R(180)+cLv*55+S.ship*60)*k*(job(1)?1.5:1)*(has('loot')?1.35:1)*(.5+B.count*.4));
+  const legendBonus=n.legend!=null?2.5:1;
+  const g=Math.round((120+R(180)+cLv*55+S.ship*60)*k*legendBonus*(job(1)?1.5:1)*(has('loot')?1.35:1)*(.5+B.count*.4));
   if(B.storyOpts&&B.storyOpts.onWin){
     const cb=B.storyOpts.onWin;
     B.storyOpts=null;
@@ -1364,51 +1584,104 @@ function win(k){
     const tokMap=S.tokens||(S.tokens={});
     const roll=Math.random();
     const rare=cLv>=15?1.5:1.0;
-    if(n.region===6&&roll<0.10*rare){tokMap.turtle=(tokMap.turtle||0)+1;tokenMsg='<br>🐢 <b>거북의 증표</b> 획득! (한양·동래에서 거북선 건조)';}
-    else if(n.region===6&&roll<0.18*rare){tokMap.zhenghe=(tokMap.zhenghe||0)+1;tokenMsg='<br>🐉 <b>황실 교역 인장</b> 획득! (항주·북경·사카이에서 정화 보선 건조)';}
+    // v84: 13개 해역 인덱스 기준
+    if(n.region===12&&roll<0.10*rare){tokMap.turtle=(tokMap.turtle||0)+1;tokenMsg='<br>🐢 <b>거북의 증표</b> 획득! (한양·동래에서 거북선 건조)';}
+    else if(n.region===12&&roll<0.18*rare){tokMap.zhenghe=(tokMap.zhenghe||0)+1;tokenMsg='<br>🐉 <b>황실 교역 인장</b> 획득! (항주·북경·사카이에서 정화 보선 건조)';}
     else if(n.region===0&&roll<0.07*rare){tokMap.armada=(tokMap.armada||0)+1;tokenMsg='<br>👑 <b>왕실 건조 허가서</b> 획득! (세비야·리스본에서 무적함대 기함 건조)';}
-    else if(n.region===0&&roll<0.13*rare){tokMap.hind=(tokMap.hind||0)+1;tokenMsg='<br>🦁 <b>영국 사략 면장</b> 획득! (런던·플리머스에서 골든 하인드 건조)';}
+    else if(n.region===1&&roll<0.13*rare){tokMap.hind=(tokMap.hind||0)+1;tokenMsg='<br>🦁 <b>영국 사략 면장</b> 획득! (런던·플리머스에서 골든 하인드 건조)';}
     else if(n.region===0&&roll<0.18*rare){tokMap.venice=(tokMap.venice||0)+1;tokenMsg='<br>🦅 <b>총독의 황금 인장</b> 획득! (베네치아·라구사에서 갤리어스 건조)';}
-    else if((n.region===4||n.region===3)&&roll<0.12*rare){tokMap.ottoman=(tokMap.ottoman||0)+1;tokenMsg='<br>🌙 <b>술탄의 칙령서</b> 획득! (이스탄불·알렉산드리아에서 오스만 대갤리 건조)';}
-    else if((n.region===4||n.region===5)&&roll<0.18*rare){tokMap.dhow=(tokMap.dhow||0)+1;tokenMsg='<br>💎 <b>대상주의 붉은 인장</b> 획득! (아덴·호르무즈·무스카트에서 로열 다우 건조)';}
-    else if((n.region===1||n.region===2)&&roll<0.14*rare){tokMap.revenge=(tokMap.revenge||0)+1;tokenMsg='<br>☠️ <b>검은 깃발의 징표</b> 획득! (하바나·포트로열에서 퀸 앤스 리벤지 건조)';}
+    else if((n.region===3||n.region===2)&&roll<0.12*rare){tokMap.ottoman=(tokMap.ottoman||0)+1;tokenMsg='<br>🌙 <b>술탄의 칙령서</b> 획득! (이스탄불·알렉산드리아에서 오스만 대갤리 건조)';}
+    else if((n.region===9||n.region===10)&&roll<0.18*rare){tokMap.dhow=(tokMap.dhow||0)+1;tokenMsg='<br>💎 <b>대상주의 붉은 인장</b> 획득! (아덴·호르무즈·무스카트에서 로열 다우 건조)';}
+    else if((n.region===7||n.region===8)&&roll<0.14*rare){tokMap.revenge=(tokMap.revenge||0)+1;tokenMsg='<br>☠️ <b>검은 깃발의 징표</b> 획득! (하바나·포트로열에서 퀸 앤스 리벤지 건조)';}
   }
-  const msg=`승리! ${fmtG(g)}${got.length?', 전리품 '+got.join(', '):' (화물칸이 가득 차 물품은 못 실었습니다)'}${tokenMsg}`;
-  const capObj=n.capName?{id:-1,uid:`${Date.now()}_${R(99999)}`,custom:true,name:n.capName,gender:n.gender||'남',lv:cLv,xp:0,s:(n.capStats||[4,4,4,4]).slice(),ship:null,fleet:false,pirate:n.pirate,loyalty:40,recruitedDay:Math.floor(S.day||0)}:null;
-  const recruitNow=()=>{
-    if(!capObj)return;
-    if(!S.off.some(o=>o.uid&&o.uid===capObj.uid))S.off.push(capObj);
+  if(n.legend!=null){tokenMsg+='<br>👑 <b>전설의 해적을 제압했습니다!</b> (전리품·명성 대폭 상승)';S.gold+=3000;S.stats[2]++;gain(120);}
+  const msg=`${n.legend!=null?'⚔ 전설의 해적 격파! ':''}승리! ${fmtG(g)}${got.length?', 전리품 '+got.join(', '):' (화물칸이 가득 차 물품은 못 실었습니다)'}${tokenMsg}`;
+  const capObj=n.capName?{id:-1,uid:`${Date.now()}_${R(99999)}`,custom:true,name:n.capName,gender:n.gender||'남',lv:Math.max(1,cLv),xp:0,s:(n.capStats||[4,4,4,4]).slice(),ship:null,fleet:false,pirate:n.pirate,loyalty:40,recruitedDay:Math.floor(S.day||0),gunLoad:{}}:null;
+  const caught=(B.caught||[]).slice();
+  WIN={k,n,cLv,msg,capObj,caught,recruited:false,recruitTried:false};
+  if(capObj)capObj.recruitChance=recruitChanceOf(capObj,n);
+  winPanel();
+}
+function winPanel(){
+  if(!WIN)return;
+  const {k,msg,capObj,caught}=WIN;
+  const t=caught.length?Math.max(...caught):-1;
+  const capLine=capObj?`<br><b>포획 선장:</b> ${capObj.name} (${capObj.gender} · Lv.${capObj.lv}${capObj.pirate?' · 해적 선장':' · 상선 선장'}) — ${capObj.s.map((v,i)=>STAT[i]+' '+v).join(', ')}`:``;
+  const btns=[];
+  if(capObj){
+    if(WIN.recruited) btns.push([`✅ ${capObj.name} 등용 완료 — 항해사로 합류`,()=>{},true]);
+    else if(WIN.recruitTried) btns.push([`❌ ${capObj.name} 등용 실패 — 다시 시도 불가`,()=>{},true]);
+    else btns.push([`🤝 ${capObj.name}(Lv.${capObj.lv}) 등용 시도 — 성공 확률 ${Math.round(capObj.recruitChance*100)}%`,tryRecruitCaptain]);
+  }
+  if(t>=0){
+    const [name,cap,hp,price]=SHIPS[t];
+    const escortCnt=caught.length;
+    btns.push(['🔄 이 배로 갈아타기 (지금 배 매각)',()=>{S.gold+=(ship()[3]||0)/2|0;S.ship=t;S.cap=cap;S.max=hp;S.hp=Math.ceil(hp/2);S.crew=Math.min(S.crew,MAX[t]);
+      let over=used()-cap;for(const id in S.cargo){if(over<=0)break;const d=Math.min(over,S.cargo[id]);S.cargo[id]-=d;over-=d;if(!S.cargo[id])delete S.cargo[id]}
+      fitFlagGuns();save();finish(`${name}을(를) 나포해 갈아탔습니다`);},S.crew<MIN[t]]);
+    btns.push([`📥 나포선 보관하기 (함대 예비선 · ${escortCnt}척)`,()=>{S.fleetShips=S.fleetShips||[];caught.forEach(ct=>S.fleetShips.push(ct));save();finish(`나포선 ${escortCnt}척(대표: ${name})을 함대 예비선으로 보관했습니다! (정보 → 배·함대 탭에서 선장에게 바로 배정 가능)`)}]);
+    btns.push([`🎁 지금 바로 선장에게 주기 (도크 불필요 · 함대/자동무역)`,()=>giveCapturedShip(t,caught)]);
+    btns.push([`팔기 (${price/2|0})`,()=>{S.gold+=price/2|0;save();finish('나포한 배를 팔았습니다')}]);
+  }
+  const banner=t>=0?'<div class="win-banner">⚓ 선박 나포! ⚓</div>':(k===1?'<div class="win-banner">⚔ 함대 격파! ⚔</div>':'<div class="win-banner">⚔ 승리! ⚔</div>');
+  const shipLine=t>=0?`<br>적선 ${SHIPS[t][0]}: 적재 ${SHIPS[t][1]}, 내구 ${SHIPS[t][2]}, 최소 선원 ${MIN[t]}명, 최대 포 ${maxGunsOf(t)}문 (내 선원 ${S.crew}명)`:``;
+  panel(`${banner}${msg}${shipLine}${capLine}<br>`,...btns,['넘어가기',()=>finish(WIN?WIN.msg:'')]);
+}
+function tryRecruitCaptain(){
+  if(!WIN||!WIN.capObj||WIN.recruited||WIN.recruitTried)return;
+  const c=WIN.capObj;WIN.recruitTried=true;
+  const success=Math.random()<c.recruitChance;
+  if(success){
+    WIN.recruited=true;
+    if(!S.off.some(o=>o.uid&&o.uid===c.uid))S.off.push(c);
     save();
-  };
-  const recruitBtn=capObj?[`🤝 ${capObj.name}(${capObj.gender}·Lv.${capObj.lv}) 항해사로 등용`,()=>{
-    recruitNow();
-    finish(`${capObj.name}(Lv.${capObj.lv}) 선장을 항해사로 등용했습니다! (충성도 40 · 30일 내 60 이상 유지)`);
-  }]:null;
-  const capLine=capObj?`<br><b>포획 선장:</b> ${capObj.name} (${capObj.gender} · Lv.${capObj.lv}) — ${capObj.s.map((v,i)=>STAT[i]+' '+v).join(', ')}`:'';
-  if(k==1&&(!B.caught||!B.caught.length)){
-    if(recruitBtn){
-      return panel(`<div class="win-banner">⚔ 함대 격파! ⚔</div>${msg}${capLine}<br>`,recruitBtn,['넘어가기',()=>finish(msg)]);
-    }
-    return finish(msg);
   }
-  const t=Math.max(...B.caught),[name,cap,hp,price]=SHIPS[t],o=S.off.find(o=>o.lv>=10&&o.ship==null&&!o.trade);
-  const escortCnt=B.caught.length;
-  const shipBtns=[
-    ['이 배로 갈아타기 (지금 배 매각)',()=>{S.gold+=(ship()[3]||0)/2|0;S.ship=t;S.cap=cap;S.max=hp;S.hp=Math.ceil(hp/2);S.crew=Math.min(S.crew,MAX[t]);
-      let over=used()-cap;for(const id in S.cargo){if(over<=0)break;const d=Math.min(over,S.cargo[id]);S.cargo[id]-=d;over-=d;if(!S.cargo[id])delete S.cargo[id]}save();finish(`${name}을(를) 나포해 갈아탔습니다`)},S.crew<MIN[t]],
-    [`📥 나포선 보관하기 (함대 예비선 · ${escortCnt}척)`,()=>{S.fleetShips=S.fleetShips||[];B.caught.forEach(ct=>S.fleetShips.push(ct));save();finish(`나포선 ${escortCnt}척(대표: ${name})을 함대 예비선으로 보관했습니다! (정보 → 함대 편성에서 선장에게 배정 가능)`)}],
-    [`팔기 (${price/2|0})`,()=>{S.gold+=price/2|0;save();finish('나포한 배를 팔았습니다')}],
-    ...(o?[[`${offName(o)}에게 맡기기 (자동무역)`,()=>{o.ship=t;o.trade=true;o.fleet=false;save();finish('나포한 배를 항해사에게 자동무역용으로 맡겼습니다')}]]:[])
-  ];
-  if(recruitBtn){
-    shipBtns.unshift([`🤝 선장 등용 후 배 팔기 (+${price/2|0})`,()=>{S.gold+=price/2|0;recruitNow();finish(`${capObj.name} 선장을 등용하고 나포선도 팔았습니다! (충성도 40 · 30일 유예)`)}]);
-    shipBtns.unshift([`🤝 선장 등용 + 배도 가져오기 (예비선 보관)`,()=>{
-      recruitNow();
-      S.fleetShips=S.fleetShips||[];S.fleetShips.push(t);save();
-      finish(`${capObj.name} 선장을 등용하고 ${name}도 예비선으로 가져왔습니다! (충성도 40 · 30일 유예 / 출항 전 도크에 맡기세요)`);
-    }]);
-  }
-  panel(`<div class="win-banner">⚓ 선박 나포! ⚓</div>${msg}<br>적선 ${name}: 적재 ${cap}, 내구 ${hp}, 최소 선원 ${MIN[t]}명 (내 선원 ${S.crew}명)${capLine}<br>`,...shipBtns);
+  showRecruitModal(c,success);
+}
+function showRecruitModal(c,success){
+  const ov=$('recruit-overlay'),box=$('recruit-box');if(!ov||!box)return;
+  box.className='recruit-box '+(success?'ok':'fail');
+  const quote=success
+    ?(c.pirate?'“이 바다에서 당신의 깃발이 제일 멋지군. 내 항해를 함께하겠소.”':'“당신의 항해에 함께하겠습니다. 잘 부탁드립니다.”')
+    :(c.pirate?'“흥, 내가 누구한테 꺾일 것 같나! 다음에 다시 보지.”':'“미안하지만 지금은 다른 곳에 몸을 맡기고 싶습니다.”');
+  box.innerHTML=`<img class="recruit-ava" src="${officerAvatarSvg(c)}" alt="${c.name}">
+   <div class="recruit-banner">${success?'🎉 등용 성공! 🎉':'💔 등용 실패…'}</div>
+   <div class="recruit-name">${c.name} (${c.gender} · Lv.${c.lv}${c.pirate?' · 해적 선장':' · 상선 선장'})</div>
+   <div class="recruit-stats">${c.s.map((v,i)=>`${STAT[i]} <b>${v}</b>`).join(' · ')}<br>등용 확률 ${Math.round(c.recruitChance*100)}% · 주점 항해사보다 뛰어난 능력치!</div>
+   <div class="recruit-quote">${quote}</div>
+   <button type="button" id="recruit-ok">${success?'항해사로 합류 — 계속':'계속'}</button>`;
+  $('recruit-ok').onclick=()=>{ov.classList.remove('on');winPanel();};
+  ov.classList.add('on');
+}
+function giveCapturedShip(t,caught){
+  const idle=S.off.filter(o=>!o.trade&&o.ship==null&&o.lv>=10);
+  const traders=S.off.filter(o=>o.trade&&o.ship!=null).length;
+  const fleetFull=S.off.filter(o=>o.fleet&&o.ship!=null).length>=4;
+  const reqLv=SHIP_REQ_LV[t]||1;
+  const btns=[];
+  idle.forEach(o=>{
+    const oi=S.off.indexOf(o);
+    const meet=o.lv>=reqLv&&officerMeetsShip(o,t);
+    const okFleet=meet&&!fleetFull;
+    btns.push([`⛵ ${offName(o)}(Lv.${o.lv}) → 함대 선장 (${fleetFull?'함대 5척 만점':meet?'배정 가능':`Lv.${reqLv}·${shipReqLabel(t)} 필요`})`,()=>{
+      if(!okFleet)return;
+      o.ship=t;o.fleet=true;o.trade=false;fitOfficerGuns(o);
+      S.fleetShips=S.fleetShips||[];caught.slice(1).forEach(ct=>S.fleetShips.push(ct));
+      save();say(`${offName(o)}에게 ${SHIPS[t][0]}을(를) 함대 선장으로 바로 배정했습니다!`);
+      finish(`${offName(o)}에게 나포선 ${SHIPS[t][0]}을(를) 바로 넘겼습니다! (함대 편성 ${S.off.filter(x=>x.fleet&&x.ship!=null).length+1}/5척)`);
+    },!okFleet]);
+    const canTrade=traders<3&&meet;
+    btns.push([`💰 ${offName(o)}(Lv.${o.lv}) → 자동무역 (${traders>=3?'선단 3척 만점':meet?'가능':'조건 미달'})`,()=>{
+      if(!canTrade)return;
+      o.ship=t;o.trade=true;o.fleet=false;o.tradeReg=0;fitOfficerGuns(o);
+      S.fleetShips=S.fleetShips||[];caught.slice(1).forEach(ct=>S.fleetShips.push(ct));
+      save();say(`${offName(o)}에게 ${SHIPS[t][0]}을(를) 자동무역 배로 바로 맡겼습니다!`);
+      finish(`${offName(o)}에게 나포선 ${SHIPS[t][0]}을(를) 자동무역으로 바로 맡겼습니다! (${REG_NAMES[o.tradeReg]} · 선단 ${traders+1}/3척)`);
+    },!canTrade]);
+  });
+  if(!idle.length)btns.push(['Lv.10 이상 · 배가 없는 항해사가 없습니다',()=>{},true]);
+  btns.push(['← 나포 화면으로 돌아가기',winPanel]);
+  panel(`<h2>🎁 나포선 바로 넘기기 · ${SHIPS[t][0]}</h2><small>도크에 맡기지 않고 지금 나포한 배를 바로 선장에게 줄 수 있습니다.<br>· 함대: 호위함 ${S.off.filter(o=>o.fleet&&o.ship!=null).length}/4명 (기함 포함 최대 5척)<br>· 자동무역: ${traders}/3척 (최대 3척 · 함대 5척 한도와 별도)</small><br>`,...btns);
 }
 function melee(foes,msg){
   if(!B||!B.target)return;
@@ -1435,25 +1708,117 @@ function lose(){
   const loyMsg=drops.length?`<br>💔 패배로 충성도 하락: ${drops.join(', ')}`:'';
   finish(`패배. 교역품을 모두 잃었습니다. (식량·물은 그대로 유지됩니다!)${loyMsg}`,true);
 }
-function finish(m,defeat){stop();showPad(false);padDir={x:0,y:0};say(m);if(B&&B.n)B.n.cool=80;if(B&&B.fxTimer)clearInterval(B.fxTimer);B=null;busy=false;me.chase=null;if(defeat){me.path=[];me.dest=null;return atSea(`<h2>패배</h2>${m}${S.crew<MIN[S.ship]?`<br>선원 부족(${S.crew}/${MIN[S.ship]}명)으로 절반 속도로 피항할 수 있어요.`:''}`)}if(me.dest!=null)go();else atSea()}
+function finish(m,defeat){stop();showPad(false);padDir={x:0,y:0};say(m);if(B&&B.n)B.n.cool=80;if(B&&B.fxTimer)clearInterval(B.fxTimer);B=null;WIN=null;busy=false;me.chase=null;if(defeat){me.path=[];me.dest=null;return atSea(`<h2>패배</h2>${m}${S.crew<MIN[S.ship]?`<br>선원 부족(${S.crew}/${MIN[S.ship]}명)으로 절반 속도로 피항할 수 있어요.`:''}`)}if(me.dest!=null)go();else atSea()}
 function wreck(){
   stop();const i=PORTS.map((p,i)=>i).sort((a,b)=>far(me.pos,P(a))-far(me.pos,P(b)))[0];
   Object.assign(S,{port:i,ship:-1,cap:0,hp:0,max:0,crew:0,cargo:{},food:0,water:0,ball:0,mat:0,gun:0,head:0,starve:0});
   me={pos:P(i),path:[],dest:null,chase:null};cam=null;market();say(`난파했습니다. ${PORTS[i][0]}에서 구조되었습니다. 배를 새로 사야 합니다.`);town();
 }
 function over(){stop();busy=true;try{localStorage.removeItem('voyage5')}catch(e){}panel('<h2>게임 오버</h2>대출을 기한 안에 갚지 못했습니다.<br>',['새로 시작',start])}
+let infoTab='captain',gunSel='flag';
+// === v84: 항해사 고유 초상화 (이름·성별·해적 여부로 결정되는 SVG 아바타) ===
+function _hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return Math.abs(h);}
+function officerAvatarSvg(o){
+  if(!o)return '';
+  const name=offName(o),g=offGender(o),pirate=!!o.pirate;
+  const h=_hashStr(name+'|'+g+'|'+(o.uid||o.id||0));
+  const skin=['#f3cfa8','#e6b98f','#d7a172','#bf8555','#f7dcc0'][h%5];
+  const hair=['#2b1c12','#3d2a1a','#5a3a1f','#1a1a1a','#6b4a2a','#8a6a3a'][(h>>3)%6];
+  const bgA=['#1b3a57','#223f33','#3b2a4a','#4a2a2a','#1f4454','#3a3320'][(h>>5)%6];
+  const coat=pirate?'#6e1f1f':['#23425e','#2f4a3a','#3e2d52','#4a3a22','#274a5a'][(h>>7)%5];
+  const hatT=(h>>9)%6,isF=g==='여',beard=(h>>11)%4;
+  const eyePatch=((h>>13)%7===0)||(pirate&&(h>>14)%3===0),scar=(h>>15)%5===0,earring=isF||pirate;
+  let hairSvg='',hatSvg='',beardSvg='';
+  if(isF&&hatT!==1&&hatT!==2)hairSvg=`<path d="M14 34 Q12 14 36 12 Q60 14 58 34 L60 62 Q52 68 50 54 L50 36 Q36 24 22 36 L22 54 Q20 68 12 62 Z" fill="${hair}"/>`;
+  else if(!isF)hairSvg=`<path d="M18 34 Q18 16 36 15 Q54 16 54 34 Q46 27 36 27 Q26 27 18 34 Z" fill="${hair}"/>`;
+  if(hatT===0&&!pirate)hatSvg=`<path d="M8 24 Q24 8 36 14 Q48 8 64 24 Q50 22 36 20 Q22 22 8 24 Z" fill="#1c2430" stroke="#c9993e" stroke-width="1.5"/><rect x="24" y="10" width="24" height="9" rx="3" fill="#232f3e"/><circle cx="36" cy="15" r="2.2" fill="#e8c36a"/>`;
+  else if(hatT===1||pirate)hatSvg=`<path d="M16 30 Q36 12 56 30 L52 34 Q36 26 20 34 Z" fill="${pirate?'#8a1f1f':'#b03a3a'}"/><path d="M56 30 L66 26 L60 36 Z" fill="${pirate?'#8a1f1f':'#b03a3a'}"/><circle cx="36" cy="26" r="2.6" fill="#f0e6cf"/><circle cx="32.5" cy="24.5" r="1" fill="#f0e6cf"/><circle cx="39.5" cy="24.5" r="1" fill="#f0e6cf"/>${isF?`<path d="M14 30 Q20 40 18 52" stroke="${hair}" stroke-width="4" fill="none"/>`:''}`;
+  else if(hatT===2)hatSvg=`<path d="M17 28 Q36 10 55 28 L55 32 Q36 24 17 32 Z" fill="${coat}"/><rect x="25" y="20" width="22" height="8" rx="2" fill="${coat}"/><circle cx="36" cy="24" r="2" fill="#e8c36a"/>`;
+  else if(hatT===4)hatSvg=`<path d="M12 40 Q14 10 36 10 Q58 10 60 40 Q50 30 36 30 Q22 30 12 40 Z" fill="${coat}" opacity=".92"/>`;
+  else if(hatT===5)hatSvg=`<ellipse cx="36" cy="22" rx="26" ry="5" fill="#2b1c12"/><path d="M22 22 Q36 8 50 22 Z" fill="#2b1c12"/>`;
+  if(!isF){
+    if(beard===2)beardSvg=`<path d="M22 44 Q22 64 36 68 Q50 64 50 44 Q44 52 36 52 Q28 52 22 44 Z" fill="${hair}"/>`;
+    else if(beard===3)beardSvg=`<path d="M27 45 Q36 41 45 45 Q36 49 27 45 Z" fill="${hair}"/>`;
+    else if(beard===1)beardSvg=`<path d="M24 46 Q36 52 48 46 L48 50 Q36 56 24 50 Z" fill="${hair}" opacity=".55"/>`;
+  }
+  const eyeLine=eyePatch?`<path d="M22 36 L30 40 M22 40 L30 36" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round"/><circle cx="42" cy="38" r="2.4" fill="#1a1a1a"/>`:`<circle cx="27" cy="38" r="2.3" fill="#1a1a1a"/><circle cx="45" cy="38" r="2.3" fill="#1a1a1a"/>`;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 88"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bgA}"/><stop offset="1" stop-color="#0a1522"/></linearGradient></defs><rect width="72" height="88" fill="url(#bg)"/><circle cx="36" cy="30" r="24" fill="rgba(255,255,255,0.05)"/><path d="M4 88 Q8 62 36 60 Q64 62 68 88 Z" fill="${coat}" stroke="#c9993e" stroke-width="1.3"/><path d="M28 58 L36 68 L44 58 L40 64 L36 60 L32 64 Z" fill="#f2ead8"/><rect x="30" y="50" width="12" height="12" rx="4" fill="${skin}"/>${hairSvg}<ellipse cx="36" cy="38" rx="14" ry="16" fill="${skin}"/><path d="M22 30 Q36 20 50 30 Q46 26 36 25 Q26 26 22 30 Z" fill="${hair}"/>${eyeLine}<path d="M36 39 L34 45 L38 45" stroke="#9a6a4a" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M30 49 Q36 52 42 49" stroke="#7a3a2a" stroke-width="1.8" fill="none" stroke-linecap="round"/>${scar?`<path d="M46 32 L50 44" stroke="#c25a4a" stroke-width="1.4"/>`:''}${beardSvg}${hatSvg}${earring?`<circle cx="50" cy="45" r="1.8" fill="#e8c36a"/>`:''}</svg>`;
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+// === v84: 은행 — 1천·5천·1만·5만·10만 단위 입출금 버튼 + 전액/직접입력 ===
 function bank(){
   draw();save();const L=S.loan,dep=Math.floor(num(S.bank));
-  panel(`<h2>🏦 은행</h2>예금 <b>${fmtG(dep)}</b> (30일마다 0.8% 복리 · 연 약 10%)<br>${L?`갚을 돈 <b>${fmtG(L.amt)}</b>, 남은 기간 ${Math.ceil(L.due-S.day)}일`:'대출은 이자 10%, 1년(365일) 안에 갚아야 합니다.'}<br>`,
-    ['1,000G 예금',()=>{S.gold=num(S.gold)-1000;S.bank=num(S.bank)+1000;bank()},num(S.gold)<1000],['전액 예금',()=>{S.bank=num(S.bank)+num(S.gold);S.gold=0;bank()},!num(S.gold)],['전액 인출',()=>{S.gold=num(S.gold)+dep;S.bank=num(S.bank)-dep;bank()},!dep],
-    ...(L?[[`상환 ${fmtG(L.amt)}`,()=>{S.gold=num(S.gold)-L.amt;S.loan=null;bank()},num(S.gold)<L.amt]]:[2000,5000,20000].map(n=>[`${fmtG(n)} 대출`,()=>{S.gold=num(S.gold)+n;S.loan={amt:n*1.1|0,due:S.day+365,y:1};bank()}])),['나가기',town]);
+  const units=[1000,5000,10000,50000,100000],names=['1천','5천','1만','5만','10만'];
+  const ubtn=(kind,amt,label)=>{const can=kind==='dep'?num(S.gold)>=amt:dep>=amt;return `<button type="button" class="bk-${kind}" data-bk="${kind}" data-amt="${amt}" ${can?'':'disabled'}>${label}</button>`;};
+  const html=`<h2>🏦 은행 · ${PORTS[S.port][0]}</h2>
+  <div class="icard"><div class="istat"><span>💰 소지금 <b>${fmtG(S.gold)}</b></span><span>🏦 예금 <b>${fmtG(dep)}</b></span></div><small>예금은 30일마다 0.8% 복리 (연 약 10%)</small><br>${L?`갚을 돈 <b>${fmtG(L.amt)}</b>, 남은 기간 ${Math.ceil(L.due-S.day)}일`:'대출은 이자 10%, 1년(365일) 안에 갚아야 합니다.'}</div>
+  <div class="icard"><div class="bk-sec">💰 예금 (맡기기) — 1천·5천·1만·5만·10만</div><div class="bk-row">${units.map((a,i)=>ubtn('dep',a,names[i])).join('')}</div>
+  <div class="bk-sec">🏧 출금 (찾기) — 1천·5천·1만·5만·10만</div><div class="bk-row">${units.map((a,i)=>ubtn('wd',a,names[i])).join('')}</div>
+  <div class="bk-amt"><input id="bank-amt" type="number" inputmode="numeric" min="1" step="1000" placeholder="직접 입력 (G)"><button type="button" id="bank-dep-custom" class="bk-dep">입력액 예금</button><button type="button" id="bank-wd-custom" class="bk-wd">입력액 출금</button></div>
+  <div class="bk-row"><button type="button" id="bank-dep-all" class="bk-dep" ${num(S.gold)>0?'':'disabled'}>전액 예금</button><button type="button" id="bank-wd-all" class="bk-wd" ${dep>0?'':'disabled'}>전액 인출</button></div></div>`;
+  const p=$('panel');p.innerHTML=html;
+  const doDep=amt=>{amt=Math.floor(num(amt));const can=Math.min(amt,Math.floor(num(S.gold)));if(can<=0){say('예금할 금화가 부족합니다.');return}S.gold=num(S.gold)-can;S.bank=num(S.bank)+can;say(`🏦 ${fmtG(can)} 예금 · 예금 잔액 ${fmtG(S.bank)}`);save();bank();};
+  const doWd=amt=>{amt=Math.floor(num(amt));const can=Math.min(amt,Math.floor(num(S.bank)));if(can<=0){say('출금할 예금이 부족합니다.');return}S.bank=num(S.bank)-can;S.gold=num(S.gold)+can;say(`🏧 ${fmtG(can)} 출금 · 예금 잔액 ${fmtG(S.bank)}`);save();bank();};
+  p.querySelectorAll('button[data-bk]').forEach(b=>b.onclick=()=>{const amt=+b.dataset.amt;b.dataset.bk==='dep'?doDep(amt):doWd(amt);});
+  const depAll=$('bank-dep-all');if(depAll)depAll.onclick=()=>doDep(num(S.gold));
+  const wdAll=$('bank-wd-all');if(wdAll)wdAll.onclick=()=>doWd(dep);
+  const depC=$('bank-dep-custom'),wdC=$('bank-wd-custom'),inp=$('bank-amt');
+  if(depC)depC.onclick=()=>doDep(inp?inp.value:0);
+  if(wdC)wdC.onclick=()=>doWd(inp?inp.value:0);
+  const btns=[];
+  if(L){btns.push([`상환 ${fmtG(L.amt)}`,()=>{S.gold=num(S.gold)-L.amt;S.loan=null;save();bank()},num(S.gold)<L.amt]);}
+  else{[2000,5000,20000].forEach(n=>btns.push([`${fmtG(n)} 대출`,()=>{S.gold=num(S.gold)+n;S.loan={amt:n*1.1|0,due:S.day+365,y:1};save();bank()}]));}
+  btns.push(['나가기',town]);
+  btns.forEach(([t,f,off])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;b.disabled=!!off;p.append(b)});
+  renderHud();updateScene();
+}
+// === v84: 포 구입·장착 관리 (기함 + 함대 호위함), 배마다 최대 포 수·포 종류×개수로 화력 산출 ===
+function gunLoadObj(sel){if(sel==='flag')return myGunLoad();const o=S.off[sel];return o?(o.gunLoad||(o.gunLoad={})):null;}
+function gunShipIdx(sel){if(sel==='flag')return S.ship;const o=S.off[sel];return o?o.ship:-1;}
+function gunManage(sel,msg){
+  if(sel==null)sel=gunSel;
+  if(sel!=='flag'&&!S.off[sel])sel='flag';
+  gunSel=sel;
+  draw();save();
+  const stock=S.gunStock||(S.gunStock={});
+  const shipIdx=gunShipIdx(sel),cap=maxGunsOf(shipIdx),load=gunLoadObj(sel)||{};
+  const total=gunLoadTotal(load),power=gunLoadPower(load),rng=gunLoadRange(load);
+  const owners=[['flag',`⭐ 기함(${S.ship>=0&&SHIPS[S.ship]?SHIPS[S.ship][0]:'없음'})`]];
+  S.off.forEach((o,i)=>{if(o.ship!=null&&o.fleet&&!o.trade)owners.push([i,`⛵ ${offName(o)}(${SHIPS[o.ship][0]})`])});
+  const btns=[];
+  owners.forEach(([id,label])=>btns.push([(id===sel?'▶ ':'')+label,()=>gunManage(id),id===sel]));
+  if(total>0)btns.push([`⏏️ 이 배의 포 전부 내리기 (창고로 ${total}문)`,()=>{for(const k in load){stock[k]=(+stock[k]||0)+(+load[k]||0);delete load[k];}if(sel==='flag')S.gun=0;save();gunManage(sel,'포를 모두 내려 창고에 보관했습니다.');}]);
+  for(let i=1;i<GUNS.length;i++){
+    const [nm,crit,price,range,dmg]=GUNS[i];
+    const canBuy=total<cap&&num(S.gold)>=price;
+    btns.push([`🛒 ${nm} 1문 구입·장착 (${fmtG(price)} · 위력 ${dmg}·사거리 ${range}·치명 ${Math.round(crit*100)}%) — 보유 ${load[i]||0}`,()=>{if(total>=cap||num(S.gold)<price)return;S.gold=num(S.gold)-price;load[i]=(+load[i]||0)+1;if(sel==='flag')S.gun=gunLoadPrimary(load);save();gunManage(sel,`${nm} 1문 장착! (${total+1}/${cap}문 · 화력 ${gunLoadPower(load)})`);},!canBuy]);
+    const fit=cap-total;
+    if(fit>0)btns.push([`⚡ ${nm} 최대 ${fit}문 한 번에 (${fmtG(fit*price)})`,()=>{const can=Math.min(fit,Math.floor(num(S.gold)/price));if(can<=0)return;S.gold=num(S.gold)-can*price;load[i]=(+load[i]||0)+can;if(sel==='flag')S.gun=gunLoadPrimary(load);save();gunManage(sel,`${nm} ${can}문 장착! (${total+can}/${cap}문 · 화력 ${gunLoadPower(load)})`);},num(S.gold)<price]);
+    if((+stock[i]||0)>0)btns.push([`📦 창고의 ${nm} ×${stock[i]} 중 1문 장착 (무료)`,()=>{if(total>=cap)return;stock[i]=+stock[i]-1;if(!stock[i])delete stock[i];load[i]=(+load[i]||0)+1;if(sel==='flag')S.gun=gunLoadPrimary(load);save();gunManage(sel);},total>=cap]);
+  }
+  btns.push(['← 조선소로',yard]);
+  const tgtName=sel==='flag'?`기함 ${S.ship>=0&&SHIPS[S.ship]?SHIPS[S.ship][0]:'?'}`:`${offName(S.off[sel])}의 ${SHIPS[gunShipIdx(sel)]?SHIPS[gunShipIdx(sel)][0]:'?'}`;
+  const stockTxt=Object.keys(stock).filter(k=>+stock[k]>0).map(k=>`${GUNS[k][0]}×${stock[k]}`).join(', ')||'없음';
+  panel(`<h2>🔥 포 관리 · ${tgtName}</h2>${msg?`<div class="mk-warn" style="background:rgba(143,216,168,.12);border-color:rgba(143,216,168,.45);color:#c9f0d4">${msg}</div>`:''}<b>배마다 최대 장착 포 수가 다릅니다.</b> 현재 <b>${SHIPS[shipIdx]?SHIPS[shipIdx][0]:'없음'} ${total}/${cap}문</b> · <b>화력 ${power}</b> · 최대 사거리 <b>${rng||0}칸</b> · 치명타 ${total?Math.round(gunLoadCrit(load)*100)+'%':'0%'}<br><small>장착: ${gunLoadLabel(load)} · 창고: ${stockTxt} · 포탄 ${S.ball}발</small><br>`,...btns);
 }
 function pickCaptainShip(o,back,isSwap,forTrade){
+  if(forTrade&&S.off.filter(x=>x.trade&&x.ship!=null&&x!==o).length>=3){say('자동무역 선단은 최대 3척까지입니다.');return tradeManageView(back);}
   const dockMap=S.dock||(S.dock={});
   const hereDock=dockMap[S.port]||(dockMap[S.port]=[]);
+  const res=S.fleetShips||(S.fleetShips=[]);
   const btns=[];
-  const done=()=>{if(forTrade){o.trade=true;o.fleet=false;if(o.tradeReg==null)o.tradeReg=0;save();tradeManageView(back);}else{o.fleet=true;o.trade=false;save();info(back);}};
-  // 1) Ships parked in CURRENT PORT's dock ONLY (no free teleporting special ships!)
+  const done=()=>{if(forTrade){o.trade=true;o.fleet=false;if(o.tradeReg==null)o.tradeReg=0;fitOfficerGuns(o);save();tradeManageView(back);}else{o.fleet=true;o.trade=false;fitOfficerGuns(o);save();info(back,'fleet');}};
+  // 0) v84: 나포 직후/보관 중인 예비선(도크에 맡기지 않아도 바로 배정 가능!)
+  res.forEach((si,ri)=>{
+    const okSt=officerMeetsShip(o,si);
+    btns.push([`[나포·예비선] ${SHIPS[si][0]}${okSt?' (무료 배정)':` (요구: ${shipReqLabel(si)})`}`,()=>{
+      if(!okSt)return;
+      const picked=res.splice(ri,1)[0];
+      if(isSwap&&o.ship!=null)res.push(o.ship);
+      o.ship=picked;done();
+    },!okSt]);
+  });
+  // 1) Ships parked in CURRENT PORT's dock ONLY
   hereDock.forEach((si,ri)=>{
     const okSt=officerMeetsShip(o,si);
     const stTxt=shipReqLabel(si);
@@ -1464,25 +1829,25 @@ function pickCaptainShip(o,back,isSwap,forTrade){
       o.ship=picked;done();
     },!okSt]);
   });
-  // 2) Buy REGULAR ships ONLY (idx 0..29, NO special ships!) matching officer's level & stat requirements!
+  // 2) Buy REGULAR ships ONLY (idx 0..29) matching officer's level & stat requirements
   SHIPS.slice(0,30).forEach((x,i)=>{
     const req=(typeof SHIP_REQ_LV!='undefined'&&SHIP_REQ_LV[i])?SHIP_REQ_LV[i]:1;
     const canLv=o.lv>=req;
     const canSt=officerMeetsShip(o,i);
     const canGold=S.gold>=x[3]&&x[3]>0;
     const reqMsg=!canLv?` (Lv.${req}필요)`:(!canSt?` (${shipReqLabel(i)}필요)`:` (${shipReqLabel(i)})`);
-    btns.push([`[구입] ${x[0]} ${x[3].toLocaleString()}G${reqMsg}`,()=>{
+    btns.push([`[구입] ${x[0]} ${x[3].toLocaleString()}G${reqMsg} · 최대 포 ${maxGunsOf(i)}문`,()=>{
       if(!canLv||!canSt||!canGold)return;
       S.gold-=x[3];
       if(isSwap&&o.ship!=null)hereDock.push(o.ship);
       o.ship=i;done();
     },!canLv||!canSt||!canGold]);
   });
-  btns.push(['취소',()=>forTrade?tradeManageView(back):info(back)]);
-  panel(`<h2>${forTrade?'💰 자동무역':'⭐ 함대'} ${isSwap?'배 교체':'선장 임명'} · ${offName(o)} (Lv.${o.lv})</h2><small>※ 현재 항구(<b>${PORTS[S.port][0]}</b>) 도크에 맡겨둔 배 또는 선장 레벨에 맞는 일반 선박(특수선 제외)을 구입해 줄 수 있습니다.</small><br>`,...btns);
+  btns.push(['취소',()=>forTrade?tradeManageView(back):info(back,'fleet')]);
+  panel(`<h2>${forTrade?'💰 자동무역':'⭐ 함대'} ${isSwap?'배 교체':'선장 임명'} · ${offName(o)} (Lv.${o.lv})</h2><small>※ 나포·예비선(도크 불필요) 또는 현재 항구(<b>${PORTS[S.port][0]}</b>) 도크/일반 선박(특수선 제외)을 배정할 수 있습니다.</small><br>`,...btns);
 }
 function pickTradeRegion(o,back){
-  const mult=[1.0,1.4,1.65,1.25,1.45,1.8,2.1];
+  const mult=TRADE_MULT;
   const myLv=lv();
   const btns=REG_NAMES.map((rn,ri)=>{
     const req=REG_REQ_LV[ri]||1;
@@ -1490,16 +1855,17 @@ function pickTradeRegion(o,back){
     return [`${(o.tradeReg||0)===ri?'✔ ':''}${ok?'':'🔒 '}${rn} (${ok?`수익 ${mult[ri].toFixed(2)}배`:`나·선장 Lv.${req} 필요`})`,()=>{if(!ok)return;o.tradeReg=ri;save();tradeManageView(back);},!ok];
   });
   btns.push(['취소',()=>tradeManageView(back)]);
-  panel(`<h2>🗺️ 교역 지역 선택 · ${offName(o)} (Lv.${o.lv})</h2><small>내 레벨(Lv.${myLv})과 선장 레벨(Lv.${o.lv})이 모두 해역 요구 레벨을 넘어야 개방됩니다.</small><br>`,...btns);
+  panel(`<h2>🗺️ 교역 지역 선택 · ${offName(o)} (Lv.${o.lv})</h2><small>내 레벨(Lv.${myLv})과 선장 레벨(Lv.${o.lv})이 모두 해역 요구 레벨을 넘어야 개방됩니다. (13개 해역 난이도 순)</small><br>`,...btns);
 }
 function tradeManageView(back){
   draw();
   const res=S.fleetShips||(S.fleetShips=[]);
-  const mult=[1.0,1.4,1.65,1.25,1.45,1.8,2.1];
+  const mult=TRADE_MULT;
   const traders=S.off.filter(o=>o.trade&&o.ship!=null);
   const idleOff=S.off.filter(o=>!o.fleet&&!o.trade&&o.ship==null&&o.lv>=10);
   const lowOff=S.off.filter(o=>!o.fleet&&!o.trade&&o.ship==null&&o.lv<10);
-  const lines=traders.length?traders.map(o=>`• <b>${offName(o)}</b> (Lv.${o.lv}) · ${SHIPS[o.ship][0]} · <b>${REG_NAMES[o.tradeReg||0]}</b> (${mult[o.tradeReg||0].toFixed(2)}배)`).join('<br>'):'배치된 자동무역 선장이 없습니다.';
+  const full=traders.length>=3;
+  const lines=traders.length?traders.map(o=>`• <b>${offName(o)}</b> (Lv.${o.lv}) · ${SHIPS[o.ship][0]} · 🔥 ${gunLoadLabel(o.gunLoad||{})} (화력 ${gunLoadPower(o.gunLoad||{})}) · <b>${REG_NAMES[o.tradeReg||0]}</b> (${mult[o.tradeReg||0].toFixed(2)}배)`).join('<br>'):'배치된 자동무역 선장이 없습니다.';
   const btns=[];
   traders.forEach(o=>{
     btns.push([`🗺️ ${offName(o)} 지역 변경`,()=>pickTradeRegion(o,back)]);
@@ -1507,36 +1873,78 @@ function tradeManageView(back){
     btns.push([`⏏️ ${offName(o)} 해임`,()=>{res.push(o.ship);o.ship=null;o.trade=false;save();tradeManageView(back);}]);
   });
   idleOff.forEach(o=>{
-    btns.push([`💰 ${offName(o)}(Lv.${o.lv}) 자동무역 선장 임명`,()=>pickCaptainShip(o,back,false,true)]);
+    btns.push([full?`🔒 ${offName(o)}(Lv.${o.lv}) 자동무역 — 선단 3척 만점`: `💰 ${offName(o)}(Lv.${o.lv}) 자동무역 선장 임명`,()=>pickCaptainShip(o,back,false,true),full]);
   });
   lowOff.forEach(o=>{
     btns.push([`🔒 ${offName(o)}(Lv.${o.lv}) — Lv.10 필요`,()=>{},true]);
   });
-  btns.push(['← 정보로 돌아가기',()=>info(back)]);
-  panel(`<h2>💰 자동무역 관리</h2><small>전투 함대와 별도로 운영됩니다. 10일마다 자동 수익 + 항해사 경험치!</small><br><b>현재 교역 선단 (${traders.length}척):</b><br>${lines}<br><br>보유/나포 예비선: <b>${res.length?res.map(si=>SHIPS[si][0]).join(', '):'없음'}</b><br>`,...btns);
+  btns.push(['← 정보로 돌아가기',()=>info(back,'fleet')]);
+  panel(`<h2>💰 자동무역 관리 (${traders.length}/3척)</h2><small>자동무역 선단은 <b>최대 3척</b>까지 — 전투 함대(기함 포함 최대 5척) 한도와 <b>별도</b>로 셉니다. 10일마다 자동 수익 + 항해사 경험치!</small><br><b>현재 교역 선단 (${traders.length}/3척):</b><br>${lines}<br><br>보유/나포 예비선: <b>${res.length?res.map(si=>SHIPS[si][0]).join(', '):'없음'}</b><br>`,...btns);
 }
-function info(back){
+// === v84: 정보 창 — 큰 제목별 탭(선장 / 배·함대 / 항해사 / 발견물 / 기타·엔딩) ===
+function info(back, tab){
   draw();
+  const T=tab||infoTab||'captain';infoTab=T;
   const _sd=speedDetails();
   const res=S.fleetShips||(S.fleetShips=[]);
-  const activeEscorts=S.off.filter(x=>x.fleet&&x.ship!=null).length;
+  const escorts=S.off.filter(x=>x.fleet&&x.ship!=null&&!x.trade);
+  const activeEscorts=escorts.length;
   const fleetFull=activeEscorts>=4;
-  const fleetBtns=[[`💰 자동무역 탭 (${S.off.filter(x=>x.trade&&x.ship!=null).length}척 운영 중)`,()=>tradeManageView(back)]];
-  S.off.filter(o=>o.lv>=10&&!o.trade).forEach(o=>{
-    if(o.ship==null){
-      fleetBtns.push([`⭐ ${offName(o)} 함대 선장 임명`,()=>pickCaptainShip(o,back,false,false),fleetFull]);
-    }else{
-      fleetBtns.push([`🔄 ${offName(o)} 교체 (${SHIPS[o.ship][0]})`,()=>pickCaptainShip(o,back,true,false)]);
-      fleetBtns.push([`⏏️ ${offName(o)} 해임`,()=>{res.push(o.ship);o.ship=null;o.fleet=false;save();info(back)}]);
-    }
-  });
-  panel(`<div class="cap-row"><img class="cap-pic" src="job-${S.job}.jpg" alt="${JOBS[S.job][0]}"><div><h2 style="margin:0">선장</h2>${JOBS[S.job][0]} Lv.${lv()} (경험치 ${Math.floor(num(S.exp)%260)}/260)<br>${STAT.map((n,i)=>`${n} ${stat(i)}`).join(', ')}<br><small>출발지: ${PORTS[START_PORTS[S.job]][0]}</small><br><small>${(HERO_PROFILES[S.job]||{}).ability||''} · ${(HERO_PROFILES[S.job]||{}).ship||''}</small></div></div><small style="display:block;margin:4px 0;color:#c9b88e">${(HERO_PROFILES[S.job]||{}).sum||''} (${(HERO_PROFILES[S.job]||{}).syn||''})</small>
-  <h2>배</h2>${ship()[0]} (${ship()[5]||'기본'}): 내구 ${S.hp}/${S.max}, 통합 적재 ${cargoParts().total}/${S.cap}<br>${cargoLine()}<br>탐험력 +${Math.round(exploreBonus()*100)}%${saveCut()>0?` · 보급 절약 ${Math.round(saveCut()*100)}%`:''} · 항해 속도 ×${_sd.mult.toFixed(2)}${_sd.shipPen<1?' (요구 레벨 미달 -30%)':''} · 하루 ${sailSpeedNow().toFixed(1)}칸<br><small>속도 구성: 선체 ×${_sd.base.toFixed(2)} · 쾌속 +${Math.round(_sd.fast*100)}% · 탐험 +${Math.round(_sd.explore*100)}% · 항해술 +${Math.round(_sd.nav*100)}%${_sd.jobB?` · 지도제작 +${Math.round(_sd.jobB*100)}%`:''}</small><br>선원 ${S.crew}명 (최소 ${MIN[S.ship]||0}, 최대 ${MAX[S.ship]||0})<br>포 ${GUNS[S.gun][0]}${S.gun?` (사거리 ${gunRange(S.gun)}칸 · 피해 ${gunDmg(S.gun)})`:''}, 선수상 ${HEADS[S.head][0]}
-  <h2>발견물 & 반려자</h2>발견물: <b>${discCount()}/${DISCOVERIES.length}</b> · 반려자: <b>${S.spouse!=null?`💍 ${(S.wife&&S.wife.name)||hostName(S.spouse)} (${PORTS[S.spouse][0]}${S.wife&&S.wife.homeBought?' · 🏡 신혼집':' · 주점 거주'})`:'미혼'}</b> · 작위: <b>${nobleTitle()}</b> · 스토리: <b>${Math.min(storyProg(),storyList().length)}/${storyList().length}장</b> · 계절풍: <b>${seasonInfo()[0]}</b><br>해역 허가: <b>${REG_NAMES.filter((_,i)=>lv()>=REG_REQ_LV[i]).length}/7개 해역 개방</b><br><h2>직업 목표 (추가 보상)</h2>${goalSummaryHtml()}<br><h2>⚓ 함대 편성 (${activeEscorts+1}/5척)</h2><small>① 항해사를 Lv.10 이상 육성 → ② 현재 항구 도크/일반 선박 배정 → ③ 선장 임명/교체/해임</small><br>보유/나포 예비선: <b>${res.length?res.map(si=>SHIPS[si][0]).join(', '):'없음'}</b><br><h2>항해사 (매달 말일 급여 합계 ${S.off.reduce((s,o)=>s+offSalary(o),0).toLocaleString()}G)</h2>${S.off.map(o=>{const loy=Math.floor(o.loyalty==null?(o.custom?40:70):o.loyalty);const grace=(o.custom&&o.recruitedDay!=null&&loy<60)?` · 유예 D-${Math.max(0,30-Math.floor(S.day-o.recruitedDay))}`:'';return `${offName(o)}(${offGender(o)}${o.custom?(o.pirate?'·구 해적':'·포획'):''}) Lv.${o.lv}${o.lv<10?' (Lv.10 필요)':' (임명 가능)'} · ❤️충성 ${loy}${loy<60?'⚠':''}${grace} · 💰월급 ${offSalary(o).toLocaleString()}G (${o.xp}/260): ${o.s.map((v,i)=>STAT[i]+' '+v).join(', ')}${o.ship!=null?`, ${SHIPS[o.ship][0]} 선장`:''}`}).join('<br>')||'없음'}<br>`,
-  ...fleetBtns,['🎒 가방·장비 장착',()=>equipView(()=>info(back))],...(nextClaimableGoal()>=0?[[`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back))]]:[]),
-  (S.titleEndingSeen||S.admiralEnded||nobleTitle()==='대제독')?['👑 작위 엔딩 다시 보기',()=>openEnding('title',()=>info(back))]:['👑 작위 엔딩 다시 보기 (대제독 달성 시 개방)',null,true],
-  (S.questEndingSeen||(storyProg()>0&&storyProg()>=storyList().length))?['📖 퀘스트 엔딩 다시 보기',()=>openEnding('quest',()=>info(back))]:['📖 퀘스트 엔딩 다시 보기 (스토리 완주 시 개방)',null,true],
-  ['닫기',back]);
+  const traders=S.off.filter(x=>x.trade&&x.ship!=null);
+  const gl=myGunLoad();
+  const closeFn=typeof back==='function'?back:town;
+  const tabs=[['captain','⚓ 선장'],['fleet','🚢 배·함대'],['officers','🧑‍✈️ 항해사'],['disc','📜 발견물'],['etc','🏁 기타·엔딩']];
+  const tabBar=`<div class="itabs">${tabs.map(([k,l])=>`<button type="button" class="itab${k===T?' on':''}" data-itab="${k}">${l}</button>`).join('')}</div>`;
+  let html='',btns=[];
+  if(T==='captain'){
+    const prof=HERO_PROFILES[S.job]||{};
+    const spouseTxt=S.spouse!=null?`${(S.wife&&S.wife.name)||hostName(S.spouse)} (${PORTS[S.spouse][0]}${S.wife&&S.wife.homeBought?' · 🏡 신혼집':' · 주점 거주'})`:'미혼';
+    html=`<div class="icard"><div class="cap-row"><img class="cap-pic" src="job-${S.job}.jpg" alt="${JOBS[S.job][0]}"><div><h2 style="margin:0">선장 · ${JOBS[S.job][0]}</h2><div class="istat"><span>Lv.<b>${lv()}</b> (경험치 ${Math.floor(num(S.exp)%260)}/260)</span><span>시작 항구 ${PORTS[START_PORTS[S.job]][0]}</span></div><div class="istat">${STAT.map((n,i)=>`<span>${n} <b>${stat(i)}</b></span>`).join('')}</div><small>${JOBS[S.job][1]} · ${prof.ability||''}</small></div></div><small style="display:block;margin:4px 0 0;color:#c9b88e">${prof.sum||''} (${prof.syn||''})</small></div>
+    <div class="icard"><h3>💰 재산 · 명예</h3><div class="istat"><span>💰 금화 <b>${fmtG(S.gold)}</b></span><span>🏦 예금 <b>${fmtG(S.bank)}</b></span><span>📈 순자산 <b>${fmtG(num(S.gold)+num(S.bank)-(S.loan?num(S.loan.amt):0))}</b></span><span>👑 작위 <b>${nobleTitle()}</b></span><span>📜 보고 ${reportedCount()}건</span></div></div>
+    <div class="icard"><h3>🧭 항해 기록</h3><div class="istat"><span>💍 반려자 <b>${spouseTxt}</b></span><span>📖 스토리 <b>${Math.min(storyProg(),storyList().length)}/${storyList().length}장</b></span><span>🌬 계절풍 <b>${seasonInfo()[0]}</b></span><span>⚔ 격파 <b>${num(S.kills)}</b> · 약탈 <b>${num(S.raids)}</b></span></div></div>
+    <div class="icard"><h3>🗺 해역 허가 (${REG_NAMES.filter((_,i)=>lv()>=REG_REQ_LV[i]).length}/${REG_NAMES.length} 개방)</h3>${REG_NAMES.map((rn,i)=>`${lv()>=REG_REQ_LV[i]?'🔓':'🔒'} ${rn} <small>Lv.${REG_REQ_LV[i]}</small>`).join(' · ')}<br><small>난이도 약한 순: 유럽 → 북유럽 → 북아프리카 → 동지중해 아랍권 → 서아프리카 → 남아프리카 → 동아프리카 → 카리브해 → 남아메리카 → 홍해·바스라 아랍권 → 인도 → 동남아시아 → 동아시아</small></div>`;
+  }else if(T==='fleet'){
+    const escortLines=escorts.length?escorts.map(o=>`⛵ <b>${offName(o)}</b> Lv.${o.lv} · ${SHIPS[o.ship][0]} · 내구 ${SHIPS[o.ship][2]} · 🔥 ${gunLoadLabel(o.gunLoad||{})} ${gunLoadTotal(o.gunLoad||{})}/${maxGunsOf(o.ship)}문 (화력 ${gunLoadPower(o.gunLoad||{})})`).join('<br>'):'배정된 호위함 없음';
+    html=`<div class="icard"><h3>🚢 기함 · ${ship()[0]}</h3><small>${ship()[5]||'기본'}</small><br><div class="istat"><span>내구 <b>${S.hp}/${S.max}</b></span><span>적재 <b>${cargoParts().total}/${S.cap}</b></span><span>선원 <b>${S.crew}</b> (최소 ${MIN[S.ship]||0}·최대 ${MAX[S.ship]||0})</span></div>${cargoLine()}<br><div class="icard" style="margin:4px 0 0;background:rgba(0,0,0,.22)"><h3>🔥 대포 — ${gunLoadLabel(gl)}</h3><div class="istat"><span>장착 <b>${gunLoadTotal(gl)}/${maxGunsOf(S.ship)}문</b></span><span>화력 <b>${gunLoadPower(gl)}</b></span><span>사거리 <b>${gunLoadRange(gl)}칸</b></span><span>치명 <b>${Math.round(gunLoadCrit(gl)*100)}%</b></span><span>포탄 <b>${S.ball}</b></span></div><small>배마다 최대 포 수가 다릅니다. (포 종류 위력 × 설치 개수 = 화력)</small></div><br><div class="istat"><span>선수상 <b>${HEADS[S.head][0]}</b> ${HEADS[S.head][3]}</span><span>탐험력 <b>+${Math.round(exploreBonus()*100)}%</b></span>${saveCut()>0?`<span>보급 절약 <b>${Math.round(saveCut()*100)}%</b></span>`:''}<span>속도 <b>×${_sd.mult.toFixed(2)}</b></span><span>하루 <b>${sailSpeedNow().toFixed(1)}칸</b></span></div><small>속도 구성: 선체 ×${_sd.base.toFixed(2)} · 쾌속 +${Math.round(_sd.fast*100)}% · 탐험 +${Math.round(_sd.explore*100)}% · 항해술 +${Math.round(_sd.nav*100)}%${_sd.jobB?` · 지도제작 +${Math.round(_sd.jobB*100)}%`:''}${_sd.shipPen<1?' · ⚠ 요구 레벨 미달 -30%':''}</small></div>
+    <div class="icard"><h3>⚓ 함대 편성 — 기함 포함 ${Math.min(5,activeEscorts+1)}/5척</h3><small>기함 + 호위함 최대 4척(총 5척). 자동무역 선단(최대 3척)은 <b>별도</b> 한도!</small><br>${escortLines}<br>보유/나포 예비선: <b>${res.length?res.map(si=>SHIPS[si][0]).join(', '):'없음'}</b></div>`;
+    btns.push([`💰 자동무역 관리 (${traders.length}/3척 · 별도 한도)`,()=>tradeManageView(back)]);
+    if(typeof atPortNow==='function'&&atPortNow())btns.push(['🔥 포 구입·장착 (조선소)',()=>gunManage('flag')]);
+    S.off.filter(o=>o.lv>=10&&!o.trade).forEach(o=>{
+      if(o.ship==null){
+        btns.push([`⭐ ${offName(o)} 함대 선장 임명${fleetFull?' (5척 만점)':''}`,()=>pickCaptainShip(o,back,false,false),fleetFull]);
+      }else{
+        btns.push([`🔄 ${offName(o)} 교체 (${SHIPS[o.ship][0]})`,()=>pickCaptainShip(o,back,true,false)]);
+        btns.push([`⏏️ ${offName(o)} 해임`,()=>{res.push(o.ship);o.ship=null;o.fleet=false;save();info(back,'fleet')}]);
+      }
+    });
+  }else if(T==='officers'){
+    const roleTag=o=>{if(o.trade&&o.ship!=null)return['자동무역','trade'];if(o.fleet&&o.ship!=null)return['함대','fleet'];if(o.ship!=null)return['선장',''];return['대기',''];};
+    const totalSal=S.off.reduce((s,o)=>s+offSalary(o),0);
+    html=`<div class="icard"><h3>🧑‍✈️ 항해사 — ${S.off.length}명 (매달 말일 급여 합계 ${totalSal.toLocaleString()}G)</h3><small>Lv.10 이상이면 함대·자동무역 선장으로 임명할 수 있어요. NPC 상선·해적 선장 출신은 주점 항해사보다 능력치가 뛰어납니다.</small></div>`;
+    html+=(S.off.map(o=>{
+      const loy=Math.floor(o.loyalty==null?(o.custom?40:70):o.loyalty);
+      const grace=(o.custom&&o.recruitedDay!=null&&loy<60)?` · 유예 D-${Math.max(0,30-Math.floor(S.day-o.recruitedDay))}`:'';
+      const rt=roleTag(o);
+      return `<div class="off-card" data-officer="${offName(o)}"><img class="off-ava" src="${officerAvatarSvg(o)}" alt="${offName(o)}"><div class="off-info"><div class="off-name">${offName(o)} <span class="off-tag ${rt[1]}">${rt[0]}</span></div>${offGender(o)} · Lv.${o.lv}${o.lv<10?' <small>(Lv.10에 임명 가능)</small>':''}${o.custom?` · ${o.pirate?'구 해적':'포획'} 선장`:''}<br>❤️충성 ${loy}${loy<60?'⚠':''}${grace} · 💰월급 ${offSalary(o).toLocaleString()}G · XP ${o.xp}/260${o.ship!=null?`<br>🚢 ${SHIPS[o.ship][0]} · 🔥 ${gunLoadLabel(o.gunLoad||{})} ${gunLoadTotal(o.gunLoad||{})}/${maxGunsOf(o.ship)}문 (화력 ${gunLoadPower(o.gunLoad||{})})${o.trade?` · ${REG_NAMES[o.tradeReg||0]}`:''}`:''}<div class="off-stat">${STAT.map((n,i)=>`<span>${n} <b>${o.s[i]}</b></span>`).join('')}</div></div></div>`;
+    }).join('')||'<div class="icard">아직 항해사가 없습니다. 주점에서 고용하거나 나포한 배의 선장을 등용해 보세요.</div>');
+  }else if(T==='disc'){
+    const found=DISCOVERIES.filter(d=>discSet()[d[0]]);
+    html=`<div class="icard"><h3>📜 발견물</h3><div class="istat"><span>발견 <b>${found.length}/${DISCOVERIES.length}</b></span><span>보고 <b>${reportedCount()}</b></span><span>작위 <b>${nobleTitle()}</b></span><span>반려자 <b>${S.spouse!=null?hostName(S.spouse):'미혼'}</b></span></div><small>${nobleRuleText()}</small></div>`;
+    if(found.length)html+=`<div class="icard"><h3>최근 발견한 것</h3>${found.slice(-10).reverse().map(d=>`✅ <b>${d[1]}</b> <small>(${REG_NAMES[portRegion(d[2])]} · ${PORTS[d[2]][0]} · ${d[3]})</small>${reportedSet()[d[0]]?' [보고 완료]':''}`).join('<br>')}</div>`;
+    else html+='<div class="icard">아직 발견한 것이 없습니다. 항구 주변 탐험이나 바다의 흔적을 따라가 보세요!</div>';
+    btns.push(['📖 발견물 도감 열기',()=>discoveriesView(()=>info(back,'disc'))]);
+    btns.push(['📜 발견물 보고 (왕궁·학회·교회·조합)',()=>sponsorView()]);
+  }else{
+    html=`<div class="icard"><h3>🎯 직업 목표 (추가 보상)</h3>${goalSummaryHtml()}</div>`;
+    html+=`<div class="icard"><h3>🎒 장비</h3><div class="istat"><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s,k)=>s+num(bagMap()[k]),0)}개</b></span></div></div>`;
+    btns.push(['🎒 가방·장비 장착',()=>equipView(()=>info(back,'etc'))]);
+    if(nextClaimableGoal()>=0)btns.push([`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back,'etc'))]);
+    btns.push((S.titleEndingSeen||S.admiralEnded||nobleTitle()==='대제독')?['👑 작위 엔딩 다시 보기',()=>openEnding('title',()=>info(back,'etc'))]:['👑 작위 엔딩 다시 보기 (대제독 달성 시 개방)',()=>{},true]);
+    btns.push((S.questEndingSeen||(storyProg()>0&&storyProg()>=storyList().length))?['📖 퀘스트 엔딩 다시 보기',()=>openEnding('quest',()=>info(back,'etc'))]:['📖 퀘스트 엔딩 다시 보기 (스토리 완주 시 개방)',()=>{},true]);
+    btns.push(['💾 저장 / 불러오기',()=>saveLoadView(()=>info(back,'etc'))]);
+  }
+  panel(tabBar+html,...btns,['닫기',closeFn]);
+  document.querySelectorAll('#panel .itab').forEach(b=>b.onclick=()=>info(back,b.dataset.itab));
 }
 // 직업별: 목표, 필요 수, 현재 수, 엔딩 제목, 이야기
 const seen=()=>Object.keys({[START_PORTS[S.job]]:1,...(S.seen||{})}),FARAWAY=['호놀룰루','리마','시드니','부에노스아이레스','퀘벡','한양'];
@@ -2611,7 +3019,7 @@ function storyView(cutIdx){
       navBtns.push([rq.ok?(cur.ambush?'⚔ 매복 함대와 결전 시작!':'✨ 장 완료하고 보상 받기'):'🔒 조건 달성 후 진행 가능',()=>{
         if(!rq.ok)return;
         if(cur.ambush){
-          const fakeNpc={pirate:true,region:area(cur.port),lv:cur.ambush.lv||6,capName:cur.ambush.name,gender:'남',capStats:[6,5,7,7]};
+          const fakeNpc={pirate:true,region:portRegion(cur.port),lv:cur.ambush.lv||6,capName:cur.ambush.name,gender:'남',capStats:[6,5,7,7]};
           return battle(fakeNpc,{enemyCount:cur.ambush.enemyCount,allies:cur.ambush.allies,onWin:completeChapter});
         }
         completeChapter();
@@ -2718,7 +3126,7 @@ function town(){
 }
 const AREAS=['🇪🇺 유럽','🌍 아프리카·중동','🌏 아시아·오세아니아','🌎 아메리카·태평양'];
 const AREA_EMOJI=['🇪🇺','🌍','🌏','🌎'];
-const area=pi=>{const n=PORTS[pi][0];if(n==='알제'||n==='튀니스')return 1;const [,lon,lat]=PORTS[pi];return lon<-30?3:lon>=60?2:(lat>=36&&lon<45)?0:1;};
+const area=pi=>{const r=portRegion(pi);return (r===7||r===8)?3:(r>=10)?2:(r>=4)?1:0;};
 function depart(a){
   if(!ready())return town();
   draw();
@@ -2851,11 +3259,11 @@ function dockView(){
       here.splice(di,1);
       if(old>=0)here.push(old);
       S.ship=si;S.cap=sp[1];S.max=S.hp=sp[2];S.crew=Math.min(S.crew,MAX[si]);
-      save();dockView();
+      fitFlagGuns();save();dockView();
     }]);
   });
   btns.push(['← 조선소로 돌아가기',yard]);
-  panel(`<h2>⚓ 도크 · ${PORTS[S.port][0]}</h2>${cargoLine()}<br><small>선장 없는 배는 도크에 맡겨 두고 출항해야 합니다.</small><br><b>이 항구 도크:</b> ${here.length?here.map(si=>SHIPS[si][0]).join(', '):'비어 있음'}<br><b>선장 없는 예비선:</b> ${res.length?res.map(si=>SHIPS[si][0]).join(', '):'없음'}<br><b>다른 항구 도크:</b><br>${otherHtml}<br>`,...btns);
+  panel(`<h2>⚓ 도크 · ${PORTS[S.port][0]}</h2>${cargoLine()}<br><small>나포·예비선은 도크에 맡기지 않아도 정보 → 배·함대 탭에서 선장에게 바로 배정할 수 있습니다.</small><br><b>이 항구 도크:</b> ${here.length?here.map(si=>SHIPS[si][0]).join(', '):'비어 있음'}<br><b>선장 없는 예비선:</b> ${res.length?res.map(si=>SHIPS[si][0]).join(', '):'없음'}<br><b>다른 항구 도크:</b><br>${otherHtml}<br>`,...btns);
 }
 function yard(){
   draw();save();const fix=(S.max-S.hp)*100,old=Math.floor((ship()[3]||0)/2);
@@ -2890,8 +3298,8 @@ function yard(){
     ...spBtns,
     [`수리 ${fmtG(fix)}`,()=>{S.gold=num(S.gold)-fix;S.hp=S.max;yard()},!fix||num(S.gold)<fix],
     [`⚓ 도크 (보관 ${dockCnt}${resCnt?` · 미배정 ${resCnt}척!`:''})`,dockView],
-    ['배 구입',()=>list(`배 (30척 · 현재 적재 ${used()}칸 사용 중 · 내 능력치: 항해${stat(0)} · 운영${stat(1)} · 전투${Math.max(stat(2),stat(3))})`,SHIPS.slice(0,30).map(([n,cap,hp,cost,,d],i)=>{const req=SHIP_REQ_LV[i]||1,okSt=playerMeetsShip(i),stLbl=shipReqLabel(i),warn=` [${lv()<req?`⚠Lv.${req}(속도 -30%)`:`Lv.${req}`} · ${okSt?stLbl:`⚠${stLbl}`}]`;return [`${i==S.ship?'✔ ':''}[${SHIP_TYPE_LABEL[i]}] ${n}${warn}: 적재 ${cap}, 내구 ${hp}, ${d}, ${fmtG(cost)}`,()=>{if(!okSt)return say(`⚠ ${n} 탑승 조건 미달! (${stLbl} 필요)`);if(used()>cap)return say(`현재 적재(${used()})가 새 배의 적재 한도(${cap})를 넘어 교체할 수 없습니다.`);if(num(S.gold)<cost-old)return say('금화가 부족합니다.');S.gold=num(S.gold)-(cost-old);S.ship=i;S.cap=cap;S.max=S.hp=hp;S.crew=Math.min(num(S.crew),MAX[i]);if(lv()<req)say(`⚠ ${n} 요구 레벨(Lv.${req}) 미달! 항해 속도 -30% 페널티가 적용됩니다.`);else say(`${n} 구매 완료!`);yard()},i==S.ship||!okSt||num(S.gold)<cost-old||used()>cap];}))],
-    ['포 구입',()=>list('포',GUNS.map(([n,p,c,r,d],i)=>[`${i==S.gun?'✔ ':''}${n}${i?` (사거리 ${r}칸 · 피해 ${d} · 2배 ${p*100|0}%)`:''}: ${fmtG(c)}`,()=>{S.gold=num(S.gold)-c;S.gun=i;yard()},i==S.gun||num(S.gold)<c]))],
+    ['배 구입',()=>list(`배 (30척 · 현재 적재 ${used()}칸 사용 중 · 내 능력치: 항해${stat(0)} · 운영${stat(1)} · 전투${Math.max(stat(2),stat(3))})`,SHIPS.slice(0,30).map(([n,cap,hp,cost,,d],i)=>{const req=SHIP_REQ_LV[i]||1,okSt=playerMeetsShip(i),stLbl=shipReqLabel(i),warn=` [${lv()<req?`⚠Lv.${req}(속도 -30%)`:`Lv.${req}`} · ${okSt?stLbl:`⚠${stLbl}`}]`;return [`${i==S.ship?'✔ ':''}[${SHIP_TYPE_LABEL[i]}] ${n}${warn}: 적재 ${cap}, 내구 ${hp}, 최대 포 ${maxGunsOf(i)}문, ${d}, ${fmtG(cost)}`,()=>{if(!okSt)return say(`⚠ ${n} 탑승 조건 미달! (${stLbl} 필요)`);if(used()>cap)return say(`현재 적재(${used()})가 새 배의 적재 한도(${cap})를 넘어 교체할 수 없습니다.`);if(num(S.gold)<cost-old)return say('금화가 부족합니다.');S.gold=num(S.gold)-(cost-old);S.ship=i;S.cap=cap;S.max=S.hp=hp;S.crew=Math.min(num(S.crew),MAX[i]);fitFlagGuns();if(lv()<req)say(`⚠ ${n} 요구 레벨(Lv.${req}) 미달! 항해 속도 -30% 페널티가 적용됩니다.`);else say(`${n} 구매 완료!`);yard()},i==S.ship||!okSt||num(S.gold)<cost-old||used()>cap];}))],
+    [`🔥 포 구입·장착 (기함 ${gunLoadTotal(myGunLoad())}/${maxGunsOf(S.ship)}문 · 화력 ${gunLoadPower(myGunLoad())})`,()=>gunManage('flag')],
     ['선수상 구입',()=>list('선수상',HEADS.map(([n,,c,d],i)=>[`${i==S.head?'✔ ':''}${n} ${d} ${fmtG(c)}`,()=>{S.gold=num(S.gold)-c;S.head=i;yard()},i==S.head||num(S.gold)<c]))],['나가기',town]);
 }
 const list=(t,b)=>panel(`<h2>${t}</h2>`,...b,['뒤로',yard]);
@@ -2939,7 +3347,7 @@ function tavern(){
   btns.push([`선원 ${add}명 고용 ${add*30}`,()=>{S.crew+=add;S.gold-=add*30;tavern()},add<=0||S.gold<add*30]);
   btns.push(['선원 5명 해고',()=>{S.crew=Math.max(0,S.crew-5);tavern()},!S.crew]);
   if(local.length){
-    local.forEach(i=>{const[n,a,b,c,d,cost,,gen]=OFF[i];const have=S.off.some(o=>!o.custom&&o.id==i);const sal=offSalary({lv:1,custom:false,ship:null});btns.push([have?`${n}(${gen}) · 고용함 (월급 ${sal}G)`:`${n}(${gen}): 항${a} 운${b} 검${c} 포${d}, 스카웃 ${cost}G · 월급 ${sal}G`,()=>{S.gold-=cost;S.off.push({id:i,lv:1,xp:0,s:[a,b,c,d],ship:null,fleet:false,loyalty:70});tavern()},have||S.gold<cost])});
+    local.forEach(i=>{const[n,a,b,c,d,cost,,gen]=OFF[i];const have=S.off.some(o=>!o.custom&&o.id==i);const sal=offSalary({lv:1,custom:false,ship:null});btns.push([have?`${n}(${gen}) · 고용함 (월급 ${sal}G)`:`${n}(${gen}): 항${a} 운${b} 검${c} 포${d}, 스카웃 ${cost}G · 월급 ${sal}G`,()=>{S.gold-=cost;S.off.push({id:i,lv:1,xp:0,s:[a,b,c,d],ship:null,fleet:false,loyalty:70,gunLoad:{}});tavern()},have||S.gold<cost])});
   }
   btns.push(['🛏️ 하루 휴식 (식량·물 1일분 소비 · 선체 +1)',restDay,S.ship==null||S.ship<0]);
   btns.push(['나가기',town]);
@@ -2974,6 +3382,17 @@ function tap(x,y){
     const i=nearPorts[0].i;
     if(!timer&&far(me.pos,P(i))<1){S.port=i;market();return town()}
     panel(`<b>${PORTS[i][0]}</b>까지 약 ${sailDaysTo(i)}일 이상<br>`,['출항',()=>sail(i)],['취소',back]);
+    return;
+  }
+  // v84: 빈 바다를 터치하면 그 좌표로 기함이 바로 조타·이동 (육지·장애물은 바닷길로 안전 우회)
+  if(typeof S!=='undefined'&&S&&S.ship>=0&&me&&!nearPorts.length){
+    if(!ready(far(me.pos,P(S.port))>1))return;
+    const wp=[at[0]+(x-el.width/2)/Z, at[1]+(y-el.height/2)/Z];
+    const cell=snapNear(wp,3);
+    if(cell<0){say('바다 위를 터치하면 그곳으로 바로 조타합니다.');return;}
+    const target=mid(cell);
+    me.dest=null;me.chase=null;me.path=route(me.pos,target);moveMarker=target;
+    say('🧭 터치한 지점으로 조타!');go();
   }
 }
 function input(){
@@ -3112,10 +3531,12 @@ function begin(){
   me={pos:S.pos||P(S.port),path:[],dest:null,chase:null,dir:1};
   npcs=[];
   REG_PORTS.forEach((_,r)=>{
-    const pCnt=r==1?3:2,mCnt=r==1?3:3;
-    for(let k=0;k<pCnt;k++)npcs.push(spawn(true,r));
-    for(let k=0;k<mCnt;k++)npcs.push(spawn(false,r));
+    const pCnt=2,mCnt=2;
+    for(let k=0;k<pCnt;k++)npcs.push(spawn(true,r,-1));
+    for(let k=0;k<mCnt;k++)npcs.push(spawn(false,r,-1));
   });
+  // v84: 전설의 해적 — 카리브해(7)·동아프리카(6)·인도양(10)·동아시아(12) 4개 해역에만 각 1명 출현
+  LEGENDS.forEach((L,li)=>npcs.push(spawn(true,L.region,li)));
   market();town();syncMusic(true);
 }
 function closeOverlays(){$('intro-overlay').style.display='none';$('char-overlay').style.display='none'}
@@ -3135,8 +3556,9 @@ function openCharSelect(){
 function startJob(i){
   stop();B=null;busy=false;cam=null;
   const si=START_SHIPS[i],sp=SHIPS[si];
-  S=fresh();S.v=81;S.job=i;S.port=START_PORTS[i];S.seen={[S.port]:1};S.pos=P(S.port);
+  S=fresh();S.v=84;S.job=i;S.port=START_PORTS[i];S.seen={[S.port]:1};S.pos=P(S.port);
   S.ship=si;S.cap=sp[1];S.max=S.hp=sp[2];S.crew=Math.max(10,MIN[si]+2);
+  S.gunLoad={1:Math.min(2,maxGunsOf(si))};S.gun=1; // 시작 기본 포: 팔코넷 2문 (배 최대 포수 내)
   const _cap=sp[1];
   S.food=Math.min(20,Math.max(6,Math.round(_cap*0.25)));S.water=S.food;
   S.ball=Math.min(12,Math.max(3,Math.round(_cap*0.10)));S.mat=Math.min(5,Math.max(1,Math.round(_cap*0.04)));
@@ -3234,8 +3656,8 @@ function desiredMode(){
   if(introOpen||charOpen)return 'sea';
   if(B)return 'battle';
   if(!timer&&me&&!me.path.length&&S&&far(me.pos,P(S.port))<1){
-    const reg=portRegion(S.port);
-    return reg===0?'port':`reg_${reg}`;
+    const reg=portRegion(S.port);const th=REG_THEME[reg]||0;
+    return th===0?'port':`reg_${th}`;
   }
   return 'sea';
 }
