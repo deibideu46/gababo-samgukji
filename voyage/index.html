@@ -5,30 +5,46 @@
 <meta name="claude:search" content="항구를 오가며 교역하고 해적과 가위바위보로 싸우는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
-:root{color-scheme:dark;--bg:#0a1420;--ink:#edf2f7;--card:#122132;--card2:#182b40;--gold:#e6be63;--muted:#9eb3c8;--border:#263c54}
-:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-body{margin:0;background:radial-gradient(circle at top,#14263b 0%,#0a1420 55%,#070e17 100%);color:var(--ink);font:14px/1.48 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;min-height:100vh}
-main{max-width:520px;margin:auto;padding:10px 10px calc(76px + env(safe-area-inset-bottom,0))}
-h1{font-size:1.25rem;font-weight:800;letter-spacing:.04em;color:#f5d784;margin:0 0 8px;display:flex;align-items:center;gap:6px}
-h1::before{content:"⚓";font-size:1.05rem}
-h2{font-size:1.05rem;font-weight:800;color:#f5d784;margin:2px 0 6px}
-svg{display:block;width:100%;background:#122a40;border:1px solid var(--border);border-radius:12px;box-sizing:border-box}
-svg text{fill:#fff;font-size:5.5px;paint-order:stroke;stroke:#0a1420;stroke-width:1.5px;font-weight:700;text-anchor:middle}
-button{font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:linear-gradient(180deg,#1d334c 0%,#142538 100%);border:1px solid #355270;border-radius:10px;padding:8px 12px;margin:3px;cursor:pointer;transition:transform .08s,border-color .15s,background .15s}
+:root{color-scheme:dark;--bg:#07111c;--navy:#0c1e30;--navy2:#122a42;--wood:#2a1a10;--wood2:#3b2515;--gold:#e8c36a;--gold2:#c9993e;--parch:#f4e8cd;--parch2:#e2cfa3;--ink:#f4ebd7;--muted:#c9b88e;--border:#7a5c2e;--line:#a98445;--red2:#2c1012}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:radial-gradient(circle at 50% -10%,#17324d 0%,#0a1a2b 45%,#050d16 100%);color:var(--ink);font:13px/1.45 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;min-height:100vh;-webkit-tap-highlight-color:transparent}
+#topbar{position:sticky;top:0;z-index:35;background:linear-gradient(180deg,#3d2614 0%,#22140b 100%);border-bottom:2px solid var(--gold2);box-shadow:0 2px 10px rgba(0,0,0,.55);padding:calc(4px + env(safe-area-inset-top,0)) 6px 4px}
+#stat{display:flex;flex-wrap:nowrap;align-items:center;gap:4px;white-space:nowrap;overflow-x:auto;scrollbar-width:none;font-size:11.5px;line-height:1.3;color:var(--parch);max-width:1400px;margin:0 auto}
+#stat::-webkit-scrollbar{display:none}
+#stat .tb-title{font-weight:900;color:#ffe6a3;letter-spacing:.03em;white-space:nowrap;margin-right:2px;flex:0 0 auto}
+#stat .chip{flex:0 0 auto;white-space:nowrap;background:rgba(12,22,34,.55);border:1px solid rgba(232,195,106,.4);border-radius:999px;padding:2px 7px;font-weight:700;font-variant-numeric:tabular-nums}
+#stat .chip.over{color:#ff9b8a;border-color:#ff9b8a}
+main{max-width:560px;margin:0 auto;padding:6px 6px calc(70px + env(safe-area-inset-bottom,0))}
+#stage{display:flex;flex-direction:column;min-width:0}
+#portscene{display:none;position:relative;border-radius:10px;overflow:hidden;border:2px solid var(--gold2);margin-bottom:5px;box-shadow:0 4px 14px rgba(0,0,0,.45);min-height:0}
+#portscene img{display:block;width:100%;height:100%;object-fit:cover}
+#portscene-cap{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:16px 8px 5px;background:linear-gradient(transparent,rgba(8,14,22,.9));color:#ffe9a8;font-size:12px;font-weight:800}
+#portscene-cap small{color:#e7efe0;font-size:10.5px;font-weight:500}
+#mapwrap{position:relative;min-width:0;display:flex;justify-content:center;max-width:520px;width:100%;margin:0 auto}
+#map{display:block;width:100%;max-width:520px;height:auto;aspect-ratio:360/400;touch-action:none;border:2px solid var(--gold2);border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.5);background:#0b273c}
+#mapctrl{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:4px;z-index:4}
+#mapctrl button{background:linear-gradient(180deg,#4a301a,#2a1a0e);border:1px solid var(--gold2);color:#ffe6a3;border-radius:8px;padding:4px 7px;margin:0;font-size:11px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.5);min-height:30px;line-height:1.2}
+#panel{background:linear-gradient(180deg,rgba(18,38,58,.97),rgba(10,24,40,.97));border:1.5px solid var(--border);padding:9px;border-radius:12px;margin-top:5px;box-shadow:inset 0 0 0 1px rgba(232,195,106,.16),0 8px 22px rgba(0,0,0,.45);font-size:12.5px}
+h1{font-size:1.05rem;font-weight:900;letter-spacing:.04em;color:#f5d784;margin:0 0 4px;display:flex;align-items:center;gap:6px}
+h1::before{content:"⚓"}
+h2{font-size:.98rem;font-weight:800;color:#f5d784;margin:2px 0 5px}
+#panel b{color:#ffe49b}
+#panel small{color:var(--muted)}
+button{font:inherit;font-size:12.5px;font-weight:700;color:#f7ecd2;background:linear-gradient(180deg,#1c3a56 0%,#112539 100%);border:1px solid #3b5f80;border-radius:9px;padding:7px 10px;margin:2.5px;cursor:pointer;transition:transform .08s,border-color .15s,background .15s;line-height:1.25;min-height:36px}
 button:active{transform:scale(.97);border-color:var(--gold)}
-button:disabled{opacity:.38;cursor:not-allowed}
-#panel{background:var(--card);border:1px solid var(--border);padding:12px;border-radius:14px;margin-top:8px;box-shadow:0 8px 24px rgba(0,0,0,.32)}
-#stat{background:var(--card)!important;border:1px solid var(--border)!important;border-radius:12px!important;padding:9px 11px!important;margin:8px 0!important;font-size:12.5px!important;line-height:1.55!important;color:#dce6f2!important;box-shadow:0 4px 14px rgba(0,0,0,.24)}
-#stat b,#panel b{color:#ffe49b}
-#panel small,#stat small{color:var(--muted)}
-#log{background:rgba(18,33,50,.85);border:1px solid var(--border);border-radius:10px;padding:7px 11px;margin-top:8px;font-size:12.5px;color:#dce6f2;min-height:18px}
-#map{display:block;width:100%;touch-action:none;border:1.5px solid #2e4b69;border-radius:12px;box-sizing:border-box;box-shadow:0 10px 26px rgba(0,0,0,.4)}
-#in,#out,#mine,#dest,#snd,#saveload{background:#132437;border:1px solid #2d4966;border-radius:999px;padding:6px 12px;font-size:12.5px;margin:6px 3px 2px 0;color:#eef4fa}
-#dest{border-color:#c9a44b;color:#ffe6a3;background:linear-gradient(180deg,#2d2a1b 0%,#1f1c12 100%)}
-#bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(10,20,32,.95);backdrop-filter:blur(12px);border-top:1px solid #263c54;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0));max-width:540px;margin:0 auto}
-#bottom-nav button{background:transparent;border:none;border-radius:10px;padding:5px 2px;margin:0;color:#9eb3c8;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px}
-#bottom-nav button span{font-size:17px;line-height:1}
-#bottom-nav button:active{background:rgba(230,190,99,.14);color:#ffe49b}
+button:disabled{opacity:.36;cursor:not-allowed}
+#panel button{text-align:left}
+#log{background:rgba(12,24,38,.85);border:1px solid var(--border);border-left:3px solid var(--gold2);border-radius:8px;padding:6px 9px;margin-top:5px;font-size:12px;color:#f0e6cf;min-height:16px}
+.mktinfo{background:rgba(244,232,205,.07);border:1px solid rgba(232,195,106,.35);border-radius:8px;padding:6px 8px;margin-bottom:4px;line-height:1.55}
+.mrow{display:inline-block;margin:2px 4px 2px 0;white-space:nowrap;font-size:11.5px}
+.mrow .up{color:#ff9b7a;font-weight:800}.mrow .down{color:#8fd8a8;font-weight:800}.mrow .flat{color:#d8c79c}
+#newrow{text-align:right;margin-top:8px}
+#new{font-size:11px;min-height:26px;padding:4px 8px;background:transparent;border-color:#5b4830;color:#bda77a}
+#bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(6,1fr);background:linear-gradient(180deg,rgba(42,26,14,.97),rgba(16,9,5,.98));backdrop-filter:blur(10px);border-top:2px solid var(--gold2);padding:3px 3px calc(3px + env(safe-area-inset-bottom,0));max-width:560px;margin:0 auto;gap:2px}
+#bottom-nav button{background:transparent;border:none;border-radius:8px;padding:3px 1px;margin:0;color:#d8c7a2;font-size:10.5px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:44px;white-space:nowrap}
+#bottom-nav button span{font-size:16px;line-height:1.05}
+#bottom-nav button:active{background:rgba(232,195,106,.16);color:#ffe49b}
 body.in-battle #bottom-nav{display:none!important}
 #intro-overlay,#char-overlay{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:#081624;color:#fbf6e6;overflow-y:auto}
 #intro-overlay{align-items:center;justify-content:space-between;padding:24px 20px calc(36px + env(safe-area-inset-bottom,0));box-sizing:border-box}
@@ -36,24 +52,16 @@ body.in-battle #bottom-nav{display:none!important}
 #intro-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,12,24,.35) 0%,rgba(4,12,24,.12) 38%,rgba(4,12,24,.55) 75%,rgba(4,12,24,.94) 100%);z-index:1}
 #intro-snd{position:absolute;top:calc(14px + env(safe-area-inset-top,0));right:14px;z-index:3;background:rgba(10,24,38,.72);color:#ffe49b;border:1px solid #d4af57;border-radius:999px;padding:7px 14px;font-size:13px}
 @keyframes heroFadeOut{0%{opacity:1}100%{opacity:0;visibility:hidden}}
-@keyframes discFlash{
-  0%{opacity:0;transform:scale(.55);box-shadow:0 0 42px rgba(255,235,130,.98);filter:brightness(1.75)}
-  55%{opacity:1;transform:scale(1.06);box-shadow:0 0 28px rgba(255,210,77,.8);filter:brightness(1.12)}
-  100%{opacity:1;transform:scale(1);box-shadow:0 0 18px rgba(255,210,77,.45);filter:brightness(1)}
-}
-.disc-hero{position:relative;border-radius:12px;overflow:hidden;border:2px solid #ffd24d;margin:0 0 10px;box-shadow:0 0 18px rgba(255,210,77,.45);animation:discFlash .65s cubic-bezier(.2,1.25,.35,1) both}.disc-hero img{display:block;width:100%;max-height:175px;object-fit:cover}.disc-badge{position:absolute;top:8px;left:8px;background:rgba(12,18,24,.82);color:#ffe47a;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:800;border:1px solid #ffd24d}
-.story-cast{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0 8px}.story-cast img{width:64px;height:80px;object-fit:cover;border-radius:8px;border:2px solid #ffd24d;box-shadow:0 4px 12px rgba(0,0,0,.45)}.story-cast span{font-size:18px;font-weight:900;color:#ffe47a}
+@keyframes discFlash{0%{opacity:0;transform:scale(.55);box-shadow:0 0 42px rgba(255,235,130,.98);filter:brightness(1.75)}55%{opacity:1;transform:scale(1.06);box-shadow:0 0 28px rgba(255,210,77,.8);filter:brightness(1.12)}100%{opacity:1;transform:scale(1);box-shadow:0 0 18px rgba(255,210,77,.45);filter:brightness(1)}}
+.disc-hero{position:relative;border-radius:10px;overflow:hidden;border:2px solid #ffd24d;margin:0 0 8px;box-shadow:0 0 18px rgba(255,210,77,.45);animation:discFlash .65s cubic-bezier(.2,1.25,.35,1) both}
+.disc-hero img{display:block;width:100%;max-height:150px;object-fit:cover}
+.disc-badge{position:absolute;top:6px;left:6px;background:rgba(12,18,24,.82);color:#ffe47a;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:800;border:1px solid #ffd24d}
+.story-cast{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 6px}
+.story-cast img{width:56px;height:70px;object-fit:cover;border-radius:8px;border:2px solid #ffd24d;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+.story-cast span{font-size:18px;font-weight:900;color:#ffe47a}
 #intro-hero{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;padding:0 16px;text-align:center;animation:heroFadeOut 1.4s ease 3s forwards}
-@keyframes titlePop{
-  0%{opacity:0;transform:scale(.12) translateY(18px);filter:blur(8px)}
-  58%{opacity:1;transform:scale(1.12) translateY(-4px);filter:blur(0)}
-  78%{transform:scale(.96) translateY(1px)}
-  100%{opacity:1;transform:scale(1) translateY(0);filter:blur(0)}
-}
-@keyframes titleGlow{
-  0%,100%{text-shadow:0 4px 18px rgba(0,0,0,.85),0 0 18px rgba(255,214,102,.45)}
-  50%{text-shadow:0 4px 22px rgba(0,0,0,.9),0 0 34px rgba(255,224,130,.85),0 0 8px rgba(255,245,200,.7)}
-}
+@keyframes titlePop{0%{opacity:0;transform:scale(.12) translateY(18px);filter:blur(8px)}58%{opacity:1;transform:scale(1.12) translateY(-4px);filter:blur(0)}78%{transform:scale(.96) translateY(1px)}100%{opacity:1;transform:scale(1) translateY(0);filter:blur(0)}}
+@keyframes titleGlow{0%,100%{text-shadow:0 4px 18px rgba(0,0,0,.85),0 0 18px rgba(255,214,102,.45)}50%{text-shadow:0 4px 22px rgba(0,0,0,.9),0 0 34px rgba(255,224,130,.85),0 0 8px rgba(255,245,200,.7)}}
 #intro-content{position:relative;z-index:2;width:100%;max-width:360px;text-align:center;margin-top:auto}
 #intro-title{font-size:2.9rem;font-weight:900;letter-spacing:.1em;color:#ffe6a3;margin:0 0 8px;animation:titlePop .95s cubic-bezier(.22,1.28,.36,1) .15s both,titleGlow 2.8s ease-in-out 1.1s infinite;text-shadow:0 4px 18px rgba(0,0,0,.85),0 0 22px rgba(255,214,102,.55)}
 #intro-sub{font-size:.98rem;color:#eaf2fa;opacity:0;margin:0 0 18px;text-shadow:0 2px 10px rgba(0,0,0,.85);animation:titlePop .7s ease-out .55s forwards}
@@ -61,49 +69,88 @@ body.in-battle #bottom-nav{display:none!important}
 .intro-btn.primary{background:linear-gradient(180deg,#e8c264,#b8892d);color:#1b1204;border:1px solid #ffe49b;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 .intro-btn.secondary{background:rgba(16,36,54,.84);color:#fbf6e6;border:1px solid #9ab4c8}
 #char-overlay{display:none;padding:calc(16px + env(safe-area-inset-top,0)) 14px calc(24px + env(safe-area-inset-bottom,0));box-sizing:border-box;background:linear-gradient(180deg,#0b1d2e,#142c40)}
-#char-head{display:flex;align-items:center;justify-content:space-between;max-width:520px;width:100%;margin:0 auto 12px}
-#char-head h2{margin:0;font-size:1.3rem;color:#ffe6a3}
-#char-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:520px;width:100%;margin:0 auto}
+#char-head{display:flex;align-items:center;justify-content:space-between;max-width:520px;width:100%;margin:0 auto 10px}
+#char-head h2{margin:0;font-size:1.25rem;color:#ffe6a3}
+#char-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-width:520px;width:100%;margin:0 auto}
 .job-card{background:rgba(255,248,228,.08);border:1.5px solid rgba(212,175,87,.55);border-radius:12px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;text-align:left;transition:transform .12s,border-color .12s}
 .job-card:active{transform:scale(.97);border-color:#ffe49b}
-.job-card img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:top center;display:block}
-.job-body{padding:8px 9px 10px}
-.job-name{font-size:1.02rem;font-weight:800;color:#ffe6a3;display:flex;align-items:center;justify-content:space-between}
-.job-port{font-size:.72rem;background:rgba(43,99,120,.85);color:#e4f4ff;padding:2px 6px;border-radius:999px;font-weight:600}
-.job-desc{font-size:.78rem;color:#e8dfc4;margin-top:4px;line-height:1.35}
+.job-card img{width:100%;aspect-ratio:4/3;max-height:26dvh;object-fit:cover;object-position:top center;display:block}
+.job-body{padding:6px 8px 8px}
+.job-name{font-size:.96rem;font-weight:800;color:#ffe6a3;display:flex;align-items:center;justify-content:space-between}
+.job-port{font-size:.68rem;background:rgba(43,99,120,.85);color:#e4f4ff;padding:2px 6px;border-radius:999px;font-weight:600}
+.job-desc{font-size:.72rem;color:#e8dfc4;margin-top:3px;line-height:1.3}
 .cap-row{display:flex;gap:10px;align-items:center;margin-bottom:6px}
-.cap-pic{width:60px;height:75px;object-fit:cover;object-position:top;border-radius:8px;border:1.5px solid #b8943f;flex-shrink:0}
-
-#dpad{display:none;margin:6px auto 4px;width:156px;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,44px);gap:5px;justify-content:center}
+.cap-pic{width:56px;height:70px;object-fit:cover;object-position:top;border-radius:8px;border:1.5px solid #b8943f;flex-shrink:0}
+#dpad{display:none;position:absolute;left:8px;bottom:8px;z-index:6;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,40px);gap:4px;justify-content:center;touch-action:none}
 #dpad.on{display:grid}
-#dpad button{margin:0;padding:0;font-size:18px;font-weight:700;border-radius:10px;background:rgba(20,44,64,.9);color:#ffe6a3;border:1.5px solid #d4af57;touch-action:none;user-select:none}
+#dpad button{margin:0;padding:0;min-height:0;font-size:17px;font-weight:800;border-radius:9px;background:linear-gradient(180deg,#4a301a,#2a1a0e);color:#ffe6a3;border:1.5px solid var(--gold2);touch-action:none;user-select:none}
 #dpad button:active{background:#c89c3b;color:#111}
-body.in-battle h1,body.in-battle #stat,body.in-battle #in,body.in-battle #out,body.in-battle #mine,body.in-battle #dest,body.in-battle #snd{display:none}
-body.in-battle #map{width:100%;max-width:360px;aspect-ratio:360/400;height:auto;display:block;margin:0 auto;background:#0b273c;border-width:2px}
-body.in-battle #panel{background:#2c1012!important;color:#ead8b3!important;border:2px solid #c9a96e!important;border-radius:4px!important;box-shadow:0 4px 12px rgba(0,0,0,.55)!important;font-family:serif!important;}
-body.in-battle #panel button{background:#dfd3ba!important;color:#2c1012!important;border:1.5px solid #6e552c!important;border-radius:3px!important;font-weight:700!important;box-shadow:inset 0 1px 0 #f7f2e4!important;}
-body.in-battle #panel button:disabled{opacity:.45!important;}
 body.in-battle #dpad{display:none!important}
-body.in-battle #dpad button{font-size:16px}
-body.in-battle #panel{margin-top:4px;padding:7px 8px}
-body.in-battle #panel button{padding:8px 10px;margin:3px;font-size:14px}
-
-.port-hero{position:relative;border-radius:10px;overflow:hidden;border:2px solid #b8943f;margin-bottom:8px;box-shadow:0 4px 14px rgba(0,0,0,.22)}
-.port-hero img{width:100%;height:142px;object-fit:cover;display:block}
-.port-hero .ph-cap{position:absolute;inset:auto 0 0 0;background:linear-gradient(transparent,rgba(14,22,34,.86));color:#ffe9a8;padding:18px 10px 7px;display:flex;justify-content:space-between;align-items:flex-end;font-weight:800;font-size:15px}
-.port-hero .ph-sub{font-size:11px;font-weight:500;color:#e6f0f8}
-.host-card{display:flex;gap:10px;align-items:center;background:rgba(42,26,14,.08);border:1px solid #c9a96e;border-radius:10px;padding:8px;margin-bottom:8px}
-.host-pic{width:76px;height:95px;object-fit:cover;object-position:top center;border-radius:8px;border:2px solid #b8892d;flex-shrink:0}
-.aff-bar{height:8px;background:#dfd3b7;border-radius:999px;overflow:hidden;margin:4px 0}
+body.in-battle #dpad.on{display:grid!important}
+body.in-battle #map{max-width:420px;border-color:#c9a96e;border-width:2px}
+body.in-battle #panel{background:linear-gradient(180deg,#3a1416,#220b0d)!important;color:#f0dfba!important;border:2px solid #c9a96e!important;border-radius:8px!important;box-shadow:0 4px 14px rgba(0,0,0,.6)!important;padding:7px 8px}
+body.in-battle #panel b{color:#ffe49b}
+body.in-battle #panel h2{font-size:.92rem;color:#ffe49b;margin:2px 0 4px}
+body.in-battle #panel button{background:linear-gradient(180deg,#f0e2c2,#d8c59b)!important;color:#2c1012!important;border:1.5px solid #6e552c!important;border-radius:6px!important;font-weight:800!important;box-shadow:inset 0 1px 0 #fff8e4!important;min-height:34px;padding:6px 8px;font-size:12.5px}
+body.in-battle #panel button:disabled{opacity:.42!important}
+.bcmp-wrap{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:5px}
+.bcmp{background:rgba(0,0,0,.28);border:1px solid #a98445;border-radius:7px;padding:4px 5px;min-width:0}
+.bcmp.foe{border-color:#b0503f}
+.bcmp-h{font-size:10.5px;font-weight:800;color:#ffe6a3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
+.brow{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:3px;font-size:9.5px;line-height:1.4}
+.brow span{color:#e6d4ae}
+.brow em{font-style:normal;color:#f7ecd2;font-variant-numeric:tabular-nums;font-size:9px}
+.bbar{height:5px;background:rgba(255,255,255,.14);border-radius:99px;overflow:hidden}
+.bbar i{display:block;height:100%;border-radius:99px}
+.bmsg{background:rgba(0,0,0,.25);border:1px solid rgba(201,169,110,.5);border-radius:6px;padding:4px 6px;font-size:11.5px;min-height:22px;margin-bottom:3px}
+.btarget{font-size:11px;color:#ffd9a0;margin-bottom:2px}
+.port-hero{position:relative;border-radius:10px;overflow:hidden;border:2px solid #b8943f;margin-bottom:6px;box-shadow:0 4px 14px rgba(0,0,0,.22)}
+.port-hero img{width:100%;height:104px;object-fit:cover;display:block}
+.port-hero .ph-cap{position:absolute;inset:auto 0 0 0;background:linear-gradient(transparent,rgba(14,22,34,.86));color:#ffe9a8;padding:16px 9px 6px;display:flex;justify-content:space-between;align-items:flex-end;font-weight:800;font-size:14px}
+.port-hero .ph-sub{font-size:10.5px;font-weight:500;color:#e6f0f8}
+.host-card{display:flex;gap:9px;align-items:center;background:rgba(42,26,14,.32);border:1px solid #c9a96e;border-radius:10px;padding:7px;margin-bottom:7px}
+.host-pic{width:68px;height:86px;object-fit:cover;object-position:top center;border-radius:8px;border:2px solid #b8892d;flex-shrink:0}
+.aff-bar{height:8px;background:#3a2a18;border-radius:999px;overflow:hidden;margin:4px 0}
 .aff-bar i{display:block;height:100%;background:linear-gradient(90deg,#e06d7a,#d93b55);border-radius:999px}
 .bj-cards{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0 8px}
-.bj-card{display:inline-flex;align-items:center;justify-content:center;width:38px;height:52px;background:#fffdf6;border:1.5px solid #8c7a56;border-radius:6px;font-weight:800;font-size:14px;box-shadow:0 2px 4px rgba(0,0,0,.15)}
+.bj-card{display:inline-flex;align-items:center;justify-content:center;width:38px;height:52px;background:#fffdf6;border:1.5px solid #8c7a56;border-radius:6px;font-weight:800;font-size:14px;color:#1d242e;box-shadow:0 2px 4px rgba(0,0,0,.15)}
 .bj-card.red{color:#b82525}.bj-card.blk{color:#1d242e}.bj-card.back{background:linear-gradient(135deg,#24486b,#162f47);color:#ffe49b}
-
 @keyframes candleGlow{0%,100%{box-shadow:inset 0 0 38px rgba(255,152,102,.32),0 0 18px rgba(235,130,110,.25)}50%{box-shadow:inset 0 0 56px rgba(255,190,120,.46),0 0 26px rgba(245,155,130,.36)}}
 .home-mood{position:relative;border-radius:14px;padding:12px;margin:6px 0 10px;background:radial-gradient(circle at 50% 25%,#4a2530 0%,#24121b 65%,#140b12 100%);border:1px solid rgba(244,196,138,.45);animation:candleGlow 3.2s ease-in-out infinite}
 .home-mood .host-pic{border-color:#f2b88b!important;box-shadow:0 0 16px rgba(255,186,120,.38)}
 .home-mood small{color:#f3d2be}
+@media (orientation:landscape), (min-width:820px){
+  html,body{height:100%;overflow:hidden}
+  body{display:flex;flex-direction:column;height:100dvh}
+  #topbar{flex:0 0 auto;position:static}
+  main{flex:1 1 auto;min-height:0;max-width:none;width:100%;padding:6px;display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,42%);gap:6px;overflow:hidden}
+  #stage{min-height:0;height:100%}
+  #portscene.on{display:block;flex:0 0 27%;min-height:0;margin-bottom:5px}
+  #mapwrap{flex:1 1 auto;min-height:0;width:auto;max-width:100%;align-self:center;align-items:center}
+  #map{width:auto;height:100%;max-width:100%;max-height:100%;border-radius:10px}
+  #side{min-height:0;height:100%;overflow-y:auto;display:flex;flex-direction:column;padding-right:2px}
+  #panel{margin-top:0;flex:0 0 auto}
+  #log{flex:0 0 auto}
+  #newrow{flex:0 0 auto;margin-top:4px}
+  #bottom-nav{position:static;flex:0 0 auto;max-width:none;width:100%;padding-bottom:3px}
+  #panel .port-hero{display:none}
+  #char-overlay{padding:10px 14px calc(10px + env(safe-area-inset-bottom,0))}
+  #char-head{max-width:960px;margin-bottom:6px}
+  #char-grid{grid-template-columns:repeat(3,1fr);max-width:960px;gap:8px}
+  .job-card img{aspect-ratio:16/10;max-height:32dvh}
+  .job-desc{font-size:.7rem}
+  #dpad{left:10px;bottom:10px}
+  body.in-battle #map{max-width:100%}
+}
+@media (max-height:480px) and (orientation:landscape){
+  #portscene.on{flex-basis:22%}
+  .port-hero img{height:80px}
+  .disc-hero img{max-height:110px}
+  #panel{padding:7px}
+}
+
+@keyframes winPop{0%{opacity:0;transform:scale(.7)}55%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:scale(1)}}
+.win-banner{text-align:center;font-weight:900;font-size:1.1rem;letter-spacing:.06em;color:#2c1012;background:linear-gradient(180deg,#ffe9a8,#d8a943);border:2px solid #fff2c4;border-radius:8px;padding:6px 8px;margin:0 0 7px;box-shadow:0 0 18px rgba(255,214,102,.55);animation:winPop .55s cubic-bezier(.2,1.25,.35,1) both}
 </style></head><body>
 <div id="intro-overlay">
   <img id="intro-bg" src="intro.webp" alt="바다를 항해하는 범선">
@@ -126,25 +173,34 @@ body.in-battle #panel button{padding:8px 10px;margin:3px;font-size:14px}
   </div>
   <div id="char-grid"></div>
 </div>
+<header id="topbar"><div id="stat"></div></header>
 <main>
-<h1>가바보대항해</h1>
-<canvas id="map" width="360" height="400"></canvas>
-<button id="in">＋</button><button id="out">－</button><button id="mine">내 배 보기</button><button id="dest">📍 목적지</button><button id="snd">🔊 음악 끄기</button><button id="saveload">💾 저장/불러오기</button>
-<div id="dpad" aria-label="전투 이동 버튼">
-  <span></span><button id="d-up" type="button">▲</button><span></span>
-  <button id="d-left" type="button">◀</button><button id="d-down" type="button">▼</button><button id="d-right" type="button">▶</button>
-</div>
-<div id="stat" style="background:rgba(255,250,235,.9);border:1px solid #c9b996;border-radius:8px;padding:7px 9px;margin:6px 0;font-size:13px;line-height:1.45;color:#2c2216"></div>
-<div id="panel"></div>
-<div id="log"></div>
-<div style="text-align:right;margin-top:20px"><button id="new">새 게임</button></div>
+<section id="stage">
+  <div id="portscene" aria-hidden="true"><img id="portscene-img" src="port-bg.jpg" alt=""><div id="portscene-cap"></div></div>
+  <div id="mapwrap">
+    <canvas id="map" width="360" height="400"></canvas>
+    <div id="mapctrl">
+      <button id="in" title="확대">＋</button><button id="out" title="축소">－</button><button id="mine">내 배</button><button id="dest">📍 목적지</button><button id="snd">🔊 음악 끄기</button><button id="saveload">💾 저장</button>
+    </div>
+    <div id="dpad" aria-label="전투 이동 버튼">
+      <span></span><button id="d-up" type="button">▲</button><span></span>
+      <button id="d-left" type="button">◀</button><button id="d-down" type="button">▼</button><button id="d-right" type="button">▶</button>
+    </div>
+  </div>
+</section>
+<section id="side">
+  <div id="panel"></div>
+  <div id="log"></div>
+  <div id="newrow"><button id="new">새 게임</button></div>
+</section>
 </main>
 <nav id="bottom-nav" aria-label="하단 메뉴">
-  <button id="nv-sail" type="button"><span>🧭</span>항해</button>
+  <button id="nv-town" type="button"><span>🏘️</span>항구</button>
   <button id="nv-trade" type="button"><span>📦</span>교역</button>
   <button id="nv-yard" type="button"><span>⚓</span>조선</button>
-  <button id="nv-story" type="button"><span>📜</span>스토리</button>
-  <button id="nv-fleet" type="button"><span>👥</span>선단</button>
+  <button id="nv-tavern" type="button"><span>🍺</span>주점</button>
+  <button id="nv-info" type="button"><span>📋</span>정보</button>
+  <button id="nv-depart" type="button"><span>🚢</span>출항</button>
 </nav>
 <script>
 
@@ -271,7 +327,9 @@ const playerMeetsShip=i=>{const r=SHIP_REQ_STATS[i]||[0,0,0];return stat(0)>=r[0
 const officerMeetsShip=(o,i)=>{const r=SHIP_REQ_STATS[i]||[0,0,0];return o&&o.s&&o.s[0]>=r[0]&&o.s[1]>=r[1]&&Math.max(o.s[2],o.s[3])>=r[2];};
 const SHIP_TYPE_LABEL=['모험','모험','모험','모험','모험','모험','모험','모험','모험','모험','전투','전투','전투','전투','전투','전투','전투','전투','전투','전투','교역','교역','교역','교역','교역','교역','교역','교역','교역','교역'];
 const ship=()=>SHIPS[S.ship]||['배 없음',0,0,0,'','',0],has=k=>ship()[4]==k||HEADS[S.head][1]==k,job=n=>S.job==n;
-const shipVal=k=>ship()[4]==k?(ship()[6]||0):0;
+const SHIP_FUNC_RANGE={explore:[.08,.40],fast:[.08,.28],atk:[.06,.24],def:[.06,.24],sell:[.08,.26],save:[.25,.40],dodge:[.06,.16],loot:[.10,.24],storm:[0,0]};
+const SHIP_BONUS=SHIPS.map((s,i)=>{if(s[6]!=null)return s[6];const f=s[4],r=SHIP_FUNC_RANGE[f]||[0,0];const k=i%10;const pct=i>=30?0.85:(k<5?k/4*0.5:0.5+((k-5)/4)*0.5);return Math.round((r[0]+(r[1]-r[0])*pct)*100)/100});
+const shipVal=k=>ship()[4]==k?(SHIP_BONUS[S.ship]||0):0;
 const exploreBonus=()=>shipVal('explore')+(job(2)?.2:0);
 const BONUS={'카라벨 레돈다':.25,'다우':.2,'코르벳':.22};
 const dist=(a,b)=>{let d=Math.abs(PORTS[a][1]-PORTS[b][1]);d=Math.min(d,360-d);return Math.hypot(d,PORTS[a][2]-PORTS[b][2])};
@@ -289,6 +347,70 @@ const inside=(x,y,P)=>P.reduce((c,[a,b],k)=>{const[d,e]=P[(k+1)%P.length];return
 '마르세유,5,43 제노바,9,44 아테네,24,38 튀니스,10,37 알제,3,37 암스테르담,5,52 함부르크,10,54 코펜하겐,12,56 스톡홀름,18,59 카나리아,-16,28 루안다,13,-9 잔지바르,39,-6 호르무즈,56,27 고아,74,15 실론,80,7 자카르타,107,-6 마닐라,121,14 마카오,114,22 부산,129,35 산후안,-66,18 카르타헤나,-75,11 파나마,-80,9 부에노스아이레스,-58,-35 발파라이소,-72,-33 퀘벡,-71,47 호놀룰루,-158,21'.split(' ').forEach((t,k)=>{const[n,a,b]=t.split(',');PORTS.push([n,+a,+b,[0,1,2].map(j=>(k*13+j*37+5)%114)])});
 '한양,127,37.5,인삼 종이 도자기|사카이,135.5,34.5,일본도 칠기 부채|천진,117,39,비단 소금 차|항저우,120,30,비단 차 부채|취안저우,118.6,25,도자기 차 종이|방콕,100.5,13,상아 생강 등나무|사이공,107,10.5,후추 생강 바나나|하노이,106,21,비단 계피 차|페구,96,17,루비 상아 면직물|아체,95,5.5,후추 장뇌 주석기|브루나이,115,5,장뇌 진주 등나무|수라바야,113,-7,정향 육두구 커피원두|바르셀로나,2,41,가죽공예 올리브유 와인|발렌시아,-0.3,39.5,오렌지 타일 소금|세비야,-6,37,올리브유 와인 은세공|나폴리,14,41,산호 향수 와인|팔레르모,13,38,소금 견과 산호|낭트,-2,47,와인 소금 레이스|브리스톨,-3,51,모직물 주석 양모|더블린,-6,53,양모 맥주 대구|오슬로,10.7,59.9,목재 모피 대구|단치히,18.6,54.4,호박 밀 목재|리가,24,57,호박 모피 철'
 .split('|').forEach(t=>{const[n,a,b,g]=t.split(',');PORTS.push([n,+a,+b,g.split(' ').map(x=>GOODS.indexOf(x))])});
+
+// === v81: 중복 항구 병합 (동일명 36쌍 + 이명 6쌍 + 호르무즈해협) & 저장 호환 재매핑 ===
+const PORT_ALIAS={'단치히':'그단스크','카나리아':'라스팔마스','항저우':'항주','실론':'콜롬보','부산':'동래','호르무즈해협':'호르무즈','베라크루즈':'베라크루스'};
+const canonPortName=n=>PORT_ALIAS[n]||n;
+let OLD_TO_NEW=[];
+(()=>{
+  const kept=[], idxBy=new Map();
+  PORTS.forEach((p,i)=>{
+    const cn=canonPortName(p[0]);
+    let gi=idxBy.get(cn);
+    if(gi===undefined){
+      const np=[cn,p[1],p[2],[]];
+      for(const g of p[3]) if(typeof g==='number'&&g>=0&&g<GOODS.length&&!np[3].includes(g)) np[3].push(g);
+      kept.push(np); gi=kept.length-1; idxBy.set(cn,gi);
+    }else{
+      const dst=kept[gi];
+      for(const g of p[3]) if(typeof g==='number'&&g>=0&&g<GOODS.length&&!dst[3].includes(g)) dst[3].push(g);
+    }
+    OLD_TO_NEW[i]=gi;
+  });
+  PORTS.splice(0,PORTS.length,...kept);
+})();
+const portIndexByName=n=>{const cn=canonPortName(n);return PORTS.findIndex(p=>p[0]===cn)};
+const rmIdx=i=>(OLD_TO_NEW[i]!==undefined?OLD_TO_NEW[i]:i);
+const _OLD_TAIL_NAMES=['마르세유','제노바','아테네','튀니스','알제','암스테르담','함부르크','코펜하겐','스톡홀름','카나리아','루안다','잔지바르','호르무즈','고아','실론','자카르타','마닐라','마카오','부산','산후안','카르타헤나','파나마','부에노스아이레스','발파라이소','퀘벡','호놀룰루','한양','사카이','천진','항저우','취안저우','방콕','사이공','하노이','페구','아체','브루나이','수라바야','바르셀로나','발렌시아','세비야','나폴리','팔레르모','낭트','브리스톨','더블린','오슬로','단치히','리가'];
+function migratePortIdx(k){
+  if(k==null||k===''||!Number.isFinite(+k))return k;
+  const i=+k; if(i<0)return i;
+  if(i<OLD_TO_NEW.length&&OLD_TO_NEW[i]!==undefined)return OLD_TO_NEW[i];
+  const tail=_OLD_TAIL_NAMES[i-109];
+  if(tail){const ni=portIndexByName(tail); if(ni>=0)return ni;}
+  return i;
+}
+function normalizeS(o){
+  if(!o||typeof o!=='object')return o;
+  const legacy=!o.v||o.v<81;
+  if(legacy){
+    o.port=migratePortIdx(o.port);
+    if(o.quest){if(o.quest.from!=null)o.quest.from=migratePortIdx(o.quest.from);if(o.quest.to!=null)o.quest.to=migratePortIdx(o.quest.to);}
+    const remapVal=m=>{if(!m||typeof m!=='object')return m;const n={};for(const k in m){n[migratePortIdx(k)]=m[k];}return n;};
+    ['dock','aff','hostGen','hostGiftCD','hostDrinkCD','seen'].forEach(k=>{if(o[k])o[k]=remapVal(o[k]);});
+    o.spouse=migratePortIdx(o.spouse);
+    if(o.wife&&o.wife.homePort!=null)o.wife.homePort=migratePortIdx(o.wife.homePort);
+    if(Array.isArray(o.dock))o.dock={};
+  }
+  o.v=81;
+  ['gold','bank','exp','day','ship','cap','hp','max','crew','food','water','ball','mat','gun','head','kills','done','raids'].forEach(k=>{if(!Number.isFinite(+o[k]))o[k]=0;});
+  if(!(o.day>=1))o.day=1;
+  if(!Array.isArray(o.stats)||o.stats.length<4)o.stats=[3,3,3,3];
+  if(!o.cargo||typeof o.cargo!=='object')o.cargo={};
+  if(!Array.isArray(o.off))o.off=[];
+  if(!o.mktTrend||typeof o.mktTrend!=='object')o.mktTrend={};
+  if(!o.mktStock||typeof o.mktStock!=='object')o.mktStock={};
+  if(!o.avgBuy||typeof o.avgBuy!=='object')o.avgBuy={};
+  if(!o.bag||typeof o.bag!=='object')o.bag={};
+  if(!o.seen||typeof o.seen!=='object')o.seen={};
+  if(!o.dock||typeof o.dock!=='object')o.dock={};
+  if(o.port==null||!PORTS[o.port])o.port=0;
+  if(o.ship==null)o.ship=-1;
+  if(o.cap==null)o.cap=SHIPS[o.ship]?SHIPS[o.ship][1]:0;
+  if(o.spouse!=null&&!PORTS[o.spouse])o.spouse=null;
+  return o;
+}
+
 // 포: 이름, 2배 피해 확률, 가격
 const GUNS=[['없음',0,0,0,0],['팔코넷',.08,800,2,1],['세이커',.14,2000,3,1],['컬버린',.2,4500,4,2],['캐논',.28,9000,4,3],['캐러네이드',.35,15000,3,4],['청동 중포',.45,28000,5,5]];
 const gunRange=i=>(GUNS[i]||GUNS[0])[3]||0;
@@ -348,16 +470,16 @@ function canSailPort(pi){
   return lv()>=portReqLv(pi);
 }
 const REG_PORTS=[
-  ['리스본','런던','베네치아','이스탄불','알렉산드리아','마르세유','제노바','아테네','튀니스','알제','암스테르담','함부르크','코펜하겐','스톡홀름','바르셀로나','발렌시아','세비야','나폴리','팔레르모','낭트','브리스톨','더블린','오슬로','단치히','리가'],
+  ['리스본','런던','베네치아','이스탄불','알렉산드리아','마르세유','제노바','아테네','튀니스','알제','암스테르담','함부르크','코펜하겐','스톡홀름','바르셀로나','발렌시아','세비야','나폴리','팔레르모','낭트','브리스톨','더블린','오슬로','그단스크','리가'],
   ['하바나','산후안','카르타헤나','파나마','보스턴','퀘벡'],
   ['아카풀코','리우데자네이루','리마','부에노스아이레스','발파라이소','호놀룰루'],
-  ['카나리아','세네갈','루안다','케이프타운'],
+  ['라스팔마스','세네갈','루안다','케이프타운'],
   ['모잠비크','잔지바르','아덴','호르무즈'],
-  ['고아','캘리컷','실론','페구','아체','말라카','방콕','사이공','하노이','자카르타','수라바야','브루나이','마닐라'],
-  ['광저우','마카오','취안저우','항저우','천진','동래','한양','나가사키','사카이','시드니']
+  ['고아','캘리컷','콜롬보','페구','아체','말라카','방콕','사이공','하노이','자카르타','수라바야','브루나이','마닐라'],
+  ['광저우','마카오','취안저우','항주','천진','동래','한양','나가사키','사카이','시드니']
 ];
 const portRegion=i=>{const n=PORTS[i][0];const k=REG_PORTS.findIndex(list=>list.includes(n));return k>=0?k:0};
-const regPortIdxs=r=>REG_PORTS[r].map(nm=>PORTS.findIndex(p=>p[0]===nm)).filter(i=>i>=0);
+const regPortIdxs=r=>REG_PORTS[r].map(nm=>portIndexByName(nm)).filter(i=>i>=0);
 const OFF=[
   ['마리아',8,4,2,2,800,0,'여'],['루카',3,9,2,2,1500,0,'남'],['엘레나',6,8,3,3,1900,0,'여'],['요한',3,4,5,8,2800,0,'남'],
   ['앤 보니',7,4,9,7,3600,1,'여'],['디에고',4,2,9,3,1400,1,'남'],['바르보사',6,4,10,8,6500,1,'남'],['카밀라',8,6,5,5,2600,1,'여'],
@@ -369,9 +491,9 @@ const OFF=[
 ];
 const offName=o=>o.custom&&o.name?o.name:(OFF[o.id]?OFF[o.id][0]:'항해사');
 const offGender=o=>o.custom?(o.gender||'여'):(OFF[o.id]?OFF[o.id][7]:'남');
-const OFFICER_HUBS=new Set([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,21,31,42,50,55,56]);
-const HOSTESS_HUBS=new Set([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,21,23,51,55,56,65]);
-const SPONSOR_HUBS=new Set([0,1,2,3,4,11,12,55,56]);
+const OFFICER_HUBS=new Set([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,21,31,42,50,55,56].map(rmIdx));
+const HOSTESS_HUBS=new Set([0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,21,23,51,55,56,65].map(rmIdx));
+const SPONSOR_HUBS=new Set([0,1,2,3,4,11,12,55,56].map(rmIdx));
 const hasHostess=pi=>HOSTESS_HUBS.has(pi);
 function portRegionBg(pi){
   const r=portRegion(pi);
@@ -415,7 +537,7 @@ function portOfficers(portIdx){
 const CAP_F=['클라라','로자','이사벨','메리','나디아','세라','카타리나','하은','아야','리나','파티마','소피아'];
 const CAP_M=['블랙','라파엘','헨리','에드워드','카림','지훈','켄지','페드로','호르헤','빅터','알렉스','오마르'];
 const PIRATE_BANDS=['검은 수염단','붉은 해골단','철갈고리단','폭풍 까마귀단','심연의 닻단','진홍 돛단'];
-const fresh=()=>({gold:3000,port:0,day:1,cargo:{},job:0,ship:0,cap:20,hp:5,max:5,crew:10,off:[],exp:0,stats:[3,3,3,3],gun:0,head:0,food:20,water:20,ball:15,mat:3,quest:null,kills:0,starve:0,bank:0,loan:null});
+const fresh=()=>({v:81,gold:3000,port:0,day:1,cargo:{},job:0,ship:0,cap:20,hp:5,max:5,crew:10,off:[],exp:0,stats:[3,3,3,3],gun:0,head:0,food:10,water:10,ball:5,mat:2,quest:null,kills:0,done:0,raids:0,starve:0,bank:0,loan:null,bag:{},eqW:null,eqA:null,mktTrend:{},mktStock:{},avgBuy:{},seen:{}});
 const stat=k=>S.stats[k]+Math.floor(Math.max(0,...S.off.filter(o=>o.ship==null).map(o=>o.s[k]))/2);
 function gain(n){
   const before=lv();S.exp+=n;
@@ -427,10 +549,28 @@ function gain(n){
   }
   S.off.forEach(o=>{if(o.ship!=null)return;o.xp+=n;while(o.xp>=260&&o.lv<45){o.xp-=260;o.lv++;o.s[o.lv%4]++}});
 }
-const lv=()=>Math.min(60,1+Math.floor(S.exp/260)),used=()=>Object.values(S.cargo).reduce((a,b)=>a+b,0),supMax=()=>30+S.cap;
-const say=m=>$('log').textContent=m,save=()=>{try{localStorage.setItem('voyage5',JSON.stringify(S))}catch(e){}};
-function panel(html,...btns){$('panel').innerHTML=html;btns.forEach(([t,f,off])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;b.disabled=!!off;$('panel').append(b)})}
-function market(){price=GOODS.map((g,i)=>{const near=Math.min(...PORTS.map((q,k)=>q[3].includes(i)?dist(S.port,k):999));return Math.round(BASE[i]*(near?Math.min(2.4,.85+near/110):.55)*(.9+Math.random()*.2))})}
+const num=v=>Number.isFinite(+v)?+v:0;
+const fmtG=n=>Math.round(num(n)).toLocaleString()+'G';
+const lv=()=>Math.min(60,1+Math.floor(num(S.exp)/260));
+const goodsUsed=()=>Object.values((S&&S.cargo)||{}).reduce((a,b)=>a+num(b),0);
+function cargoParts(){const f=Math.ceil(Math.max(0,num(S.food))),w=Math.ceil(Math.max(0,num(S.water))),m=Math.max(0,Math.floor(num(S.mat))),b=Math.max(0,Math.floor(num(S.ball))),g=goodsUsed(),max=Math.max(0,Math.floor(num(S.cap))),total=f+w+m+b+g;return{food:f,water:w,mat:m,ball:b,goods:g,total,max,free:Math.max(0,max-total),over:Math.max(0,total-max)}}
+const used=()=>{try{return (typeof S==='undefined'||!S)?0:cargoParts().total}catch(e){return 0}};
+const freeCargo=()=>{try{return (typeof S==='undefined'||!S)?0:cargoParts().free}catch(e){return 0}};
+const supMax=()=>num(S.cap);
+function cargoLine(){const c=cargoParts();return `현재 적재: <b${c.over?' style="color:#ff8a7a"':''}>${c.total} / ${c.max}${c.over?` (한도 초과 ${c.over}!)`:''}</b> <small>(식량 ${c.food} + 물 ${c.water} + 자재 ${c.mat} + 포탄 ${c.ball} + 교역품 ${c.goods})</small>`}
+function addSupply(k,amt){let a=0;for(let i=0;i<amt;i++){const cur=num(S[k]);S[k]=cur+1;if(cargoParts().total>cargoParts().max){S[k]=cur;break}a++}return a}
+function payFromAssets(amount){let left=Math.max(0,Math.round(num(amount)));const g=Math.max(0,Math.floor(num(S.gold))),gi=Math.min(g,left);S.gold=g-gi;left-=gi;if(left>0){const b=Math.max(0,Math.floor(num(S.bank))),bi=Math.min(b,left);S.bank=b-bi;left-=bi;}return Math.round(num(amount))-left;}
+const say=m=>{const l=$('log');if(l)l.textContent=m},save=()=>{try{localStorage.setItem('voyage5',JSON.stringify(S))}catch(e){}if(typeof renderHud==='function')renderHud();};
+function panel(html,...btns){$('panel').innerHTML=html;btns.forEach(([t,f,off])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;b.disabled=!!off;$('panel').append(b)});if(typeof renderHud==='function')renderHud();if(typeof updateScene==='function')updateScene();}
+function renderHud(){const el=$('stat');if(!el)return;if(typeof S==='undefined'||!S||!S.stats){el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="chip">💰 —</span><span class="chip">🍞 —</span><span class="chip">💧 —</span><span class="chip">📦 —</span><span class="chip">🛠 —</span><span class="chip">🧑‍🤝‍🧑 —</span><span class="chip">📅 —</span>`;return}const c=cargoParts();const day=typeof date1492==='function'?date1492(S.day||1):'';el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span>`+`<span class="chip">💰 ${fmtG(S.gold)}</span>`+`<span class="chip">🍞 ${Math.ceil(Math.max(0,num(S.food)))}</span>`+`<span class="chip">💧 ${Math.ceil(Math.max(0,num(S.water)))}</span>`+`<span class="chip${c.over?' over':''}">📦 ${c.total}/${c.max}${c.over?'⚠':''}</span>`+`<span class="chip">🛠 ${Math.max(0,Math.round(num(S.hp)))}/${Math.max(0,Math.round(num(S.max)))}</span>`+`<span class="chip">🧑‍🤝‍🧑 ${Math.max(0,Math.round(num(S.crew)))}</span>`+`<span class="chip">📅 ${day}</span>`}
+function market(){price=GOODS.map((g,i)=>{const near=Math.min(...PORTS.map((q,k)=>q[3].includes(i)?dist(S.port,k):999));const nearOk=(near!==null&&Number.isFinite(near)&&near>=0&&near<999);return Math.round(BASE[i]*(nearOk?Math.min(2.4,.85+near/110):.55)*(.9+Math.random()*.2))})}
+const mktKey=(pi,g)=>pi+'_'+g;
+const MKT_STOCK_CAP=30,MKT_RESTOCK_MIN=15,MKT_RESTOCK_MAX=30;
+const mktTrendMap=()=>S.mktTrend||(S.mktTrend={});
+const mktStockMap=()=>S.mktStock||(S.mktStock={});
+function trendInfo(pi,g){const T=mktTrendMap(),k=mktKey(pi,g);if(T[k]==null)T[k]=1;return num(T[k])||1}
+function stockInfo(pi,g){const M=mktStockMap(),k=mktKey(pi,g);if(!M[k]||typeof M[k]!=='object'){const off=(pi*7+g*13)%(MKT_RESTOCK_MAX-MKT_RESTOCK_MIN+1);M[k]={q:MKT_STOCK_CAP,cap:MKT_STOCK_CAP,next:Math.floor(num(S.day)||1)+MKT_RESTOCK_MIN+off};}return M[k]}
+function marketTick(dDays){if(!(dDays>0)||typeof S==='undefined'||!S)return;const T=mktTrendMap(),M=mktStockMap();const decay=1-Math.exp(-dDays/40);for(const k in T){const v=num(T[k])||1;const nv=v+(1-v)*decay;if(Math.abs(nv-1)<0.003)delete T[k];else T[k]=Math.round(nv*10000)/10000}const today=Math.floor(num(S.day)||1);for(const k in M){const o=M[k];if(!o||typeof o!=='object')continue;if(today>=o.next){o.q=o.cap||MKT_STOCK_CAP;const [pi,g]=k.split('_').map(Number);const off=((pi||0)*5+(g||0)*11+Math.floor(today/7))%(MKT_RESTOCK_MAX-MKT_RESTOCK_MIN+1);o.next=today+MKT_RESTOCK_MIN+off;}}}
 function spawn(pirate,region){
   const reg=typeof region=='number'?region:R(REG_PORTS.length);
   const rlist=regPortIdxs(reg);
@@ -453,6 +593,7 @@ function spawn(pirate,region){
 function move(o,sp){while(sp>0&&o.path.length){const t=o.path[0],dx=wd(t[0]-o.pos[0]),dy=t[1]-o.pos[1],l=Math.hypot(dx,dy);if(Math.abs(dx)>0.05)o.dir=dx>0?1:-1;if(l<=sp){o.pos=t.slice();o.path.shift();sp-=l}else{o.pos=[(o.pos[0]+dx/l*sp+360)%360,o.pos[1]+dy/l*sp];sp=0}}}
 function draw(){
   if(B)return bdraw();
+  if(typeof S==='undefined'||!S||!me)return;
   const el=cv(),c=el.getContext('2d'),W=el.width,H=el.height,at=cam||me.pos;
   const X=u=>W/2+wd(u-at[0])*Z,Y=v=>H/2+(v-at[1])*Z;
   c.fillStyle='#465c58';c.fillRect(0,0,W,H);
@@ -461,32 +602,31 @@ function draw(){
   c.textAlign='center';c.font='bold 12px serif';c.lineWidth=3;c.strokeStyle='#0d1a24';
   const text=(t,x,y,col)=>{c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y)};
   const placed=[];
-  const portOrder=PORTS.map((_,i)=>i).sort((a,b)=>(b==S.port||b==me.dest?1:0)-(a==S.port||a==me.dest?1:0));
+  const storyTarget=(()=>{try{const cs=currentStoryObj();return cs?cs.port:null}catch(e){return null}})();
+  const clueTarget=(()=>{const ids=Object.keys(clueSet()).filter(id=>DISCOVERIES[+id]&&!discSet()[+id]);return ids.length?DISCOVERIES[+ids[0]][2]:null})();
+  const pScore=i=>{let sc=0;if(i===S.port)sc+=1000;if(i===me.dest)sc+=900;if(i===storyTarget||i===clueTarget||i===destPortIdx)sc+=800;if(typeof SPONSOR_HUBS!=='undefined'&&SPONSOR_HUBS.has(i))sc+=200;if(typeof OFFICER_HUBS!=='undefined'&&OFFICER_HUBS.has(i))sc+=80;if(typeof HOSTESS_HUBS!=='undefined'&&HOSTESS_HUBS.has(i))sc+=30;return sc};
+  const showTier=Z>=13?3:Z>=10?2:Z>=7?1:0;
+  const portOrder=PORTS.map((_,i)=>i).sort((a,b)=>pScore(b)-pScore(a));
   portOrder.forEach(i=>{
     const p=PORTS[i],[u,v]=P(i),x=X(u),y=Y(v);
     if(x<-40||x>W+40||y<-40||y>H+40)return;
     const isCap=typeof SPONSOR_HUBS!=='undefined'&&SPONSOR_HUBS.has(i);
     const hasUndisc=typeof DISCOVERIES!=='undefined'&&DISCOVERIES.some(d=>d[2]===i&&!discSet()[d[0]]&&!isFieldDisc(d));
     if(i==S.port||i==me.dest){c.fillStyle=i==S.port?'rgba(255,210,63,.42)':'rgba(126,224,138,.42)';c.beginPath();c.arc(x,y,14,0,7);c.fill()}
-    // UW Origin style castle icon (gold-trimmed for capitals, crisp white for ports)
     const cw=isCap?14:10,ch=isCap?9:6;
     c.fillStyle='rgba(15,20,18,0.75)';c.fillRect(x-cw/2-1,y-ch/2-1,cw+2,ch+2);
     c.fillStyle=isCap?'#ffea9f':'#f7f3e8';c.fillRect(x-cw/2,y-ch/2,cw,ch);
     const tw=isCap?[-7,-1.5,4]:[-5,-1,3];
     tw.forEach(k=>c.fillRect(x+k,y-ch/2-4,isCap?3:2,4));
     c.fillStyle=i==S.port?'#c87d1a':'#2d3530';c.fillRect(x-1.5,y-1,3,ch/2+1);
-    // UW Origin emerald green discovery pin (!)
-    if(hasUndisc){
-      const px=x+cw/2+5,py=y-ch/2-5;
-      c.fillStyle='#19b86c';c.strokeStyle='#0d291b';c.lineWidth=1;
-      c.beginPath();c.arc(px,py,4.6,0,7);c.fill();c.stroke();
-      c.fillStyle='#fff';c.font='bold 8px sans-serif';c.textAlign='center';c.fillText('!',px,py+2.8);
-      c.font='bold 10.5px sans-serif';
-    }
-    if(Z>4||i==S.port||i==me.dest){
-      const w=c.measureText(p[0]).width+8,bx=x-w/2,by=y+6,bw=w,bh=15;
-      const clash=i!=S.port&&i!=me.dest&&placed.some(r=>bx<r[2]&&bx+bw>r[0]&&by<r[3]&&by+bh>r[1]);
-      if(!clash){placed.push([bx,by,bx+bw,by+bh]);const locked=lv()<portReqLv(i);text(locked?`🔒${p[0]}`:p[0],x,y+18,i==S.port?'#ffe169':locked?'#d0c6b5':'#fff')}
+    if(hasUndisc){const px=x+cw/2+5,py=y-ch/2-5;c.fillStyle='#19b86c';c.strokeStyle='#0d291b';c.lineWidth=1;c.beginPath();c.arc(px,py,4.6,0,7);c.fill();c.stroke();c.fillStyle='#fff';c.font='bold 8px sans-serif';c.textAlign='center';c.fillText('!',px,py+2.8);c.font='bold 12px serif';}
+    const sc=pScore(i);
+    const isMain=(i===S.port||i===me.dest||i===storyTarget||i===clueTarget||i===destPortIdx);
+    const eligible=isMain||isCap||(showTier>=1&&sc>=80)||(showTier>=2&&sc>=30)||showTier>=3;
+    if(eligible){
+      const w=c.measureText(p[0]).width+6,bx=x-w/2,by=y+5,bw=w,bh=14;
+      const clash=placed.some(r=>bx<r[2]+1&&bx+bw>r[0]-1&&by<r[3]+1&&by+bh>r[1]-1);
+      if(!clash||isMain){placed.push([bx,by,bx+bw,by+bh]);const locked=lv()<portReqLv(i);text(locked?`🔒${p[0]}`:p[0],x,y+17,i==S.port?'#ffe169':i==me.dest?'#a8f0b0':locked?'#d0c6b5':'#fff')}
     }
   });
   const boat=(x,y,kind,dir,label,lcol)=>{
@@ -528,7 +668,18 @@ function draw(){
   if(shipPulse>Date.now()){const r=20+((Date.now()/35)%20);c.strokeStyle='#ffe14d';c.lineWidth=3;c.beginPath();c.arc(mx,my,r,0,7);c.stroke()}
   if(destPulse>Date.now()&&destPortIdx!=null&&PORTS[destPortIdx]){const dp=P(destPortIdx),dx=X(dp[0]),dy=Y(dp[1]);const r=18+((Date.now()/30)%22);c.strokeStyle='#00e5ff';c.lineWidth=3.5;c.beginPath();c.arc(dx,dy,r,0,7);c.stroke();c.fillStyle='#00e5ff';c.font='bold 12px sans-serif';c.fillText('📍 목적지',dx+12,dy-10)}
   boat(mx,my,'player',me.dir||1,'★ 내 배','#ffe46b');
-  $('stat').textContent=`📅 ${date1492(S.day)}, 금화 ${S.gold}, ${ship()[0]} ${S.hp}/${S.max}, 화물 ${used()}/${S.cap}, 식량 ${Math.ceil(S.food)} 물 ${Math.ceil(S.water)} 포탄 ${S.ball} 자재 ${S.mat}, 선원 ${S.crew}`;
+  renderHud();updateScene();
+}
+function updateScene(){
+  const ps=$('portscene');if(!ps)return;
+  const atPort=(typeof S!=='undefined'&&S&&me&&!B&&!timer&&far(me.pos,P(S.port))<=1);
+  if(atPort){
+    const img=$('portscene-img'),src=portRegionBg(S.port);
+    if(img&&img.getAttribute('src')!==src)img.src=src;
+    const cap=$('portscene-cap');
+    if(cap)cap.innerHTML=`<b>${PORTS[S.port][0]} 항구</b><small>${REG_NAMES[portRegion(S.port)]} · 발견 ${discCount()}/${DISCOVERIES.length}</small>`;
+    ps.classList.add('on');
+  }else ps.classList.remove('on');
 }
 function stop(){clearInterval(timer);timer=null}
 function go(){stop();busy=false;cam=null;timer=setInterval(step,100);sailing()}
@@ -542,17 +693,23 @@ function atSea(notice){
   panel(`${msg}${seaD.length?`<br>✨ 근처에 <b>${seaD[0][1]}</b> 흔적이 있습니다!`:''}<br>`,...(seaD.length?[[`🧭 발견물 탐험 (원주민 교섭)`,()=>tribeNegotiate(seaD[0],atSea)]]:[]),[`⛵ 가까운 항구(${PORTS[nearPort][0]})로`,()=>sail(nearPort,true)],[`자재로 수리 (${S.mat})`,()=>{S.mat--;S.hp++;atSea()},!S.mat||S.hp>=S.max],['정보',()=>info(()=>atSea())]);
 }
 const SHIP_SPD=[7,8,8,9,9,11,11,10,12,14, 7,9,8,8,8,10,10,9,9,9, 6,6,7,7,8,8,9,8,9,8, 10,9,9, 13,9,11,14,11];
+function speedDetails(){const shipPen=(lv()<(SHIP_REQ_LV[S.ship]||1))?0.7:1.0;const base=((SHIP_SPD[S.ship]||7)/7);const fast=has('fast')?Math.max(shipVal('fast')||0,BONUS[ship()[0]]||0,.1):0;const explore=exploreBonus()*.3;const nav=stat(0)*.012;const jobB=job(3)?.25:0;const bonus=fast+explore+nav+jobB;return{shipPen,base,fast,explore,nav,jobB,bonus,mult:base*shipPen*(1+bonus)}}
+function saveCut(){return Math.min(.6,(has('save')?shipVal('save'):0)+(HEADS[S.head][1]==='save'?.20:0))}
+function dailySupplyUse(){return .3*(1-saveCut())*Math.max(.4,1-stat(1)*.015)*(1+num(S.crew)/200)}
+function sailSpeedNow(){const sd=speedDetails();const hungry=(num(S.food)<=0||num(S.water)<=0);const low=num(S.crew)<(MIN[S.ship]||0);return 1.2*sd.mult*seasonWindMult()*((hungry||low)?.5:1)}
+function routeLenTo(pi){const p=route(me.pos,P(pi));let L=0;for(let i=1;i<p.length;i++)L+=far(p[i-1],p[i]);return L}
+function sailDaysTo(pi){const spd=sailSpeedNow()||1;return Math.max(1,Math.ceil(routeLenTo(pi)/spd))}
+function storyStatText(arr){const c={};arr.forEach(k=>c[k]=(c[k]||0)+1);return Object.keys(c).map(k=>`${STAT[k]} +${c[k]}`).join(', ')}
 function step(){
   tick++;
-  const shipPen=(lv()<(SHIP_REQ_LV[S.ship]||1))?0.7:1.0;
-  const spdRatio=((SHIP_SPD[S.ship]||7)/7)*shipPen;
-  const speed=spdRatio*(1+(has('fast')?(shipVal('fast')||BONUS[ship()[0]]||.1):0)+exploreBonus()*.3+stat(0)*.012+(job(3)?.25:0)),hungry=S.food<=0||S.water<=0,v=.12*speed*seasonWindMult()*(hungry||S.crew<MIN[S.ship]?.5:1),use=.03*(has('save')?(1-Math.max(.3,shipVal('save'))):1)*Math.max(.4,1-stat(1)*.015)*(1+S.crew/200);
-  const day=Math.floor(S.day);S.day+=.1;S.food=Math.max(0,S.food-use);S.water=Math.max(0,S.water-use);S.bank*=1+.05/300;
+  const sd=speedDetails(),hungry=S.food<=0||S.water<=0,v=.12*sd.mult*seasonWindMult()*(hungry||S.crew<MIN[S.ship]?.5:1),use=dailySupplyUse()/10;
+  const day=Math.floor(S.day);S.day+=.1;S.food=Math.max(0,S.food-use);S.water=Math.max(0,S.water-use);S.bank*=1+.008/300;
   if((S.food>0&&S.food<=5||S.water>0&&S.water<=5)&&tick%30===0)say('⚠ 식량·물이 얼마 남지 않았습니다! 가까운 항구에서 보급하세요.');
   if(hungry&&Math.floor(S.day)>day&&Math.floor(S.day)%2===0){if(S.crew>1){S.crew--;say(`⚠ 식량·물 부족! 선원 1명 이탈 (남은 ${S.crew}명). 가까운 항구로 피항하세요!`)}}
   if(S.loan&&S.day>S.loan.due)return over();
   if(Math.floor(S.day)>day){
     gain(2);
+    marketTick(1);
     for(let idx=S.off.length-1;idx>=0;idx--){
       const o=S.off[idx];
       if(o.loyalty==null)o.loyalty=o.custom?40:70;
@@ -631,8 +788,15 @@ function meet(n){
   const leave=()=>{n.cool=80;if(me.dest!=null)go();else atSea()};
   const fightIt=()=>battle(n);
   const cLv=n.lv||1,cTag=`선장 ${n.capName||'무명'} (${n.gender||'남'} · Lv.${cLv})`;
-  if(n.pirate)panel(`<h2>☠ ${n.name}</h2>${cTag}<br>해적선이 따라붙었습니다!<br>`,['전투',fightIt],['교섭: 통행료 15%',()=>{S.gold-=Math.floor(S.gold*.15);leave()}],[`교섭: 말로 설득 (${Math.max(10,Math.min(90,35+(lv()-cLv)*4))}%)`,()=>{if(Math.random()<Math.max(.1,Math.min(.9,.35+(lv()-cLv)*.04))){say('설득에 성공했습니다.');leave()}else{say('설득 실패!');fightIt()}}]);
-  else panel(`<h2>${n.name}</h2>${cTag}<br>`,['교섭: 식량·물 10씩 (60)',()=>{S.gold-=60;S.food+=10;S.water+=10;leave()},S.gold<60],['교섭: 정보 얻기',()=>{const g=R(GOODS.length),k=PORTS.findIndex(p=>p[3].includes(g));say(`“${GOODS[g]}은(는) ${PORTS[k][0]}에서 싸게 팔더군요.”`);leave()}],['약탈 전투',fightIt],['지나가기',leave]);
+  if(n.pirate){
+    const tollAmt=Math.max(50,Math.floor((Math.max(0,num(S.gold))+Math.max(0,num(S.bank)))*0.15));
+    panel(`<h2>☠ ${n.name}</h2>${cTag}<br>해적선이 따라붙었습니다!<br>통행료는 <b>총 자산(금화+예금)의 15%</b> = <b>${fmtG(tollAmt)}</b> (최소 50G · 부족분은 예금에서 차감)<br>`,
+      ['전투',fightIt],
+      [`교섭: 통행료 15% (${fmtG(tollAmt)})`,()=>{const beforeG=Math.max(0,Math.floor(num(S.gold)));const paid=payFromAssets(tollAmt);const fromBank=Math.max(0,paid-Math.min(beforeG,paid));say(`통행료 ${fmtG(paid)} 지불${fromBank>0?` (예금에서 ${fmtG(fromBank)} 차감)`:''}`);save();leave()}],
+      [`교섭: 말로 설득 (${Math.max(10,Math.min(90,35+(lv()-cLv)*4))}%)`,()=>{if(Math.random()<Math.max(.1,Math.min(.9,.35+(lv()-cLv)*.04))){say('설득에 성공했습니다.');leave()}else{say('설득 실패!');fightIt()}}]);
+  }else{
+    panel(`<h2>${n.name}</h2>${cTag}<br>`,['교섭: 식량·물 10씩 (60G)',()=>{const a1=addSupply('food',10),a2=addSupply('water',10);S.gold=num(S.gold)-60;say(`식량 +${a1}, 물 +${a2} (남은 적재 ${freeCargo()})`);save();leave()},num(S.gold)<60],['교섭: 정보 얻기',()=>{const g=R(GOODS.length),k=PORTS.findIndex(p=>p[3].includes(g));say(`“${GOODS[g]}은(는) ${k>=0?PORTS[k][0]:'어느 항구'}에서 싸게 팔더군요.”`);leave()}],['약탈 전투',fightIt],['지나가기',leave]);
+  }
 }
 let B=null,padDir={x:0,y:0};const showPad=on=>{const d=$('dpad');if(d)d.classList.toggle('on',!!on);document.body.classList.toggle('in-battle',!!on)};
 const GCOLS=12,GROWS=9,GCELL=30,GTOP=58;
@@ -641,22 +805,37 @@ const gCenter=(gx,gy)=>[gx*GCELL+GCELL/2,GTOP+gy*GCELL+GCELL/2];
 const allShips=()=>[...B.allies,...B.foes];
 const occupied=(gx,gy)=>allShips().some(u=>u.gx===gx&&u.gy===gy);
 const inRange=(a,b)=>mdis(a,b)<=((a===B.allies[0])?gunRange(S.gun):3);
-function flagMaxMoves(){
-  return 2;
+function flagMaxMoves(){return 2;}
+function floatDmg(gx,gy,text,col){
+  if(!B)return;
+  const [x,y]=gCenter(gx,gy);
+  B.floats.push({x,y,t:Date.now(),text,col:col||'#ffcf4d'});
+  if(B.fxTimer)return;
+  const owner=B;
+  const id=setInterval(()=>{
+    if(!B||B!==owner){clearInterval(id);return}
+    const now=Date.now();
+    B.floats=B.floats.filter(f=>now-f.t<700);
+    if(!B.floats.length&&now>B.shake){clearInterval(id);if(B.fxTimer===id)B.fxTimer=null;}
+    bdraw();
+  },60);
+  B.fxTimer=id;
 }
 function battle(n, storyOpts){
   stop();busy=true;
   const cLv=n.lv||1;
   const fleet=S.off.filter(o=>o.lv>=10&&o.fleet&&!o.trade&&o.ship!=null).slice(0,4);
   const aPos=[[2,6],[1,5],[3,7],[0,7],[4,7]];
-  const allies=[{gx:aPos[0][0],gy:aPos[0][1],dir:1,cd:0},...fleet.map((o,k)=>({gx:aPos[k+1][0],gy:aPos[k+1][1],dir:1,hp:SHIPS[o.ship][2],max:SHIPS[o.ship][2],o,name:offName(o)}))];
-  // Delegated story ally reinforcements (AI-controlled!)
+  const allies=[{gx:aPos[0][0],gy:aPos[0][1],dir:1,cd:0,sail:100,crew:num(S.crew),crewMax:Math.max(num(S.crew),MAX[S.ship]||num(S.crew)||1)},...fleet.map((o,k)=>{const ahp=SHIPS[o.ship][2],ac=Math.min(MAX[o.ship]||60,20+o.lv*2);return{gx:aPos[k+1][0],gy:aPos[k+1][1],dir:1,hp:ahp,max:ahp,sail:100,crew:ac,crewMax:ac,o,name:offName(o),meleeSkill:o.s[2],gunSkill:o.s[3]}})];
+  // Delegated story ally reinforcements (AI-controlled! v81: weakened so the player must fight)
   if(storyOpts&&storyOpts.allies){
     storyOpts.allies.forEach((aj,idx)=>{
       if(allies.length>=5)return;
       const p=aPos[allies.length]||[0,6];
-      const shp=Math.min(29,Math.max(4,S.ship+1+idx));
-      allies.push({gx:p[0],gy:p[1],dir:1,hp:Math.max(8,SHIPS[shp][2]+2),max:Math.max(8,SHIPS[shp][2]+2),isStoryAlly:true,name:`[지원] ${HERO_NAMES[aj]||'동맹'}`,gunSkill:5+Math.floor(cLv*0.3)});
+      const ahp=Math.max(10,Math.round(12+cLv*1.25));
+      const ac=Math.max(8,Math.round(10+cLv*1.4));
+      const sk=Math.min(9,3+Math.floor(cLv*0.25));
+      allies.push({gx:p[0],gy:p[1],dir:1,hp:ahp,max:ahp,sail:100,crew:ac,crewMax:ac,isStoryAlly:true,name:`[지원] ${HERO_NAMES[aj]||'동맹'}`,gunSkill:sk,meleeSkill:sk});
     });
   }
   const count=(storyOpts&&storyOpts.enemyCount)?Math.min(5,storyOpts.enemyCount):Math.max(1,Math.min(5,(n.pirate?2:1)+Math.floor(cLv/5)+Math.floor(fleet.length/2)+R(2)));
@@ -666,22 +845,47 @@ function battle(n, storyOpts){
   const aIds=['a_lea','a_bri','a_chn','a_sil','a_eld'];
   const gearIdx=Math.min(4,Math.floor(cLv/6));
   const fEqW=wIds[gearIdx], fEqA=aIds[gearIdx];
-  B={n,count,cLv,storyOpts:storyOpts||null,caught:[],shots:[],turn:1,phase:'player',moves:flagMaxMoves(),acted:false,wind:windDirs[R(4)],
-    msg:`1턴 · 파란 칸(최대 2칸) 터치 이동!${storyOpts&&storyOpts.allies?' (지원군 위임 전투 참여!)':''}`,
-    allies,
-    foes:Array.from({length:count},(_,k)=>{
-      const type=Math.min(29,Math.max(0,Math.floor(cLv*1.1)+R(5)-1));
-      const hp=(n.pirate?6:4)+Math.floor(cLv*1.1)+Math.floor(type/3)+(k===0?4:0);
-      return{type,lv:cLv,isLeader:k===0,gx:fPos[k][0],gy:fPos[k][1],dir:-1,hp,max:hp,crew:MIN[type]+Math.floor(cLv*2.1)+R(10),sword:3+Math.floor(cLv*0.85)+R(3),gun:Math.min(22,Math.floor(cLv*0.9)),eqW:fEqW,eqA:fEqA};
-    })};
+  const foes=Array.from({length:count},(_,k)=>{
+    const type=Math.min(29,Math.max(0,Math.floor(cLv*1.1)+R(5)-1));
+    const hp=(n.pirate?6:4)+Math.floor(cLv*1.1)+Math.floor(type/3)+(k===0?4:0);
+    const crew=MIN[type]+Math.floor(cLv*2.1)+R(10);
+    return{type,lv:cLv,isLeader:k===0,gx:fPos[k][0],gy:fPos[k][1],dir:-1,hp,max:hp,sail:100,crew,crewMax:crew,sword:3+Math.floor(cLv*0.85)+R(3),gun:Math.min(22,Math.floor(cLv*0.9)),eqW:fEqW,eqA:fEqA};
+  });
+  B={n,count,cLv,storyOpts:storyOpts||null,caught:[],shots:[],floats:[],turn:1,phase:'player',moves:flagMaxMoves(),acted:false,wind:windDirs[R(4)],
+    msg:`1턴 · 이동 패드(▲▼◀▶/WASD) 또는 파란 칸 터치 · 적선 클릭 = 타겟 지정${storyOpts&&storyOpts.allies?' · 지원군 위임 참전!':''}`,
+    allies,foes,target:foes[0]||null,flagSail:100,shake:0,fxTimer:null};
   showPad(true);bdraw();bpanel();
 }
 function nearest(a,l){return l.slice().sort((x,y)=>mdis(a,x)-mdis(a,y))[0];}
 function dis(a,b){return mdis(a,b);}
 function board(fn){
-  const flag=B.allies[0],f=nearest(flag,B.foes);
-  if(!f||mdis(flag,f)>1){B.msg='적선과 바로 인접(1칸)해야 합니다!';bdraw();return;}
+  const flag=B.allies[0],f=(B.target&&B.foes.includes(B.target))?B.target:nearest(flag,B.foes);
+  if(!f||mdis(flag,f)>1){B.msg='적선과 바로 인접(1칸)해야 합니다!';bdraw();bpanel();return;}
   stop();B.target=f;fn(f);
+}
+function battleMoveTo(gx,gy){
+  if(!B||B.phase!=='player')return false;
+  const flag=B.allies[0];const d=Math.abs(gx-flag.gx)+Math.abs(gy-flag.gy);
+  if(d<1)return false;
+  if(d>B.moves){B.msg=`이동 가능 칸: 최대 ${B.moves}칸 (남은 이동 ${B.moves})`;bdraw();return false}
+  if(occupied(gx,gy))return false;
+  flag.dir=gx>=flag.gx?1:-1;flag.gx=gx;flag.gy=gy;B.moves-=d;
+  B.msg=`이동 완료! (남은 이동 ${B.moves})`;bdraw();bpanel();return true;
+}
+function battleMove(dx,dy){
+  if(!B||B.phase!=='player')return false;
+  const flag=B.allies[0],nx=flag.gx+dx,ny=flag.gy+dy;
+  if(nx<0||nx>=GCOLS||ny<0||ny>=GROWS){B.msg='전장 밖으로는 이동할 수 없습니다.';bdraw();return false}
+  if(B.moves<1){B.msg='이동력이 부족합니다. 발포·턴 종료를 이용하세요.';bdraw();return false}
+  if(occupied(nx,ny)){B.msg='그 칸에는 다른 배가 있습니다.';bdraw();return false}
+  return battleMoveTo(nx,ny);
+}
+function cycleTarget(){
+  if(!B||!B.foes.length)return;
+  const i=B.foes.indexOf(B.target);
+  B.target=B.foes[(i+1)%B.foes.length];
+  B.msg=`🎯 타겟: ${B.target.isLeader?'★대장선':'호위선'} Lv.${B.target.lv} (선체 ${Math.max(0,Math.round(B.target.hp))}/${B.target.max})`;
+  bdraw();bpanel();
 }
 function btap(x,y){
   if(!B||B.phase!=='player')return;
@@ -690,53 +894,57 @@ function btap(x,y){
   const flag=B.allies[0];
   const enemy=B.foes.find(f=>f.gx===gx&&f.gy===gy);
   if(enemy){
-    if(mdis(flag,enemy)<=1){
-      B.target=enemy;
-      B.msg='적과 인접했습니다! 백병전 또는 일기토를 선택하세요.';
-      return bdraw(), bpanel();
-    }
-    if(!S.gun){
-      B.msg='⚠ 대포 미장착! 인접(1칸)해서 백병전·일기토만 가능합니다.';
-      return bdraw();
-    }
-    if(inRange(flag,enemy))return fireAt(enemy);
-    B.msg=`사거리 밖입니다 (${GUNS[S.gun][0]} 사거리 ${gunRange(S.gun)}칸)`;bdraw();return;
+    B.target=enemy;
+    if(!B.acted&&S.gun&&S.ball>0&&inRange(flag,enemy))return fireAt(enemy);
+    if(mdis(flag,enemy)<=1){B.msg='적과 인접! 발포·일기토·백병전을 선택하세요.';bdraw();bpanel();return;}
+    if(!S.gun){B.msg='⚠ 대포 미장착! 인접(1칸)해서 백병전·일기토만 가능합니다.';bdraw();bpanel();return;}
+    if(B.acted){B.msg='이번 턴 발포 완료. 타겟을 선택했습니다.';bdraw();bpanel();return;}
+    B.msg=`사거리 밖입니다 (${GUNS[S.gun][0]} 사거리 ${gunRange(S.gun)}칸)`;bdraw();bpanel();return;
   }
   const d=Math.abs(gx-flag.gx)+Math.abs(gy-flag.gy);
-  if(d>0&&d<=B.moves&&!occupied(gx,gy)){
-    flag.dir=gx>=flag.gx?1:-1;
-    flag.gx=gx;flag.gy=gy;B.moves-=d;
-    B.msg=`이동 완료! (남은 이동 ${B.moves})`;
-    bdraw();bpanel();
-  }
+  if(d>0&&d<=B.moves&&!occupied(gx,gy))return battleMoveTo(gx,gy);
+  if(d>B.moves){B.msg=`이동 가능 칸: 최대 ${B.moves}칸`;bdraw();}
+}
+function battleCompareHtml(){
+  if(!B||!B.foes.length)return '';
+  const tgt=(B.target&&B.foes.includes(B.target))?B.target:(B.foes.find(f=>f.isLeader)||B.foes[0]);
+  if(!tgt)return '';
+  const allyCrewMax=Math.max(num(S.crew),MAX[S.ship]||num(S.crew)||1);
+  const row=(lbl,v,m,col)=>{const p=Math.max(0,Math.min(100,Math.round(num(v)/Math.max(1,num(m))*100)));return `<div class="brow"><span>${lbl}</span><div class="bbar"><i style="width:${p}%;background:${col}"></i></div><em>${Math.max(0,Math.round(num(v)))}/${Math.max(1,Math.round(num(m)))}</em></div>`};
+  return `<div class="bcmp-wrap"><div class="bcmp mine"><div class="bcmp-h">⚓ 내 기함 · ${ship()[0]}</div>${row('선체',S.hp,S.max,'#e0554a')}${row('돛',B.flagSail||100,100,'#e8c36a')}${row('선원',S.crew,allyCrewMax,'#5ab2e0')}</div><div class="bcmp foe"><div class="bcmp-h">☠ ${tgt.isLeader?'적 대장선':'적 호위선'} (타겟)</div>${row('선체',tgt.hp,tgt.max||tgt.hp,'#e0554a')}${row('돛',tgt.sail||100,100,'#e8c36a')}${row('선원',tgt.crew||0,tgt.crewMax||Math.max(1,tgt.crew||1),'#5ab2e0')}</div></div>`;
 }
 function bpanel(){
-  const flag=B.allies[0],near=nearest(flag,B.foes);
-  const canBoard=!!(near&&mdis(flag,near)<=1);
-  const canFire=!B.acted&&!!S.gun&&S.ball>0&&!!(near&&inRange(flag,near));
+  if(!B)return;
+  const flag=B.allies[0];
+  if(!B.target||!B.foes.includes(B.target))B.target=B.foes.find(f=>f.isLeader)||nearest(flag,B.foes)||null;
+  const tgt=B.target;
+  const canBoard=!!(tgt&&mdis(flag,tgt)<=1);
+  const canFire=!B.acted&&!!S.gun&&S.ball>0&&!!(tgt&&inRange(flag,tgt));
   const escPct=Math.min(85,Math.round(35+stat(0)*2+(S.ship||0)*1.2+(has('dodge')?15:0)));
-  panel(
-    `<h2>⚓ ${B.turn}턴 · ${B.wind} (이동 ${B.moves})</h2>`+
-    `<small>파란 칸: 이동 · 빨간 적선: 터치 포격</small><br>`,
-    [S.gun?(B.acted?'💥 발포 완료':`💥 발포 (${S.ball})`):'💥 대포 없음',fire,!canFire],
+  const tline=tgt?`🎯 타겟: <b>${tgt.isLeader?'★대장선':'호위선'} Lv.${tgt.lv}</b> · 선체 ${Math.max(0,Math.round(tgt.hp))}/${tgt.max} · 선원 ${Math.max(0,Math.round(tgt.crew||0))} · 사거리 ${inRange(flag,tgt)?'✅ 범위 안':'❌ 범위 밖'}`:'적 없음';
+  panel(`${battleCompareHtml()}<h2>⚔ ${B.turn}턴 · ${B.wind} · 이동 ${B.moves}/2</h2><div class="bmsg">${B.msg}</div><div class="btarget">${tline}</div>`,
+    ['🎯 타겟 전환',cycleTarget,B.foes.length<2],
+    [S.gun?(B.acted?'💥 발포 완료':`💥 발포 (포탄 ${S.ball})`):'💥 대포 없음',fire,!canFire],
     ['⚔ 일기토',()=>board(()=>duel(100,100,'손을 내세요')),!canBoard],
     ['🗡 백병전',()=>board(f=>melee(f.crew,'손을 내세요')),!canBoard],
-    [`도주 (${escPct}%)`,()=>{if(Math.random()<escPct/100)finish('도주 성공! 교역품과 식량·물을 모두 지켰습니다.');else{B.msg='도주 실패! 턴이 넘어갑니다.';endTurn()}}],
+    [`🏳 도주 (${escPct}%)`,()=>{if(Math.random()<escPct/100)finish('도주 성공! 교역품과 식량·물을 모두 지켰습니다.');else{B.msg='도주 실패! 턴이 넘어갑니다.';endTurn()}}],
     ['⏭ 턴 종료',endTurn]
   );
 }
 function flashShot(a,b,cb){
   B.shots=[{a:gCenter(a.gx,a.gy),b:gCenter(b.gx,b.gy),p:0}];
-  let st=0;const iv=setInterval(()=>{st++;B.shots[0].p=st/5;bdraw();if(st>=5){clearInterval(iv);B.shots=[];cb();}},45);
+  let st=0;const iv=setInterval(()=>{st++;if(!B){clearInterval(iv);return}B.shots[0].p=st/5;bdraw();if(st>=5){clearInterval(iv);if(!B)return;B.shots=[];cb();}},45);
 }
 function fireAt(f){
+  if(!B||!f||!B.foes.includes(f))return;
   const flag=B.allies[0];
   if(B.acted){B.msg='이번 턴엔 이미 발포했습니다.';return bdraw();}
   if(!S.gun){B.msg='대포가 없습니다! 조선소에서 장착하세요';return bdraw();}
   if(!S.ball){B.msg='포탄이 없습니다!';return bdraw();}
   if(!inRange(flag,f)){B.msg=`사거리 밖입니다 (${GUNS[S.gun][0]} 사거리 ${gunRange(S.gun)}칸)`;return bdraw();}
-  S.ball--;B.acted=true;
+  B.target=f;S.ball--;B.acted=true;renderHud();
   flashShot(flag,f,()=>{
+    if(!B||!B.foes.includes(f))return;
     const atkB=shipVal('atk')+(HEADS[S.head][1]=='atk'?.15:0);
     const dist=mdis(flag,f);
     const hitChance=Math.max(0.45,Math.min(0.84,0.82-dist*0.09+stat(3)*0.008-(f.type>=10?0.05:0)));
@@ -747,17 +955,24 @@ function fireAt(f){
       const two=Math.random()<(GUNS[S.gun][1]*0.65)+stat(3)*.015+(job(5)?.12:0)+atkB*0.5;
       const raw=Math.max(1,Math.round((gunTier*0.75)*shipScale*(0.85+Math.random()*0.35)));
       const dmg=two?raw*2:raw;
-      f.hp-=dmg;
+      f.hp-=dmg;if(two)f.sail=Math.max(10,(f.sail||100)-15);
+      floatDmg(f.gx,f.gy,'-'+dmg,two?'#ffd24d':'#ff8a5c');B.shake=Date.now()+220;
       B.msg=two?`🔥 치명타! (${GUNS[S.gun][0]}) 적선 -${dmg} (남은 HP ${Math.max(0,f.hp)})`:`명중! (${GUNS[S.gun][0]}) 적선 -${dmg} (남은 HP ${Math.max(0,f.hp)})`;
-      if(f.hp<=0){if(f.isLeader){B.caught.push(f.type);B.foes=[];B.msg='적 대장선 격파! 남은 적선들이 도주합니다!';return win(2);}B.foes.splice(B.foes.indexOf(f),1);B.msg=`적선 격침! 남은 적 ${B.foes.length}척`;}
+      if(f.hp<=0){
+        if(f.isLeader){B.caught.push(f.type);B.foes=[];B.target=null;B.msg='적 대장선 격파! 남은 적선들이 도주합니다!';return win(2);}
+        B.foes.splice(B.foes.indexOf(f),1);B.target=B.foes.find(x=>x.isLeader)||nearest(flag,B.foes)||null;
+        B.msg=`적선 격침! 남은 적 ${B.foes.length}척`;
+      }
     }else B.msg=`💨 빗나감! (${GUNS[S.gun][0]} 명중률 ${Math.round(hitChance*100)}%)`;
     if(!B.foes.length)return win(B.caught.length?2:1);
     bdraw();bpanel();
   });
 }
 function fire(){
-  const flag=B.allies[0],f=nearest(flag,B.foes);
-  if(f)fireAt(f);
+  if(!B||B.phase!=='player')return;
+  let f=(B.target&&B.foes.includes(B.target))?B.target:null;
+  if(!f){f=nearest(B.allies[0],B.foes);B.target=f;}
+  if(f)fireAt(f);else{B.msg='조준할 적이 없습니다.';bdraw();}
 }
 function stepToward(u,target,steps){
   for(let s=0;s<steps;s++){
@@ -774,9 +989,9 @@ function endTurn(){
   B.phase='ai';
   const flag=B.allies[0];
   let allyLog='';
-  // 1) Allied fleet & delegated story allies actively clash with enemy escorts (cannon + adjacent melee + battle log!)
+  // 1) Allied escorts & delegated story allies: v81 weakened so they support but cannot solo-clear
   for(let k=1;k<B.allies.length;k++){
-    const a=B.allies[k];
+    const a=B.allies[k];if(!B.allies.includes(a))continue;
     const fEsc=B.foes.filter(x=>!x.isLeader);
     const f=fEsc.length?nearest(a,fEsc):nearest(a,B.foes);
     if(!f)break;
@@ -784,124 +999,104 @@ function endTurn(){
     if(mdis(a,f)>1)stepToward(a,f,2);
     const dNow=mdis(a,f);
     if(dNow<=1){
-      const mSkill=a.o?a.o.s[2]:(a.gunSkill||5);
-      const md=Math.max(2,Math.floor(2+mSkill/4)+R(2));
-      f.hp-=md;
-      allyLog+=`${aLabel} 백병 -${md}! `;
+      const mSkill=a.meleeSkill!=null?a.meleeSkill:(a.o?a.o.s[2]:5);
+      const md=Math.max(1,Math.floor(1+mSkill/5))+(Math.random()<0.25?1:0);
+      f.hp-=md;floatDmg(f.gx,f.gy,'-'+md,'#7fd0ff');allyLog+=`${aLabel} 백병 -${md}! `;
       if(f.hp<=0){
-        if(f.isLeader){B.caught.push(f.type);B.foes=[];return win(2);}
-        B.foes.splice(B.foes.indexOf(f),1);
-        allyLog+=`적 호위함 격침! `;
+        if(f.isLeader){B.caught.push(f.type);B.foes=[];B.target=null;return win(2);}
+        B.foes.splice(B.foes.indexOf(f),1);allyLog+=`적 호위함 격침! `;if(B.target===f)B.target=null;
       }
     }else if(dNow<=3){
-      const gunSkill=a.o?a.o.s[3]:(a.gunSkill||5);
-      if(Math.random()<.68+gunSkill*.02){
-        const ad=Math.max(1,Math.floor(1+gunSkill/4));
-        f.hp-=ad;
-        allyLog+=`${aLabel} 포격 -${ad}! `;
+      const gunSkill=a.gunSkill!=null?a.gunSkill:(a.o?a.o.s[3]:5);
+      if(Math.random()<0.5+gunSkill*0.015){
+        const ad=Math.max(1,Math.floor(1+gunSkill/6));
+        f.hp-=ad;floatDmg(f.gx,f.gy,'-'+ad,'#7fd0ff');allyLog+=`${aLabel} 포격 -${ad}! `;
         if(f.hp<=0){
-          if(f.isLeader){B.caught.push(f.type);B.foes=[];return win(2);}
-          B.foes.splice(B.foes.indexOf(f),1);
-          allyLog+=`적 호위함 격침! `;
+          if(f.isLeader){B.caught.push(f.type);B.foes=[];B.target=null;return win(2);}
+          B.foes.splice(B.foes.indexOf(f),1);allyLog+=`적 호위함 격침! `;if(B.target===f)B.target=null;
         }
       }
     }
   }
   if(!B.foes.length)return win(B.caught.length?2:1);
-  // 2) Enemy fleet tactical AI: leader hangs back behind escorts; escorts fight ally escorts & intercept player!
+  // 2) Enemy fleet tactical AI: attack flagship & support allies evenly; leader fights at range instead of always fleeing
   let hits=0, ambushDuel=null, ambushMelee=null, foeEscortLog='';
-  const enemyLeader=B.foes.find(x=>x.isLeader);
-  const escortsAlive=B.foes.filter(x=>!x.isLeader);
   for(const f of B.foes.slice()){
+    if(!B.foes.includes(f))continue;
     const allyEsc=B.allies.slice(1);
-    const nearEsc=allyEsc.length?nearest(f,allyEsc):null;
-    const target=(!f.isLeader&&nearEsc&&mdis(f,nearEsc)<=4)?nearEsc:nearest(f,B.allies);
+    let target=flag,best=mdis(f,flag)-(mdis(f,flag)<=4?1:0);
+    for(const a of allyEsc){const dd=mdis(f,a);if(dd<best){target=a;best=dd}}
     if(!target)break;
     const dNow=mdis(f,target);
-    if(f.isLeader && escortsAlive.length>0){
-      if(dNow<=2){
-        const rx=Math.max(0,Math.min(GCOLS-1,f.gx+(f.gx>=target.gx?1:-1)));
-        const ry=Math.max(0,Math.min(GROWS-1,f.gy+(f.gy>=target.gy?1:-1)));
-        if(!occupied(rx,ry)){f.gx=rx;f.gy=ry;}
-      }else if(dNow>4){
-        stepToward(f,target,1);
-      }
-    }else if(!f.isLeader && enemyLeader && target===flag && mdis(flag,enemyLeader)<=5 && dNow>1){
-      const sx=Math.round((flag.gx+enemyLeader.gx)/2);
-      const sy=Math.round((flag.gy+enemyLeader.gy)/2);
-      stepToward(f,{gx:sx,gy:sy},2);
-    }else if(dNow>1){
-      stepToward(f,target,2);
-    }
+    const escortsLeft=B.foes.filter(x=>!x.isLeader&&x!==f).length;
+    if(f.isLeader){
+      if(escortsLeft>0){
+        if(dNow<=1&&Math.random()<0.6){
+          const cand=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[f.gx+dx,f.gy+dy]).filter(([x,y])=>x>=0&&x<GCOLS&&y>=0&&y<GROWS&&!occupied(x,y)).sort((p,q)=>(Math.abs(p[0]-target.gx)+Math.abs(p[1]-target.gy))-(Math.abs(q[0]-target.gx)+Math.abs(q[1]-target.gy))).pop();
+          if(cand){f.dir=cand[0]>=f.gx?1:-1;f.gx=cand[0];f.gy=cand[1];}
+        }else if(dNow>4){stepToward(f,target,1);}
+      }else if(dNow>1){stepToward(f,target,2);}
+    }else if(dNow>1){stepToward(f,target,2);}
     const dAfter=mdis(f,target);
-    if(dAfter<=1&&target===flag&&!ambushDuel&&!ambushMelee){
-      if(Math.random()<0.5)ambushDuel=f; else ambushMelee=f;
-      continue;
-    }
+    if(dAfter<=1&&target===flag&&!ambushDuel&&!ambushMelee&&Math.random()<0.5){if(Math.random()<0.5)ambushDuel=f;else ambushMelee=f;continue;}
     if(dAfter<=1&&target!==flag){
-      const ed=Math.max(2,1+Math.floor((f.lv||1)/5));
-      target.hp-=ed;
+      const ed=Math.max(1,Math.floor(1+(f.lv||1)/6)+R(2));
+      target.hp-=ed;floatDmg(target.gx,target.gy,'-'+ed,'#ff8a7a');
       const tName=target.name||(target.o?offName(target.o):'호위함');
       foeEscortLog+=`${tName} 피격 -${ed}! `;
-      if(target.hp<=0){
-        B.allies.splice(B.allies.indexOf(target),1);
-        if(target.o){target.o.ship=null;target.o.fleet=false;}
-        foeEscortLog+=`${tName} 퇴각! `;
-      }
+      if(target.hp<=0){B.allies.splice(B.allies.indexOf(target),1);if(target.o){target.o.ship=null;target.o.fleet=false;}foeEscortLog+=`${tName} 퇴각! `;}
       continue;
     }
     if(dAfter<=4){
       const defC=Math.max(shipVal('def'),HEADS[S.head][1]=='def'?.25:0);
-      const acc=Math.max(0.32,Math.min(0.76,0.68-dAfter*0.07+(f.lv||1)*0.015));
-      if(Math.random()<(target===flag&&defC?acc*(1-defC):acc)){
-        const ed=f.isLeader?2:1;
-        if(target===flag){S.hp=Math.max(0,S.hp-ed);S.crew=Math.max(1,S.crew-1-R(2));hits+=ed;}
-        else{
-          target.hp-=ed;
+      const acc=Math.max(0.3,Math.min(0.74,0.62-dAfter*0.07+(f.lv||1)*0.015));
+      if(Math.random()<(target===flag&&defC?acc*(1-Math.min(.5,defC)):acc)){
+        const ed=f.isLeader?2+R(2):1+R(2);
+        if(target===flag){
+          S.hp=Math.max(0,S.hp-ed);const cl=1+R(2);S.crew=Math.max(1,S.crew-cl);hits+=ed;B.flagSail=Math.max(10,(B.flagSail||100)-4);
+          floatDmg(flag.gx,flag.gy,'-'+ed,'#ff6b5c');B.shake=Date.now()+220;
+        }else{
+          target.hp-=ed;floatDmg(target.gx,target.gy,'-'+ed,'#ff8a7a');
           const tName=target.name||(target.o?offName(target.o):'호위함');
           foeEscortLog+=`${tName} 포격 -${ed}! `;
-          if(target.hp<=0){
-            B.allies.splice(B.allies.indexOf(target),1);
-            if(target.o){target.o.ship=null;target.o.fleet=false;}
-            foeEscortLog+=`${tName} 퇴각! `;
-          }
+          if(target.hp<=0){B.allies.splice(B.allies.indexOf(target),1);if(target.o){target.o.ship=null;target.o.fleet=false;}foeEscortLog+=`${tName} 퇴각! `;}
         }
       }
     }
   }
   if(S.hp<=0)return lose();
+  if(!B.target||!B.foes.includes(B.target))B.target=B.foes.find(f=>f.isLeader)||nearest(flag,B.foes)||null;
   if(ambushDuel){B.target=ambushDuel;B.msg='⚔ 적선이 접근해 일기토를 걸어왔습니다!';return duel(100,100,'적이 먼저 일기토를 신청했습니다!');}
   if(ambushMelee){B.target=ambushMelee;B.msg='🗡 적선이 배를 붙여 백병전을 걸어왔습니다!';return melee(ambushMelee.crew,'적이 먼저 백병전을 걸어왔습니다!');}
   B.turn++;B.phase='player';B.moves=flagMaxMoves();B.acted=false;
-  B.msg=`${allyLog}${foeEscortLog}${hits?`적 포격으로 기함 -${hits}! `:''}${B.turn}턴 시작 · 최대 2칸 이동!`;
+  B.msg=`${allyLog}${foeEscortLog}${hits?`적 포격으로 기함 -${hits}! `:''}${B.turn}턴 시작 · 이동 2칸 · 발포 1회`;
   bdraw();bpanel();
 }
 function take(){
-  const f=B.target;B.caught.push(f.type);if(f.isLeader){B.foes=[];return win(2);}B.foes.splice(B.foes.indexOf(f),1);
+  if(!B||!B.target)return;
+  const f=B.target,flag=B.allies[0];B.caught.push(f.type);
+  if(f.isLeader){B.foes=[];B.target=null;return win(2);}
+  B.foes.splice(B.foes.indexOf(f),1);
   if(!B.foes.length)return win(2);
+  B.target=B.foes.find(x=>x.isLeader)||nearest(flag,B.foes)||null;
   B.msg=`적선 나포! 남은 적 ${B.foes.length}척`;B.phase='player';bdraw();bpanel();
 }
 function bdraw(){
   const c=cv().getContext('2d');
-  const g=c.createLinearGradient(0,0,0,400);g.addColorStop(0,'#0b2c44');g.addColorStop(.5,'#154866');g.addColorStop(1,'#092030');
-  // Classic Uncharted Waters 3 antique parchment ocean + ornate frame!
+  const now=Date.now();
+  c.save();
+  c.fillStyle='#1c0c0e';c.fillRect(0,0,360,400);
+  const shk=(B.shake&&now<B.shake)?Math.min(3,(B.shake-now)/70):0;
+  if(shk)c.translate((Math.random()*2-1)*shk,(Math.random()*2-1)*shk);
   c.fillStyle='#2f4a73';c.fillRect(0,0,360,400);
   c.fillStyle='#c9a96e';c.fillRect(4,54,352,278);
   c.strokeStyle='#6e552c';c.lineWidth=2;c.strokeRect(4,54,352,278);
   const pg=c.createLinearGradient(0,58,0,328);
   pg.addColorStop(0,'#f4edd5');pg.addColorStop(0.5,'#ebe2c4');pg.addColorStop(1,'#e2d6b2');
   c.fillStyle=pg;c.fillRect(8,58,344,270);
-  // Subtle hand-drawn parchment wave ripples
   c.strokeStyle='rgba(145,128,88,0.22)';c.lineWidth=1;
-  for(let wy=68;wy<326;wy+=11){
-    c.beginPath();
-    for(let wx=12;wx<348;wx+=18){
-      c.moveTo(wx,wy);c.quadraticCurveTo(wx+6,wy+(wy%22?2:-2),wx+12,wy);
-    }
-    c.stroke();
-  }
+  for(let wy=68;wy<326;wy+=11){c.beginPath();for(let wx=12;wx<348;wx+=18){c.moveTo(wx,wy);c.quadraticCurveTo(wx+6,wy+(wy%22?2:-2),wx+12,wy);}c.stroke();}
   const flag=B.allies[0];
-  // Draw 12x9 tactical antique map grid
   for(let gy=0;gy<GROWS;gy++)for(let gx=0;gx<GCOLS;gx++){
     const px=gx*GCELL,py=GTOP+gy*GCELL;
     const d=Math.abs(gx-flag.gx)+Math.abs(gy-flag.gy);
@@ -911,57 +1106,59 @@ function bdraw(){
     c.lineWidth=canMove?1.4:0.8;
     c.strokeRect(px+1,py+1,GCELL-2,GCELL-2);
   }
-  // Ornamental corner medallions
-  [[5,55],[349,55],[5,325],[349,325]].forEach(([mx,my])=>{
-    c.fillStyle='#8c6f3e';c.fillRect(mx,my,6,6);
-    c.fillStyle='#f4edd5';c.fillRect(mx+1.5,my+1.5,3,3);
-  });
-  // Draw ships on antique parchment tiles
+  [[5,55],[349,55],[5,325],[349,325]].forEach(([mx,my])=>{c.fillStyle='#8c6f3e';c.fillRect(mx,my,6,6);c.fillStyle='#f4edd5';c.fillRect(mx+1.5,my+1.5,3,3);});
   c.font='bold 8.5px serif';c.textAlign='center';
-  const drawUnit=(u,kind,hp,maxHp,label,col,targetable)=>{
+  const drawUnit=(u,kind,hp,maxHp,label,col,targetable,selected)=>{
     const[x,y]=gCenter(u.gx,u.gy);
-    if(targetable){c.strokeStyle='#a62921';c.lineWidth=2.2;c.strokeRect(u.gx*GCELL+2,GTOP+u.gy*GCELL+2,GCELL-4,GCELL-4);}
+    if(selected){c.strokeStyle='#ffd24d';c.lineWidth=2.8;c.strokeRect(u.gx*GCELL+1.5,GTOP+u.gy*GCELL+1.5,GCELL-3,GCELL-3);c.fillStyle='#ffd24d';c.font='bold 10px sans-serif';c.fillText('🎯',x,y-13);c.font='bold 8.5px serif';}
+    else if(targetable){c.strokeStyle='#a62921';c.lineWidth=2.2;c.strokeRect(u.gx*GCELL+2,GTOP+u.gy*GCELL+2,GCELL-4,GCELL-4);}
     const im=SHIP_IMGS[kind],sw=kind==='player'?30:27;
-    if(im&&im.complete&&im.naturalWidth){
-      const sh=Math.round(sw*im.naturalHeight/im.naturalWidth);
-      c.save();c.translate(x,y+6);if((u.dir||1)<0)c.scale(-1,1);c.drawImage(im,-sw/2,-sh*0.85,sw,sh);c.restore();
-    }else{c.fillStyle=col;c.fillRect(x-8,y-6,16,10);}
+    if(im&&im.complete&&im.naturalWidth){const sh=Math.round(sw*im.naturalHeight/im.naturalWidth);c.save();c.translate(x,y+6);if((u.dir||1)<0)c.scale(-1,1);c.drawImage(im,-sw/2,-sh*0.85,sw,sh);c.restore();}
+    else{c.fillStyle=col;c.fillRect(x-8,y-6,16,10);}
     const bw=24,bh=3,bx=x-bw/2,by=y+8,pct=Math.max(0,Math.min(1,hp/Math.max(1,maxHp)));
     c.fillStyle='rgba(44,16,18,.75)';c.fillRect(bx,by,bw,bh);
     c.fillStyle=pct>.5?'#3a8a4b':pct>.25?'#c89228':'#a62921';c.fillRect(bx,by,Math.round(bw*pct),bh);
+    if(u.sail!=null&&u.sail<100){c.fillStyle='rgba(230,195,106,.9)';c.fillRect(bx,by+4,Math.round(bw*Math.min(1,u.sail/100)),1.6);}
     c.fillStyle=col;c.fillText(label,x,y+16);
   };
-  B.allies.forEach((a,k)=>drawUnit(a,k?'ally':'player',k?a.hp:S.hp,k?(a.max||a.hp):S.max,k?`${a.hp}`:`★${S.hp}/${S.max}`,k?'#255d34':'#5b3a08',false));
-  B.foes.forEach(f=>drawUnit(f,B.n.pirate?'pirate':'merchant',f.hp,f.max||f.hp,f.isLeader?`★대장${f.hp}`:`Lv${f.lv}·${f.hp}`,f.isLeader?'#8a1f1b':'#5e2420',B.phase==='player'&&!B.acted&&S.gun&&S.ball>0&&inRange(flag,f)));
+  B.allies.forEach((a,k)=>drawUnit(a,k?'ally':'player',k?a.hp:S.hp,k?(a.max||a.hp):S.max,k?`${Math.max(0,Math.round(a.hp))}`:`★${S.hp}/${S.max}`,k?'#255d34':'#5b3a08',false,false));
+  B.foes.forEach(f=>drawUnit(f,B.n.pirate?'pirate':'merchant',f.hp,f.max||f.hp,f.isLeader?`★대장${Math.max(0,Math.round(f.hp))}`:`Lv${f.lv}·${Math.max(0,Math.round(f.hp))}`,f.isLeader?'#8a1f1b':'#5e2420',B.phase==='player'&&!B.acted&&S.gun&&S.ball>0&&inRange(flag,f),B.target===f));
   B.shots.forEach(q=>{
+    c.save();c.strokeStyle='rgba(255,214,102,.75)';c.lineWidth=1.6;c.setLineDash([4,3]);c.beginPath();
+    for(let i=0;i<=24;i++){const u=i/24;const x=q.a[0]+(q.b[0]-q.a[0])*u,y=q.a[1]+(q.b[1]-q.a[1])*u-Math.sin(u*Math.PI)*18;if(i===0)c.moveTo(x,y);else c.lineTo(x,y);}
+    c.stroke();c.setLineDash([]);
     const x=q.a[0]+(q.b[0]-q.a[0])*q.p,y=q.a[1]+(q.b[1]-q.a[1])*q.p-Math.sin(q.p*Math.PI)*18;
+    c.fillStyle='rgba(255,120,40,.35)';c.beginPath();c.arc(x,y,8,0,7);c.fill();
     c.fillStyle='#3b1a10';c.beginPath();c.arc(x,y,4.2,0,7);c.fill();
-    c.fillStyle='#e06d2c';c.beginPath();c.arc(x-1,y-1,2,0,7);c.fill();
+    c.fillStyle='#ffb347';c.beginPath();c.arc(x-1,y-1,2,0,7);c.fill();
+    c.restore();
   });
-  // Dark burgundy mahogany top & bottom UW3 frames
+  (B.floats||[]).forEach(f=>{const age=Math.min(1,(Date.now()-f.t)/700);c.save();c.globalAlpha=Math.max(0,1-age);c.font='bold 14px sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#2a0c0c';c.fillStyle=f.col||'#ffcf4d';const y=f.y-age*24;c.strokeText(f.text,f.x,y);c.fillText(f.text,f.x,y);c.restore();});
   c.fillStyle='#2c1012';c.fillRect(0,0,360,52);c.fillRect(0,334,360,66);
   c.strokeStyle='#c9a96e';c.lineWidth=1.5;c.strokeRect(2,2,356,48);c.strokeRect(2,336,356,62);
-  c.fillStyle='#f0dcab';c.font='bold 12px serif';c.textAlign='left';
-  c.fillText(`⚔ 해상전투 · ${B.turn}턴 · ${B.wind}`,10,20);
-  c.fillStyle='#dfd3ba';c.font='11px serif';
-  c.fillText(`아군 ${B.allies.length}척 vs Lv.${B.cLv} ${B.n.name} ${B.foes.length}척 · 포탄 ${S.ball}`,10,39);
-  c.fillStyle='#f5e7c4';c.font='bold 11.5px serif';
-  c.fillText(B.msg,10,358);
+  c.fillStyle='#f0dcab';c.font='bold 12px serif';c.textAlign='left';c.fillText(`⚔ 해상전투 · ${B.turn}턴 · ${B.wind}`,10,20);
+  c.fillStyle='#dfd3ba';c.font='11px serif';c.fillText(`아군 ${B.allies.length}척 vs Lv.${B.cLv} ${B.n.name} ${B.foes.length}척 · 포탄 ${S.ball} · 내 선체 ${S.hp}/${S.max}`,10,39);
+  c.fillStyle='#f5e7c4';c.font='bold 11px serif';c.fillText(B.msg,10,358);
   c.fillStyle='#d4bf92';c.font='10.5px serif';
   const gInfo=S.gun?`${GUNS[S.gun][0]} 사거리 ${gunRange(S.gun)}칸 · 피해 ${gunDmg(S.gun)}`:'대포 미장착 (백병전·일기토만)';
-  c.fillText(`청록 칸: 이동  |  붉은 테두리: ${gInfo}`,10,382);
+  c.fillText(`청록 칸: 이동 · 적선 클릭: 타겟·포격  |  ${gInfo}`,10,382);
+  c.restore();
+  renderHud();
 }
 function duel(a,b,msg){
+  if(!B||!B.target)return;
   const hands=['✌️','✊','✋'];
   const myW=eqAtk(S.eqW), myA=eqDef(S.eqA);
   const foeW=B.target.eqW?eqAtk(B.target.eqW):Math.floor((B.cLv||1)/3);
   const foeA=B.target.eqA?eqDef(B.target.eqA):Math.floor((B.cLv||1)/4);
   const gearLine=`<small>내 장비: ${eqName(S.eqW)||'맨손'}(+${myW}) / ${eqName(S.eqA)||'천옷'}(-${myA}) vs 적: ${eqName(B.target.eqW)||'검'}(+${foeW}) / ${eqName(B.target.eqA)||'가죽'}(-${foeA})</small><br>`;
-  panel(`<h2>일기토</h2>나 ${a}, 적장 ${b}<br>${gearLine}${msg}<br>`,...hands.map((h,i)=>[h,()=>{
+  panel(`<h2>⚔ 일기토 · ${B.target.isLeader?'★대장선':'호위선'}</h2>나 ${a}, 적장 ${b}<br>${gearLine}${msg}<br>`,...hands.map((h,i)=>[h,()=>{
+    if(!B||!B.target)return;
     const j=R(3),r=(i-j+3)%3;let d=0;
-    if(r==1){d=Math.max(5,15+R(15)+stat(2)*2+myW-foeA);b-=d}
-    if(r==2){d=Math.max(4,15+R(15)+B.target.sword*2+foeW-myA);a-=d}
+    if(r==1){d=Math.max(5,15+R(15)+stat(2)*2+myW-foeA);b-=d;floatDmg(B.target.gx,B.target.gy,'-'+d,'#ffd24d');}
+    if(r==2){d=Math.max(4,15+R(15)+B.target.sword*2+foeW-myA);a-=d;floatDmg(B.allies[0].gx,B.allies[0].gy,'-'+d,'#ff6b5c');B.shake=Date.now()+220;}
     if(b<=0)return take();if(a<=0)return lose();
+    B.target.crew=Math.max(1,Math.round((B.target.crew||0)*Math.max(0.2,b/100)));
     duel(a,b,`적 ${hands[j]}: ${r==1?`승리, ${d} 피해를 줌`:r==2?`패배, ${d} 피해를 받음`:'비김'}`)}]));
 }
 function win(k){
@@ -993,7 +1190,7 @@ function win(k){
     else if((n.region===4||n.region===5)&&roll<0.18*rare){tokMap.dhow=(tokMap.dhow||0)+1;tokenMsg='<br>💎 <b>대상주의 붉은 인장</b> 획득! (아덴·호르무즈·무스카트에서 로열 다우 건조)';}
     else if((n.region===1||n.region===2)&&roll<0.14*rare){tokMap.revenge=(tokMap.revenge||0)+1;tokenMsg='<br>☠️ <b>검은 깃발의 징표</b> 획득! (하바나·포트로열에서 퀸 앤스 리벤지 건조)';}
   }
-  const msg=`승리! 금화 ${g}${got.length?', 전리품 '+got.join(', '):' (화물칸이 가득 차 물품은 못 실었습니다)'}${tokenMsg}`;
+  const msg=`승리! ${fmtG(g)}${got.length?', 전리품 '+got.join(', '):' (화물칸이 가득 차 물품은 못 실었습니다)'}${tokenMsg}`;
   const capObj=n.capName?{id:-1,uid:`${Date.now()}_${R(99999)}`,custom:true,name:n.capName,gender:n.gender||'남',lv:cLv,xp:0,s:(n.capStats||[4,4,4,4]).slice(),ship:null,fleet:false,pirate:n.pirate,loyalty:40,recruitedDay:Math.floor(S.day||0)}:null;
   const recruitNow=()=>{
     if(!capObj)return;
@@ -1007,7 +1204,7 @@ function win(k){
   const capLine=capObj?`<br><b>포획 선장:</b> ${capObj.name} (${capObj.gender} · Lv.${capObj.lv}) — ${capObj.s.map((v,i)=>STAT[i]+' '+v).join(', ')}`:'';
   if(k==1&&(!B.caught||!B.caught.length)){
     if(recruitBtn){
-      return panel(`<h2>⚔ 함대 격파!</h2>${msg}${capLine}<br>`,recruitBtn,['넘어가기',()=>finish(msg)]);
+      return panel(`<div class="win-banner">⚔ 함대 격파! ⚔</div>${msg}${capLine}<br>`,recruitBtn,['넘어가기',()=>finish(msg)]);
     }
     return finish(msg);
   }
@@ -1028,14 +1225,18 @@ function win(k){
       finish(`${capObj.name} 선장을 등용하고 ${name}도 예비선으로 가져왔습니다! (충성도 40 · 30일 유예 / 출항 전 도크에 맡기세요)`);
     }]);
   }
-  panel(`<h2>⚓ 선박 나포</h2>${msg}<br>적선 ${name}: 적재 ${cap}, 내구 ${hp}, 최소 선원 ${MIN[t]}명 (내 선원 ${S.crew}명)${capLine}<br>`,...shipBtns);
+  panel(`<div class="win-banner">⚓ 선박 나포! ⚓</div>${msg}<br>적선 ${name}: 적재 ${cap}, 내구 ${hp}, 최소 선원 ${MIN[t]}명 (내 선원 ${S.crew}명)${capLine}<br>`,...shipBtns);
 }
 function melee(foes,msg){
+  if(!B||!B.target)return;
   const hands=['✌️','✊','✋'];
-  panel(`<h2>백병전</h2>아군 선원 ${S.crew}, 적 선원 ${foes}<br>${msg}<br>`,...hands.map((h,i)=>[h,()=>{
+  const tgt=B.target;
+  panel(`<h2>🗡 백병전 · ${tgt.isLeader?'★대장선':'호위선'}</h2>아군 선원 ${S.crew}, 적 선원 ${Math.max(0,Math.round(foes))}<br>${msg}<br>`,...hands.map((h,i)=>[h,()=>{
+    if(!B||!B.target)return;
     const j=R(3),r=(i-j+3)%3;let d=0;
-    if(r==1){d=Math.max(3,Math.round(S.crew*.15))+(stat(2)/2|0);foes-=d}
-    if(r==2){d=Math.min(S.crew-1,Math.max(2,Math.round(B.target.crew*.15)));S.crew-=d}
+    if(r==1){d=Math.max(3,Math.round(S.crew*.15))+(stat(2)/2|0);foes-=d;floatDmg(tgt.gx,tgt.gy,'-'+d,'#ffd24d');}
+    if(r==2){d=Math.min(Math.max(0,S.crew-1),Math.max(2,Math.round((tgt.crew||1)*.15)));S.crew-=d;floatDmg(B.allies[0].gx,B.allies[0].gy,'-'+d,'#ff6b5c');B.shake=Date.now()+220;}
+    tgt.crew=Math.max(0,Math.round(foes));renderHud();
     if(foes<=0)return take();if(S.crew<=1)return lose();
     melee(foes,`적 ${hands[j]}: ${r==1?`승리, 적 ${d}명 제압`:r==2?`패배, 선원 ${d}명 잃음`:'비김'}`)}]));
 }
@@ -1051,7 +1252,7 @@ function lose(){
   const loyMsg=drops.length?`<br>💔 패배로 충성도 하락: ${drops.join(', ')}`:'';
   finish(`패배. 교역품을 모두 잃었습니다. (식량·물은 그대로 유지됩니다!)${loyMsg}`,true);
 }
-function finish(m,defeat){stop();showPad(false);padDir={x:0,y:0};say(m);if(B&&B.n)B.n.cool=80;B=null;busy=false;me.chase=null;if(defeat){me.path=[];me.dest=null;return atSea(`<h2>패배</h2>${m}${S.crew<MIN[S.ship]?`<br>선원 부족(${S.crew}/${MIN[S.ship]}명)으로 절반 속도로 피항할 수 있어요.`:''}`)}if(me.dest!=null)go();else atSea()}
+function finish(m,defeat){stop();showPad(false);padDir={x:0,y:0};say(m);if(B&&B.n)B.n.cool=80;if(B&&B.fxTimer)clearInterval(B.fxTimer);B=null;busy=false;me.chase=null;if(defeat){me.path=[];me.dest=null;return atSea(`<h2>패배</h2>${m}${S.crew<MIN[S.ship]?`<br>선원 부족(${S.crew}/${MIN[S.ship]}명)으로 절반 속도로 피항할 수 있어요.`:''}`)}if(me.dest!=null)go();else atSea()}
 function wreck(){
   stop();const i=PORTS.map((p,i)=>i).sort((a,b)=>far(me.pos,P(a))-far(me.pos,P(b)))[0];
   Object.assign(S,{port:i,ship:-1,cap:0,hp:0,max:0,crew:0,cargo:{},food:0,water:0,ball:0,mat:0,gun:0,head:0,starve:0});
@@ -1059,10 +1260,10 @@ function wreck(){
 }
 function over(){stop();busy=true;try{localStorage.removeItem('voyage5')}catch(e){}panel('<h2>게임 오버</h2>대출을 기한 안에 갚지 못했습니다.<br>',['새로 시작',start])}
 function bank(){
-  draw();save();const L=S.loan,dep=Math.floor(S.bank);
-  panel(`<h2>은행</h2>예금 ${dep} (30일에 5% 이자)<br>${L?`갚을 돈 ${L.amt}, 남은 기간 ${Math.ceil(L.due-S.day)}일`:'대출은 이자 10%, 1년(365일) 안에 갚아야 합니다.'}<br>`,
-    ['1000 예금',()=>{S.gold-=1000;S.bank+=1000;bank()},S.gold<1000],['전액 예금',()=>{S.bank+=S.gold;S.gold=0;bank()},!S.gold],['전액 인출',()=>{S.gold+=dep;S.bank-=dep;bank()},!dep],
-    ...(L?[[`상환 ${L.amt}`,()=>{S.gold-=L.amt;S.loan=null;bank()},S.gold<L.amt]]:[2000,5000,20000].map(n=>[`${n} 대출`,()=>{S.gold+=n;S.loan={amt:n*1.1|0,due:S.day+365,y:1};bank()}])),['나가기',town]);
+  draw();save();const L=S.loan,dep=Math.floor(num(S.bank));
+  panel(`<h2>🏦 은행</h2>예금 <b>${fmtG(dep)}</b> (30일마다 0.8% 복리 · 연 약 10%)<br>${L?`갚을 돈 <b>${fmtG(L.amt)}</b>, 남은 기간 ${Math.ceil(L.due-S.day)}일`:'대출은 이자 10%, 1년(365일) 안에 갚아야 합니다.'}<br>`,
+    ['1,000G 예금',()=>{S.gold=num(S.gold)-1000;S.bank=num(S.bank)+1000;bank()},num(S.gold)<1000],['전액 예금',()=>{S.bank=num(S.bank)+num(S.gold);S.gold=0;bank()},!num(S.gold)],['전액 인출',()=>{S.gold=num(S.gold)+dep;S.bank=num(S.bank)-dep;bank()},!dep],
+    ...(L?[[`상환 ${fmtG(L.amt)}`,()=>{S.gold=num(S.gold)-L.amt;S.loan=null;bank()},num(S.gold)<L.amt]]:[2000,5000,20000].map(n=>[`${fmtG(n)} 대출`,()=>{S.gold=num(S.gold)+n;S.loan={amt:n*1.1|0,due:S.day+365,y:1};bank()}])),['나가기',town]);
 }
 function pickCaptainShip(o,back,isSwap,forTrade){
   const dockMap=S.dock||(S.dock={});
@@ -1133,6 +1334,7 @@ function tradeManageView(back){
 }
 function info(back){
   draw();
+  const _sd=speedDetails();
   const res=S.fleetShips||(S.fleetShips=[]);
   const activeEscorts=S.off.filter(x=>x.fleet&&x.ship!=null).length;
   const fleetFull=activeEscorts>=4;
@@ -1145,29 +1347,32 @@ function info(back){
       fleetBtns.push([`⏏️ ${offName(o)} 해임`,()=>{res.push(o.ship);o.ship=null;o.fleet=false;save();info(back)}]);
     }
   });
-  panel(`<div class="cap-row"><img class="cap-pic" src="job-${S.job}.jpg" alt="${JOBS[S.job][0]}"><div><h2 style="margin:0">선장</h2>${JOBS[S.job][0]} Lv.${lv()} (경험 ${S.exp%260}/260)<br>${STAT.map((n,i)=>`${n} ${stat(i)}`).join(', ')}<br><small>출발지: ${PORTS[START_PORTS[S.job]][0]}</small><br><small>${(HERO_PROFILES[S.job]||{}).ability||''} · ${(HERO_PROFILES[S.job]||{}).ship||''}</small></div></div><small style="display:block;margin:4px 0;color:#5a4620">${(HERO_PROFILES[S.job]||{}).sum||''} (${(HERO_PROFILES[S.job]||{}).syn||''})</small>
-  <h2>배</h2>${ship()[0]} (${ship()[5]||'기본'}): 내구 ${S.hp}/${S.max}, 적재 ${S.cap}<br>탐험력 +${Math.round(exploreBonus()*100)}%, 선박 속도 보너스 +${(S.ship||0)*3}%, 선원 ${S.crew}명 (최소 ${MIN[S.ship]||0}, 최대 ${MAX[S.ship]||0})<br>포 ${GUNS[S.gun][0]}${S.gun?` (사거리 ${gunRange(S.gun)}칸 · 피해 ${gunDmg(S.gun)})`:''}, 선수상 ${HEADS[S.head][0]}
+  panel(`<div class="cap-row"><img class="cap-pic" src="job-${S.job}.jpg" alt="${JOBS[S.job][0]}"><div><h2 style="margin:0">선장</h2>${JOBS[S.job][0]} Lv.${lv()} (경험치 ${Math.floor(num(S.exp)%260)}/260)<br>${STAT.map((n,i)=>`${n} ${stat(i)}`).join(', ')}<br><small>출발지: ${PORTS[START_PORTS[S.job]][0]}</small><br><small>${(HERO_PROFILES[S.job]||{}).ability||''} · ${(HERO_PROFILES[S.job]||{}).ship||''}</small></div></div><small style="display:block;margin:4px 0;color:#c9b88e">${(HERO_PROFILES[S.job]||{}).sum||''} (${(HERO_PROFILES[S.job]||{}).syn||''})</small>
+  <h2>배</h2>${ship()[0]} (${ship()[5]||'기본'}): 내구 ${S.hp}/${S.max}, 통합 적재 ${cargoParts().total}/${S.cap}<br>${cargoLine()}<br>탐험력 +${Math.round(exploreBonus()*100)}%${saveCut()>0?` · 보급 절약 ${Math.round(saveCut()*100)}%`:''} · 항해 속도 ×${_sd.mult.toFixed(2)}${_sd.shipPen<1?' (요구 레벨 미달 -30%)':''} · 하루 ${sailSpeedNow().toFixed(1)}칸<br><small>속도 구성: 선체 ×${_sd.base.toFixed(2)} · 쾌속 +${Math.round(_sd.fast*100)}% · 탐험 +${Math.round(_sd.explore*100)}% · 항해술 +${Math.round(_sd.nav*100)}%${_sd.jobB?` · 지도제작 +${Math.round(_sd.jobB*100)}%`:''}</small><br>선원 ${S.crew}명 (최소 ${MIN[S.ship]||0}, 최대 ${MAX[S.ship]||0})<br>포 ${GUNS[S.gun][0]}${S.gun?` (사거리 ${gunRange(S.gun)}칸 · 피해 ${gunDmg(S.gun)})`:''}, 선수상 ${HEADS[S.head][0]}
   <h2>발견물 & 반려자</h2>발견물: <b>${discCount()}/${DISCOVERIES.length}</b> · 반려자: <b>${S.spouse!=null?`💍 ${(S.wife&&S.wife.name)||hostName(S.spouse)} (${PORTS[S.spouse][0]}${S.wife&&S.wife.homeBought?' · 🏡 신혼집':' · 주점 거주'})`:'미혼'}</b> · 작위: <b>${nobleTitle()}</b> · 스토리: <b>${Math.min(storyProg(),10)}/10장</b> · 계절풍: <b>${seasonInfo()[0]}</b><br>해역 허가: <b>${REG_NAMES.filter((_,i)=>lv()>=REG_REQ_LV[i]).length}/7개 해역 개방</b><br><h2>직업 목표 (추가 보상)</h2>${goalSummaryHtml()}<br><h2>⚓ 함대 편성 (${activeEscorts+1}/5척)</h2><small>① 항해사를 Lv.10 이상 육성 → ② 현재 항구 도크/일반 선박 배정 → ③ 선장 임명/교체/해임</small><br>보유/나포 예비선: <b>${res.length?res.map(si=>SHIPS[si][0]).join(', '):'없음'}</b><br><h2>항해사 (매달 말일 급여 합계 ${S.off.reduce((s,o)=>s+offSalary(o),0).toLocaleString()}G)</h2>${S.off.map(o=>{const loy=Math.floor(o.loyalty==null?(o.custom?40:70):o.loyalty);const grace=(o.custom&&o.recruitedDay!=null&&loy<60)?` · 유예 D-${Math.max(0,30-Math.floor(S.day-o.recruitedDay))}`:'';return `${offName(o)}(${offGender(o)}${o.custom?(o.pirate?'·구 해적':'·포획'):''}) Lv.${o.lv}${o.lv<10?' (Lv.10 필요)':' (임명 가능)'} · ❤️충성 ${loy}${loy<60?'⚠':''}${grace} · 💰월급 ${offSalary(o).toLocaleString()}G (${o.xp}/260): ${o.s.map((v,i)=>STAT[i]+' '+v).join(', ')}${o.ship!=null?`, ${SHIPS[o.ship][0]} 선장`:''}`}).join('<br>')||'없음'}<br>`,
   ...fleetBtns,['🎒 가방·장비 장착',()=>equipView(()=>info(back))],...(nextClaimableGoal()>=0?[[`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back))]]:[]),['닫기',back]);
 }
 // 직업별: 목표, 필요 수, 현재 수, 엔딩 제목, 이야기
-const seen=()=>Object.keys({[START_PORTS[S.job]]:1,...S.seen}),FARAWAY=['호놀룰루','리마','시드니','부에노스아이레스','퀘벡','한양'];
+const seen=()=>Object.keys({[START_PORTS[S.job]]:1,...(S.seen||{})}),FARAWAY=['호놀룰루','리마','시드니','부에노스아이레스','퀘벡','한양'];
 const GOALS=[
-['재산(금화+예금-빚) 300,000 모으기',300000,()=>Math.floor(S.gold+S.bank-(S.loan?S.loan.amt:0)),'대상인의 탄생','작은 카라벨로 시작한 상인의 깃발이 이제 온 항구에 걸렸습니다.'],
-['상선 20척 약탈하기',20,()=>S.raids||0,'바다의 제왕','수평선에 당신의 검은 돛이 보이면 누구도 감히 맞서지 못합니다.'],
-['세계의 끝 6곳 방문: '+FARAWAY.join(', '),6,()=>seen().filter(i=>FARAWAY.includes(PORTS[i][0])).length,'세계의 끝에서','더 갈 곳이 없다고 생각한 순간, 당신은 새로운 수평선을 바라봅니다.'],
+[`재산(금화+예금-빚) 300,000 모으기`,300000,()=>Math.floor(num(S.gold)+num(S.bank)-(S.loan?num(S.loan.amt):0)),'대상인의 탄생','작은 카라벨로 시작한 상인의 깃발이 이제 온 항구에 걸렸습니다.'],
+['상선 20척 약탈하기',20,()=>num(S.raids),'바다의 제왕','수평선에 당신의 검은 돛이 보이면 누구도 감히 맞서지 못합니다.'],
+['세계의 끝 6곳 방문: '+FARAWAY.join(', '),6,()=>seen().filter(i=>FARAWAY.includes(PORTS[i]&&PORTS[i][0])).length,'세계의 끝에서','더 갈 곳이 없다고 생각한 순간, 당신은 새로운 수평선을 바라봅니다.'],
 ['서로 다른 항구 50곳 방문하기',50,()=>seen().length,'완성된 세계지도','당신의 지도는 이제 모든 선원의 길잡이가 되었습니다.'],
-['조합 의뢰 20건 완료하기',20,()=>S.done||0,'바다의 은인','항구마다 당신에게 도움받은 사람들이 마중을 나옵니다.'],
-['해적선 25척 격파하기',25,()=>S.kills,'바다의 수호자','해적이 사라진 바다를 상선들이 마음 놓고 오갑니다.']];
-// 직업별 3단계 목표 & 추가 보상: [필요치, 보상문구, gold, statΔ[항,운,검,포], ball, exp]
-const GOAL_TIERS=[
-  [[15000,'금화 3,000 + 운영술 +2 + 경험 120',3000,[0,2,0,0],0,120],[80000,'금화 15,000 + 운영술 +4 + 경험 250',15000,[0,4,0,0],0,250],[300000,'금화 50,000 + 전 능력치 +3 (최종)',50000,[3,3,3,3],0,400]],
-  [[3,'금화 2,500 + 검술 +2 + 포탄 20',2500,[0,0,2,0],20,100],[10,'금화 10,000 + 검술 +3 · 포술 +3',10000,[0,0,3,3],25,220],[20,'금화 40,000 + 전 능력치 +3 (최종)',40000,[3,3,3,3],30,400]],
-  [[1,'금화 2,500 + 항해술 +2 + 경험 120',2500,[2,0,0,0],0,120],[3,'금화 10,000 + 항해술 +3 · 운영술 +2',10000,[3,2,0,0],0,220],[6,'금화 45,000 + 전 능력치 +3 (최종)',45000,[3,3,3,3],0,400]],
-  [[10,'금화 2,500 + 항해술 +2 + 경험 120',2500,[2,0,0,0],0,120],[25,'금화 10,000 + 항해술 +3 · 운영술 +2',10000,[3,2,0,0],0,220],[50,'금화 45,000 + 전 능력치 +3 (최종)',45000,[3,3,3,3],0,400]],
-  [[3,'금화 2,500 + 운영술 +2 + 경험 120',2500,[0,2,0,0],0,120],[10,'금화 10,000 + 항해술 +2 · 운영술 +3',10000,[2,3,0,0],0,220],[20,'금화 45,000 + 전 능력치 +3 (최종)',45000,[3,3,3,3],0,400]],
-  [[5,'금화 3,000 + 포술 +2 + 포탄 25',3000,[0,0,0,2],25,120],[12,'금화 12,000 + 포술 +3 · 검술 +2',12000,[0,0,2,3],30,220],[25,'금화 50,000 + 전 능력치 +3 (최종)',50000,[3,3,3,3],40,400]]
+['조합 의뢰 20건 완료하기',20,()=>num(S.done),'바다의 은인','항구마다 당신에게 도움받은 사람들이 마중을 나옵니다.'],
+['해적선 25척 격파하기',25,()=>num(S.kills),'바다의 수호자','해적이 사라진 바다를 상선들이 마음 놓고 오갑니다.']];
+// 직업별 3단계 목표 & 추가 보상: [필요치, gold, statΔ[항,운,검,포], ball, exp] → 문구 자동 생성
+const GOAL_TIERS_RAW=[
+  [[15000,3000,[0,2,0,0],0,120],[80000,15000,[0,4,0,0],0,250],[300000,50000,[3,3,3,3],0,400]],
+  [[3,2500,[0,0,2,0],20,100],[10,10000,[0,0,3,3],25,220],[20,40000,[3,3,3,3],30,400]],
+  [[1,2500,[2,0,0,0],0,120],[3,10000,[3,2,0,0],0,220],[6,45000,[3,3,3,3],0,400]],
+  [[10,2500,[2,0,0,0],0,120],[25,10000,[3,2,0,0],0,220],[50,45000,[3,3,3,3],0,400]],
+  [[3,2500,[0,2,0,0],0,120],[10,10000,[2,3,0,0],0,220],[20,45000,[3,3,3,3],0,400]],
+  [[5,3000,[0,0,0,2],25,120],[12,12000,[0,0,2,3],30,220],[25,50000,[3,3,3,3],40,400]]
 ];
+function tierRewardText(t){const[need,gold,st,ball,exp]=t;const parts=[fmtG(gold)];if(st.some(v=>v>0)){if(st.every(v=>v===st[0]))parts.push(`전 능력치 +${st[0]}`);else st.forEach((v,i)=>{if(v>0)parts.push(`${STAT[i]} +${v}`)});}if(ball)parts.push(`포탄 ${ball}개`);if(exp)parts.push(`경험치 ${exp}`);return parts.join(' · ')}
+const GOAL_TIERS=GOAL_TIERS_RAW.map(job=>job.map(t=>[t[0],tierRewardText(t),t[1],t[2],t[3],t[4]]));
+function goalTitleFor(j,idx){const need=GOAL_TIERS[j][idx][0];switch(j){case 0:return `재산 ${fmtG(need)} 모으기`;case 1:return `상선 ${need}척 약탈하기`;case 2:return `세계의 끝 ${need}곳 방문하기 (${FARAWAY.join(', ')})`;case 3:return `서로 다른 항구 ${need}곳 방문하기`;case 4:return `조합 의뢰 ${need}건 완료하기`;case 5:return `해적선 ${need}척 격파하기`;}return `목표 ${idx+1}`;}
 const goalClaimed=()=>S.goalClaimed||(S.goalClaimed={});
 function nextClaimableGoal(){
   const cur=GOALS[S.job][2](),cl=goalClaimed(),tiers=GOAL_TIERS[S.job];
@@ -1181,9 +1386,9 @@ function claimGoalReward(tierIdx, back){
   const tiers=GOAL_TIERS[S.job],t=tiers[tierIdx],cl=goalClaimed(),key=`${S.job}_${tierIdx}`;
   if(cl[key])return;
   cl[key]=1;
-  S.gold+=t[2];
+  S.gold=num(S.gold)+t[2];
   for(let k=0;k<4;k++) S.stats[k]+=t[3][k];
-  if(t[4]) S.ball=Math.min(supMax(),S.ball+t[4]);
+  if(t[4]) addSupply('ball',t[4]);
   if(t[5]) gain(t[5]);
   save();
   say(`🏆 ${tierIdx+1}단계 목표 달성 보상! ${t[1]}`);
@@ -1191,11 +1396,8 @@ function claimGoalReward(tierIdx, back){
   (back||town)();
 }
 function goalSummaryHtml(){
-  const G=GOALS[S.job],cur=G[2](),cl=goalClaimed(),tiers=GOAL_TIERS[S.job];
-  return tiers.map((t,i)=>{
-    const key=`${S.job}_${i}`,done=!!cl[key],ready=!done&&cur>=t[0];
-    return `${done?'✅':ready?'🎁':'▫️'} ${i+1}단계 (${Math.min(cur,t[0]).toLocaleString()}/${t[0].toLocaleString()}) → ${t[1]}`;
-  }).join('<br>');
+  const G=GOALS[S.job]||GOALS[0],cur=G[2](),cl=goalClaimed(),tiers=GOAL_TIERS[S.job]||GOAL_TIERS[0];
+  return tiers.map((t,i)=>{const key=`${S.job}_${i}`,done=!!cl[key],ready=!done&&cur>=t[0];return `${done?'✅':ready?'🎁':'▫️'} ${i+1}단계 · <b>${goalTitleFor(S.job,i)}</b> (${Math.min(cur,t[0]).toLocaleString()}/${t[0].toLocaleString()}) → ${t[1]}`}).join('<br>');
 }
 function ending(){
   const G=GOALS[S.job];S.ended=true;save();draw();
@@ -1268,11 +1470,11 @@ DISCOVERIES.push(
   [55,'산티아고 대성당',70,'건축',1600,200,'이베리아 북부 성지순례의 종착지. 수백 년간 순례자들의 발길이 끊이지 않는 장엄한 대성당이다.'],
   [56,'피사의 사탑',87,'건축',1800,220,'기울어진 채 수백 년을 버텨온 피사의 종탑. 물리 법칙을 거스르는 듯한 기묘한 아름다움을 지녔다.'],
   [57,'콜로세움',23,'유적',2400,280,'로마 제국의 거대한 원형 경기장. 수만 명의 함성이 깃든 돌벽이 고대의 영광을 증언한다.'],
-  [58,'델포이 성지',26,'유적',2200,260,'고대 그리스인들이 신탁을 구하던 아폴론의 성소. 대항해시대 3에서는 반려자의 운명을 점치는 곳으로도 유명하다.'],
-  [59,'아가멤논의 마스크',26,'보물',3800,420,'미케네 유적 깊은 곳에서 출토된 황금 데스마스크. 전설의 트로이 전쟁 총사령관의 유물로 전해진다.'],
-  [60,'크노소스 미궁과 미노타우로스',26,'유적',3200,360,'크레타 섬에 잠든 거대한 미궁 유적. 소의 머리를 한 괴물 미노타우로스의 전설이 서려 있다.'],
+  [58,'델포이 성지',29,'유적',2200,260,'고대 그리스인들이 신탁을 구하던 아폴론의 성소. 대항해시대 3에서는 반려자의 운명을 점치는 곳으로도 유명하다.'],
+  [59,'아가멤논의 마스크',29,'보물',3800,420,'미케네 유적 깊은 곳에서 출토된 황금 데스마스크. 전설의 트로이 전쟁 총사령관의 유물로 전해진다.'],
+  [60,'크노소스 미궁과 미노타우로스',29,'유적',3200,360,'크레타 섬에 잠든 거대한 미궁 유적. 소의 머리를 한 괴물 미노타우로스의 전설이 서려 있다.'],
   [61,'트로이 유적',3,'유적',2900,320,'아나톨리아 서단에 묻혀 있던 서사시의 무대. 헬레네의 보석이 숨겨졌다는 전설을 품고 있다.'],
-  [62,'드라큘라의 성(흡혈귀)',26,'유적',3500,400,'어두운 밤에만 문이 열리는 동유럽 백작의 저택. 대항해시대 3의 가장 아찔한 밤의 탐험지로 꼽힌다.'],
+  [62,'드라큘라의 성(흡혈귀)',3,'유적',3500,400,'어두운 밤에만 문이 열리는 동유럽 백작의 저택. 대항해시대 3의 가장 아찔한 밤의 탐험지로 꼽힌다.'],
   [63,'노트르담 대성당',21,'건축',2100,250,'고딕 양식의 정수로 불리는 대성당. 하늘로 뻗은 첨탑과 장미창이 경외감을 자아낸다.'],
   [64,'몽생미셸 수도원',72,'건축',2500,300,'밀물 때면 바다 위 섬으로 변하는 신비한 수도원. 순례자의 십자가가 잠들어 있다고 전해진다.'],
   [65,'네스호의 괴수 네시',84,'동물',3600,420,'안개 낀 스코틀랜드 호수에서 목격된다는 거대한 수생 괴수. 대항해시대 3에선 성검 엑스칼리버의 전설과 맞닿아 있다.'],
@@ -1289,12 +1491,14 @@ DISCOVERIES.push(
   [76,'노아의 방주',92,'유적',5500,640,'대홍수에서 생명을 구했다는 전설의 방주. 험준한 산맥 어딘가에 흔적이 남아 있다 전해진다.'],
   [77,'페르세폴리스',42,'유적',3600,410,'고대 페르시아 제국의 화려한 수도 폐허. 무너진 석주마다 제국의 영화가 아로새겨져 있다.'],
   [78,'유니콘의 전설',42,'동물',4400,500,'순백의 몸에 나선형 뿔을 지닌 신화의 짐승. 대항해시대 3에선 발견 시 소원을 하나 들어준다.'],
-  [79,'젠네 진흙 모스크',30,'건축',2600,300,'햇볕에 말린 진흙 벽돌로 세운 아프리카 최대의 사원. 황금빛 석양 아래 비현실적인 위용을 뽐낸다.'],
-  [80,'짐바브웨 석조 신전',33,'유적',3100,350,'남부 아프리카 내륙의 거대한 석조 요새 유적. 모르타르 없이 쌓아 올린 정교한 돌벽이 놀랍다.'],
-  [81,'성 게오르기 암굴 교회',35,'건축',3300,380,'단단한 바위를 통째로 파내어 만든 십자가 모양의 신비한 교회다.'],
-  [82,'실러켄스',35,'동물',3900,440,'수억 년 전의 모습을 그대로 간직한 태고의 살아 있는 화석 물고기다.'],
+  [79,'젠네 진흙 모스크',5,'건축',2600,300,'햇볕에 말린 진흙 벽돌로 세운 아프리카 최대의 사원. 황금빛 석양 아래 비현실적인 위용을 뽐낸다.'],
+  [80,'짐바브웨 석조 신전',7,'유적',3100,350,'남부 아프리카 내륙의 거대한 석조 요새 유적. 모르타르 없이 쌓아 올린 정교한 돌벽이 놀랍다.'],
+  [81,'성 게오르기 암굴 교회',8,'건축',3300,380,'단단한 바위를 통째로 파내어 만든 십자가 모양의 신비한 교회다.'],
+  [82,'실러켄스',39,'동물',3900,440,'수억 년 전의 모습을 그대로 간직한 태고의 살아 있는 화석 물고기다.'],
   [83,'케이프 펭귄',6,'동물',2300,270,'남아프리카 희망봉 부근 해안에 무리 지어 사는 귀여운 바다새다.']
 );
+// v81: 원본(158개 목록) 인덱스로 적혀 있던 항구 참조를 병합 후 인덱스로 재매핑
+DISCOVERIES.forEach(d=>{d[2]=rmIdx(d[2]);});
 
 const discSet=()=>S.disc||(S.disc={});
 const clueSet=()=>S.clues||(S.clues={});
@@ -1369,23 +1573,52 @@ const eqName=id=>{const o=eqObj(id);return o?o[1]:'';};
 const eqAtk=id=>{const o=eqObj(id);return o&&o[2]==='w'?o[3]:0;};
 const eqDef=id=>{const o=eqObj(id);return o&&o[2]==='a'?o[3]:0;};
 const bagMap=()=>S.bag||(S.bag={});
+function shopListForPort(pi){const r=portRegion(pi),pName=PORTS[pi][0];const hit=n=>canonPortName(n)===pName;return ITEMS.filter(it=>it[7]?it[7].some(hit):(!it[5].length||it[5].includes(r)))}
 function itemShop(){
   const r=portRegion(S.port), rName=REG_NAMES[r], pName=PORTS[S.port][0];
-  const sellList=ITEMS.filter(it=>it[7]?it[7].includes(pName):(!it[5].length||it[5].includes(r)));
+  const sellList=shopListForPort(S.port);
   const bag=bagMap();
-  const curEq=`내 장비: <b>${eqName(S.eqW)||'없음'}</b>(공+${eqAtk(S.eqW)}) · <b>${eqName(S.eqA)||'없음'}</b>(방+${eqDef(S.eqA)})`;
+  const curEq=`내 장비: <b>${eqName(S.eqW)||'없음'}</b>(공+${eqAtk(S.eqW)}) · <b>${eqName(S.eqA)||'없음'}</b>(방+${eqDef(S.eqA)}) · ${cargoLine()}`;
   const btns=sellList.map(it=>{
     const typeLabel=it[2]==='w'?`⚔ 공+${it[3]}`:it[2]==='a'?`🛡 방+${it[3]}`:`💐 호감+${it[3]}`;
     const regTag=it[7]?' [명산지 한정]':(it[5].length?' [지역 명품]':'');
-    return [`${it[1]}${regTag} (${typeLabel}) · ${it[4].toLocaleString()}G`,()=>{
-      if(S.gold<it[4])return say('금화가 부족합니다.');
-      S.gold-=it[4];bag[it[0]]=(bag[it[0]]||0)+1;save();
+    return [`${it[1]}${regTag} (${typeLabel}) · ${fmtG(it[4])}`,()=>{
+      if(num(S.gold)<it[4])return say('금화가 부족합니다.');
+      S.gold=num(S.gold)-it[4];bag[it[0]]=(bag[it[0]]||0)+1;save();
       say(`${it[1]} 구매 완료! (보유 ${bag[it[0]]}개)`);itemShop();
-    },S.gold<it[4]];
+    },num(S.gold)<it[4]];
   });
+  btns.push(['🛒 보유 아이템 팔기 (매입가 55%)',()=>itemSellView(itemShop)]);
   btns.push(['🎒 내 가방·장비 장착',()=>equipView(itemShop)]);
   btns.push(['항구로',town]);
   panel(`<h2>⚔️ 도구점 · ${pName} (${rName})</h2>${curEq}<br><small>고증에 따라 레이피어(세비야·베네치아 등), 시미타(아랍), 카타나(사카이), 청룡언월도(중국) 등 <b>명산지 항구</b>에서만 특별 무기를 팝니다.</small><br>`,...btns);
+}
+function sellPriceOf(it){return Math.round(num(it[4])*0.55)}
+function itemSellView(back){
+  const bag=bagMap();
+  const owned=ITEMS.filter(it=>(bag[it[0]]||0)>0);
+  const btns=[];
+  owned.forEach(it=>{
+    const p=sellPriceOf(it),cnt=bag[it[0]];
+    btns.push([`[판매 1개] ${it[1]} x${cnt} · +${fmtG(p)}`,()=>{if(!bag[it[0]])return;bag[it[0]]--;if(!bag[it[0]])delete bag[it[0]];S.gold=num(S.gold)+p;save();say(`${it[1]} 판매! +${fmtG(p)}`);itemSellView(back)}]);
+    if(cnt>1)btns.push([`[전량 판매] ${it[1]} x${cnt} · +${fmtG(p*cnt)}`,()=>{delete bag[it[0]];S.gold=num(S.gold)+p*cnt;save();say(`${it[1]} ${cnt}개 판매! +${fmtG(p*cnt)}`);itemSellView(back)}]);
+  });
+  const eqRows=[];const addEq=(owner,slot,holder,id,off)=>{const it=eqObj(id);if(!it)return;eqRows.push({owner,slot,holder,it,off})};
+  addEq('선장','eqW',S,S.eqW);addEq('선장','eqA',S,S.eqA);
+  S.off.forEach(o=>{addEq(offName(o),'eqW',o,o.eqW,o);addEq(offName(o),'eqA',o,o.eqA,o)});
+  eqRows.forEach(e=>{const p=sellPriceOf(e.it);btns.push([`[장착 중] ${e.owner}의 ${e.it[1]} · 해제 후 판매 (+${fmtG(p)})`,()=>itemSellConfirm(e,p,back)])});
+  btns.push(['← 돌아가기',back||itemShop]);
+  const sum=owned.length?owned.map(it=>`• ${it[1]} x${bag[it[0]]} — 판매가 ${fmtG(sellPriceOf(it))}`).join('<br>'):'보유한 가방 아이템이 없습니다.';
+  const eqLine=eqRows.length?`<br><b>장착 중:</b><br>${eqRows.map(e=>`• ${e.owner} — ${e.it[1]} (해제 후 판매 ${fmtG(sellPriceOf(e.it))})`).join('<br>')}`:'';
+  panel(`<h2>🛒 도구점 아이템 판매</h2><small>가방에 보유한 무기·방어구·선물을 <b>매입가의 55%</b>에 되팝니다. 장착 중인 아이템은 해제 확인 후 판매됩니다.</small><br>${sum}${eqLine}<br>${cargoLine()}<br>`,...btns);
+}
+function itemSellConfirm(e,p,back){
+  panel(`<h2>⚠️ 장착 해제 확인</h2><b>${e.owner}</b>이(가) 장착 중인 <b>${e.it[1]}</b>을(를) 해제하고 <b>${fmtG(p)}</b>에 판매할까요?<br><small>해제하면 해당 슬롯이 비워집니다.</small><br>`,
+    ['해제하고 판매하기',()=>{
+      if(e.slot==='eqW')e.holder.eqW=null;else e.holder.eqA=null;
+      S.gold=num(S.gold)+p;save();say(`${e.owner}의 ${e.it[1]} 해제 후 판매! +${fmtG(p)}`);itemSellView(back);
+    }],
+    ['취소',()=>itemSellView(back)]);
 }
 function equipView(back){
   const bag=bagMap();
@@ -1397,20 +1630,21 @@ function equipView(back){
       btns.push([`[선장 장착] ${it[1]} (${statTxt}) · x${bag[it[0]]}`,()=>{
         if(it[2]==='w'){if(S.eqW)bag[S.eqW]=(bag[S.eqW]||0)+1;S.eqW=it[0];}
         else{if(S.eqA)bag[S.eqA]=(bag[S.eqA]||0)+1;S.eqA=it[0];}
-        bag[it[0]]--;save();say(`${it[1]} 장착 완료!`);equipView(back);
+        bag[it[0]]--;if(!bag[it[0]])delete bag[it[0]];save();say(`${it[1]} 장착 완료!`);equipView(back);
       }]);
       S.off.forEach(o=>{
         btns.push([`[${offName(o)}] ${it[1]} 주기`,()=>{
           if(it[2]==='w'){if(o.eqW)bag[o.eqW]=(bag[o.eqW]||0)+1;o.eqW=it[0];}
           else{if(o.eqA)bag[o.eqA]=(bag[o.eqA]||0)+1;o.eqA=it[0];}
-          bag[it[0]]--;save();say(`${offName(o)}에게 ${it[1]} 장착 완료!`);equipView(back);
+          bag[it[0]]--;if(!bag[it[0]])delete bag[it[0]];save();say(`${offName(o)}에게 ${it[1]} 장착 완료!`);equipView(back);
         }]);
       });
     }
   });
+  btns.push(['🛒 아이템 팔기 (매입가 55%)',()=>itemSellView(back||itemShop)]);
   btns.push(['← 돌아가기',back||town]);
   const summary=`선장: <b>${eqName(S.eqW)||'없음'}</b>(공+${eqAtk(S.eqW)}) / <b>${eqName(S.eqA)||'없음'}</b>(방+${eqDef(S.eqA)})<br>`+
-    (owned.length?owned.map(it=>`• ${it[1]} (${it[2]==='w'?`공+${it[3]}`:it[2]==='a'?`방+${it[3]}`:`여급선물 +${it[3]}`}) x${bag[it[0]]}`).join('<br>'):'보유 아이템이 없습니다.');
+    (owned.length?owned.map(it=>`• ${it[1]} (${it[2]==='w'?`공+${it[3]}`:it[2]==='a'?`방+${it[3]}`:`여급선물 +${it[3]}`}) x${bag[it[0]]} · 판매 ${fmtG(sellPriceOf(it))}`).join('<br>'):'보유 아이템이 없습니다.');
   panel(`<h2>🎒 가방 · 장비 장착</h2>${summary}<br>`,...btns);
 }
 const nearD_check_placeholder=0;
@@ -1842,13 +2076,7 @@ function date1492(d){
   start.setUTCDate(start.getUTCDate()+total);
   return `${start.getUTCFullYear()}년 ${start.getUTCMonth()+1}월 ${start.getUTCDate()}일`;
 }
-setInterval(()=>{
-  if(typeof S==='undefined'||!S||typeof B!=='undefined'&&B)return;
-  if($('intro-overlay')&&$('intro-overlay').style.display!=='none')return;
-  if($('char-overlay')&&$('char-overlay').style.display==='flex')return;
-  S.day+=0.12;
-  const dt=$('clock1492');if(dt)dt.textContent=`📅 ${date1492(S.day)}`;
-},1000);
+// v81: 메뉴 열람 중 실시간 날짜 증가 제거 — 날짜는 항해(step)·탐험·휴식(restDay)에서만 경과합니다.
 
 // === 계절풍 · 후원자 보고/작위 · 목적지 보기 ===
 function seasonInfo(){
@@ -1858,11 +2086,9 @@ function seasonInfo(){
 const seasonWindMult=()=>seasonInfo()[1];
 const reportedSet=()=>S.reported||(S.reported={});
 const reportedCount=()=>Object.keys(reportedSet()).length;
-function nobleTitle(){
-  const n=reportedCount();
-  if(n>=24)return '대제독';if(n>=20)return '공작';if(n>=15)return '백작';
-  if(n>=10)return '자작';if(n>=6)return '남작';if(n>=3)return '준남작';return '평민';
-}
+const ROYAL_MIN_REPORTS=65;
+function nobleTitle(){const n=reportedCount();let t='평민';for(const r of RANK_TIERS){if(n>=r.need)t=r.name}return t}
+function nobleRuleText(){return '평민 → 준남작 20 → 남작 35 → 자작 50 → 백작 65 → 공작 75 → 대제독 84건'}
 function activeDestPort(){
   if(S.quest){
     if(S.quest.type==='deliver'&&S.quest.to!=null)return S.quest.to;
@@ -1934,12 +2160,12 @@ function reportOneDiscovery(discId,mode){
   const d=DISCOVERIES[discId];
   if(!d||!discSet()[d[0]]||reportedSet()[d[0]]){say('이미 보고했거나 미발견 상태입니다.');return sponsorView(mode);}
   if(mode==='royal'){
-    if(reportedCount()<15){say('왕궁 알현은 백작(보고 15건) 이상만 가능합니다.');return sponsorView(mode);}
+    if(reportedCount()<ROYAL_MIN_REPORTS){say(`왕궁 알현은 백작(발견물 ${ROYAL_MIN_REPORTS}건 보고) 이상만 가능합니다. (현재 ${reportedCount()}건 · ${nobleTitle()})`);return sponsorView(mode);}
     const gold=Math.round(d[4]*1.0), xp=35;
     reportedSet()[d[0]]=1;
-    S.gold+=gold; gain(xp); S.food=Math.min(supMax(),S.food+5); S.water=Math.min(supMax(),S.water+5);
+    S.gold=num(S.gold)+gold; gain(xp); addSupply('food',5); addSupply('water',5);
     save();
-    say(`🏰 왕궁에 [${d[1]}] 보고 완료! +${gold.toLocaleString()}G · 경험치 +${xp} · 왕실 보급 +5`);
+    say(`🏰 왕궁에 [${d[1]}] 보고 완료! +${fmtG(gold)} · 경험치 +${xp} · 왕실 보급 +5`);
     return checkRankEvents(()=>sponsorView('royal'));
   }
   if(mode==='scholar'){
@@ -1948,51 +2174,52 @@ function reportOneDiscovery(discId,mode){
     reportedSet()[d[0]]=1;
     const stUp=Math.floor(reportedCount()/3)-Math.floor(prevN/3);
     if(stUp>0){S.stats[0]+=stUp;S.stats[1]+=stUp;}
-    S.gold+=gold; gain(xp); save();
-    say(`📚 학자 저택에 [${d[1]}] 보고! +${gold.toLocaleString()}G · 경험치 +${xp}${stUp>0?` · 항해/운영 +${stUp}`:''}`);
+    S.gold=num(S.gold)+gold; gain(xp); save();
+    say(`📚 학자 저택에 [${d[1]}] 보고! +${fmtG(gold)} · 경험치 +${xp}${stUp>0?` · 항해술/운영술 +${stUp}`:''}`);
     return checkRankEvents(()=>sponsorView('scholar'));
   }
   if(mode==='church'){
     const gold=Math.round(d[4]*0.45), xp=40;
     reportedSet()[d[0]]=1;
-    S.gold+=gold; gain(xp); S.hp=Math.min(S.max,S.hp+1);
-    S.food=Math.min(supMax(),S.food+6); S.water=Math.min(supMax(),S.water+6);
+    S.gold=num(S.gold)+gold; gain(xp); S.hp=Math.min(num(S.max),num(S.hp)+1);
+    addSupply('food',6); addSupply('water',6);
     save();
-    say(`⛪ 교회에 [${d[1]}] 봉헌 보고! +${gold.toLocaleString()}G · 경험치 +${xp} · 내구 +1 · 식량·물 +6 축복`);
+    say(`⛪ 교회에 [${d[1]}] 봉헌 보고! +${fmtG(gold)} · 경험치 +${xp} · 내구 +1 · 식량·물 +6 축복`);
     return checkRankEvents(()=>sponsorView('church'));
   }
   // guild
   const gold=Math.round(d[4]*0.85), xp=22;
   reportedSet()[d[0]]=1;
-  S.gold+=gold; gain(xp); S.ball=Math.min(supMax(),S.ball+4); S.food=Math.min(supMax(),S.food+3);
+  S.gold=num(S.gold)+gold; gain(xp); addSupply('ball',4); addSupply('food',3);
   save();
-  say(`🏛️ 조합에 [${d[1]}] 보고 완료! +${gold.toLocaleString()}G · 경험치 +${xp} · 포탄 +4 · 식량 +3`);
+  say(`🏛️ 조합에 [${d[1]}] 보고 완료! +${fmtG(gold)} · 경험치 +${xp} · 포탄 +4 · 식량 +3`);
   return checkRankEvents(()=>sponsorView('guild'));
 }
 function pickDiscoveryToReport(d,focusMode){
-  const hasCastle=SPONSOR_HUBS.has(S.port), isCount=reportedCount()>=15;
+  const hasCastle=SPONSOR_HUBS.has(S.port), isCount=reportedCount()>=ROYAL_MIN_REPORTS, n=reportedCount();
   const gGuild=Math.round(d[4]*0.85), gScholar=Math.round(d[4]*0.55), gRoyal=Math.round(d[4]*1.0), gChurch=Math.round(d[4]*0.45);
   const btns=[];
   if(hasCastle){
-    btns.push([isCount?`🏰 왕궁 보고 (+${gRoyal.toLocaleString()}G · 경험 +35)`:`🏰 왕궁 (백작 이상 · ${reportedCount()}/15)`,()=>reportOneDiscovery(d[0],'royal'),!isCount]);
+    btns.push([isCount?`🏰 왕궁 보고 (+${fmtG(gRoyal)} · 경험치 +35)`:`🔒 왕궁 전용 · 백작 이상 (보고 ${n}/${ROYAL_MIN_REPORTS}건 · 현재 ${nobleTitle()})`,()=>reportOneDiscovery(d[0],'royal'),!isCount]);
   }
-  btns.push([`📚 학자 저택 (+${gScholar.toLocaleString()}G · 경험 +48 · 능력치↑)`,()=>reportOneDiscovery(d[0],'scholar')]);
-  btns.push([`🏛️ 조합 보고 (+${gGuild.toLocaleString()}G · 경험 +22 · 보급)`,()=>reportOneDiscovery(d[0],'guild')]);
-  btns.push([`⛪ 교회 보고 (+${gChurch.toLocaleString()}G · 경험 +40 · 축복)`,()=>reportOneDiscovery(d[0],'church')]);
+  btns.push([`📚 학자 저택 (+${fmtG(gScholar)} · 경험치 +48 · 능력치↑)`,()=>reportOneDiscovery(d[0],'scholar')]);
+  btns.push([`🏛️ 조합 보고 (+${fmtG(gGuild)} · 경험치 +22 · 보급)`,()=>reportOneDiscovery(d[0],'guild')]);
+  btns.push([`⛪ 교회 보고 (+${fmtG(gChurch)} · 경험치 +40 · 축복)`,()=>reportOneDiscovery(d[0],'church')]);
   btns.push(['목록으로',()=>sponsorView(focusMode)]);
-  panel(`<div class="disc-hero"><img src="${discImg(d)}" alt="${d[1]}"><span class="disc-badge">${d[3]} · ${PORTS[d[2]][0]}</span></div><h2>🔭 ${d[1]}</h2><p>${d[6]||''}</p><b>보고할 기관을 선택하세요!</b><br>`,...btns);
+  panel(`<div class="disc-hero"><img src="${discImg(d)}" alt="${d[1]}"><span class="disc-badge">${d[3]} · ${d[2]!=null&&PORTS[d[2]]?PORTS[d[2]][0]:''}</span></div><h2>🔭 ${d[1]}</h2><p>${d[6]||''}</p><b>보고할 기관을 선택하세요!</b><br><small>왕궁은 <b>왕궁 전용 · 백작 이상</b>(발견물 ${ROYAL_MIN_REPORTS}건 보고) · 학자·조합·교회는 제한 없음</small><br>`,...btns);
 }
 function sponsorView(focusMode){
   const unreported=Object.keys(discSet()).map(id=>DISCOVERIES[+id]).filter(d=>d&&!reportedSet()[d[0]]);
   const hasCastle=SPONSOR_HUBS.has(S.port);
-  const nxt=nextRankInfo();
-  const nxtLine=nxt?`다음 승급(<b>${nxt.name}</b>): ${reportedCount()}/${nxt.need}건 보고 (앞으로 ${nxt.need-reportedCount()}건)`:`🏆 최고 작위 <b>대제독</b> 달성!`;
+  const nxt=nextRankInfo(),n=reportedCount();
+  const nxtLine=nxt?`다음 승급(<b>${nxt.name}</b>): ${n}/${nxt.need}건 보고 (앞으로 ${nxt.need-n}건)`:`🏆 최고 작위 <b>대제독</b> 달성!`;
+  const castleLine=hasCastle?(n>=ROYAL_MIN_REPORTS?'🏰 이 항구엔 왕궁이 있습니다 (이용 가능).':`🔒 이 항구엔 왕궁이 있지만 <b>백작 이상(발견물 ${ROYAL_MIN_REPORTS}건 보고)</b>부터 알현할 수 있습니다.`):'※ 일반 항구 (학자 저택·조합·교회 이용)';
   if(!unreported.length){
-    return panel(`${portHeroHtml(S.port)}<h2>📜 발견물 보고</h2>새로 보고할 발견물이 없습니다.<br>현재 작위: <b>${nobleTitle()}</b> (보고 완료 ${reportedCount()}/${DISCOVERIES.length})<br>${nxtLine}<br><small>발견 시 왕궁·학자 저택·조합·교회에 하나씩 보고할 수 있어요!</small><br>`,['항구로',town]);
+    return panel(`${portHeroHtml(S.port)}<h2>📜 발견물 보고</h2>새로 보고할 발견물이 없습니다.<br>현재 작위: <b>${nobleTitle()}</b> · 보고 완료 ${n}/${DISCOVERIES.length}건<br>${nxtLine}<br><small>${castleLine}<br>작위 기준: ${nobleRuleText()}</small><br>`,['항구로',town]);
   }
   const btns=unreported.map(d=>[`📌 ${d[1]} (${d[3]}) → 보고처 선택`,()=>pickDiscoveryToReport(d,focusMode)]);
   btns.push(['항구로',town]);
-  panel(`${portHeroHtml(S.port)}<h2>📜 발견물 보고 (${unreported.length}건)</h2>하나씩 선택해 <b>왕궁·학자 저택·조합·교회</b> 중 보고하세요!<br>현재 작위: <b>${nobleTitle()}</b> · ${nxtLine}<br><small>${hasCastle?'※ 이 항구엔 🏰 왕궁이 있습니다.':'※ 일반 항구 (학자 저택·조합·교회 이용)'}</small><br>`,...btns);
+  panel(`${portHeroHtml(S.port)}<h2>📜 발견물 보고 (${unreported.length}건)</h2>하나씩 선택해 <b>왕궁·학자 저택·조합·교회</b> 중 보고하세요!<br>현재 작위: <b>${nobleTitle()}</b> · ${nxtLine}<br><small>${castleLine}<br>작위 기준: ${nobleRuleText()}</small><br>`,...btns);
 }
 // === 6인 주인공 교차 스토리 (대항해시대2 계승) ===
 const HERO_NAMES=['상인 마르코','해적 카탈리나','모험가 데이빗','지도제작자 엘레나','치료사 나디아','군인 코난'];
@@ -2099,9 +2326,11 @@ const HEIR_STORY=[
     text:'하바나 앞바다에서 같은 유산을 노리는 또 다른 젊은 선장과 맞부딪혔다!<br><br>수평선 너머에서 부모님의 인연 카탈리나가 측면을 지원하며 포문을 열었다!'},
   {ch:5,port:17,meet:3,title:'계승 5장 · 동방으로 가는 열쇠',gold:4500,xp:135,stat:[0,2],ambush:{enemyCount:4,lv:13,name:'황실 봉쇄 선단',allies:[3]},
     text:'아마존 해역에서 마침내 동방 직항 해도를 손에 넣었다.<br><br>봉쇄 선단이 추격해 왔지만, 엘레나의 지원 사격으로 돌파에 성공했다!'},
-  {ch:6,port:65,meet:5,title:'계승 6장 · 새로운 바다의 개척자',gold:16000,xp:300,stat:[0,3],ending:true,ambush:{enemyCount:5,lv:15,name:'동방 수호 총함대',allies:[1,3,5]},
+  {ch:6,port:56,meet:5,title:'계승 6장 · 새로운 바다의 개척자',gold:16000,xp:300,stat:[0,3],ending:true,ambush:{enemyCount:5,lv:15,name:'동방 수호 총함대',allies:[1,3,5]},
     text:'마침내 동아시아의 관문 한양 앞바다에 도달했다!<br><br>부모님을 뛰어넘은 새로운 전설을 증명할 마지막 결전! 동료들의 지원 속에 새 시대의 닻을 올렸다!'}
 ];
+// v81: 스토리 항구 참조 재매핑
+[...HERO_STORIES,HEIR_STORY].forEach(story=>story.forEach(ch=>{ch.port=rmIdx(ch.port);}));
 const storyList=()=>((S.gen||1)>=2)?HEIR_STORY:(HERO_STORIES[S.job]||HERO_STORIES[0]);
 const storyProg=()=>S.storyStep||0;
 function currentStoryObj(){
@@ -2161,17 +2390,18 @@ function storyView(cutIdx){
     const ci=Math.max(0,Math.min(cuts.length-1,typeof cutIdx==='number'?cutIdx:0));
     const cut=cuts[ci];
     const isLast=(ci===cuts.length-1);
+    const statTxt=storyStatText(cur.stat);
     if(typeof playFanfare==='function')playFanfare('story');
     const cutHero=`<div class="disc-hero"><img src="${cut.img}" alt="${cut.tag}"><span class="disc-badge">${cut.tag} (${ci+1}/${cuts.length}컷)</span></div>`;
     const reqLine=(isLast&&rq.txt)?`<br>${rq.ok?'✅':'🔒'} <b>완료 조건:</b> ${rq.txt}`:'';
     const ambushTag=(isLast&&cur.ambush)?`<br>⚔ <b>전투 이벤트:</b> ${cur.ambush.name} (적 ${cur.ambush.enemyCount}척${cur.ambush.allies?` · 지원군 ${cur.ambush.allies.length}척 위임 참전!`:''})`:'';
     const completeChapter=()=>{
       S.storyStep=st+1;
-      S.gold+=cur.gold; gain(cur.xp);
+      S.gold=num(S.gold)+cur.gold; gain(cur.xp);
       cur.stat.forEach(k=>S.stats[k]+=1);
       save();
-      say(`📖 스토리 완료! [${cur.title}] +${cur.gold.toLocaleString()}G`);
-      panel(`${sceneBg}${castHtml}<h2>✨ ${cur.title} 완료!</h2><p style="line-height:1.5">${cur.text}</p>🏆 보상: <b>+${cur.gold.toLocaleString()}G</b> · 경험치 +${cur.xp} · 능력치 +1 상승<br>`,['다음 장으로 →',()=>storyView(0)],['항구로',town]);
+      say(`📖 스토리 완료! [${cur.title}] +${fmtG(cur.gold)}${statTxt?` · ${statTxt}`:''}`);
+      panel(`${sceneBg}${castHtml}<h2>✨ ${cur.title} 완료!</h2><p style="line-height:1.5">${cur.text}</p>🏆 보상: <b>+${fmtG(cur.gold)}</b> · 경험치 +${cur.xp}${statTxt?` · 능력치 상승: ${statTxt}`:''}<br>`,['다음 장으로 →',()=>storyView(0)],['항구로',town]);
     };
     const navBtns=[];
     if(ci>0)navBtns.push(['◂ 이전 컷',()=>storyView(ci-1)]);
@@ -2191,7 +2421,7 @@ function storyView(cutIdx){
     return panel(
       `${cutHero}${castHtml}<h2>📖 ${cur.title}</h2>`+
       `<p style="line-height:1.58">${cut.text}</p>`+
-      `${isLast?meetTag+ambushTag+reqLine+`<br>🎁 보상: <b>+${cur.gold.toLocaleString()}G</b> · 경험치 +${cur.xp} · 능력치 상승<br>`:''}`,
+      `${isLast?meetTag+ambushTag+reqLine+`<br>🎁 보상: <b>+${fmtG(cur.gold)}</b> · 경험치 +${cur.xp}${statTxt?` · ${statTxt}`:''}<br>`:''}`,
       ...navBtns
     );
   }
@@ -2205,44 +2435,122 @@ function storyView(cutIdx){
   );
 }
 
-function town(){showPad(false);padDir={x:0,y:0};
-  busy=false;S.pos=me.pos;if(S.ship<0&&S.loan&&S.gold+S.bank<SHIPS[0][3])return over();
-  const G=GOALS[S.job],clIdx=nextClaimableGoal();
+function town(){
+  showPad(false);padDir={x:0,y:0};
+  if(typeof S==='undefined'||!S||!me)return;
+  busy=false;S.pos=me.pos;
+  if(S.ship<0&&S.loan&&num(S.gold)+num(S.bank)<SHIPS[0][3])return over();
+  const G=GOALS[S.job]||GOALS[0],clIdx=nextClaimableGoal(),tiers=GOAL_TIERS[S.job]||GOAL_TIERS[0];
   if(!S.ended&&G[2]()>=G[1]&&goalClaimed()[`${S.job}_2`])return ending();
   draw();save();
-  const nextT=GOAL_TIERS[S.job].find((_,i)=>!goalClaimed()[`${S.job}_${i}`]);
-  const gLine=nextT?`${G[0].split(' ')[0]} 목표: ${G[2]().toLocaleString()}/${nextT[0].toLocaleString()} (보상: ${nextT[1]})`:'🏆 모든 단계 목표 완료!';
+  const nextIdx=tiers.findIndex((_,i)=>!goalClaimed()[`${S.job}_${i}`]);
+  const curVal=G[2]();
+  const gLine=nextIdx>=0?`🎯 <b>${goalTitleFor(S.job,nextIdx)}</b> — ${Math.min(curVal,tiers[nextIdx][0]).toLocaleString()}/${tiers[nextIdx][0].toLocaleString()} <small>(보상: ${tiers[nextIdx][1]})</small>`:'🏆 모든 단계 목표 완료!';
   const btns=[];
-  if(clIdx>=0) btns.push([`🎁 ${clIdx+1}단계 목표 보상 받기`,()=>claimGoalReward(clIdx,town)]);
+  if(clIdx>=0)btns.push([`🎁 ${clIdx+1}단계 목표 보상 받기`,()=>claimGoalReward(clIdx,town)]);
   const nearD=nearbyUndiscovered(S.port).filter(d=>!isFieldDisc(d));
-  if(nearD.length) btns.push([`🔭 주변 탐험 (발견물 ${nearD.length})`,explorePort]);
+  if(nearD.length)btns.push([`🔭 주변 탐험 (발견물 ${nearD.length})`,explorePort]);
   const hasHomeHere=!!(S.wife&&S.wife.homeBought&&S.port===S.wife.homePort);
-  const homeSlot=hasHomeHere
-    ? [['🏡 신혼집',homeView]]
-    : (S.wife&&!S.wife.homeBought&&S.port===S.spouse
-        ? [['🏡 신혼집 (마련)',hostessView]]
-        : []);
-  panel(`${portHeroHtml(S.port)}${S.ended?'🏆 ':''}${gLine}<br>${hasHomeHere?`🏡 이 항구에 <b>${S.wife.name}</b>와(과) 함께 사는 <b>신혼집</b>이 있습니다!<br>`:''}지도에서 항구나 배를 누르면 출항합니다.<br>`,...btns,['교역소',trade],['항구',supply],['⛵ 출항',()=>depart()],['은행',bank],['정보',()=>info(town)],['조선소',yard],['⚔️ 도구점',itemShop],['조합',guild],['주점',tavern],...homeSlot,['📜 발견물 보고',()=>sponsorView()],[(currentStoryObj()&&currentStoryObj().port===S.port?'✨ 스토리 이벤트!':'📖 스토리'),storyView],['📖 발견물 도감',()=>discoveriesView(town)]);
+  const homeSlot=hasHomeHere?[['🏡 신혼집',homeView]]:(S.wife&&!S.wife.homeBought&&S.port===S.spouse?[['🏡 신혼집 (마련)',hostessView]]:[]);
+  const storyHere=(currentStoryObj()&&currentStoryObj().port===S.port);
+  const menu=[['⛵ 출항',()=>depart()],['📦 교역소',trade],['⚓ 조선소',yard],['🍺 주점',tavern],['🏦 은행',bank],['🧑‍🌾 보급',supply],['⚔️ 도구점',itemShop],['🏛️ 조합',guild],['📋 정보',()=>info(town)],...homeSlot,[storyHere?'✨ 스토리 이벤트!':'📖 스토리',storyView],['📜 발견물 보고',()=>sponsorView()],['📖 발견물 도감',()=>discoveriesView(town)]];
+  panel(`${portHeroHtml(S.port)}${S.ended?'🏆 ':''}${gLine}<br>${hasHomeHere?`🏡 이 항구에 <b>${S.wife.name}</b>와(과) 함께 사는 <b>신혼집</b>이 있습니다!<br>`:''}<small>지도에서 항구나 배를 누르면 출항합니다 · 적재 ${used()}/${S.cap}</small><br>`,
+    ...btns,...menu);
 }
-const AREAS=['유럽','아프리카·중동','아시아·오세아니아','아메리카·태평양'];
-const area=([,lon,lat])=>lon<-30?3:lon>=60?2:lat>=36&&lon<45?0:1;
+const AREAS=['🇪🇺 유럽','🌍 아프리카·중동','🌏 아시아·오세아니아','🌎 아메리카·태평양'];
+const AREA_EMOJI=['🇪🇺','🌍','🌏','🌎'];
+const area=pi=>{const r=portRegion(pi);return r===0?0:(r===1||r===2)?3:(r===3||r===4)?1:2;};
 function depart(a){
   if(!ready())return town();
   draw();
-  const use=Math.max(.4,1-stat(1)*.015)*(1+S.crew/200)*(has('save')?.6:1),days=Math.floor(Math.min(S.food,S.water)/use),q=S.quest,goal=q?(q.type=='deliver'?q.to:q.from):null;
-  const all=PORTS.map((p,i)=>i).filter(i=>i!=S.port).sort((x,y)=>far(me.pos,P(x))-far(me.pos,P(y)));
-  const list=typeof a=='number'?all.filter(i=>area(PORTS[i])==a):all.slice(0,10);
-  if(typeof a!='number'&&goal!=null&&goal!=S.port&&!list.includes(goal))list.unshift(goal);
-  panel(`<h2>⛵ 출항: ${typeof a=='number'?AREAS[a]:'가까운 항구'}</h2>식량과 물로 약 ${days}일 항해할 수 있어요. ⚠는 보급이 모자랄 수 있는 곳, 📜는 의뢰 목적지예요.<br>`,
-    ...AREAS.map((n,k)=>['🌏 '+n,()=>depart(k)]),['가까운 곳',()=>depart()],['뒤로',town],
-    ...list.map(i=>{const d=Math.ceil(far(me.pos,P(i))/6);return[`${i==goal?'📜 ':''}${d>=days?'⚠ ':''}${PORTS[i][0]} (약 ${d}일 이상)`,()=>sail(i)]}));
+  const dailyUse=Math.max(0.001,dailySupplyUse());
+  const days=Math.floor(Math.min(num(S.food),num(S.water))/dailyUse);
+  const q=S.quest,goal=q?(q.type=='deliver'?q.to:q.from):null;
+  const all=PORTS.map((p,i)=>i).filter(i=>i!==S.port).sort((x,y)=>far(me.pos,P(x))-far(me.pos,P(y)));
+  const list=typeof a==='number'?all.filter(i=>area(i)===a):all.slice(0,10);
+  if(typeof a!='number'&&goal!=null&&goal!==S.port&&!list.includes(goal))list.unshift(goal);
+  const cNow=cargoParts(),sd=speedDetails();
+  panel(`<h2>⛵ 출항 · ${PORTS[S.port][0]}</h2>식량과 물로 약 <b>${days}일</b> 항해할 수 있어요.<br><small>하루 소비 ${dailyUse.toFixed(2)} · 현재 적재 ${cNow.total}/${cNow.max} · 항해 속도 ×${sd.mult.toFixed(2)} (하루 ${sailSpeedNow().toFixed(1)}칸)${sd.shipPen<1?' · 요구 레벨 미달 -30%':''}<br>예상 일수는 실제 항해 속도 공식과 바닷길 경로로 계산합니다. ⚠는 보급이 모자랄 수 있는 곳, 📜는 의뢰 목적지.</small><br>`,
+    ...AREAS.map((n,k)=>[n,()=>depart(k)]),['가까운 곳',()=>depart()],['뒤로',town],
+    ...list.map(i=>{const d=sailDaysTo(i);return[`${i===goal?'📜 ':''}${d>=days?'⚠ ':''}${PORTS[i][0]} (약 ${d}일)`,()=>sail(i)]}));
 }
-function supply(){draw();save();panel('<h2>항구</h2>식량, 물, 포탄, 자재를 10개씩 삽니다.<br>',['⛵ 출항',()=>depart()],...SUP.map(([k,n,c])=>[`${n} (${Math.ceil(S[k])}/${supMax()}) ${c*10}`,()=>{S[k]=Math.min(supMax(),S[k]+10);S.gold-=c*10;supply()},S.gold<c*10||S[k]>=supMax()]),['나가기',town])}
+function supply(){
+  draw();save();
+  const c=cargoParts();
+  const rows=[];
+  SUP.forEach(([k,n,cost])=>{
+    const cur=Math.ceil(num(S[k]));
+    const canBuy=c.free>0&&num(S.gold)>=cost;
+    rows.push([`${n} 10개 구매 (${fmtG(cost*10)}) · 보유 ${cur}`,()=>{
+      const afford=Math.floor(num(S.gold)/cost);
+      const want=Math.min(10,afford,Math.max(0,freeCargo()));
+      if(want<=0){say('적재 한도가 가득 찼거나 금화가 부족합니다.');return;}
+      const add=addSupply(k,want);
+      S.gold=num(S.gold)-add*cost;save();
+      if(add<want)say('적재 한도가 가득 차 일부만 실었습니다.');
+      supply();
+    },!canBuy]);
+    rows.push([`${n} 5개 버리기`,()=>{S[k]=Math.max(0,num(S[k])-5);save();supply();},num(S[k])<=0]);
+  });
+  panel(`<h2>🧑‍🌾 보급소 · ${PORTS[S.port][0]}</h2>${cargoLine()}<br><small>식량·물·자재·포탄·교역품 모두 <b>하나의 적재량(${c.max}칸)</b>을 함께 씁니다.${c.over?' <b style="color:#ff8a7a">⚠ 한도 초과 상태 — 팔거나 버려서 줄이면 추가 구매가 가능합니다.</b>':''}</small><br>`,
+    ['⛵ 출항',()=>depart()],...rows,['나가기',town]);
+}
 function trade(){
-  draw();save();const rows=[];
-  PORTS[S.port][3].forEach(g=>{const c=Math.round(price[g]*(job(0)?.9:1)),max=Math.min(S.cap-used(),Math.floor(S.gold/c));[10,max].forEach((q,k)=>{const n=Math.min(q,max);rows.push([k?`최대(${n})`:`${GOODS[g]} ${c} 사기 10`,()=>{S.cargo[g]=(S.cargo[g]||0)+n;S.gold-=n*c;trade()},!n])})});
-  Object.entries(S.cargo).forEach(([g,n])=>{const sellB=shipVal('sell')+(HEADS[S.head][1]=='sell'?.08:0);const v=Math.round(price[g]*(PORTS[S.port][3].includes(+g)?.8:.9+stat(1)*.005+sellB));rows.push([`${GOODS[g]} ${n}개 팔기 (개당 ${v})`,()=>{S.gold+=v*n;gain(Math.min(60,(v*n/200|0)+3));delete S.cargo[g];trade()}])});
-  panel('<h2>교역소</h2>',...rows,['나가기',town]);
+  draw();save();
+  if(typeof price==='undefined'||!price||!price.length)market();
+  const pi=S.port,pName=PORTS[pi][0];
+  const c=cargoParts();
+  const sellB=shipVal('sell')+(HEADS[S.head][1]==='sell'?.08:0);
+  const rows=[],infoRows=[];
+  (PORTS[pi][3]||[]).forEach(g=>{
+    const tr=trendInfo(pi,g),st=stockInfo(pi,g);
+    const buyP=Math.max(1,Math.round(price[g]*tr*(job(0)?.9:1)));
+    const maxGold=Math.floor(num(S.gold)/buyP);
+    const maxN=Math.max(0,Math.min(c.free,st.q,maxGold));
+    const rate=Math.round(tr*100);
+    const arrow=rate>100?`<span class="up">▲${rate}%</span>`:rate<100?`<span class="down">▼${rate}%</span>`:`<span class="flat">100%</span>`;
+    infoRows.push(`<span class="mrow"><b>${GOODS[g]}</b> ${arrow} <small>재고 ${st.q}/${st.cap}</small> <small>매입 ${buyP}G</small></span>`);
+    if(maxN>=10)rows.push([`${GOODS[g]} 10개 사기 · ${fmtG(buyP*10)}${rate!==100?` (${rate>100?'▲':'▼'}${rate}%)`:''} · 재고 ${st.q}/${st.cap}`,()=>buyGood(g,10),false]);
+    rows.push([`최대 구매 (${maxN}개 · ${fmtG(maxN*buyP)})${rate!==100?` (${rate>100?'▲':'▼'}${rate}%)`:''} · 재고 ${st.q}/${st.cap}`,()=>buyGood(g,maxN),maxN<=0]);
+  });
+  Object.entries(S.cargo).forEach(([g,n])=>{
+    const gid=+g,nm=GOODS[gid]||'?';
+    const tr=trendInfo(pi,gid);
+    const special=(PORTS[pi][3]||[]).includes(gid);
+    const baseFactor=special?.8:(.9+stat(1)*.005+sellB);
+    const v=Math.max(1,Math.round(price[gid]*baseFactor*tr));
+    const avg=(S.avgBuy&&S.avgBuy[gid]!=null)?Math.round(num(S.avgBuy[gid])):null;
+    const total=v*n;
+    const pl=avg!=null?(v-avg)*n:null;
+    const plTxt=pl!=null?`${pl>=0?'+':'-'}${Math.abs(pl).toLocaleString()}G`:`+${total.toLocaleString()}G`;
+    rows.push([`${nm} ${n}개 팔기 · 매입 ${avg!=null?avg:'-'} → ${v}, ${plTxt} · 총 ${fmtG(total)}`,()=>sellGood(gid,n,v)]);
+  });
+  const infoHtml=`<div class="mktinfo">${cargoLine()}<br>${infoRows.join(' ')||'<small>이 항구에서 파는 교역품이 없습니다.</small>'}</div>`;
+  panel(`<h2>📦 교역소 · ${pName}</h2>${infoHtml}<small>판매가 = 시세 × ${Math.round((0.9+stat(1)*.005+sellB)*100)}%${sellB?` (선박·선수상 판매 보너스 +${Math.round(sellB*100)}%)`:''} · 대량 거래 시 해당 품목 시세·재고가 변하고 날이 지나면 서서히 회복됩니다.</small><br>`,...rows,['나가기',town]);
+}
+function buyGood(g,n){
+  if(n<=0)return;
+  const pi=S.port,tr=trendInfo(pi,g),st=stockInfo(pi,g);
+  const buyP=Math.max(1,Math.round(price[g]*tr*(job(0)?.9:1)));
+  n=Math.max(0,Math.min(n,st.q,Math.floor(num(S.gold)/buyP),cargoParts().free));
+  if(n<=0)return;
+  const oldN=S.cargo[g]||0;
+  const ab=S.avgBuy||(S.avgBuy={});const oldAvg=ab[g]!=null?num(ab[g]):buyP;
+  ab[g]=(oldAvg*oldN+buyP*n)/Math.max(1,oldN+n);
+  S.gold=num(S.gold)-n*buyP;S.cargo[g]=oldN+n;st.q-=n;
+  const T=mktTrendMap(),key=mktKey(pi,g);T[key]=Math.min(1.6,(num(T[key])||1)+0.006*n);
+  save();trade();
+}
+function sellGood(g,n,v){
+  if(n<=0||!S.cargo[g])return;
+  n=Math.min(n,S.cargo[g]);
+  const pi=S.port;
+  S.cargo[g]-=n;if(!S.cargo[g]){delete S.cargo[g];if(S.avgBuy)delete S.avgBuy[g];}
+  S.gold=num(S.gold)+v*n;
+  const T=mktTrendMap(),key=mktKey(pi,g);T[key]=Math.max(0.6,(num(T[key])||1)-0.006*n);
+  if((PORTS[pi][3]||[]).includes(g)){const st=stockInfo(pi,g);st.q=Math.min(st.cap,st.q+n);}
+  gain(Math.min(60,Math.floor(v*n/200)+3));
+  save();trade();
 }
 function dockView(){
   draw();save();
@@ -2258,7 +2566,7 @@ function dockView(){
     const sp=SHIPS[si];
     btns.push([`📤 [찾기] ${sp[0]} (예비선으로 꺼내기)`,()=>{res.push(here.splice(di,1)[0]);save();dockView()}]);
     btns.push([`🔄 [기함과 교환] ${sp[0]} (적재 ${sp[1]}·내구 ${sp[2]})`,()=>{
-      if(used()>sp[1]){say(`화물이 ${sp[1]}칸을 넘어 교환할 수 없습니다.`);return;}
+      if(used()>sp[1]){say(`현재 적재(${used()})가 이 배의 적재 한도(${sp[1]})를 넘어 교환할 수 없습니다.`);return;}
       const old=S.ship;
       here.splice(di,1);
       if(old>=0)here.push(old);
@@ -2267,7 +2575,7 @@ function dockView(){
     }]);
   });
   btns.push(['← 조선소로 돌아가기',yard]);
-  panel(`<h2>⚓ 도크 · ${PORTS[S.port][0]}</h2><small>선장 없는 배는 도크에 맡겨 두고 출항해야 합니다.</small><br><b>이 항구 도크:</b> ${here.length?here.map(si=>SHIPS[si][0]).join(', '):'비어 있음'}<br><b>선장 없는 예비선:</b> ${res.length?res.map(si=>SHIPS[si][0]).join(', '):'없음'}<br><b>다른 항구 도크:</b><br>${otherHtml}<br>`,...btns);
+  panel(`<h2>⚓ 도크 · ${PORTS[S.port][0]}</h2>${cargoLine()}<br><small>선장 없는 배는 도크에 맡겨 두고 출항해야 합니다.</small><br><b>이 항구 도크:</b> ${here.length?here.map(si=>SHIPS[si][0]).join(', '):'비어 있음'}<br><b>선장 없는 예비선:</b> ${res.length?res.map(si=>SHIPS[si][0]).join(', '):'없음'}<br><b>다른 항구 도크:</b><br>${otherHtml}<br>`,...btns);
 }
 function yard(){
   draw();save();const fix=(S.max-S.hp)*100,old=Math.floor((ship()[3]||0)/2);
@@ -2287,24 +2595,24 @@ function yard(){
   ];
   const spBtns=SPECIAL_SHIPS.filter(sp=>sp.ports.includes(pName)).map(sp=>{
     const cnt=tokMap[sp.tok]||0, sInfo=SHIPS[sp.idx];
-    const ok=cnt>=1&&S.gold>=sp.gold;
+    const ok=cnt>=1&&num(S.gold)>=sp.gold;
     return [`${sp.label} (${sp.tokName} ${cnt}개 · ${sp.gold.toLocaleString()}G)`,()=>{
       if(cnt<1)return say(`${sp.tokName}가 필요합니다! 인근 해적을 격파해 획득하세요.`);
-      if(S.gold<sp.gold)return say('건조 비용이 부족합니다.');
-      tokMap[sp.tok]--; S.gold-=sp.gold;
+      if(num(S.gold)<sp.gold)return say('건조 비용이 부족합니다.');
+      tokMap[sp.tok]--; S.gold=num(S.gold)-sp.gold;
       S.fleetShips=S.fleetShips||[]; S.fleetShips.push(sp.idx);
       save();
       say(`🎉 ${sInfo[0]} 건조 완료! (예비선에 추가됐어요 — 도크에 맡기거나 선장에게 배정, 또는 직접 교체하세요!)`);
       yard();
     },!ok];
   });
-  panel('<h2>조선소</h2>',
+  panel(`<h2>⚓ 조선소</h2>${cargoLine()}<br>`,
     ...spBtns,
-    [`수리 ${fix}`,()=>{S.gold-=fix;S.hp=S.max;yard()},!fix||S.gold<fix],
+    [`수리 ${fmtG(fix)}`,()=>{S.gold=num(S.gold)-fix;S.hp=S.max;yard()},!fix||num(S.gold)<fix],
     [`⚓ 도크 (보관 ${dockCnt}${resCnt?` · 미배정 ${resCnt}척!`:''})`,dockView],
-    ['배 구입',()=>list(`배 (30척 · 내 능력치: 항해${stat(0)} · 운영${stat(1)} · 전투${Math.max(stat(2),stat(3))})`,SHIPS.slice(0,30).map(([n,cap,hp,cost,,d],i)=>{const req=SHIP_REQ_LV[i]||1,okSt=playerMeetsShip(i),stLbl=shipReqLabel(i),warn=` [${lv()<req?`⚠Lv.${req}`:`Lv.${req}`} · ${okSt?stLbl:`⚠${stLbl}`}]`;return [`${i==S.ship?'✔ ':''}[${SHIP_TYPE_LABEL[i]}] ${n}${warn}: 적재 ${cap}, 내구 ${hp}, ${d}, ${cost}G`,()=>{if(!okSt)return say(`⚠ ${n} 탑승 조건 미달! (${stLbl} 필요)`);S.gold-=cost-old;S.ship=i;S.cap=cap;S.max=S.hp=hp;S.crew=Math.min(S.crew,MAX[i]);if(lv()<req)say(`⚠ ${n} 요구 레벨(Lv.${req}) 미달! 속도·내구 효율 -30% 페널티가 적용됩니다.`);yard()},i==S.ship||!okSt||S.gold<cost-old||used()>cap];}))],
-    ['포 구입',()=>list('포',GUNS.map(([n,p,c,r,d],i)=>[`${i==S.gun?'✔ ':''}${n}${i?` (사거리 ${r}칸 · 피해 ${d} · 2배 ${p*100|0}%)`:''}: ${c}G`,()=>{S.gold-=c;S.gun=i;yard()},i==S.gun||S.gold<c]))],
-    ['선수상 구입',()=>list('선수상',HEADS.map(([n,,c,d],i)=>[`${i==S.head?'✔ ':''}${n} ${d} ${c}`,()=>{S.gold-=c;S.head=i;yard()},i==S.head||S.gold<c]))],['나가기',town]);
+    ['배 구입',()=>list(`배 (30척 · 현재 적재 ${used()}칸 사용 중 · 내 능력치: 항해${stat(0)} · 운영${stat(1)} · 전투${Math.max(stat(2),stat(3))})`,SHIPS.slice(0,30).map(([n,cap,hp,cost,,d],i)=>{const req=SHIP_REQ_LV[i]||1,okSt=playerMeetsShip(i),stLbl=shipReqLabel(i),warn=` [${lv()<req?`⚠Lv.${req}(속도 -30%)`:`Lv.${req}`} · ${okSt?stLbl:`⚠${stLbl}`}]`;return [`${i==S.ship?'✔ ':''}[${SHIP_TYPE_LABEL[i]}] ${n}${warn}: 적재 ${cap}, 내구 ${hp}, ${d}, ${fmtG(cost)}`,()=>{if(!okSt)return say(`⚠ ${n} 탑승 조건 미달! (${stLbl} 필요)`);if(used()>cap)return say(`현재 적재(${used()})가 새 배의 적재 한도(${cap})를 넘어 교체할 수 없습니다.`);if(num(S.gold)<cost-old)return say('금화가 부족합니다.');S.gold=num(S.gold)-(cost-old);S.ship=i;S.cap=cap;S.max=S.hp=hp;S.crew=Math.min(num(S.crew),MAX[i]);if(lv()<req)say(`⚠ ${n} 요구 레벨(Lv.${req}) 미달! 항해 속도 -30% 페널티가 적용됩니다.`);else say(`${n} 구매 완료!`);yard()},i==S.ship||!okSt||num(S.gold)<cost-old||used()>cap];}))],
+    ['포 구입',()=>list('포',GUNS.map(([n,p,c,r,d],i)=>[`${i==S.gun?'✔ ':''}${n}${i?` (사거리 ${r}칸 · 피해 ${d} · 2배 ${p*100|0}%)`:''}: ${fmtG(c)}`,()=>{S.gold=num(S.gold)-c;S.gun=i;yard()},i==S.gun||num(S.gold)<c]))],
+    ['선수상 구입',()=>list('선수상',HEADS.map(([n,,c,d],i)=>[`${i==S.head?'✔ ':''}${n} ${d} ${fmtG(c)}`,()=>{S.gold=num(S.gold)-c;S.head=i;yard()},i==S.head||num(S.gold)<c]))],['나가기',town]);
 }
 const list=(t,b)=>panel(`<h2>${t}</h2>`,...b,['뒤로',yard]);
 function guild(){
@@ -2312,10 +2620,20 @@ function guild(){
   if(q){const ready=q.type=='deliver'?(S.port==q.to||far(me.pos,P(q.to))<=2):q.type=='buy'?S.port==q.from&&(S.cargo[q.g]||0)>=10:S.port==q.from&&S.kills>=q.need;
     const pay=Math.round(q.pay*(1+exploreBonus()));
     const locLine=`<small>현재 위치: <b>${PORTS[S.port][0]}</b>${q.type=='deliver'?` → 목적지: <b>${PORTS[q.to][0]}</b>`:` → 보고처: <b>${PORTS[q.from][0]}</b>`}</small><br>`;
-    return panel(`<h2>조합</h2>진행 중: ${q.text}<br>${locLine}보상 ${pay}${exploreBonus()>0?` (탐험 +${Math.round(exploreBonus()*100)}%)`:''}<br>`,['완료 보고',()=>{if(q.type=='buy'){S.cargo[q.g]-=10;if(!S.cargo[q.g])delete S.cargo[q.g]}S.gold+=pay;gain(Math.round(80*(1+exploreBonus())));S.done=(S.done||0)+1;S.quest=null;say(`의뢰 완료! 금화 ${pay}`);guild()},!ready],['포기',()=>{S.quest=null;guild()}],['나가기',town])}
+    return panel(`<h2>조합</h2>진행 중: ${q.text}<br>${locLine}보상 ${fmtG(pay)}${exploreBonus()>0?` (탐험 +${Math.round(exploreBonus()*100)}%)`:''}<br>`,['완료 보고',()=>{if(q.type=='buy'){S.cargo[q.g]-=10;if(!S.cargo[q.g])delete S.cargo[q.g]}S.gold=num(S.gold)+pay;gain(Math.round(80*(1+exploreBonus())));S.done=(S.done||0)+1;S.quest=null;say(`의뢰 완료! +${fmtG(pay)}`);guild()},!ready],['포기',()=>{S.quest=null;guild()}],['나가기',town])}
   const to=(S.port+1+R(PORTS.length-1))%PORTS.length,g=R(GOODS.length),where=PORTS.find(p=>p[3].includes(g))[0],n=1+R(3);
   const offers=[{type:'deliver',to,text:`${PORTS[to][0]} 조합에 서신 전달`,pay:300+Math.round(dist(S.port,to)*15)},{type:'buy',g,from:S.port,text:`${GOODS[g]} 10개 납품 (산지: ${where})`,pay:BASE[g]*25},{type:'hunt',from:S.port,need:S.kills+n,text:`해적선 ${n}척 격파 후 이곳에 보고`,pay:n*1500}];
-  panel('<h2>조합</h2>의뢰는 하나씩 받을 수 있어요.<br>',...offers.map(o=>[`${o.text}: ${o.pay}`,()=>{S.quest=o;guild()}]),['나가기',town]);
+  panel('<h2>🏛️ 조합</h2>의뢰는 하나씩 받을 수 있어요.<br>',...offers.map(o=>[`${o.text}: ${fmtG(o.pay)}`,()=>{S.quest=o;guild()}]),['나가기',town]);
+}
+function restDay(){
+  if(!S||S.ship<0)return tavern();
+  const u=dailySupplyUse();
+  if(num(S.food)<u||num(S.water)<u){say('식량·물이 부족해 휴식할 수 없습니다.');return tavern();}
+  S.food=Math.max(0,num(S.food)-u);S.water=Math.max(0,num(S.water)-u);
+  S.day=num(S.day)+1;gain(2);marketTick(1);
+  if(S.hp<S.max)S.hp=Math.min(S.max,num(S.hp)+1);
+  if(S.loan&&S.day>S.loan.due)return over();
+  save();draw();say(`🛏️ 하루 휴식! (${date1492(S.day)} · 선체 ${S.hp}/${S.max})`);tavern();
 }
 function tavern(){
   draw();save();const top=MAX[S.ship]||0,add=Math.min(5,top-S.crew);
@@ -2343,8 +2661,9 @@ function tavern(){
   if(local.length){
     local.forEach(i=>{const[n,a,b,c,d,cost,,gen]=OFF[i];const have=S.off.some(o=>!o.custom&&o.id==i);const sal=offSalary({lv:1,custom:false,ship:null});btns.push([have?`${n}(${gen}) · 고용함 (월급 ${sal}G)`:`${n}(${gen}): 항${a} 운${b} 검${c} 포${d}, 스카웃 ${cost}G · 월급 ${sal}G`,()=>{S.gold-=cost;S.off.push({id:i,lv:1,xp:0,s:[a,b,c,d],ship:null,fleet:false,loyalty:70});tavern()},have||S.gold<cost])});
   }
+  btns.push(['🛏️ 하루 휴식 (식량·물 1일분 소비 · 선체 +1)',restDay,!S.ship||S.ship<0]);
   btns.push(['나가기',town]);
-  panel(`<h2>주점 · ${PORTS[S.port][0]}</h2>${hostBox}`,...btns);
+  panel(`<h2>🍺 주점 · ${PORTS[S.port][0]}</h2>${hostBox}`,...btns);
 }
 function tap(x,y){
   if(B)return btap(x,y);if(busy)return;
@@ -2365,16 +2684,16 @@ function tap(x,y){
   }
   if(nearPorts.length>1){
     return panel('<h2>어느 항구로 갈까요?</h2>근처에 여러 항구가 모여 있어요.<br>',
-      ...nearPorts.slice(0,8).map(({i})=>[`${i==S.port?'📍 ':''}${PORTS[i][0]} (약 ${Math.ceil(far(me.pos,P(i))/6)}일)`,()=>{
+      ...nearPorts.slice(0,8).map(({i})=>[`${i==S.port?'📍 ':''}${PORTS[i][0]} (약 ${sailDaysTo(i)}일)`,()=>{
         if(!timer&&far(me.pos,P(i))<1){S.port=i;market();return town()}
-        panel(`<b>${PORTS[i][0]}</b>까지 약 ${Math.ceil(far(me.pos,P(i))/6)}일 이상<br>`,['출항',()=>sail(i)],['취소',back]);
+        panel(`<b>${PORTS[i][0]}</b>까지 약 ${sailDaysTo(i)}일 이상<br>`,['출항',()=>sail(i)],['취소',back]);
       }]),
       ['취소',back]);
   }
   if(nearPorts.length===1){
     const i=nearPorts[0].i;
     if(!timer&&far(me.pos,P(i))<1){S.port=i;market();return town()}
-    panel(`<b>${PORTS[i][0]}</b>까지 약 ${Math.ceil(far(me.pos,P(i))/6)}일 이상<br>`,['출항',()=>sail(i)],['취소',back]);
+    panel(`<b>${PORTS[i][0]}</b>까지 약 ${sailDaysTo(i)}일 이상<br>`,['출항',()=>sail(i)],['취소',back]);
   }
 }
 function input(){
@@ -2404,7 +2723,7 @@ function input(){
     }]);
     btns.push([`📂 슬롯 ${k} 불러오기`,()=>{
       if(!data||!data.S){say(`슬롯 ${k}이 비어 있습니다.`);return;}
-      S=data.S;
+      S=normalizeS(data.S);
       if(data.pos)S.pos=data.pos;
       closeOverlays();
       ensureACtx();
@@ -2427,12 +2746,14 @@ if(nvSL)nvSL.onclick=()=>{if(!navOk())return;saveLoadView();};
 setInterval(()=>{if(typeof S!=='undefined'&&S&&!B){try{save();}catch(e){}}},300000);
 $('dest').onclick=focusDest;
 const navOk=()=>typeof S!=='undefined'&&S&&!B;
-const nvSail=$('nv-sail'),nvTrade=$('nv-trade'),nvYard=$('nv-yard'),nvStory=$('nv-story'),nvFleet=$('nv-fleet');
-if(nvSail)nvSail.onclick=()=>{if(!navOk())return;if(far(me.pos,P(S.port))<=1)town();else atSea();};
-if(nvTrade)nvTrade.onclick=()=>{if(!navOk())return;if(far(me.pos,P(S.port))<=1)trade();else say('교역소는 항구에서만 이용할 수 있습니다.');};
-if(nvYard)nvYard.onclick=()=>{if(!navOk())return;if(far(me.pos,P(S.port))<=1)yard();else say('조선소·도크는 항구에서만 이용할 수 있습니다.');};
-if(nvStory)nvStory.onclick=()=>{if(!navOk())return;storyView();};
-if(nvFleet)nvFleet.onclick=()=>{if(!navOk())return;info(town);};
+const atPortNow=()=>navOk()&&!timer&&far(me.pos,P(S.port))<=1;
+const nvTown=$('nv-town'),nvTrade=$('nv-trade'),nvYard=$('nv-yard'),nvTavern=$('nv-tavern'),nvInfo=$('nv-info'),nvDepart=$('nv-depart');
+if(nvTown)nvTown.onclick=()=>{if(!navOk())return;if(timer)stop();if(atPortNow())town();else atSea();};
+if(nvTrade)nvTrade.onclick=()=>{if(!navOk())return;atPortNow()?trade():say('교역소는 항구에서만 이용할 수 있습니다.');};
+if(nvYard)nvYard.onclick=()=>{if(!navOk())return;atPortNow()?yard():say('조선소·도크는 항구에서만 이용할 수 있습니다.');};
+if(nvTavern)nvTavern.onclick=()=>{if(!navOk())return;atPortNow()?tavern():say('주점은 항구에서만 이용할 수 있습니다.');};
+if(nvInfo)nvInfo.onclick=()=>{if(!navOk())return;info(atPortNow()?town:()=>atSea());};
+if(nvDepart)nvDepart.onclick=()=>{if(!navOk())return;if(atPortNow())depart();else{if(timer)stop();atSea();}};
   $('mine').onclick=()=>{
     if(B){say('전투 중에는 노란 돛이 내 기함입니다! 바다를 터치해 이동하세요.');return}
     if(!me||!S)return;
@@ -2442,6 +2763,7 @@ if(nvFleet)nvFleet.onclick=()=>{if(!navOk())return;info(town);};
   };
 }
 function begin(){
+  normalizeS(S);
   B=null;if(S.loan&&!S.loan.y){S.loan.due+=335;S.loan.y=1}
   me={pos:S.pos||P(S.port),path:[],dest:null,chase:null,dir:1};
   npcs=[];
@@ -2469,8 +2791,11 @@ function openCharSelect(){
 function startJob(i){
   stop();B=null;busy=false;cam=null;
   const si=START_SHIPS[i],sp=SHIPS[si];
-  S=fresh();S.job=i;S.port=START_PORTS[i];S.seen={[S.port]:1};S.pos=P(S.port);
+  S=fresh();S.v=81;S.job=i;S.port=START_PORTS[i];S.seen={[S.port]:1};S.pos=P(S.port);
   S.ship=si;S.cap=sp[1];S.max=S.hp=sp[2];S.crew=Math.max(10,MIN[si]+2);
+  const _cap=sp[1];
+  S.food=Math.min(20,Math.max(6,Math.round(_cap*0.25)));S.water=S.food;
+  S.ball=Math.min(12,Math.max(3,Math.round(_cap*0.10)));S.mat=Math.min(5,Math.max(1,Math.round(_cap*0.04)));
   S.stats[[1,2,0,0,1,3][i]]+=[3,3,2,3,2,3][i];
   say(`${PORTS[S.port][0]}에서 ${JOBS[i][0]}(${sp[0]})의 항해가 시작됩니다!`);
   closeOverlays();begin();
@@ -2562,7 +2887,7 @@ function desiredMode(){
   if(introOpen||charOpen)return 'sea';
   if(B)return 'battle';
   if(!timer&&me&&!me.path.length&&S&&far(me.pos,P(S.port))<1){
-    const reg=typeof portReg==='function'?portReg(S.port):0;
+    const reg=portRegion(S.port);
     return reg===0?'port':`reg_${reg}`;
   }
   return 'sea';
@@ -2610,26 +2935,21 @@ function bindPad(){
   const map=[['d-up',0,-1],['d-down',0,1],['d-left',-1,0],['d-right',1,0]];
   map.forEach(([id,dx,dy])=>{
     const el=$(id);if(!el)return;
-    const go_=e=>{e.preventDefault();padDir={x:dx,y:dy}};
-    const st_=e=>{e.preventDefault();if(padDir.x===dx&&padDir.y===dy)padDir={x:0,y:0}};
-    el.addEventListener('pointerdown',go_);
-    el.addEventListener('pointerup',st_);
-    el.addEventListener('pointercancel',st_);
-    el.addEventListener('pointerleave',st_);
-    el.addEventListener('touchstart',go_,{passive:false});
-    el.addEventListener('touchend',st_,{passive:false});
+    el.addEventListener('pointerdown',e=>{e.preventDefault();if(B&&B.phase==='player')battleMove(dx,dy);});
+    el.addEventListener('contextmenu',e=>e.preventDefault());
   });
   document.addEventListener('keydown',e=>{
     if(!B)return;
-    if(e.key==='ArrowUp'||e.key==='w')padDir={x:0,y:-1};
-    else if(e.key==='ArrowDown'||e.key==='s')padDir={x:0,y:1};
-    else if(e.key==='ArrowLeft'||e.key==='a')padDir={x:-1,y:0};
-    else if(e.key==='ArrowRight'||e.key==='d')padDir={x:1,y:0};
-  });
-  document.addEventListener('keyup',e=>{
-    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].includes(e.key))padDir={x:0,y:0};
+    const k=(e.key||'').toLowerCase();
+    let dx=0,dy=0;
+    if(k==='arrowup'||k==='w')dy=-1;else if(k==='arrowdown'||k==='s')dy=1;else if(k==='arrowleft'||k==='a')dx=-1;else if(k==='arrowright'||k==='d')dx=1;
+    if(dx||dy){e.preventDefault();if(B.phase==='player')battleMove(dx,dy);return;}
+    if(k==='q'||k==='tab'){e.preventDefault();cycleTarget();return;}
+    if(k===' '||k==='enter'){e.preventDefault();if(B.phase==='player')fire();return;}
+    if(k==='escape'){e.preventDefault();if(B.phase==='player')endTurn();return;}
   });
 }
+bindPad();
 bindPad();
 
 let armed;$('new').onclick=()=>{const b=$('new');clearTimeout(armed);if(b.textContent=='새 게임'){b.textContent='한 번 더 누르면 저장 삭제';armed=setTimeout(()=>b.textContent='새 게임',3000);return}b.textContent='새 게임';start()};
@@ -2638,10 +2958,10 @@ try{const raw=JSON.parse(localStorage.getItem('voyage5'));if(raw&&raw.cargo)save
 if(savedGame){
   $('btn-continue').style.display='block';
   $('btn-new-start').className='intro-btn secondary';
-  $('btn-continue').onclick=()=>{S=savedGame;closeOverlays();ensureACtx();audioUnlocked=true;begin();syncMusic(true)};
+  $('btn-continue').onclick=()=>{S=normalizeS(savedGame);closeOverlays();ensureACtx();audioUnlocked=true;begin();syncMusic(true)};
 }
 const _bls=$('btn-load-slot');
-if(_bls)_bls.onclick=()=>{closeOverlays();if(!S){S={job:0,port:0,day:0,gold:3000,exp:0,stats:[2,2,2,2],ship:0,cap:25,hp:25,max:25,crew:10,cargo:{},food:20,water:20,ball:10,mat:3,gun:0,head:0,off:[],seen:{},kills:0,done:0};me={pos:P(0),path:[],dest:null,chase:null};}saveLoadView(()=>{document.getElementById('intro-overlay').style.display='flex';});};
+if(_bls)_bls.onclick=()=>{closeOverlays();if(!S){S=normalizeS({v:81,job:0,port:0,day:1,gold:3000,exp:0,stats:[2,2,2,2],ship:0,cap:30,hp:20,max:20,crew:10,cargo:{},food:8,water:8,ball:4,mat:1,gun:0,head:0,off:[],seen:{},kills:0,done:0,bank:0});me={pos:P(0),path:[],dest:null,chase:null};}saveLoadView(()=>{document.getElementById('intro-overlay').style.display='flex';});};
 $('btn-new-start').onclick=openCharSelect;
 $('char-back').onclick=()=>{$('char-overlay').style.display='none';$('intro-overlay').style.display='flex';syncMusic()};
 updateSndBtns();
