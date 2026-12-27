@@ -1,7 +1,9 @@
-const CACHE = 'gababo-samgukji-v2-16';
+const CACHE = 'gababo-samgukji-v2-17';
 const CORE = [
   './',
   './index.html',
+  './net-config.js',
+  './net-multi.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

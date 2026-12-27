@@ -162,6 +162,7 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 .intro-actions button{margin:0;padding:10px 22px;font-size:.98rem;font-weight:700;border-radius:999px;cursor:pointer;backdrop-filter:blur(6px)}
 .intro-actions .start-btn{background:linear-gradient(135deg,rgba(201,157,54,.92),rgba(240,199,106,.95));color:#121d22;border:1px solid #ffe49c;box-shadow:0 4px 20px rgba(0,0,0,.5)}
 .intro-actions .skip-btn{background:rgba(16,28,34,.68);color:#f3e7bd;border:1px solid rgba(212,175,85,.55)}
+@media (max-width:560px){.intro-actions{flex-wrap:wrap;gap:8px;padding:0 12px}.intro-actions button{padding:9px 14px!important;font-size:.88rem!important}}
 
 .version-tag{font-size:.78rem;font-weight:700;color:var(--ink);opacity:.65;letter-spacing:.06em;padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
 @keyframes intro-title-life{
@@ -278,6 +279,7 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
   </div>
   <div class="intro-actions">
     <button type="button" id="intro-start" class="start-btn">⚔️ 게임 시작</button>
+    <button type="button" id="intro-net-btn" class="skip-btn net-entry-btn">⚔️ 네트워크 대전</button>
     <button type="button" id="intro-sound-btn" class="skip-btn">🔊 오프닝 소리 켜기</button>
   </div>
 </div>
@@ -288,13 +290,14 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
   <button type="button" onclick="document.getElementById('map').style.width=(this.big=!this.big)?'180%':'100%';this.textContent=this.big?'지도 축소':'지도 확대'">지도 확대</button>
   <button type="button" id="intro-replay">오프닝 보기</button>
   <button type="button" id="bgm-toggle">🔊 음악 켜기</button>
+  <button type="button" id="top-net-btn">⚔️ 네트워크 대전</button>
   <button type="button" id="shop-open" class="shop-btn">🛒 상점</button>
 </div>
 <div class="inv-bar" id="inv-bar"></div>
 <div class="map-box"><svg id="map" viewBox="0 0 360 400"></svg></div>
 <div id="panel"></div>
 <div id="log"></div>
-<div class="footer-bar"><span class="version-tag">v2-16</span><button id="reset">처음부터</button></div>
+<div class="footer-bar"><span class="version-tag">v2-17</span><button id="reset">처음부터</button></div>
 <div id="shop-modal" role="dialog" aria-modal="true" aria-label="가바보삼국지 상점">
   <div class="shop-card">
     <div class="shop-head"><h2>🛒 군량·책략 상점</h2><button type="button" class="shop-close" id="shop-close">닫기</button></div>
@@ -430,7 +433,10 @@ function start(){
   const gWrap=document.createElement('div');gWrap.className='scene-grid';
   SC.forEach((x,i)=>gWrap.append(btn(`${i+1}. ${x[0]} (${x[1]}년)`,()=>load(i))));
   const fWrap=document.createElement('div');fWrap.className='scene-foot';fWrap.append(btn('📖 게임 방법',()=>help(start)));
-  panel('<b>시나리오를 고르세요</b>',gWrap,fWrap);
+  const nWrap=document.createElement('div');nWrap.className='net-entry-row';
+  const netBtn=btn('⚔️ 네트워크 대전 (1:1 온라인)',()=>{if(window.NetMulti)window.NetMulti.open()});
+  netBtn.id='title-net-btn';netBtn.className='net-entry-btn';nWrap.append(netBtn);
+  panel('<b>시나리오를 고르세요</b>',gWrap,fWrap,nWrap);
 }
 const factionCities=f=>own.filter(o=>o===f).length;
 const territoryBonus=f=>Math.min(6,Math.max(0,factionCities(f)-1)); // 성 2개부터 추가 1개당 장수 최대 병력 +1만 (최대 +6만)
@@ -1590,4 +1596,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       .catch(() => {});
   });
 }
-</script></body></html>
+</script>
+<script src="./net-config.js"></script>
+<script src="./net-multi.js"></script>
+</body></html>
