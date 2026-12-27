@@ -375,6 +375,9 @@ declare
   v_loser       text;
   v_next_state  jsonb;
 begin
+  if p_client_id is null or length(trim(p_client_id)) = 0 then
+    raise exception 'CLIENT_ID_REQUIRED';
+  end if;
   if p_pick is null or p_pick not in (0, 1, 2) then
     raise exception 'INVALID_PICK';
   end if;
@@ -523,6 +526,9 @@ as $$
 declare
   v_deleted integer;
 begin
+  if p_client_id is null or length(trim(p_client_id)) = 0 then
+    raise exception 'CLIENT_ID_REQUIRED';
+  end if;
   delete from public.net_rooms
    where code = upper(regexp_replace(coalesce(p_code, ''), '\s+', '', 'g'))
      and host_id = p_client_id
@@ -544,6 +550,9 @@ as $$
 declare
   v_room public.net_rooms;
 begin
+  if p_client_id is null or length(trim(p_client_id)) = 0 then
+    raise exception 'CLIENT_ID_REQUIRED';
+  end if;
   update public.net_rooms
      set updated_at = now()
    where code = upper(regexp_replace(coalesce(p_code, ''), '\s+', '', 'g'))
@@ -573,6 +582,9 @@ declare
   v_loser   text;
   v_seq     integer;
 begin
+  if p_client_id is null or length(trim(p_client_id)) = 0 then
+    raise exception 'CLIENT_ID_REQUIRED';
+  end if;
   select * into v_room
     from public.net_rooms
    where code = upper(regexp_replace(coalesce(p_code, ''), '\s+', '', 'g'))
@@ -647,6 +659,9 @@ declare
   v_is_host boolean;
   v_seq     integer;
 begin
+  if p_client_id is null or length(trim(p_client_id)) = 0 then
+    raise exception 'CLIENT_ID_REQUIRED';
+  end if;
   select * into v_room
     from public.net_rooms
    where code = upper(regexp_replace(coalesce(p_code, ''), '\s+', '', 'g'))
