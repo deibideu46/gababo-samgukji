@@ -85,12 +85,7 @@ body.in-battle #mapctrl{display:none!important}
 .job-desc{font-size:.72rem;color:#e8dfc4;margin-top:3px;line-height:1.3}
 .cap-row{display:flex;gap:10px;align-items:center;margin-bottom:6px}
 .cap-pic{width:56px;height:70px;object-fit:cover;object-position:top;border-radius:8px;border:1.5px solid #b8943f;flex-shrink:0}
-#dpad{display:none;position:absolute;left:8px;bottom:8px;z-index:6;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,40px);gap:4px;justify-content:center;touch-action:none}
-#dpad.on{display:grid}
-#dpad button{margin:0;padding:0;min-height:0;font-size:17px;font-weight:800;border-radius:9px;background:linear-gradient(180deg,#4a301a,#2a1a0e);color:#ffe6a3;border:1.5px solid var(--gold2);touch-action:none;user-select:none}
-#dpad button:active{background:#c89c3b;color:#111}
-body.in-battle #dpad{display:none!important}
-body.in-battle #dpad.on{display:grid!important}
+/* v85: 전투 화살표(방향키) 이동 패드 제거 — 타일 터치/클릭·키보드 이동만 사용 */
 body.in-battle #map{max-width:420px;border-color:#c9a96e;border-width:2px}
 body.in-battle #panel{background:linear-gradient(180deg,#3a1416,#220b0d)!important;color:#f0dfba!important;border:2px solid #c9a96e!important;border-radius:8px!important;box-shadow:0 4px 14px rgba(0,0,0,.6)!important;padding:7px 8px}
 body.in-battle #panel b{color:#ffe49b}
@@ -155,7 +150,6 @@ body.in-battle #panel button:disabled{opacity:.42!important}
   #char-grid{grid-template-columns:repeat(3,1fr);max-width:960px;gap:8px}
   .job-card img{aspect-ratio:16/10;max-height:32dvh}
   .job-desc{font-size:.7rem}
-  #dpad{left:10px;bottom:10px}
   body.in-battle #map{max-width:100%}
 }
 @media (max-height:560px) and (orientation:landscape){
@@ -322,10 +316,6 @@ body.in-battle #panel button:disabled{opacity:.42!important}
     <canvas id="map" width="360" height="400"></canvas>
     <div id="mapctrl">
       <button id="in" title="확대">＋</button><button id="out" title="축소">－</button><button id="mine">내 배</button><button id="dest">📍 목적지</button><button id="snd">🔊 음악 끄기</button><button id="saveload">💾 저장</button>
-    </div>
-    <div id="dpad" aria-label="전투 이동 버튼">
-      <span></span><button id="d-up" type="button">▲</button><span></span>
-      <button id="d-left" type="button">◀</button><button id="d-down" type="button">▼</button><button id="d-right" type="button">▶</button>
     </div>
   </div>
 </section>
@@ -957,6 +947,26 @@ function stockInfo(pi,g){
   return o;
 }
 function marketTick(dDays){if(!(dDays>0)||typeof S==='undefined'||!S)return;const T=mktTrendMap(),M=mktStockMap();const decay=1-Math.exp(-dDays/40);for(const k in T){const v=num(T[k])||1;const nv=v+(1-v)*decay;if(Math.abs(nv-1)<0.003)delete T[k];else T[k]=Math.round(nv*10000)/10000}const today=Math.floor(num(S.day)||1);for(const k in M){const o=M[k];if(!o||typeof o!=='object')continue;if(today>=num(o.next)){const [pi,g]=k.split('_').map(Number);const cap=goodStockCap(g);o.cap=cap;o.q=cap;o.next=today+goodRestockDays(pi,g);}}}
+// v85: 같은 해역·같은 레벨 주점 항해사의 평균 능력치 (해역 주점 항해사 풀의 기본 능력치 평균 + 주점 항해사 레벨 성장 1/레벨, 최대 Lv.45)
+function tavernBaseStats(reg,L){
+  const pool=OFF.filter(x=>x[6]===reg),list=pool.length?pool:OFF;
+  const s=[0,0,0,0];
+  list.forEach(x=>{for(let i=0;i<4;i++)s[i]+=x[1+i]});
+  for(let i=0;i<4;i++)s[i]/=list.length;
+  const cap=Math.max(1,Math.min(45,Math.floor(num(L))||1));
+  for(let l=2;l<=cap;l++)s[l%4]++;
+  return s;
+}
+// v85: NPC 상선(+12~15%)·해적(+15~18%) 선장 능력치 — 반올림으로 우위가 10% 아래로 떨어지면 +1 보정
+function npcCaptainStats(pirate,reg,L){
+  const base=tavernBaseStats(reg,L);
+  const boost=pirate?1.15+Math.random()*0.03:1.12+Math.random()*0.03;
+  const s=base.map(v=>Math.max(1,Math.round(v*boost)));
+  const total=base.reduce((a,b)=>a+b,0);
+  let sum=s.reduce((a,b)=>a+b,0);
+  while(sum<total*1.10){s[R(4)]++;sum++;}
+  return s;
+}
 function spawn(pirate,region,legendIdx){
   const reg=typeof region=='number'?region:R(REG_PORTS.length);
   const rlist=regPortIdxs(reg);
@@ -973,11 +983,8 @@ function spawn(pirate,region,legendIdx){
   const lv_=L?Math.max(1,Math.min(60,regBase+L.lvBonus+R(3))):Math.max(1,Math.min(60,regBase+R(3)+plv));
   const isF=Math.random()<0.5;
   const capName=L?L.name:(isF?CAP_F:CAP_M)[R(isF?CAP_F.length:CAP_M.length)];
-  // v84: NPC 상선·해적 선장은 일반 주점 항해사보다 훨씬 뛰어난 기본 능력치
-  const baseStat=6+Math.floor(lv_*1.0);
-  const capStats=L?L.capStats.slice():pirate
-    ?[baseStat+2+R(2),baseStat+R(2),baseStat+3+R(2),baseStat+3+R(2)]
-    :[baseStat+1+R(2),baseStat+1+R(2),baseStat+R(2),baseStat+1+R(2)];
+  // v85: NPC 상선·해적 선장 — 같은 레벨 주점 항해사보다 '조금 강한' 정도 (상선 약 +14% · 해적 약 +17% · 전설 해적은 보스급 유지)
+  const capStats=L?L.capStats.slice():npcCaptainStats(pirate,reg,lv_);
   // v84: 해역이 높을수록 더 큰 배 + 해역·레벨에 따라 포 종류·설치 개수(최대 포수 내) 상승
   const tier=Math.max(0,Math.min(9,Math.floor((lv_-1)/4)));
   const shipIdx=L?L.shipIdx:(pirate?Math.min(19,10+tier):Math.min(29,20+tier));
@@ -1190,7 +1197,7 @@ function meet(n){
     panel(`<h2>${n.name}</h2>${cTag}<br>`,['교섭: 식량·물 10씩 (60G)',()=>{const a1=addSupply('food',10),a2=addSupply('water',10);S.gold=num(S.gold)-60;say(`식량 +${a1}, 물 +${a2} (남은 적재 ${freeCargo()})`);save();leave()},num(S.gold)<60],['교섭: 정보 얻기',()=>{const g=R(GOODS.length),k=PORTS.findIndex(p=>p[3].includes(g));say(`“${GOODS[g]}은(는) ${k>=0?PORTS[k][0]:'어느 항구'}에서 싸게 팔더군요.”`);leave()}],['약탈 전투',fightIt],['지나가기',leave]);
   }
 }
-let B=null,padDir={x:0,y:0};const showPad=on=>{const d=$('dpad');if(d)d.classList.toggle('on',!!on);document.body.classList.toggle('in-battle',!!on)};
+let B=null;const setBattleUI=on=>{document.body.classList.toggle('in-battle',!!on)};
 const GCOLS=12,GROWS=9,GCELL=30,GTOP=58;
 const mdis=(a,b)=>Math.abs(a.gx-b.gx)+Math.abs(a.gy-b.gy);
 const gCenter=(gx,gy)=>[gx*GCELL+GCELL/2,GTOP+gy*GCELL+GCELL/2];
@@ -1253,9 +1260,9 @@ function battle(n, storyOpts){
     return{type,lv:cLv,isLeader:k===0,gx:fPos[k][0],gy:fPos[k][1],dir:-1,hp,max:hp,sail:100,crew,crewMax:crew,sword:3+Math.floor(cLv*0.85)+R(3),gun:Math.min(22,Math.floor(cLv*0.9)),eqW:fEqW,eqA:fEqA,shipIdx:type,gunLoad:gl,gunType:gT,gunCount:gl[gT],gunPower:gunLoadPower(gl),gunRange:gunLoadRange(gl)};
   });
   B={n,count,cLv,storyOpts:storyOpts||null,caught:[],shots:[],floats:[],turn:1,phase:'player',moves:flagMaxMoves(),acted:false,wind:windDirs[R(4)],
-    msg:`1턴 · 이동 패드(▲▼◀▶/WASD) 또는 파란 칸 터치 · 적선 클릭 = 타겟 지정 (기본 목표: 적 대장함)${storyOpts&&storyOpts.allies?' · 지원군 위임 참전!':''}`,
+    msg:`1턴 · 파란 칸 터치(또는 방향키/WASD)로 이동 · 적선 클릭 = 타겟 지정 (기본 목표: 적 대장함)${storyOpts&&storyOpts.allies?' · 지원군 위임 참전!':''}`,
     allies,foes,target:foes[0]||null,flagSail:100,shake:0,fxTimer:null};
-  showPad(true);bdraw();bpanel();
+  setBattleUI(true);bdraw();bpanel();
 }
 function nearest(a,l){return l.slice().sort((x,y)=>mdis(a,x)-mdis(a,y))[0];}
 function dis(a,b){return mdis(a,b);}
@@ -1564,7 +1571,7 @@ function recruitChanceOf(capObj,n){
   return Math.max(0.08,Math.min(0.9,Math.round(p*100)/100));
 }
 function win(k){
-  stop();showPad(false);padDir={x:0,y:0};
+  stop();setBattleUI(false);
   if(typeof playFanfare==='function')playFanfare('win');
   const n=B.n,cLv=n.lv||1,got=[];
   const legendBonus=n.legend!=null?2.5:1;
@@ -1573,7 +1580,7 @@ function win(k){
     const cb=B.storyOpts.onWin;
     B.storyOpts=null;
     S.gold+=g;gain(Math.round(25*k+cLv*2));if(n.pirate)S.kills++;
-    busy=false;B=null;showPad(false);padDir={x:0,y:0};
+    busy=false;B=null;setBattleUI(false);
     return cb();
   }
   for(let t=1+R(3);t>0;t--){const id=R(GOODS.length),q=Math.min(S.cap-used(),3+R(8));if(q>0){S.cargo[id]=(S.cargo[id]||0)+q;got.push(`${GOODS[id]} ${q}개`)}}
@@ -1647,7 +1654,7 @@ function showRecruitModal(c,success){
   box.innerHTML=`<img class="recruit-ava" src="${officerAvatarSvg(c)}" alt="${c.name}">
    <div class="recruit-banner">${success?'🎉 등용 성공! 🎉':'💔 등용 실패…'}</div>
    <div class="recruit-name">${c.name} (${c.gender} · Lv.${c.lv}${c.pirate?' · 해적 선장':' · 상선 선장'})</div>
-   <div class="recruit-stats">${c.s.map((v,i)=>`${STAT[i]} <b>${v}</b>`).join(' · ')}<br>등용 확률 ${Math.round(c.recruitChance*100)}% · 주점 항해사보다 뛰어난 능력치!</div>
+   <div class="recruit-stats">${c.s.map((v,i)=>`${STAT[i]} <b>${v}</b>`).join(' · ')}<br>등용 확률 ${Math.round(c.recruitChance*100)}% · 주점 항해사보다 조금 뛰어난 능력치!</div>
    <div class="recruit-quote">${quote}</div>
    <button type="button" id="recruit-ok">${success?'항해사로 합류 — 계속':'계속'}</button>`;
   $('recruit-ok').onclick=()=>{ov.classList.remove('on');winPanel();};
@@ -1708,7 +1715,7 @@ function lose(){
   const loyMsg=drops.length?`<br>💔 패배로 충성도 하락: ${drops.join(', ')}`:'';
   finish(`패배. 교역품을 모두 잃었습니다. (식량·물은 그대로 유지됩니다!)${loyMsg}`,true);
 }
-function finish(m,defeat){stop();showPad(false);padDir={x:0,y:0};say(m);if(B&&B.n)B.n.cool=80;if(B&&B.fxTimer)clearInterval(B.fxTimer);B=null;WIN=null;busy=false;me.chase=null;if(defeat){me.path=[];me.dest=null;return atSea(`<h2>패배</h2>${m}${S.crew<MIN[S.ship]?`<br>선원 부족(${S.crew}/${MIN[S.ship]}명)으로 절반 속도로 피항할 수 있어요.`:''}`)}if(me.dest!=null)go();else atSea()}
+function finish(m,defeat){stop();setBattleUI(false);say(m);if(B&&B.n)B.n.cool=80;if(B&&B.fxTimer)clearInterval(B.fxTimer);B=null;WIN=null;busy=false;me.chase=null;if(defeat){me.path=[];me.dest=null;return atSea(`<h2>패배</h2>${m}${S.crew<MIN[S.ship]?`<br>선원 부족(${S.crew}/${MIN[S.ship]}명)으로 절반 속도로 피항할 수 있어요.`:''}`)}if(me.dest!=null)go();else atSea()}
 function wreck(){
   stop();const i=PORTS.map((p,i)=>i).sort((a,b)=>far(me.pos,P(a))-far(me.pos,P(b)))[0];
   Object.assign(S,{port:i,ship:-1,cap:0,hp:0,max:0,crew:0,cargo:{},food:0,water:0,ball:0,mat:0,gun:0,head:0,starve:0});
@@ -1920,7 +1927,7 @@ function info(back, tab){
   }else if(T==='officers'){
     const roleTag=o=>{if(o.trade&&o.ship!=null)return['자동무역','trade'];if(o.fleet&&o.ship!=null)return['함대','fleet'];if(o.ship!=null)return['선장',''];return['대기',''];};
     const totalSal=S.off.reduce((s,o)=>s+offSalary(o),0);
-    html=`<div class="icard"><h3>🧑‍✈️ 항해사 — ${S.off.length}명 (매달 말일 급여 합계 ${totalSal.toLocaleString()}G)</h3><small>Lv.10 이상이면 함대·자동무역 선장으로 임명할 수 있어요. NPC 상선·해적 선장 출신은 주점 항해사보다 능력치가 뛰어납니다.</small></div>`;
+    html=`<div class="icard"><h3>🧑‍✈️ 항해사 — ${S.off.length}명 (매달 말일 급여 합계 ${totalSal.toLocaleString()}G)</h3><small>Lv.10 이상이면 함대·자동무역 선장으로 임명할 수 있어요. NPC 상선·해적 선장 출신은 주점 항해사보다 능력치가 조금 더 뛰어납니다.</small></div>`;
     html+=(S.off.map(o=>{
       const loy=Math.floor(o.loyalty==null?(o.custom?40:70):o.loyalty);
       const grace=(o.custom&&o.recruitedDay!=null&&loy<60)?` · 유예 D-${Math.max(0,30-Math.floor(S.day-o.recruitedDay))}`:'';
@@ -3101,7 +3108,7 @@ function bindEndingUi(){
 bindEndingUi();
 
 function town(){
-  showPad(false);padDir={x:0,y:0};
+  setBattleUI(false);
   if(typeof S==='undefined'||!S||!me)return;
   busy=false;S.pos=me.pos;
   if(S.ship<0&&S.loan&&num(S.gold)+num(S.bank)<SHIPS[0][3])return over();
@@ -3706,13 +3713,7 @@ function toggleSound(){
 }
 $('intro-snd').onclick=e=>{e.stopPropagation();toggleSound()};
 paint();input();
-function bindPad(){
-  const map=[['d-up',0,-1],['d-down',0,1],['d-left',-1,0],['d-right',1,0]];
-  map.forEach(([id,dx,dy])=>{
-    const el=$(id);if(!el)return;
-    el.addEventListener('pointerdown',e=>{e.preventDefault();if(B&&B.phase==='player')battleMove(dx,dy);});
-    el.addEventListener('contextmenu',e=>e.preventDefault());
-  });
+function bindBattleKeys(){
   document.addEventListener('keydown',e=>{
     if(!B)return;
     const k=(e.key||'').toLowerCase();
@@ -3724,7 +3725,7 @@ function bindPad(){
     if(k==='escape'){e.preventDefault();if(B.phase==='player')endTurn();return;}
   });
 }
-bindPad();
+bindBattleKeys();
 
 let armed;$('new').onclick=()=>{const b=$('new');clearTimeout(armed);if(b.textContent=='새 게임'){b.textContent='한 번 더 누르면 저장 삭제';armed=setTimeout(()=>b.textContent='새 게임',3000);return}b.textContent='새 게임';start()};
 // v83: 첫 화면 '이어하기' → 자동 저장 + 슬롯 1·2·3 선택 화면
