@@ -243,8 +243,8 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 .mon-btn.oracle.empty{border-style:dashed;background:#2a3140;color:#d9d2ee}
 .mon-btn.skip{border-color:#ffd166;background:#4a3511;color:#fff2cc}
 .mon-btn.strat{border-color:#ff8a65;background:#4f2116;color:#ffe6dd}
-#shop-modal,#ad-modal,#revive-modal,#buy-modal{position:fixed;inset:0;z-index:140;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);padding:14px}
-#shop-modal.open,#ad-modal.open,#revive-modal.open,#buy-modal.open{display:flex}
+#shop-modal,#ad-modal,#revive-modal,#buy-modal,#prisoner-modal{position:fixed;inset:0;z-index:140;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);padding:14px}
+#shop-modal.open,#ad-modal.open,#revive-modal.open,#buy-modal.open,#prisoner-modal.open{display:flex}
 .shop-card{width:min(440px,100%);max-height:88vh;overflow:auto;background:#162530;border:2px solid #d4af37;border-radius:16px;padding:16px;color:#edf5fa;box-shadow:0 20px 60px rgba(0,0,0,.7)}
 .shop-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .shop-head h2{margin:0;font-size:1.2rem;color:#ffe28a}
@@ -259,6 +259,11 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 .shop-close{background:#2a4050;color:#fff;border:1px solid #59768b;border-radius:8px;padding:5px 10px;cursor:pointer;font-weight:700}
 .ad-box{width:min(360px,100%);background:#101c24;border:2px solid #5ea8dc;border-radius:16px;padding:22px;text-align:center;color:#eaf4fb}
 .ad-count{font-size:2.4rem;font-weight:900;color:#ffd166;margin:10px 0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);max-width:min(92vw,440px);background:#101c24;border:2px solid #ffd166;color:#fff3cf;padding:10px 14px;border-radius:12px;font-weight:700;font-size:.86rem;line-height:1.4;text-align:center;z-index:220;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.shop-buy.exec{background:linear-gradient(135deg,#9d2f2f,#dc5a4a);color:#fff}
+.prisoner-line{font-size:.8rem;color:#9fb8c8;margin:0 0 10px}
+.retreat-note{font-size:.78rem;color:#ffb3a8;margin-top:6px}
 </style><link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#17262f">
 <meta name="mobile-web-app-capable" content="yes">
@@ -290,7 +295,7 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 <div class="map-box"><svg id="map" viewBox="215 80 480 545"></svg></div>
 <div id="panel"></div>
 <div id="log"></div>
-<div class="footer-bar"><span class="version-tag">삼국기 v4-4</span><button id="reset">처음부터</button></div>
+<div class="footer-bar"><span class="version-tag">삼국기 v4-5</span><button id="reset">처음부터</button></div>
 <div id="shop-modal" role="dialog" aria-modal="true" aria-label="가바보삼국기 상점">
   <div class="shop-card">
     <div class="shop-head"><h2>🛒 군량·책략 상점</h2><button type="button" class="shop-close" id="shop-close">닫기</button></div>
@@ -323,6 +328,18 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
     <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
       <button type="button" class="shop-buy" id="buy-ok">지급 받기 (과금 없음)</button>
       <button type="button" class="shop-close" id="buy-cancel">취소</button>
+    </div>
+  </div>
+</div>
+<div id="prisoner-modal" role="dialog" aria-modal="true" aria-label="포로 처리">
+  <div class="ad-box" style="border-color:#ffd166;width:min(400px,100%)">
+    <div style="font-weight:900;font-size:1.2rem;color:#ffe28a">⛓️ 적장 포획!</div>
+    <p id="prisoner-desc" style="font-size:.9rem;color:#d6e4ee;margin:10px 0 8px;line-height:1.5"></p>
+    <p id="prisoner-extra" class="prisoner-line"></p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
+      <button type="button" class="shop-buy" id="prisoner-recruit">🤝 등용한다</button>
+      <button type="button" class="shop-buy ad" id="prisoner-release">🕊️ 놔준다</button>
+      <button type="button" class="shop-buy exec" id="prisoner-execute">⚔️ 처형한다</button>
     </div>
   </div>
 </div>
@@ -390,6 +407,8 @@ function help(back){
   panel(HELP+'<div class="sub-muted" style="margin:4px 0 2px">‘다시 보지 않기’를 켜면 시나리오를 새로 고를 때 이 설명을 건너뜁니다. 언제든 ‘📖 게임 방법’ 버튼으로 다시 볼 수 있어요.</div>',btn('알겠습니다',back),t);
 }
 let G,own,me,turn,sel,target,pickd,fight,logs,queue;
+const FIELD_CAPTURE_RATE=0.20; // 전장 전투에서 병력 0이 된 장수별 독립 포로 확률
+let prisonerQueue=[],prisonerShowing=false,afterPrisoners=null;
 const $=id=>document.getElementById(id);
 const adj=i=>near[i];
 const at=c=>G.filter(g=>g.c==c);
@@ -410,7 +429,7 @@ const near=[
 ];
 const shape=C.map(()=>'');
 function start(){
-  me=fight=sel=scene=null;queue=[];found=[];asking=false;hired=new Set();F={'-':['공백','#b9b39a']};G=[];own=C.map(()=>'-');turn=1;logs=[];$('log').innerHTML='';draw();
+  stopAuto();prisonerQueue=[];prisonerShowing=false;afterPrisoners=null;closePrisonerModal();me=fight=sel=scene=null;queue=[];found=[];asking=false;hired=new Set();F={'-':['공백','#b9b39a']};G=[];own=C.map(()=>'-');turn=1;logs=[];$('log').innerHTML='';draw();
   const gWrap=document.createElement('div');gWrap.className='scene-grid';
   SC.forEach((x,i)=>gWrap.append(btn(`${i+1}. ${x[0]} (${x[1]}년)`,()=>load(i))));
   const fWrap=document.createElement('div');fWrap.className='scene-foot';fWrap.append(btn('📖 게임 방법',()=>help(start)));
@@ -507,7 +526,7 @@ function choose(){
   const emptyWarn=(!mine&&allPicked)?`<div class="warn-line" id="leave-warn">⚠️ ${C[sel].n}에 남는 장수가 없어 빈 땅이 됩니다!${lordLeaving?' 군주가 떠나 수도도 비게 됩니다.':''}</div>`:'';
   panel(`<div class="info-line"><b>${C[sel].n} → ${C[target].n}</b> · 장수를 여러 명 고를 수 있어요.</div>${mine?'':'<div class="sub-muted" style="margin-bottom:4px">수비: '+(at(target).map(tag).join(', ')||'없음')+'</div>'}${emptyWarn}`,...bs,
     btn(allPicked?'선택 해제':'모두 선택',()=>{pickd=allPicked?new Set():new Set(list);choose()}),
-    btn(mine?'이동':'출진',()=>{const A=[...pickd];if(mine){A.forEach(g=>g.c=target);say(`${A.length}명 ${C[target].n} 이동`);return enemy()}battle(A,sel,target,true)},!pickd.size),btn('취소',idle));
+    btn(mine?'이동':'출진',()=>{const A=[...pickd];if(mine){A.forEach(g=>g.c=target);say(`${A.length}명 ${C[target].n} 이동`);return enemy()}offerAttack(A,sel,target)},!pickd.size),btn('취소',idle));
 }
 function battle(A,from,c,attacking){
   A.sort((a,b)=>b.m-a.m);
@@ -515,24 +534,33 @@ function battle(A,from,c,attacking){
   fight={A,D,from,c,attacking,atkF:A[0]?.f,defF:D[0]?.f,oldOwner:own[c],wall:3,duel:null,used:false,duelUsed:false,aiNextHand:null,revived:false,capLostFactions:new Set(),initCapOwner:(own[c]!=='-'&&G.some(g=>g.f===own[c]&&g.lord&&g.c===c))?own[c]:null,snapA:A.map(g=>({g,t:g.t})),snapD:D.map(g=>({g,t:g.t}))};
   if(!fight.D.length)return finish();
   const mine=attacking?A:fight.D;
+  const rInfo=retreatOptions(c,me);
   draw();
-  panel(`<b>일기토!</b> 나설 장수를 고르세요.<div class="sub-muted" style="margin:4px 0 6px">일기토를 하지 않으면 아군 전체 장수의 병력이 1만씩 감소합니다.</div>`,...mine.map(g=>btn(`${g.n} 무${g.m}`,()=>{
+  const rNote=rInfo.ok?`<div class="sub-muted" style="margin:2px 0 4px">🏳️ 퇴각 가능 — ${josaRo((attacking?C[from].n:C[rInfo.dest].n)+( !attacking&&rInfo.empty?'(빈 땅 점령)':''))} 이동</div>`:`<div class="warn-line" id="retreat-block">${RETREAT_BLOCK_MSG} — 퇴각할 수 없습니다.</div>`;
+  panel(`<b>일기토!</b> 나설 장수를 고르세요.<div class="sub-muted" style="margin:4px 0 6px">일기토를 하지 않으면 아군 전체 장수의 병력이 1만씩 감소합니다.</div>${rNote}`,...mine.map(g=>btn(`${g.n} 무${g.m}`,()=>{
     const a=attacking?g:A[0],d=attacking?fight.D[0]:g;
     fight.duel={a,d,ha:a.m,hd:d.m,maxHa:a.m,maxHd:d.m};fight.lastFx=null;fight.duelEnd=null;show(`상대는 ${(attacking?d:a).n}. 손을 내세요.`);
   })),btn('일기토 안 함 (전체 병력 -1만)',()=>{
     const party=attacking?fight.A:fight.D;
     const lost=[];
+    const foeF=attacking?(fight.defF||own[c]):fight.atkF;
+    const capCity=attacking?c:from;
     for(let idx=party.length-1;idx>=0;idx--){
       const g=party[idx];
       g.t=Math.max(0,g.t-1);
-      if(g.t<=0){lost.push(g.n);party.splice(idx,1);}
+      if(g.t<=0){
+        party.splice(idx,1);
+        if(rollFieldCapture())captureGeneral(g,foeF,capCity);
+        else retreatZeroTroop(g,attacking?from:c,!attacking);
+        lost.push(g.n);
+      }
     }
-    const lostTxt=lost.length?` (${lost.join(', ')} 부대 병력 소진으로 후퇴)`:'';
+    const lostTxt=lost.length?` (${lost.join(', ')} 부대 병력 소진)` : '';
     say(`일기토 회피 · 아군 전체 병력 -1만${lostTxt}`);
     fight.duel=null;fight.lastFx=null;fight.duelEnd=null;
     if(over1())return finish();
     show(`일기토를 피하고 병력전으로 돌입합니다! (아군 전체 -1만${lostTxt})`);
-  }));
+  }),btn('🏳️ 퇴각',doBattleRetreat,!rInfo.ok));
 }
 function safeRearCity(f, exclude){
   const list=C.map((_,i)=>i).filter(i=>own[i]===f&&i!==exclude);
@@ -561,15 +589,209 @@ function promoteCapital(f, exclude){
   newLord.c=rc;
   return {lord:newLord,city:rc};
 }
-function captive(g,f,city){
-  const oldF=g.f,wasLord=!!g.lord;
-  g.lord=false; // 포로가 된 군주는 군주 지위 해제 (상대 수도 2개 버그 방지!)
-  g.f=f;g.c=city;g.t=0;
-  say(`⛓ ${g.n}${wasLord?'(구 군주)':''}, ${F[f][0]}군에 포획`);
-  if(wasLord&&oldF&&oldF!=='-'&&fight){
-    if(!fight.capLostFactions)fight.capLostFactions=new Set();
-    fight.capLostFactions.add(oldF);
+const hasCity=f=>!!f&&f!=='-'&&own.some(o=>o===f);
+function sendToWild(g){
+  if(!TALENT.some(t=>t.n===g.n)&&!G.some(x=>x.n===g.n))TALENT.push({n:g.n,m:g.m});
+}
+function nearestOwnCity(f,base,exclude){
+  const list=C.map((_,i)=>i).filter(i=>own[i]===f&&i!==exclude);
+  if(!list.length)return null;
+  if(base!==undefined&&base!==null){
+    const adjOwn=adj(base).filter(k=>own[k]===f&&k!==exclude);
+    if(adjOwn.length){adjOwn.sort((a,b)=>sum(at(b))-sum(at(a)));return adjOwn[0];}
   }
+  const sr=safeRearCity(f,exclude);
+  return sr!==null?sr:list[0];
+}
+function retreatOptions(city,f){
+  if(!hasCity(f))return {ok:false,empty:false,dest:null};
+  const ownNb=adj(city).filter(k=>own[k]===f);
+  if(ownNb.length){
+    ownNb.sort((a,b)=>{
+      const ea=adj(a).filter(k=>own[k]!==f&&own[k]!=='-').length,eb=adj(b).filter(k=>own[k]!==f&&own[k]!=='-').length;
+      if(ea!==eb)return ea-eb;
+      return sum(at(b))-sum(at(a));
+    });
+    return {ok:true,empty:false,dest:ownNb[0]};
+  }
+  const emptyNb=adj(city).filter(k=>own[k]==='-');
+  if(emptyNb.length){
+    emptyNb.sort((a,b)=>adj(b).filter(k=>own[k]===f).length-adj(a).filter(k=>own[k]===f).length);
+    return {ok:true,empty:true,dest:emptyNb[0]};
+  }
+  return {ok:false,empty:false,dest:null};
+}
+const RETREAT_BLOCK_MSG='주변에 퇴각할 아군/빈 땅 없음';
+function josaRo(name){const ch=name.charCodeAt(name.length-1);const has=(ch>=0xAC00&&ch<=0xD7A3)&&((ch-0xAC00)%28!==0);const rieul=has&&((ch-0xAC00)%28===8);return name+((!has||rieul)?'로':'으로');}
+function josaEul(name){const ch=name.charCodeAt(name.length-1);const has=(ch>=0xAC00&&ch<=0xD7A3)&&((ch-0xAC00)%28!==0);return name+(has?'을':'를');}
+function toast(msg,ms=3600){
+  let el=document.getElementById('toast');
+  if(!el){el=document.createElement('div');el.id='toast';el.setAttribute('role','status');document.body.appendChild(el);}
+  el.textContent=msg;el.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer=setTimeout(()=>el.classList.remove('show'),ms);
+}
+function ensureLords(){
+  Object.keys(F).filter(f=>f!=='-').forEach(f=>{
+    if(!own.some(o=>o===f))return;
+    if(G.some(g=>g.f===f&&g.lord&&g.c>=0))return;
+    const moved=promoteCapital(f,null);
+    if(moved)say(`🏛 ${f} 새 군주 ${moved.lord.n} 옹립 · ${C[moved.city].n} 천도!`);
+  });
+}
+function rollFieldCapture(){return Math.random()<FIELD_CAPTURE_RATE;}
+function aiResolveCapture(g,byF,oldF,city,origC,wasLord){
+  const byName=F[byF]?.[0]||byF;
+  G=G.filter(x=>x!==g);
+  const r=Math.random(),joinProb=g.m>=85?0.6:0.4;
+  if(r<joinProb){
+    g.f=byF;g.c=city;g.t=0;g.lord=false;G.push(g);
+    say(`⛓ ${g.n}${wasLord?'(구 군주)':''}, ${byName}군에 포획·등용`);
+    if(oldF===me)toast(`⛓️ 아군 ${g.n}, ${byName}군에 포획되어 등용되었습니다.`);
+  }else if(r<joinProb+0.25){
+    say(`💀 ${g.n}${wasLord?'(구 군주)':''}, ${byName}군에게 처형`);
+    if(oldF===me)toast(`💀 아군 ${g.n}, ${byName}군에게 처형되었습니다.`);
+  }else if(hasCity(oldF)){
+    const dest=nearestOwnCity(oldF,origC,null);
+    g.f=oldF;g.c=dest;g.t=0;g.lord=false;G.push(g);
+    say(`🕊️ ${g.n}, 적이 석방하여 ${josaRo(C[dest].n)} 복귀`);
+    if(oldF===me)toast(`🕊️ 아군 ${g.n}, 적이 석방하여 ${josaRo(C[dest].n)} 복귀했습니다.`);
+  }else{
+    sendToWild(g);
+    say(`🕊️ ${g.n}, 석방되어 재야로`);
+    if(oldF===me)toast(`🕊️ 아군 ${g.n}, 석방되어 재야로 돌아갔습니다.`);
+  }
+}
+function captureGeneral(g,byF,city){
+  const oldF=g.f,wasLord=!!g.lord,origC=g.c;
+  if(wasLord){
+    g.lord=false; // 포로가 된 군주는 군주 지위 해제 (상대 수도 2개 버그 방지!)
+    if(oldF&&oldF!=='-'&&fight){
+      if(!fight.capLostFactions)fight.capLostFactions=new Set();
+      fight.capLostFactions.add(oldF);
+    }
+  }
+  g.t=0;
+  if(fight&&Array.isArray(fight.A)){const i=fight.A.indexOf(g);if(i>=0)fight.A.splice(i,1);}
+  if(fight&&Array.isArray(fight.D)){const i=fight.D.indexOf(g);if(i>=0)fight.D.splice(i,1);}
+  if(byF===me){
+    G=G.filter(x=>x!==g);
+    prisonerQueue.push({g,oldF,byF,city,origC,wasLord});
+    stopAuto();
+    if(!prisonerShowing){prisonerShowing=true;setTimeout(openPrisonerModal,0);}
+    return;
+  }
+  aiResolveCapture(g,byF,oldF,city,origC,wasLord);
+}
+function openPrisonerModal(){
+  const modal=$('prisoner-modal');
+  if(!modal)return;
+  if(!prisonerQueue.length){modal.classList.remove('open');prisonerShowing=false;return;}
+  const item=prisonerQueue[0],g=item.g;
+  const oldName=F[item.oldF]?.[0]||item.oldF||'재야';
+  const rest=prisonerQueue.length-1;
+  $('prisoner-desc').innerHTML=`<b>${g.n}</b> (무력 ${g.m}) — <b>${oldName}</b> 소속 장수를 사로잡았습니다.<br>어떻게 처리할까요?`;
+  $('prisoner-extra').textContent=(item.wasLord?'👑 군주 포로! ':'')+(rest>0?`남은 포로 ${rest}명 — 이어서 차례로 결정합니다.`:'등용하면 아군 장수가, 놔주면 본래 세력으로 돌아갑니다.');
+  modal.classList.add('open');
+}
+function closePrisonerModal(){const m=$('prisoner-modal');if(m)m.classList.remove('open');}
+function resolvePrisoner(action){
+  if(!prisonerQueue.length)return;
+  const item=prisonerQueue.shift(),g=item.g;
+  if(action==='recruit'){
+    g.f=me;g.c=item.city;g.t=0;g.lord=false;G.push(g);
+    say(`🤝 ${g.n}, 아군에 등용!`);
+    toast(`🤝 ${g.n} 등용 완료`);
+  }else if(action==='release'){
+    if(hasCity(item.oldF)){
+      const dest=nearestOwnCity(item.oldF,item.origC,item.city);
+      g.f=item.oldF;g.c=dest;g.t=0;g.lord=false;G.push(g);
+      say(`🕊️ ${g.n}, ${F[item.oldF][0]}군으로 석방 · ${C[dest].n} 복귀`);
+      toast(`🕊️ ${g.n} 석방 — ${josaRo(C[dest].n)} 복귀`);
+    }else{
+      sendToWild(g);
+      say(`🕊️ ${g.n}, 석방되어 재야로`);
+      toast(`🕊️ ${g.n} 석방 — 재야로`);
+    }
+  }else if(action==='execute'){
+    say(`⚔️ ${g.n}, 처형`);
+    toast(`⚔️ ${g.n} 처형`);
+  }
+  draw();
+  if(prisonerQueue.length){
+    openPrisonerModal();
+  }else{
+    prisonerShowing=false;closePrisonerModal();
+    ensureLords();
+    const cb=afterPrisoners;afterPrisoners=null;
+    if(cb)setTimeout(cb,0);
+  }
+}
+function retreatZeroTroop(g,fieldCity,isDefender){
+  const f=g.f;
+  if(!hasCity(f)){
+    G=G.filter(x=>x!==g);sendToWild(g);
+    say(`🍃 ${g.n} 부대, 병력 소진 · 갈 곳이 없어 재야로`);
+    if(f===me)toast(`🍃 아군 ${g.n}, 병력 소진 후 갈 곳이 없어 재야로 돌아갔습니다.`);
+    return null;
+  }
+  let dest=null;
+  if(!isDefender&&own[fieldCity]===f)dest=fieldCity;
+  else{
+    const adjOwn=adj(fieldCity).filter(k=>own[k]===f&&k!==fieldCity);
+    if(adjOwn.length){adjOwn.sort((a,b)=>sum(at(b))-sum(at(a)));dest=adjOwn[0];}
+    else dest=safeRearCity(f,fieldCity);
+  }
+  if(dest===null||dest===undefined)dest=own[fieldCity]===f?fieldCity:own.findIndex(o=>o===f);
+  g.c=dest;
+  say(`🏳️ ${g.n} 부대, 병력 소진으로 ${josaRo(C[dest].n)} 퇴각`);
+  if(f===me)toast(`🏳️ 아군 ${g.n} 부대, 병력 소진으로 ${josaRo(C[dest].n)} 퇴각했습니다.`);
+  return dest;
+}
+function retreatFromCity(c,atkF,attackers){
+  const f=me,info=retreatOptions(c,f);
+  if(!info.ok)return false;
+  const dest=info.dest;
+  const movers=G.filter(g=>g.f===f&&g.c===c);
+  const capHere=movers.some(g=>g.lord)||!!(fight&&fight.initCapOwner===f);
+  if(info.empty)own[dest]=f;
+  movers.forEach(g=>{g.c=dest;});
+  if(atkF&&atkF!==f){
+    own[c]=atkF;
+    if(attackers)attackers.forEach(g=>{if(G.includes(g))g.c=c;});
+  }else{
+    own[c]='-';
+  }
+  say(`🏳️ ${C[c].n}에서 퇴각 · ${movers.length?movers.map(g=>g.n).join(', '):'병력'} → ${C[dest].n}${info.empty?'(빈 땅 점령)':''}`);
+  if(capHere){
+    let affected=0;
+    G.filter(g=>g.f===f&&g.c>=0).forEach(g=>{if(g.t>1){g.t=Math.max(1,g.t-1);affected++;}});
+    say(`👑 수도 ${C[c].n} 함락! 사기 붕괴로 전 장수 병력 -1만 (${affected}명 감소)`);
+  }
+  return true;
+}
+function attackRetreat(c,from){
+  stopAuto();
+  say(`🏳️ ${C[c].n} 공격을 중단하고 ${josaRo(C[from].n)} 퇴각했습니다`);
+  fight=null;draw();
+  enemy();
+}
+function doBattleRetreat(){
+  if(!fight)return;
+  stopAuto();
+  const {attacking,c,from}=fight;
+  if(attacking){attackRetreat(c,from);return;}
+  if(retreatFromCity(c,fight.atkF,fight.A)){fight=null;sel=null;draw();ensureLords();next();}
+}
+function offerAttack(A,from,c){
+  const info=retreatOptions(c,me);
+  const html=`<div class="info-line"><b>${C[from].n} → ${C[c].n}</b> · 장수 ${A.length}명 (${sum(A)}만)</div>`+
+    `<div class="sub-muted" style="margin-bottom:4px">수비: ${at(c).map(tag).join(', ')||'없음'}</div>`+
+    (info.ok?`<div class="sub-muted" style="margin-bottom:4px">퇴각하면 공격을 멈추고 ${josaRo(C[from].n)} 돌아갑니다.</div>`:`<div class="warn-line">${RETREAT_BLOCK_MSG}</div>`);
+  panel(html,
+    btn('⚔️ 맞서 싸우기',()=>battle(A,from,c,true)),
+    btn('🏳️ 퇴각',()=>attackRetreat(c,from),!info.ok),
+    btn('취소',()=>{pickd=new Set();choose();}));
 }
 function resolve(r){ // r: 1 공격측 승, 2 수비측 승, 0 비김
   const x=fight,{A,D,duel:u}=x;
@@ -579,12 +801,12 @@ function resolve(r){ // r: 1 공격측 승, 2 수비측 승, 0 비김
     if(r==2)u.ha=Math.max(0,u.ha-hit(u.d,u.a));
     if(u.hd<=0){
       const gInfo=grow(u.a,u.d);
-      D.splice(D.indexOf(u.d),1);captive(u.d,u.a.f,x.from);
+      D.splice(D.indexOf(u.d),1);captureGeneral(u.d,u.a.f,x.from);
       x.duelEnd={winner:u.a,loser:u.d,won:x.attacking,grow:gInfo};
       x.duel=null;
     }else if(u.ha<=0){
       const gInfo=grow(u.d,u.a);
-      A.splice(A.indexOf(u.a),1);captive(u.a,u.d.f,x.c);
+      A.splice(A.indexOf(u.a),1);captureGeneral(u.a,u.d.f,x.c);
       x.duelEnd={winner:u.d,loser:u.a,won:!x.attacking,grow:gInfo};
       x.duel=null;
     }
@@ -604,9 +826,10 @@ function grow(w,l){
 }
 function wipe(){
   const x=fight,{A,D}=x,a=A[0],d=D[0];
-  [[a,A,d,x.c],[d,D,a,x.from]].forEach(([g,list,foe,city])=>{
-    if(g.t>0)return;list.shift();
-    if(Math.random()<.35)captive(g,foe.f,city);else say(`${g.n} 부대, 병력 소진으로 후퇴`);
+  [[a,A,d,x.c,x.from,false],[d,D,a,x.from,x.c,true]].forEach(([g,list,foe,captorCity,fieldCity,isDef])=>{
+    if(!g||g.t>0)return;list.shift();
+    if(rollFieldCapture())captureGeneral(g,foe.f,captorCity);
+    else retreatZeroTroop(g,fieldCity,isDef);
   });
 }
 function scheme(kind,w,guaranteed){
@@ -638,7 +861,7 @@ const DUEL_SKILLS={
 };
 const getDuelSkill=g=>g&&g.m>=90?(DUEL_SKILLS[g.n]||'일격 필살'):null;
 function show(msg){
-  const{A,D,duel:u,attacking,c,wall,lastFx,duelEnd}=fight;draw();
+  const{A,D,duel:u,attacking,c,from,wall,lastFx,duelEnd}=fight;draw();
   const wallIcons=wall>0?'🧱'.repeat(wall):'붕괴';
   if(duelEnd){
     stopAuto();
@@ -777,8 +1000,8 @@ function show(msg){
     const foeHp=attacking?u.hd:u.ha;
     if(foeHp<=0){
       const gInfo=grow(me_,foe);
-      if(attacking){D.splice(D.indexOf(foe),1);captive(foe,me_.f,f0.from);}
-      else{A.splice(A.indexOf(foe),1);captive(foe,me_.f,f0.c);}
+      if(attacking){D.splice(D.indexOf(foe),1);captureGeneral(foe,me_.f,f0.from);}
+      else{A.splice(A.indexOf(foe),1);captureGeneral(foe,me_.f,f0.c);}
       f0.duelEnd={winner:me_,loser:foe,won:true,grow:gInfo};
       f0.duel=null;
     }
@@ -786,8 +1009,10 @@ function show(msg){
   })]:[];
   if(skillBtns[0]){skillBtns[0].style.background='linear-gradient(180deg,#ffe066,#c98a12)';skillBtns[0].style.color='#1d1404';skillBtns[0].style.fontWeight='800';skillBtns[0].style.borderColor='#fff0a6';skillBtns[0].title=`${me_.n}의 필살기 [${mySkill}] — 일기토에서 1회만 쓸 수 있는 강력한 치명타로 상대에게 큰 피해를 줍니다.`;}
   const hintHtml=fight.aiNextHand!==null?`<div class="hint-banner">🔮 천리안 예언: 상대의 다음 수는 <b>${hands[fight.aiNextHand]} ${['가위','바위','보'][fight.aiNextHand]}</b>입니다!</div>`:'';
-  panel(`${head}${armyImg}${hintHtml}<div class="duel-arena">${card(me_,false,allyState,allyDmg)}<div class="vs-col">VS</div>${card(foe,true,foeState,u?foeDmg:(lastFx&&lastFx.p==1?lastFx.dmg:0))}</div>${clash}`,box,...skillBtns,autoBar,monBar,...plans,
-    ...(attacking&&!u?[btn('퇴각',()=>{stopAuto();say('퇴각했습니다');enemy()})]:[]));
+  const rInfo=retreatOptions(c,me);
+  const retreatHtml=rInfo.ok?`<div class="sub-muted retreat-note">🏳️ 퇴각 가능 — ${josaRo((attacking?C[from].n:C[rInfo.dest].n)+(!attacking&&rInfo.empty?'(빈 땅 점령)':''))} 이동</div>`:`<div class="retreat-note">${RETREAT_BLOCK_MSG}</div>`;
+  panel(`${head}${armyImg}${hintHtml}<div class="duel-arena">${card(me_,false,allyState,allyDmg)}<div class="vs-col">VS</div>${card(foe,true,foeState,u?foeDmg:(lastFx&&lastFx.p==1?lastFx.dmg:0))}</div>${clash}${retreatHtml}`,box,...skillBtns,autoBar,monBar,...plans,
+    btn('🏳️ 퇴각',doBattleRetreat,!rInfo.ok));
   if(autoBattle){
     const pEl=$('panel');
     pEl.onpointerdown=(ev)=>{
@@ -844,8 +1069,8 @@ function finish(){
       $('revive-use').style.display=inv.revive>0?'inline-block':'none';
       const restoreFight=()=>{
         fight.revived=true;fight.wall=3;fight.used=false;fight.duel=null;fight.lastFx=null;fight.aiNextHand=null;
-        fight.A=fight.snapA.map(s=>{s.g.t=s.t;return s.g;});
-        fight.D=fight.snapD.map(s=>{s.g.t=s.t;return s.g;});
+        fight.A=fight.snapA.filter(s=>G.includes(s.g)&&s.g.f===fight.atkF).map(s=>{s.g.t=s.t;return s.g;});
+        fight.D=fight.snapD.filter(s=>G.includes(s.g)&&s.g.f===(fight.defF||fight.oldOwner)).map(s=>{s.g.t=s.t;return s.g;});
         rm.classList.remove('open');
         say('🛡️ 부활권 발동! 전투 재도전');
         show('부활 완료! 처음 병력으로 다시 승부하세요.');
@@ -865,7 +1090,7 @@ function finish(){
     if(old=='-'&&f==me)found.push(c);
     at(c).filter(g=>g.f!=f).forEach(g=>{
       const home=safeRearCity(old,c);
-      if(home!==null){g.c=home;}else{captive(g,f,c);}
+      if(home!==null){g.c=home;}else{captureGeneral(g,f,c);}
     });
     A.forEach(g=>g.c=c);
     const wasAnyCap=lostSet.size>0;
@@ -887,7 +1112,9 @@ function finish(){
     if(playerWasAtk)showBigResult(false,`${C[c].n} 공략 실패`);
     else if(playerWasDef)showBigResult(true,`${C[c].n} 수성 성공!`);
   }
-  attacking?enemy():next();
+  ensureLords();
+  const adv=()=>{attacking?enemy():next();};
+  if(prisonerQueue.length){afterPrisoners=adv;}else adv();
 }
 function enemy(){fight=sel=null;queue=Object.keys(F).filter(f=>f!=me&&f!='-');next()}
 function bfsDistToFront(f, startCity, frontSet){
@@ -910,7 +1137,11 @@ function bfsDistToFront(f, startCity, frontSet){
 function runAiBattle(f, A, from, c){
   if(own[c]==me&&ready(c).length){
     draw();
-    return panel(`<b>적습!</b> ${F[f][0]}의 ${A.map(g=>g.n).join(', ')} (${sum(A)}만)이 ${C[c].n}에 쳐들어왔습니다.<br>`,btn('맞서 싸우기',()=>battle(A,from,c,false)));
+    const info=retreatOptions(c,me);
+    const rNote=info.ok?`<div class="sub-muted" style="margin:4px 0 6px">퇴각하면 ${josaEul(C[c].n)} 적에게 넘기고 장수들은 ${josaRo(C[info.dest].n)}${info.empty?'(빈 땅 점령)':''} 이동합니다.</div>`:`<div class="warn-line" id="retreat-block">${RETREAT_BLOCK_MSG} — 맞서 싸워야 합니다.</div>`;
+    return panel(`<b>적습!</b> ${F[f][0]}의 ${A.map(g=>g.n).join(', ')} (${sum(A)}만)이 ${C[c].n}에 쳐들어왔습니다.<br>${rNote}`,
+      btn('⚔️ 맞서 싸우기',()=>battle(A,from,c,false)),
+      btn('🏳️ 퇴각',()=>{if(retreatFromCity(c,f,A)){sel=null;draw();ensureLords();next();}},!info.ok));
   }
   fight={A,D:ready(c),from,c,atkF:f,defF:ready(c)[0]?.f||own[c],oldOwner:own[c],wall:3,duel:null,attacking:false};
   if(fight.D.length){const a=A[0],d=fight.D[0];fight.duel={a,d,ha:a.m,hd:d.m};while(!over1())resolve(Math.random()*3|0)}
@@ -919,7 +1150,7 @@ function runAiBattle(f, A, from, c){
     own[c]=f;
     at(c).filter(g=>g.f!=f).forEach(g=>{
       const home=adj(c).find(k=>own[k]==old);
-      home!==undefined?g.c=home:captive(g,f,c);
+      home!==undefined?g.c=home:captureGeneral(g,f,c);
     });
     fight.A.forEach(g=>g.c=c);
     say(`🏯 ${F[f][0]}, ${C[c].n} 점령`);
@@ -927,6 +1158,7 @@ function runAiBattle(f, A, from, c){
   }else{
     say(`${C[c].n} 수성 성공`);
   }
+  ensureLords();
   fight=null;
   return null;
 }
@@ -1132,6 +1364,9 @@ if($('preview-ending'))$('preview-ending').onclick=()=>showEnding(true);
 $('ending-replay').onclick=()=>showEnding(!scene||own.some(o=>o!=me&&o!='-'));
 $('ending-close').onclick=()=>$('ending-overlay').classList.remove('open');
 $('ending-restart').onclick=()=>{$('ending-overlay').classList.remove('open');start()};
+$('prisoner-recruit').onclick=()=>resolvePrisoner('recruit');
+$('prisoner-release').onclick=()=>resolvePrisoner('release');
+$('prisoner-execute').onclick=()=>resolvePrisoner('execute');
 $('reset').onclick=()=>{
   const b=$('reset');clearTimeout(armed);
   if(b.textContent=='처음부터'){b.textContent='한 번 더 누르면 처음부터';armed=setTimeout(()=>b.textContent='처음부터',3000);return}
