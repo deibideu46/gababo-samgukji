@@ -243,8 +243,8 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 .mon-btn.oracle.empty{border-style:dashed;background:#2a3140;color:#d9d2ee}
 .mon-btn.skip{border-color:#ffd166;background:#4a3511;color:#fff2cc}
 .mon-btn.strat{border-color:#ff8a65;background:#4f2116;color:#ffe6dd}
-#shop-modal,#ad-modal,#revive-modal{position:fixed;inset:0;z-index:140;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);padding:14px}
-#shop-modal.open,#ad-modal.open,#revive-modal.open{display:flex}
+#shop-modal,#ad-modal,#revive-modal,#buy-modal{position:fixed;inset:0;z-index:140;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);padding:14px}
+#shop-modal.open,#ad-modal.open,#revive-modal.open,#buy-modal.open{display:flex}
 .shop-card{width:min(440px,100%);max-height:88vh;overflow:auto;background:#162530;border:2px solid #d4af37;border-radius:16px;padding:16px;color:#edf5fa;box-shadow:0 20px 60px rgba(0,0,0,.7)}
 .shop-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .shop-head h2{margin:0;font-size:1.2rem;color:#ffe28a}
@@ -313,6 +313,16 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
       <button type="button" class="shop-buy" id="revive-use">🛡️ 부활권 사용</button>
       <button type="button" class="shop-buy ad" id="revive-ad">📺 광고 보고 재도전</button>
       <button type="button" class="shop-close" id="revive-skip">패배 수용</button>
+    </div>
+  </div>
+</div>
+<div id="buy-modal" role="dialog" aria-modal="true" aria-label="체험용 결제 확인">
+  <div class="ad-box" style="border-color:#ffd166">
+    <div style="font-weight:800;font-size:1.05rem;color:#ffe28a">🛒 체험용 결제</div>
+    <p id="buy-desc" style="font-size:.88rem;color:#d6e4ee;margin:10px 0 14px"></p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
+      <button type="button" class="shop-buy" id="buy-ok">지급 받기 (과금 없음)</button>
+      <button type="button" class="shop-close" id="buy-cancel">취소</button>
     </div>
   </div>
 </div>
@@ -1308,10 +1318,15 @@ const StoreBridge = {
   purchase(sku, priceLabel, onSuccess){
     if (window.OneStoreBilling?.purchase) return window.OneStoreBilling.purchase(sku, onSuccess);
     if (window.GooglePlayBilling?.purchase) return window.GooglePlayBilling.purchase(sku, onSuccess);
-    // 체험 모드: 실제 결제 없음
-    if (confirm(`[체험용 결제] ${sku}\n가격: ${priceLabel}\n실제 과금 없이 즉시 지급하여 테스트할까요?`)) {
-      onSuccess();
-    }
+    // 체험 모드: 실제 결제 없음 — 페이지 안 확인 창 (alert/confirm은 앱 화면에서 동작하지 않을 수 있음)
+    const modal = $('buy-modal');
+    if (!modal) return onSuccess();
+    $('buy-desc').textContent = `${sku} · ${priceLabel} — 실제 과금 없이 즉시 지급하는 체험 모드입니다.`;
+    const close = () => modal.classList.remove('open');
+    $('buy-ok').onclick = () => { close(); onSuccess(); };
+    $('buy-cancel').onclick = close;
+    modal.onclick = (e) => { if (e.target === modal) close(); };
+    modal.classList.add('open');
   },
   showRewardedAd(label, onReward){
     if (window.AdBridge?.showRewarded) return window.AdBridge.showRewarded(onReward);
