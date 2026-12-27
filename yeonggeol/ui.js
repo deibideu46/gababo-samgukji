@@ -1,0 +1,1100 @@
+/* ============================================================
+   가바보영걸삼국 — UI (v2.0)
+   타이틀 · 시나리오7/세력선택 · 오프닝/엔딩 시네마틱 · 중국지도(계절)
+   마을(주민 애니메이션) · 상점(장수별 도구 슬롯) · 승급/전환 · 주점 · 출진 선택
+   ============================================================ */
+(function (root) {
+  'use strict';
+  const YG = root.YG, C = YG.Core, $ = C.$, $$ = C.$$, OFF = YG.OFF, ITEMS = YG.ITEMS;
+  const UI = YG.UI = {};
+  const esc = C.esc, comma = C.comma;
+  const W_MAP = 1080, H_MAP = 1088;
+
+  function bgmForScreen(name) {
+    if (!YG.BGM) return;
+    if (name === 'battle' || name === 'opening' || name === 'ending') return; // 전투·시네마틱이 직접 제어
+    const st = C.state();
+    const month = st ? st.month : 1;
+    if (name === 'town') YG.BGM.play('town');
+    else YG.BGM.play(YG.BGM.trackForSeason(month));
+  }
+
+  // ---------- 공통: 화면·모달·토스트 ----------
+  let curScreen = 'title';
+  UI.showScreen = function (name) {
+    curScreen = name;
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.id === 'screen-' + name); });
+    document.body.dataset.screen = name;
+    window.scrollTo(0, 0);
+    bgmForScreen(name);
+  };
+  UI.currentScreen = function () { return curScreen; };
+
+  let toastTimer = null;
+  UI.toast = function (msg) {
+    const t = $('#toast'); if (!t) return;
+    t.innerHTML = C.josaFix(msg); t.classList.add('on');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2600);
+  };
+  C.toast = UI.toast;
+
+  UI.modal = function (html, opts) {
+    opts = opts || {};
+    const frame = $('#modal-frame'); frame.className = 'modal-frame' + (opts.cls ? ' ' + opts.cls : '');
+    const body = $('#modal-body'); body.innerHTML = C.josaFix(html); body.scrollTop = 0;
+    body.onclick = null;
+    const ov = $('#ov-modal'); ov.classList.add('on');
+    ov.onclick = function (ev) { if (ev.target === ov && opts.dismiss !== false) UI.closeModal(); };
+    return body;
+  };
+  UI.closeModal = function () { $('#ov-modal').classList.remove('on'); const b = $('#modal-body'); if (b) b.onclick = null; };
+  UI.bindModal = function (fn) {
+    const body = $('#modal-body');
+    body.onclick = function (ev) {
+      const cl = ev.target.closest ? ev.target.closest('[data-close]') : null;
+      if (cl) { UI.closeModal(); return; }
+      fn(ev);
+    };
+  };
+  UI.confirm = function (html, onYes, yesLabel) {
+    UI.modal('<div class="confirm">' + html + '</div><div class="m-btns"><button class="btn gold" data-yes="1">' + (yesLabel || '확인') + '</button><button class="btn" data-close="1">취소</button></div>');
+    UI.bindModal(function (ev) {
+      const y = ev.target.closest('[data-yes]'); if (y) { UI.closeModal(); onYes(); }
+    });
+  };
+  function kv(k, v) { return '<div class="kv"><span>' + k + '</span><b>' + v + '</b></div>'; }
+  function bar(pct, cls) { return '<div class="bar ' + (cls || '') + '"><i style="width:' + Math.max(0, Math.min(100, pct)) + '%"></i></div>'; }
+
+  // ---------- 타이틀 ----------
+  function renderTitle() {
+    const has = C.hasSave();
+    const b = $('#btn-continue'); b.disabled = !has; b.classList.toggle('dim', !has);
+    const info = $('#title-saveinfo');
+    if (has) {
+      const raw = C.saveInfo();
+      try {
+        const sc = YG.scenarioById[raw.scenarioId];
+        const f = YG.FACTIONS[raw.playerFaction];
+        info.textContent = '저장된 기록 · ' + (sc ? sc.name : '') + ' ' + raw.year + '년 ' + raw.month + '월 · ' + (f ? f.name : '');
+      } catch (e) { info.textContent = ''; }
+    } else info.textContent = '저장된 기록이 없습니다';
+    const bg = $('#btn-bgm-title'); if (bg) bg.textContent = C.settings().bgm ? '♪ BGM 켬' : '♪ BGM 끔';
+  }
+
+  // ---------- 오프닝 · 엔딩 시네마틱 ----------
+  let cineTimers = [], cineState = null;
+  function clearCineTimers() { cineTimers.forEach(function (t) { clearTimeout(t); }); cineTimers = []; }
+  function cineWait(ms) { return new Promise(function (resolve) { const id = setTimeout(resolve, ms); cineTimers.push(id); cineState && cineState.waiters.push(resolve); }); }
+  function skipCine() {
+    if (!cineState) return;
+    clearCineTimers();
+    const st = cineState; cineState = null;
+    st.waiters.forEach(function (r) { try { r(); } catch (e) { } });
+    st.resolveSkip();
+  }
+  function hideCine() { const ov = $('#ov-cine'); if (ov) ov.classList.remove('on'); }
+  UI.playOpening = function (onDone) {
+    playCine('opening', function () { if (onDone) onDone(); });
+  };
+  async function playCine(mode, onDone) {
+    const data = mode === 'opening' ? YG.OPENING : YG.ENDING;
+    const ov = $('#ov-cine'); if (!ov) { if (onDone) onDone(); return; }
+    let skipped = false;
+    cineState = { waiters: [], resolveSkip: function () { skipped = true; } };
+    const skipHandler = function () { skipCine(); };
+    $('#cine-skip').onclick = skipHandler;
+    ov.classList.add('on');
+    ov.dataset.mode = mode;
+    if (YG.BGM) YG.BGM.play(mode === 'opening' ? 'opening' : 'ending');
+    const bg = $('#cine-bg'), tag = $('#cine-tag'), head = $('#cine-head'), p = $('#cine-p'), titleEl = $('#cine-title'), step = $('#cine-step');
+    titleEl.className = 'cine-title'; titleEl.textContent = '';
+    const cuts = data.cuts;
+    for (let i = 0; i < cuts.length && !skipped; i++) {
+      const c = cuts[i];
+      bg.className = 'cine-bg kb ' + (c.cls || 'kb-1');
+      bg.style.backgroundImage = 'url(' + c.img + ')';
+      tag.textContent = c.tag || (mode === 'ending' ? '終章 ' + (i + 1) : '제 ' + (i + 1) + '막');
+      head.textContent = c.head || '';
+      p.innerHTML = C.esc(c.text || '').replace(/\n/g, '<br>');
+      const box = $('.cine-text'); box.classList.remove('show'); void box.offsetWidth; box.classList.add('show');
+      step.textContent = (i + 1) + ' / ' + cuts.length;
+      if (i === 0) { bg.classList.add('from-black'); }
+      await cineWait(3900);
+    }
+    if (!skipped && mode === 'opening') {
+      titleEl.textContent = data.title; titleEl.classList.add('show');
+      await cineWait(2000);
+    }
+    clearCineTimers(); cineState = null; hideCine();
+    $('#cine-skip').onclick = null;
+    if (mode === 'ending') { showCredits(); }
+    if (onDone) onDone();
+  }
+  function showCredits() {
+    const ov = $('#ov-credits'); if (!ov) return;
+    const lines = C.creditsLines();
+    const roll = $('#credits-roll');
+    roll.innerHTML = lines.map(function (l) {
+      if (!l) return '<div class="cr-gap"></div>';
+      if (l === '가바보영걸삼국') return '<div class="cr-title">' + esc(l) + '</div>';
+      if (l.indexOf('—') === 0) return '<div class="cr-head">' + esc(l) + '</div>';
+      if (l === 'END') return '<div class="cr-end">— END —</div>';
+      return '<div class="cr-line">' + esc(l) + '</div>';
+    }).join('');
+    roll.style.animationDuration = Math.max(26, lines.length * 1.25) + 's';
+    roll.className = 'credits-roll';
+    ov.classList.add('on');
+    if (YG.BGM) YG.BGM.play('ending');
+    // 롤 끝나면 자동으로 다시 위로 (반복 없음 — 버튼으로 나가기)
+  }
+  UI.showCredits = showCredits;
+  UI.playEnding = function () {
+    if (!C.state()) { /* 통계 없이도 재생 가능 */ }
+    if (C.state()) C.state().flags.endingSeen = true;
+    playCine('ending', null);
+  };
+  function closeCredits(goTitle) {
+    const ov = $('#ov-credits'); if (ov) ov.classList.remove('on');
+    if (goTitle) { UI.showScreen('title'); renderTitle(); }
+    else { UI.showScreen('map'); renderMap(); }
+  }
+
+  // ---------- 시나리오 · 세력 선택 ----------
+  let chosenScenario = null;
+  function renderScenarios() {
+    chosenScenario = null;
+    $('#sc-title').textContent = '시나리오 선택 (7종)';
+    $('#sc-step1').hidden = false; $('#sc-step2').hidden = true;
+    $('#sc-back-sc').style.display = 'none';
+    $('#sc-grid').innerHTML = YG.SCENARIOS.map(function (sc) {
+      const facs = {};
+      YG.CASTLES.forEach(function (c) { const f = sc.owner[c.id]; (facs[f] = facs[f] || []).push(c.name); });
+      const chips = Object.keys(facs).map(function (f) {
+        const F = YG.FACTIONS[f], play = sc.playable.indexOf(f) >= 0;
+        return '<span class="fac-chip' + (play ? ' play' : '') + '" style="--fc:' + F.color + '"><i></i>' + F.name.replace('군', '') + ' <small>' + facs[f].join('·') + '</small></span>';
+      }).join('');
+      const sea = C.seasonOf(sc.month);
+      return '<button class="sc-card" data-sc="' + sc.id + '">' +
+        '<div class="sc-year"><b>' + sc.year + '</b><small>년 ' + sc.month + '월</small><span class="sc-sea sea-' + sea.id + '">' + sea.icon + ' ' + sea.name + '</span></div>' +
+        '<div class="sc-info"><h3>' + sc.name + '</h3><div class="sc-sub">' + sc.sub + ' · 플레이 세력 ' + sc.playable.length + '곳</div>' +
+        '<p>' + sc.desc + '</p><div class="sc-facs">' + chips + '</div></div>' +
+        '<span class="sc-go">선택 ▶</span></button>';
+    }).join('');
+  }
+  function chooseScenario(id) {
+    const sc = YG.scenarioById[id]; if (!sc) return;
+    chosenScenario = sc;
+    $('#sc-step1').hidden = true; $('#sc-step2').hidden = false;
+    $('#sc-back-sc').style.display = '';
+    $('#sc-title').textContent = '세력(군주) 선택';
+    $('#sc-chosen').innerHTML = '<div class="sc-chosen-year"><b>' + sc.year + '</b><small>년 ' + sc.month + '월</small></div>' +
+      '<div><h3>' + sc.name + ' <small>' + sc.sub + '</small></h3><p>' + sc.desc + '</p>' +
+      '<div class="sc-meta">시작 금화 ' + comma(sc.gold) + ' · 시작 장비 ' + ['', '1등급', '2등급', '3등급', '4등급'][sc.gearTier] + ' · <b>모든 장수 Lv.1 출발</b></div></div>';
+    $('#fac-grid').innerHTML = sc.playable.map(function (fid) {
+      const F = YG.FACTIONS[fid];
+      const pcs = YG.CASTLES.filter(function (c) { return sc.owner[c.id] === fid; });
+      const offs = YG.OFFICER_IDS.filter(function (id) { return C.scenarioFactionOf(sc, id) === fid; }).sort(function (a, b) { return (OFF[b].war + OFF[b].int) - (OFF[a].war + OFF[a].int); });
+      const lord = OFF[F.lord] || OFF[offs[0]];
+      const stars = pcs.length <= 1 ? 1 : pcs.length === 2 ? 2 : pcs.length <= 4 ? 3 : pcs.length <= 7 ? 4 : 5;
+      const diffTxt = ['', '도전', '보통', '만만치 않음', '대세력', '천하통일 직전'][stars];
+      return '<button class="fac-card" data-fac="' + fid + '" style="--fc:' + F.color + ';--fd:' + F.dark + '">' +
+        '<div class="fc-head"><span class="fc-swatch"></span><b>' + F.name + '</b><span class="fc-lord">군주 ' + (lord ? lord.name : '-') + '</span></div>' +
+        '<div class="fc-port">' + YGArt.portraitSVG(lord.id, lord) + '</div>' +
+        '<div class="fc-castles">' + pcs.map(function (c) { return '<span class="fc-city size-' + YG.SIZES[c.size].rank + '">' + c.name + '<small>' + c.size + '</small></span>'; }).join('') + '</div>' +
+        '<div class="fc-off"><span class="fc-lab">장수 ' + offs.length + '명 · 전원 Lv.1</span>' + offs.slice(0, 8).map(function (id) { return OFF[id].name; }).join(' · ') + (offs.length > 8 ? ' 외 ' + (offs.length - 8) + '명' : '') + '</div>' +
+        '<div class="fc-foot"><span class="fc-stars">' + '★'.repeat(stars) + '☆'.repeat(5 - stars) + ' ' + diffTxt + '</span><span class="fc-go">선택하기 ▶</span></div>' +
+        '</button>';
+    }).join('');
+  }
+  function startGame(scId, fid) {
+    C.newGame(scId, fid);
+    const sc = C.scenario();
+    UI.showScreen('map'); renderMap();
+    UI.toast('「' + sc.name + '」 ' + C.factionName(fid) + ' — ' + sc.year + '년 ' + sc.month + '월(' + C.season().name + '), 천하에 깃발을 올린다!');
+    C.sfx('drum');
+  }
+
+  // ---------- 중국지도 (42성 · 확대/축소/드래그/스크롤) ----------
+  const MAP_SQ = { imgW: 1080, imgH: 1088, coreX: 0, img: 'assets/map-bg.jpg' };
+  let mapZoom = 1;
+  function mapGeom() { return MAP_SQ; }
+  function fitMap() {
+    const area = $('#map-area'), stage = $('#map-stage'); if (!area || !stage) return;
+    const w = area.clientWidth, h = area.clientHeight; if (!w || !h) return;
+    const g = mapGeom();
+    const sc0 = Math.min(w / g.imgW, h / g.imgH);
+    const sc = sc0 * mapZoom;
+    const sw = Math.round(g.imgW * sc), sh = Math.round(g.imgH * sc);
+    stage.style.width = sw + 'px'; stage.style.height = sh + 'px';
+    if (sw <= w + 1) { stage.style.left = ((w - sw) / 2) + 'px'; stage.style.top = ((h - sh) / 2) + 'px'; }
+    else { stage.style.left = '0px'; stage.style.top = '0px'; }
+    const zl = $('#map-zoom-label'); if (zl) zl.textContent = Math.round(mapZoom * 100) + '%';
+  }
+  function setMapZoom(z, cx, cy) {
+    const area = $('#map-area'); if (!area) return;
+    const old = mapZoom;
+    mapZoom = Math.max(1, Math.min(2.8, Math.round(z * 100) / 100));
+    fitMap();
+    if (area && mapZoom > 1 && old !== mapZoom) {
+      const ratio = mapZoom / old;
+      area.scrollLeft = Math.max(0, (area.scrollLeft + area.clientWidth / 2) * ratio - area.clientWidth / 2);
+      area.scrollTop = Math.max(0, (area.scrollTop + area.clientHeight / 2) * ratio - area.clientHeight / 2);
+    }
+  }
+  UI.mapZoom = function (dir) { setMapZoom(mapZoom + (dir > 0 ? 0.35 : -0.35)); };
+  UI.mapFit = function () { setMapZoom(1); };
+  window.addEventListener('resize', function () { if (curScreen === 'map') fitMap(); });
+  if (root.ResizeObserver) {
+    const ro = new ResizeObserver(function () { if (curScreen === 'map') fitMap(); });
+    document.addEventListener('DOMContentLoaded', function () { const a = $('#map-area'); if (a) ro.observe(a); });
+  }
+
+  function renderMap() {
+    const S = C.state(); if (!S) return;
+    const sea = C.season();
+    $('#tb-date').textContent = S.year + '년 ' + S.month + '월 · ' + sea.icon + ' ' + sea.name;
+    $('#tb-date').className = 'chip sea-' + sea.id;
+    $('#tb-gold').textContent = '금화 ' + comma(S.gold);
+    $('#tb-castles').textContent = '성 ' + C.playerCastles().length + ' / ' + YG.CASTLES.length;
+    $('#tb-officers').textContent = '장수 ' + C.playerOfficers().length;
+    const act = $('#tb-actions'); if (act) act.textContent = '행동 ' + S.actions.left + '/' + S.actions.max;
+    const sb = $('#btn-sound'); if (sb) sb.textContent = (C.settings().bgm || C.settings().sound) ? '♪ 소리 켬' : '✕ 소리 끔';
+    $('#req-count').textContent = S.requests.length + '건';
+    const scr = $('#screen-map'); if (scr) scr.dataset.season = sea.id;
+    if (YG.BGM && curScreen === 'map') YG.BGM.play(YG.BGM.trackForSeason(S.month));
+    fitMap();
+    renderMapContent();
+    // 적 침공 대기 중이면 수비 출진 안내 (렌더 후 한 번)
+    if (S.pendingInvasion && curScreen === 'map' && !UI._inPrompt) {
+      const ov = $('#ov-modal');
+      if (!ov || !ov.classList.contains('on')) { UI._inPrompt = true; setTimeout(function () { UI._inPrompt = false; if (C.state() && C.state().pendingInvasion && curScreen === 'map') openDefensePrompt(); }, 350); }
+    }
+  }
+  function renderMapContent() {
+    const S = C.state(); if (!S) return;
+    const g = mapGeom();
+    const seen = {}; let roads = '';
+    YG.CASTLES.forEach(function (c) {
+      c.adj.forEach(function (a) {
+        const k = [c.id, a].sort().join('-'); if (seen[k]) return; seen[k] = 1;
+        const o = YG.castleById[a];
+        const x1 = g.coreX + c.x / 100 * W_MAP, y1 = c.y / 100 * H_MAP, x2 = g.coreX + o.x / 100 * W_MAP, y2 = o.y / 100 * H_MAP;
+        const mx = (x1 + x2) / 2 + (-(y2 - y1)) * 0.07, my = (y1 + y2) / 2 + ((x2 - x1)) * 0.07;
+        const d = 'M' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' Q' + mx.toFixed(1) + ',' + my.toFixed(1) + ' ' + x2.toFixed(1) + ',' + y2.toFixed(1);
+        roads += '<path d="' + d + '" class="road-sh"/><path d="' + d + '" class="road"/>';
+      });
+    });
+    $('#map-roads').innerHTML = roads;
+    $('#map-nodes').innerHTML = YG.CASTLES.map(function (c) {
+      const cs = S.castles[c.id], F = YG.FACTIONS[cs.owner], mine = cs.owner === S.playerFaction;
+      const sz = YG.SIZES[c.size];
+      const lx = (g.coreX + c.x / 100 * W_MAP) / g.imgW * 100, ly = c.y;
+      return '<button class="node size-' + sz.rank + (mine ? ' mine' : '') + '" style="left:' + lx.toFixed(3) + '%;top:' + ly + '%;--fc:' + F.color + '" data-castle="' + c.id + '" aria-label="' + c.name + ' ' + c.size + '">' +
+        '<span class="node-glow"></span><span class="node-ic">' + YGArt.castleSVG(F.color, { id: c.id, size: sz.rank }) + '</span>' +
+        '<span class="node-badge" style="--sc:' + sz.color + '">' + sz.badge + '</span>' +
+        '<span class="node-lb"><b>' + c.name + '</b></span></button>';
+    }).join('');
+    const present = {}; YG.CASTLES.forEach(function (c) { present[S.castles[c.id].owner] = 1; });
+    $('#map-legend').innerHTML = '<div class="lg-title">세력 현황 · ' + C.scenario().name + ' · ' + S.year + '년 ' + S.month + '월 ' + C.season().icon + C.season().name + '</div><div class="lg-items">' + Object.keys(present).map(function (f) {
+      const cnt = YG.CASTLES.filter(function (c) { return S.castles[c.id].owner === f; }).length;
+      return '<span class="lg-item' + (f === S.playerFaction ? ' me' : '') + '" style="--fc:' + YG.FACTIONS[f].color + '"><i></i>' + YG.FACTIONS[f].name + ' <b>' + cnt + '</b></span>';
+    }).join('') + '</div><div class="lg-sizes">' + YG.SIZE_ORDER.map(function (sz) { return '<span class="lg-sz size-' + YG.SIZES[sz].rank + '"><b>' + YG.SIZES[sz].badge + '</b>' + sz + '</span>'; }).join('') + '</div><div class="lg-hint">성 아이콘을 누르면 정보 · 행동은 아래 3가지</div>';
+  }
+
+  function openCastleInfo(id) {
+    const S = C.state(), cs = S.castles[id], cd = YG.castleById[id], F = YG.FACTIONS[cs.owner];
+    const mine = cs.owner === S.playerFaction;
+    const garr = C.castleGarrison(id);
+    const cmd = C.castleCommander(id);
+    const adjTxt = cd.adj.map(function (a) { const o = YG.castleById[a], f = S.castles[a].owner; return o.name + '(' + YG.FACTIONS[f].name.replace('군', '') + ')'; }).join(' · ');
+    const adjToMine = C.playerCastles().some(function (mc) { return mc.adj.indexOf(id) >= 0; });
+    const legId = YG.LEGEND_BY_CASTLE[id];
+    const sz = YG.SIZES[cd.size];
+    let btns = '';
+    if (mine) btns += '<button class="btn gold" data-go="town">🏘️ 마을 입장</button>';
+    else if (adjToMine) btns += '<button class="btn red" data-go="attack">⚔️ 공격 출진</button>';
+    btns += '<button class="btn" data-close="1">닫기</button>';
+    const garrTxt = garr.length ? garr.map(function (x) { return OFF[x].name + (x === cmd ? '★' : '') + ' Lv' + S.officers[x].lv; }).join(' · ') : '일반 수비대';
+    UI.modal('<div class="ci-head"><div class="ci-ic">' + YGArt.castleSVG(F.color, { id: id, size: sz.rank }) + '</div>' +
+      '<div><h3>' + cd.name + ' <small>' + cd.han + '</small></h3><div class="ci-sub" style="color:' + F.light + '">' + F.name + ' · <span class="size-tag size-' + sz.rank + '">' + cd.size + '</span></div></div></div>' +
+      '<p class="ci-note">' + cd.note + '</p>' +
+      kv('도시 규모', cd.size + ' (상점 등급 ' + sz.rank + '/4 · 수입 ' + sz.income + ' + 개발×' + sz.incomeDev + ')') +
+      kv('야전장', YG.V24.mapName(YG.V24.fieldMapForCastle(id)) + ' → 적 본진 점령 시 공성전 2단계(' + YG.V24.mapName(YG.V24.siegeMapForCastle(id)) + ')') +
+      kv('개발도', cs.dev + ' / 100') + kv('전설 아이템', cs.dev >= 100 ? '「' + ITEMS[legId].name + '」 해금!' : '「' + ITEMS[legId].name + '」 (개발도 100 해금)') +
+      kv('주둔 장수', garrTxt) + kv('연결 도로', adjTxt) +
+      '<div class="m-btns">' + btns + '</div>');
+    UI.bindModal(function (ev) {
+      const b = ev.target.closest('[data-go]'); if (!b) return;
+      UI.closeModal();
+      if (b.dataset.go === 'town') enterTown(id);
+      else if (b.dataset.go === 'attack') openDeploy({ kind: 'castle', castleId: id });
+    });
+  }
+
+  // ---------- 마을 (주민 애니메이션) ----------
+  let townCastle = null;
+  const VILLAGERS = [
+    { cls: 'v-h', top: 58, dur: 16, delay: -2, dist: 62, look: 0 },
+    { cls: 'v-h', top: 70, dur: 21, delay: -9, dist: 70, look: 1 },
+    { cls: 'v-h', top: 47, dur: 19, delay: -14, dist: 54, look: 2 },
+    { cls: 'v-h rev', top: 76, dur: 24, delay: -5, dist: 60, look: 3 },
+    { cls: 'v-v', left: 26, dur: 18, delay: -3, dist: 52, look: 1 },
+    { cls: 'v-v rev', left: 73, dur: 22, delay: -11, dist: 48, look: 2 },
+    { cls: 'v-h', top: 63, dur: 27, delay: -17, dist: 80, look: 0 }
+  ];
+  function villagerHTML() {
+    return VILLAGERS.map(function (v, i) {
+      const st = '--dur:' + v.dur + 's;--delay:' + v.delay + 's;--dist:' + v.dist + '%;' + (v.cls.indexOf('v-v') >= 0 ? 'left:' + v.left + '%;' : 'top:' + v.top + '%;');
+      return '<span class="vil ' + v.cls + '" style="' + st + '" data-look="' + v.look + '"><i class="vil-in">' + YGArt.villagerSVG(v.look, i) + '</i></span>';
+    }).join('');
+  }
+  UI.villagerHTML = villagerHTML;
+
+  function enterTown(id) { townCastle = id; UI.showScreen('town'); renderTown(); }
+  function renderTown() {
+    const S = C.state(), cd = YG.castleById[townCastle], cs = S.castles[townCastle];
+    $('#town-name').textContent = cd.name + ' 마을';
+    $('#town-dev').textContent = cs.dev;
+    const lordId = C.lordOf(S.playerFaction), lord = OFF[lordId], rt = S.officers[lordId];
+    $('#ts-port').innerHTML = YGArt.portraitSVG(lordId, lord);
+    $('#ts-name').textContent = lord.name;
+    $('#ts-gold').textContent = comma(S.gold);
+    $('#ts-lv').textContent = rt ? rt.lv : 1;
+    $('#ts-loc').textContent = cd.name + ' (' + cd.size + ')';
+    $('#ts-dev').textContent = cs.dev + ' / 100';
+    const tsAct = $('#ts-actions'); if (tsAct) tsAct.textContent = S.actions.left + ' / ' + S.actions.max;
+    const tv = $('#town-villagers'); if (tv) tv.innerHTML = villagerHTML();
+    const legId = YG.LEGEND_BY_CASTLE[townCastle], leg = ITEMS[legId];
+    const sea = C.season();
+    $('#town-msg').innerHTML = (cs.dev >= 100
+      ? '⚜ 개발도 100 달성! 전설 아이템 <b>' + leg.name + '</b>' + C.josa(leg.name, '이/가').slice(leg.name.length) + ' 무기상점에 해금되었다!'
+      : '마을 시설을 눌러 이용하세요 · 개발도 ' + cs.dev + '/100 — 100 달성 시 「' + leg.name + '」 해금') +
+      ' <span class="town-act-note">행동 횟수 ' + S.actions.left + '/' + S.actions.max + ' — 마을 입장만으로는 차감되지 않고, 구입·판매·투자·승급·등용 같은 실제 행동에만 1씩 차감됩니다.</span>' +
+      ' <span class="town-sea sea-' + sea.id + '">' + sea.icon + ' ' + sea.name + ' · ' + S.year + '년 ' + S.month + '월</span>';
+    $('#town-devbar').style.width = cs.dev + '%';
+  }
+
+  // ---------- 상점 ----------
+  function shopTag(it) {
+    if (it.legendOf) return '<span class="sr-tag leg">전설</span>';
+    if (it.cat === 'convert') return '<span class="sr-tag conv">전환</span>';
+    if (it.cat === 'promo') return '<span class="sr-tag grade g' + it.grade + '">' + (it.grade === 3 ? '3차 승급' : '2차 승급') + '</span>';
+    if (it.cat === 'use') return '<span class="sr-tag use">' + (it.useIn === 'battle' ? '전투 도구' : '도구') + '</span>';
+    return '';
+  }
+  function shopRow(id, castleId) {
+    const S = C.state(), it = ITEMS[id];
+    const can = S.gold >= it.price && S.actions.left > 0;
+    return '<div class="shop-row' + (it.legendOf ? ' legend' : '') + '">' +
+      '<div class="sr-main"><div class="sr-nm"><b>' + it.name + '</b>' + shopTag(it) + '</div><small>' + esc(it.desc) + (it.cat !== 'use' && it.cat !== 'convert' && it.cat !== 'promo' && YG.ITEM_STAT_KEYS.some(function (k) { return it[k]; }) ? ' · ' + C.esc(C.itemStatText(it)) : '') + '</small></div>' +
+      '<div class="sr-buy"><span class="price">' + comma(it.price) + '</span><button class="btn sm ' + (can ? 'gold' : '') + '" data-buy="' + id + '"' + (can ? '' : ' disabled') + '>구매</button></div></div>';
+  }
+  function shopSellRow(id) {
+    const it = ITEMS[id], n = C.invCount(id);
+    if (!n) return '';
+    return '<div class="shop-row sell"><div class="sr-main"><div class="sr-nm"><b>' + it.name + '</b><span class="sr-tag use">보유 ' + n + '</span></div><small>' + esc(it.desc) + '</small></div>' +
+      '<div class="sr-buy"><span class="price">' + comma(C.sellPrice(id)) + '</span><button class="btn sm" data-sell="' + id + '"' + (C.state().actions.left > 0 ? '' : ' disabled') + '>판매</button></div></div>';
+  }
+  function openShop(kind) {
+    const S = C.state(), cd = YG.castleById[townCastle], cs = S.castles[townCastle], rank = C.shopTier(townCastle);
+    const list = C.shopItems(townCastle, kind);
+    const legId = YG.LEGEND_BY_CASTLE[townCastle];
+    let html = '<div class="shop-head"><h2 class="m-title">' + (kind === 'weapon' ? '⚒ 무기상점' : '🧪 도구·승급상점') + '</h2>' +
+      '<span class="shop-gold">금화 <b id="shop-gold">' + comma(S.gold) + '</b> · 행동 <b>' + S.actions.left + '/' + S.actions.max + '</b></span></div>' +
+      '<p class="m-sub">' + cd.name + ' (<span class="size-tag size-' + rank + '">' + cd.size + '</span>) · 상점 등급 ' + rank + '/4 — ' +
+      (rank >= 4 ? '대도시: 4등급 장비 · 3차 고급 승급재료 · 병종 전환서' : rank === 3 ? '중도시: 3등급 장비 · 2차 승급재료 · 병종 전환서' : rank === 2 ? '중소도시: 2등급까지 · 2차 승급재료·전환서 없음' : '소도시: 1등급만 · 승급재료·전환서 없음') + '</p>';
+    if (kind === 'weapon') {
+      const secs = [['weapon', '무기'], ['armor', '방어구'], ['acc', '보구']];
+      secs.forEach(function (sec) {
+        const ids = list.filter(function (id) { return ITEMS[id].cat === sec[0] && !ITEMS[id].legendOf; });
+        if (ids.length) html += '<div class="shop-sec"><h4>' + sec[1] + '</h4>' + ids.map(function (id) { return shopRow(id); }).join('') + '</div>';
+      });
+      html += '<div class="shop-sec legend-sec"><h4>⚜ ' + cd.name + ' 전용 전설 아이템</h4>';
+      if (cs.dev >= 100) html += shopRow(legId);
+      else html += '<div class="legend-lock"><b>' + ITEMS[legId].name + '</b><small>' + esc(ITEMS[legId].desc) + '</small>' +
+        '<div class="lock-bar">' + bar(cs.dev, 'dev') + '<span>개발도 ' + cs.dev + ' / 100 — 마을개발소에서 100을 채우면 해금</span></div></div>';
+      html += '</div>';
+    } else {
+      const conv = list.filter(function (id) { return ITEMS[id].cat === 'convert'; });
+      html += '<div class="shop-sec"><h4>병종 전환서 <small>중도시 이상</small></h4>' + (conv.length ? conv.map(function (id) { return shopRow(id); }).join('') : '<div class="empty small">병종 전환서는 중도시 이상에서만 판매합니다.</div>') + '</div>';
+      html += '<div class="shop-sec"><h4>병종별 2차 승급재료 <small>중도시 이상 · 계열마다 고유</small></h4>' + list.filter(function (id) { return ITEMS[id].cat === 'promo' && ITEMS[id].grade === 2; }).map(function (id) { return shopRow(id); }).join('') + '</div>';
+      html += '<div class="shop-sec"><h4>병종별 3차 고급 승급재료 <small>대도시 전용</small></h4>' + (list.filter(function (id) { return ITEMS[id].cat === 'promo' && ITEMS[id].grade === 3; }).map(function (id) { return shopRow(id); }).join('') || '<div class="empty small">3차 고급 승급재료는 대도시를 점령해야 살 수 있습니다.</div>') + '</div>';
+      html += '<div class="shop-sec"><h4>회복약 · 책략서 · 전투 도구</h4>' + list.filter(function (id) { return ITEMS[id].cat === 'use'; }).map(function (id) { return shopRow(id); }).join('') + '</div>';
+    }
+    // 판매 (창고)
+    const invIds = Object.keys(S.inventory).filter(function (k) { return S.inventory[k] > 0 && ITEMS[k]; });
+    html += '<div class="shop-sec sell-sec"><h4>창고 아이템 판매 <small>가격의 50%</small></h4>' + (invIds.length ? invIds.map(shopSellRow).join('') : '<div class="empty small">판매할 보관 아이템이 없습니다. (장수별 도구는 각 장수가 들고 있어 판매되지 않습니다)</div>') + '</div>';
+    html += '<div class="m-btns"><button class="btn" data-close="1">나가기</button></div>';
+    UI.modal(html, { cls: 'shop-modal' });
+    UI.bindModal(function (ev) {
+      const b = ev.target.closest('[data-buy]');
+      if (b) { buyFlow(b.dataset.buy, kind); return; }
+      const s = ev.target.closest('[data-sell]');
+      if (s) {
+        const r = C.sellItem(s.dataset.sell, townCastle);
+        if (!r.ok) { UI.toast(r.why); return; }
+        C.sfx('coin'); UI.toast(ITEMS[s.dataset.sell].name + '을(를) 판매해 ' + r.price + '금화를 받았다.'); openShop(kind); renderTown(); return;
+      }
+    });
+  }
+  // 구매 플로우: 전투 도구 → 도구를 들 장수 선택 / 장비 → 장착할 장수 or 창고 보관 / 재료·전환서·책략서 → 바로 구매
+  function buyFlow(itemId, kind) {
+    const it = ITEMS[itemId], S = C.state();
+    if (S.gold < it.price) { UI.toast('금화가 부족합니다'); return; }
+    if (S.actions.left <= 0) { UI.toast('이번 달 행동 횟수를 모두 사용했습니다. 다음 달로 넘어가면 회복됩니다.'); return; }
+    if (C.isBattleTool(itemId)) { openToolTargetPicker(itemId, kind); return; }
+    if (it.cat === 'weapon' || it.cat === 'armor' || it.cat === 'acc') { openGearTargetPicker(itemId, kind); return; }
+    const r = C.buyItem(itemId, townCastle, null);
+    if (!r.ok) { UI.toast(r.why); return; }
+    C.sfx('coin');
+    UI.toast(it.name + '을(를) 구매했습니다. (창고 보유 ' + C.invCount(itemId) + '개 · 행동 -1)');
+    renderTown(); openShop(kind);
+  }
+  function openToolTargetPicker(itemId, kind) {
+    const it = ITEMS[itemId], S = C.state();
+    let html = '<h2 class="m-title">' + it.name + ' — 도구를 들 장수 선택</h2>' +
+      '<p class="m-sub">전투용 도구는 공용 창고가 아니라 <b>장수마다 개별 도구 슬롯(3칸)</b>에 들어가고, 전투에서 <b>그 장수만</b> 사용할 수 있습니다. 구매 시 행동 1 차감.</p><div class="pick-list">';
+    const offs = C.playerOfficers();
+    offs.forEach(function (rt) {
+      const o = OFF[rt.id];
+      const tl = C.toolList(rt.id);
+      const fits = rt.tools.some(function (t) { return !t || t.id === itemId; });
+      html += '<button class="pick-row' + (fits ? '' : ' dis') + '" data-tool-to="' + rt.id + '"' + (fits ? '' : ' disabled') + '>' +
+        '<span class="pr-port">' + YGArt.portraitSVG(rt.id, o) + '</span>' +
+        '<span class="pr-main"><b>' + o.name + '</b><small>Lv ' + rt.lv + ' ' + YG.classOf(rt.line, rt.tier).name + ' · ' + (tl.length ? tl.map(function (t) { return ITEMS[t.id].name + '×' + t.n; }).join(', ') : '도구 없음') + '</small></span>' +
+        '<span class="pr-act">' + (fits ? '이 장수에게' : '슬롯 가득') + '</span></button>';
+    });
+    html += '</div><div class="m-btns"><button class="btn" data-back-shop="' + kind + '">◀ 상점으로</button></div>';
+    UI.modal(html, { cls: 'pick-modal' });
+    UI.bindModal(function (ev) {
+      const back = ev.target.closest('[data-back-shop]'); if (back) { openShop(back.dataset.backShop); return; }
+      const p = ev.target.closest('[data-tool-to]'); if (!p) return;
+      const r = C.buyItem(itemId, townCastle, p.dataset.toolTo);
+      if (!r.ok) { UI.toast(r.why); return; }
+      C.sfx('coin');
+      UI.toast(OFF[p.dataset.toolTo].name + '에게 ' + it.name + '을(를) 들렸습니다. (행동 -1)');
+      renderTown(); openShop(kind);
+    });
+  }
+  function openGearTargetPicker(itemId, kind) {
+    const it = ITEMS[itemId], S = C.state();
+    const slot = it.cat;
+    const slotName = { weapon: '무기', armor: '방어구', acc: '보구' }[slot];
+    let html = '<h2 class="m-title">' + it.name + ' — 장착할 장수 선택</h2>' +
+      '<p class="m-sub">장수에게 바로 장착하거나 창고에 보관할 수 있습니다. 구매 시 행동 1 차감.</p><div class="pick-list">';
+    C.playerOfficers().forEach(function (rt) {
+      const o = OFF[rt.id], cur = rt.equip[slot] ? ITEMS[rt.equip[slot]].name : '없음';
+      html += '<button class="pick-row" data-gear-to="' + rt.id + '"><span class="pr-port">' + YGArt.portraitSVG(rt.id, o) + '</span>' +
+        '<span class="pr-main"><b>' + o.name + '</b><small>' + slotName + ' 장착 중: ' + cur + '</small></span><span class="pr-act">장착</span></button>';
+    });
+    html += '<button class="pick-row store" data-gear-store="1"><span class="pr-port store-ic">📦</span><span class="pr-main"><b>창고에 보관</b><small>나중에 장수 상세 화면에서 장착</small></span><span class="pr-act">보관</span></button>';
+    html += '</div><div class="m-btns"><button class="btn" data-back-shop="' + kind + '">◀ 상점으로</button></div>';
+    UI.modal(html, { cls: 'pick-modal' });
+    UI.bindModal(function (ev) {
+      const back = ev.target.closest('[data-back-shop]'); if (back) { openShop(back.dataset.backShop); return; }
+      const store = ev.target.closest('[data-gear-store]');
+      if (store) {
+        const r = C.buyItem(itemId, townCastle, null);
+        if (!r.ok) { UI.toast(r.why); return; }
+        C.sfx('coin'); UI.toast(it.name + '을(를) 창고에 보관했습니다. (행동 -1)'); renderTown(); openShop(kind); return;
+      }
+      const g = ev.target.closest('[data-gear-to]'); if (!g) return;
+      const r = C.buyItem(itemId, townCastle, null);
+      if (!r.ok) { UI.toast(r.why); return; }
+      C.equipItem(g.dataset.gearTo, slot, itemId);
+      C.sfx('coin'); UI.toast(OFF[g.dataset.gearTo].name + '에게 ' + it.name + '을(를) 장착했습니다. (행동 -1)'); renderTown(); openShop(kind);
+    });
+  }
+
+  // ---------- 마을개발소 ----------
+  let devSel = { off: null, amount: 500 };
+  function openDev() {
+    const S = C.state(), cd = YG.castleById[townCastle], cs = S.castles[townCastle];
+    const offs = C.playerOfficers().sort(function (a, b) { return C.statsOf(b).int - C.statsOf(a).int; });
+    if (!devSel.off || !S.officers[devSel.off] || S.officers[devSel.off].status !== 'player') devSel.off = offs.length ? offs[0].id : null;
+    const selRt = devSel.off ? S.officers[devSel.off] : null;
+    const rng = selRt ? C.devGainRange(selRt, devSel.amount, townCastle) : { min: 1, max: 1 };
+    const legId = YG.LEGEND_BY_CASTLE[townCastle];
+    let html = '<div class="shop-head"><h2 class="m-title">🏗 마을개발소 — ' + cd.name + '</h2><span class="shop-gold">금화 <b>' + comma(S.gold) + '</b> · 행동 <b>' + S.actions.left + '/' + S.actions.max + '</b></span></div>' +
+      '<div class="dev-top"><div class="dev-bar">' + bar(cs.dev, 'dev') + '<b>' + cs.dev + ' / 100</b></div>' +
+      '<div class="dev-note">' + (cs.dev >= 100 ? '개발 완료! 전설 아이템 「' + ITEMS[legId].name + '」 해금됨' : '개발도 100 달성 시 ' + cd.name + ' 전용 전설 아이템 「' + ITEMS[legId].name + '」 해금') + '</div>' +
+      '<div class="dev-formula">상승폭 = 투자금 × <b>지력 보정</b> × <b>성 규모 보정</b> (소도시 1.20 · 중소도시 1.00 · 중도시 0.78 · 대도시 0.62) · 투자 1회 = 행동 1</div></div>';
+    if (cs.dev < 100) {
+      html += '<div class="dev-sec"><h4>① 파견할 장수 선택 (지력이 높을수록 상승폭 ↑)</h4><div class="dev-offs">' +
+        offs.map(function (rt) {
+          const o = OFF[rt.id], int = o.int + (rt.intBonus || 0) + C.equipBonus(rt, 'int');
+          const r = C.devGainRange(rt, devSel.amount, townCastle);
+          return '<button class="dev-off' + (rt.id === devSel.off ? ' sel' : '') + '" data-doff="' + rt.id + '">' +
+            '<span class="do-port">' + YGArt.portraitSVG(rt.id, o) + '</span><b>' + o.name + '</b><small>지력 ' + int + '</small><i>+' + r.min + '~' + r.max + '</i></button>';
+        }).join('') + '</div></div>';
+      html += '<div class="dev-sec"><h4>② 투자할 금화</h4><div class="dev-amts">' +
+        C.DEV_AMOUNTS.map(function (a) {
+          return '<button class="dev-amt' + (a === devSel.amount ? ' sel' : '') + '" data-damt="' + a + '"><b>' + comma(a) + '</b><small>금화</small></button>';
+        }).join('') + '</div></div>';
+      html += '<div class="dev-preview"><span>예상 상승</span><b>+' + rng.min + ' ~ +' + rng.max + '</b>' + (selRt ? '<small>' + OFF[devSel.off].name + ' 파견 · 지력 ' + (OFF[devSel.off].int + (selRt.intBonus || 0) + C.equipBonus(selRt, 'int')) + '</small>' : '') + '</div>';
+      html += '<div class="m-btns"><button class="btn gold big" id="btn-invest"' + (S.gold < devSel.amount || S.actions.left <= 0 ? ' disabled' : '') + '>투자하기 (' + comma(devSel.amount) + '금화 · 행동 1)</button><button class="btn" data-close="1">닫기</button></div>';
+    } else {
+      html += '<div class="m-btns"><button class="btn" data-close="1">닫기</button></div>';
+    }
+    UI.modal(html, { cls: 'dev-modal' });
+    UI.bindModal(function (ev) {
+      const doff = ev.target.closest('[data-doff]'); if (doff) { devSel.off = doff.dataset.doff; openDev(); return; }
+      const damt = ev.target.closest('[data-damt]'); if (damt) { devSel.amount = Number(damt.dataset.damt); openDev(); return; }
+      const inv = ev.target.closest('#btn-invest');
+      if (inv && selRt) {
+        const r = C.investDev(townCastle, selRt, devSel.amount);
+        if (!r.ok) { UI.toast(r.why); return; }
+        C.sfx('coin');
+        renderTown();
+        if (r.unlocked) {
+          C.sfx('victory');
+          UI.modal('<div class="unlock-banner"><div class="ub-title">⚜ 개발도 100 달성!</div><div class="ub-name">' + cd.name + ' 전용 전설 아이템<br><b>「' + ITEMS[r.legId].name + '」</b> 해금!</div><p>' + esc(ITEMS[r.legId].desc) + '</p><p class="ub-sub">이제 무기상점에서 구매할 수 있다.</p></div><div class="m-btns"><button class="btn gold" id="ub-go">무기상점 보러 가기</button><button class="btn" data-close="1">닫기</button></div>');
+          UI.bindModal(function (ev2) { if (ev2.target.closest('#ub-go')) { UI.closeModal(); openShop('weapon'); } });
+        } else {
+          UI.toast(cd.name + ' 개발도 +' + r.gain + ' → ' + r.dev + ' / 100 (행동 -1)');
+          openDev();
+        }
+      }
+    });
+  }
+
+  // ---------- 장수 관리 / 주점 ----------
+  let tavernTab = 'officers';
+  function officerCardRow(id, mode) {
+    const S = C.state(), o = OFF[id], rt = S.officers[id], st = C.statsOf(rt);
+    const cls = YG.classOf(rt.line, rt.tier);
+    let tail = '';
+    if (mode === 'officers') {
+      tail = '<button class="btn sm gold" data-detail="' + id + '">관리</button>';
+    } else if (mode === 'tavern') {
+      tail = '<button class="btn sm gold" data-tavern-hire="' + id + '">금화 등용 <small>' + comma(C.tavernHireCost(id)) + '금</small></button>';
+    } else if (mode === 'prisoners' || mode === 'jail') {
+      tail = YG.Battle.prisonerButtons(id);
+    } else if (mode === 'free') {
+      tail = '<button class="btn sm gold" data-hire="' + id + '">고용 <small>' + comma(C.hireCost(id)) + '금</small></button>';
+    } else if (mode === 'captured') {
+      tail = '<button class="btn sm gold" data-ransom="' + id + '">몸값 지불 <small>' + comma(C.ransomCost(rt)) + '금</small></button>';
+    }
+    return '<div class="off-row' + (mode !== 'officers' ? ' ' + mode : '') + '">' +
+      '<div class="or-port" data-detail="' + id + '">' + YGArt.portraitSVG(id, o) + '</div>' +
+      '<div class="or-main"><div class="or-head"><b>' + o.name + '</b><small>' + o.han + '</small><span class="or-lv">Lv ' + rt.lv + ' ' + cls.name + '</span></div>' +
+      '<div class="or-stats">무력 ' + st.war + ' · 지력 ' + st.int + ' · 통솔 ' + st.lead + ' · 공격 ' + st.atk + ' · 방어 ' + st.def + ' · 병력 ' + st.maxHp + '</div>' +
+      '<div class="or-desc">' + esc(o.desc) + (mode === 'captured' ? ' — ' + (rt.capturedBy === 'bandit' || rt.capturedBy === 'pirate' || rt.capturedBy === 'tribal' ? '산적·해적 소굴' : YG.FACTIONS[rt.capturedBy] ? YG.FACTIONS[rt.capturedBy].name : '적군') + '에 사로잡힘' : '') +
+      (mode === 'tavern' ? ' — 두목 토벌 후 주점에 등장! 금화로 등용' : '') + '</div></div>' +
+      '<div class="or-btns">' + tail + '</div></div>';
+  }
+  function openTavern(tab) {
+    if (tab) tavernTab = tab;
+    const S = C.state();
+    const counts = { officers: C.playerOfficers().length, tavern: C.tavernGuests().length, prisoners: C.prisoners().length, jail: C.jailList().length, free: C.wanderers().length, captured: C.capturedAllies().length };
+    let list = '';
+    if (tavernTab === 'officers') {
+      list = C.playerOfficers().sort(function (a, b) { return C.statsOf(b).atk - C.statsOf(a).atk; }).map(function (rt) { return officerCardRow(rt.id, 'officers'); }).join('');
+    } else if (tavernTab === 'tavern') {
+      list = C.tavernGuests().map(function (rt) { return officerCardRow(rt.id, 'tavern'); }).join('') || '<div class="empty">주점에 등용을 기다리는 두목이 없다. 「이달의 의뢰」에서 산적·해적·이민족 두목을 토벌하면 여기에 나타난다.</div>';
+    } else if (tavernTab === 'prisoners') {
+      list = C.prisoners().map(function (rt) { return officerCardRow(rt.id, 'prisoners'); }).join('') || '<div class="empty">사로잡은 포로가 없다. 전투에서 적 장수를 쓰러뜨리거나 사로잡으면 포로가 된다.</div>';
+    } else if (tavernTab === 'jail') {
+      list = C.jailList().map(function (rt) { return officerCardRow(rt.id, 'jail'); }).join('') || '<div class="empty">감옥이 비어 있다. 포로 등용에 실패하면 감옥에 수감되어 매월 등용 확률이 오르고, 1년이 지나면 해방이나 처형을 정한다.</div>';
+    } else if (tavernTab === 'free') {
+      list = C.wanderers().map(function (rt) { return officerCardRow(rt.id, 'free'); }).join('') || '<div class="empty">지금 고용할 수 있는 재야 인재가 없다.</div>';
+    } else {
+      list = C.capturedAllies().map(function (rt) { return officerCardRow(rt.id, 'captured'); }).join('') || '<div class="empty">사로잡힌 아군이 없다.</div>';
+    }
+    const tabs = [['officers', '보유 장수'], ['tavern', '🏮 주점 등용'], ['prisoners', '포로'], ['jail', '🔒 감옥'], ['free', '재야 인재'], ['captured', '사로잡힌 아군']];
+    const html = '<div class="shop-head"><h2 class="m-title">🏮 주점 · 장수관리</h2><span class="shop-gold">금화 <b>' + comma(S.gold) + '</b> · 행동 <b>' + S.actions.left + '/' + S.actions.max + '</b></span></div>' +
+      '<div class="tabs">' + tabs.map(function (t) { return '<button class="tab' + (tavernTab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + ' <small>' + counts[t[0]] + '</small></button>'; }).join('') + '</div>' +
+      '<div class="off-list">' + list + '</div><div class="m-btns"><button class="btn" data-close="1">나가기</button></div>';
+    UI.modal(html, { cls: 'tavern-modal' });
+    UI.bindModal(function (ev) {
+      const tab = ev.target.closest('[data-tab]'); if (tab) { openTavern(tab.dataset.tab); return; }
+      const det = ev.target.closest('[data-detail]'); if (det) { openOfficerDetail(det.dataset.detail); return; }
+      const th = ev.target.closest('[data-tavern-hire]');
+      if (th) { const r = C.hireTavern(th.dataset.tavernHire); UI.toast(r.ok ? OFF[th.dataset.tavernHire].name + '을(를) 금화로 등용했다! (행동 -1)' : r.why); if (r.ok) C.sfx('coin'); renderTown(); openTavern('tavern'); return; }
+      const rec = ev.target.closest('[data-rec]');
+      if (rec) {
+        const r = C.tryRecruit(rec.dataset.rec);
+        UI.toast(r.ok ? (r.joined ? r.name + '이(가) 귀순했다! (확률 ' + r.chance + '%)' : (r.jailed ? r.name + ' 설득 실패 — 🔒 감옥에 수감 (확률 ' + r.chance + '% · 매월 상승 · 1년 후 해방/처형)' : r.name + '의 설득에 실패했다. (확률 ' + r.chance + '%) 다음 달 재시도 가능')) : r.why);
+        renderTown(); openTavern(r.jailed ? 'jail' : (tavernTab === 'jail' ? 'jail' : 'prisoners')); return;
+      }
+      const fr = ev.target.closest('[data-free]');
+      if (fr) { const id = fr.dataset.free; const r = C.freePrisoner(id, 'free'); UI.toast(r.returned ? OFF[id].name + '을(를) 살려주어 본래 세력으로 돌아갔다.' : OFF[id].name + '을(를) 석방했다.'); renderTown(); openTavern(tavernTab === 'jail' ? 'jail' : 'prisoners'); return; }
+      const ex = ev.target.closest('[data-exec]');
+      if (ex) {
+        const id = ex.dataset.exec;
+        UI.confirm(OFF[id].name + '을(를) 처형하시겠습니까?' + (C.isLordCaptive(id) ? '<br><small>군주를 처형하면 해당 세력의 최고 책임자가 새 군주로 승계됩니다.</small>' : ''), function () {
+          const r = C.freePrisoner(id, 'execute');
+          renderTown(); openTavern(tavernTab === 'jail' ? 'jail' : 'prisoners');
+          if (r.successor) YG.Battle.showSuccessorModal(r, function () { openTavern('prisoners'); });
+          else UI.toast(OFF[id].name + '을(를) 처형했다.');
+        }, '처형'); return;
+      }
+      const hr = ev.target.closest('[data-hire]');
+      if (hr) { const r = C.hireWanderer(hr.dataset.hire); UI.toast(r.ok ? OFF[hr.dataset.hire].name + '이(가) 아군에 합류했다! (행동 -1)' : r.why); if (r.ok) C.sfx('coin'); renderTown(); openTavern('free'); return; }
+      const rs = ev.target.closest('[data-ransom]');
+      if (rs) { const r = C.ransomAlly(rs.dataset.ransom); UI.toast(r.ok ? OFF[rs.dataset.ransom].name + '을(를) 구출했다! (행동 -1)' : r.why); renderTown(); openTavern('captured'); return; }
+    });
+  }
+
+  function toolsBoxHTML(rt) {
+    const tl = C.toolList(rt.id);
+    let cells = '';
+    for (let i = 0; i < YG.TOOL_SLOTS; i++) {
+      const t = rt.tools && rt.tools[i];
+      cells += '<div class="tool-slot' + (t ? ' on' : '') + '"><span>도구 ' + (i + 1) + '</span><b>' + (t ? ITEMS[t.id].name + ' ×' + t.n : '— 비어 있음 —') + '</b><small>' + (t ? esc(ITEMS[t.id].desc) : '상점에서 전투 도구를 사며 이 장수를 고르면 여기에 들어온다') + '</small></div>';
+    }
+    return '<h4 class="od-h">장수 개별 도구 슬롯 <small>전투에서 이 장수만 사용 (' + (tl.length ? tl.length + '/3칸' : '0/3칸') + ')</small></h4><div class="tool-slots">' + cells + '</div>';
+  }
+  function officerDetailHTML(id) {
+    const S = C.state(), o = OFF[id], rt = S.officers[id], st = C.statsOf(rt), c = st.cls;
+    const line = YG.CLASS_LINES[rt.line];
+    const expPct = Math.floor((rt.exp || 0) / C.expNeed(rt.lv) * 100);
+    const slotName = { weapon: '무기', armor: '방어구', acc: '보구' };
+    let slots = ['weapon', 'armor', 'acc'].map(function (sl) {
+      const itId = rt.equip[sl], it = itId ? ITEMS[itId] : null;
+      return '<button class="eq-slot" data-eq="' + sl + '"><span>' + slotName[sl] + '</span><b>' + (it ? it.name : '— 비어 있음 —') + '</b><small>' + (it ? esc(it.desc) : '눌러서 장착') + '</small></button>';
+    }).join('');
+    const chk = C.canPromote(rt, townCastle);
+    const nextCls = rt.tier < 3 ? YG.classOf(rt.line, rt.tier + 1) : null;
+    const cityName = townCastle ? YG.castleById[townCastle].name + '(' + YG.castleById[townCastle].size + ')' : '';
+    const needCity = rt.tier === 1 ? '중도시 이상' : '대도시';
+    const promoBox = rt.tier >= 3 ? '<div class="promo-box done">최종 병종 — ' + c.name + '</div>' :
+      '<div class="promo-box' + (chk.ok ? ' ready' : '') + '"><div class="pb-info"><span>' + (rt.tier === 1 ? '2차' : '3차') + ' 승급 → <b>' + nextCls.name + '</b></span>' +
+      '<small>조건: ' + needCity + ' (' + cityName + ') + Lv.' + c.reqLv + ' + ' + ITEMS[c.promoTo].name + ' (보유 ' + C.invCount(c.promoTo) + ') · 행동 1' + (chk.ok ? ' — 조건 충족!' : ' — ' + chk.why) + '</small></div>' +
+      '<button class="btn sm ' + (chk.ok ? 'gold' : '') + '" id="btn-promote"' + (chk.ok ? '' : ' disabled') + '>승급</button></div>';
+    const tree = line.titles.map(function (t, i) { return '<span class="' + (i + 1 === rt.tier ? 'cur' : (i + 1 < rt.tier ? 'past' : '')) + '">' + t + '</span>'; }).join('<i>→</i>');
+    const treeInfo = C.strategyTreeFor(rt);
+    const skills = treeInfo.unlocked.map(function (e) { const s = e.def; return '<span class="sk-chip t' + s.tier + '" title="' + esc(s.desc) + '">' + s.name + ' <small>MP ' + s.mp + ' · Lv.' + e.lv + (s.tier >= 2 ? ' · T' + s.tier : '') + '</small></span>'; }).join('');
+    const nextHtml = treeInfo.next.slice(0, 6).map(function (e) { const s = e.def; return '<span class="sk-next">Lv.' + e.lv + ' <b>' + s.name + '</b>' + (e.evolveOf ? ' <i>진화</i>' : '') + ' <small>MP ' + s.mp + '</small></span>'; }).join('') || '<span class="sk-next done">전체 책략 해금 완료</span>';
+    const convOK = C.castleRank(townCastle) >= 3;
+    const convBox = '<div class="conv-box"><div class="pb-info"><span>병종 전환서 사용</span><small>원하는 계열로 전환 (등급 유지) · 보유 ' + C.invCount('c_convert') + '장 · ' + (convOK ? '중도시 이상 OK' : '중도시 이상에서만 가능') + ' · 행동 1</small></div>' +
+      '<button class="btn sm' + (convOK && C.invCount('c_convert') > 0 ? ' gold' : '') + '" id="btn-convert"' + (convOK && C.invCount('c_convert') > 0 ? '' : ' disabled') + '>병종 전환</button></div>';
+    return '<div class="od-head"><div class="od-port">' + YGArt.portraitSVG(id, o) + '</div>' +
+      '<div class="od-title"><h3>' + o.name + ' <small>' + o.han + '</small></h3><div class="od-cls">Lv ' + rt.lv + ' · ' + c.name + ' (' + YG.ROLE_NAMES[c.role] + ')</div>' +
+      '<div class="od-tree">' + tree + '</div><div class="od-exp">' + bar(expPct, 'exp') + '<span>' + (rt.exp || 0) + ' / ' + C.expNeed(rt.lv) + '</span></div>' +
+      '<p class="od-desc">' + esc(o.desc) + '</p></div></div>' +
+      '<div class="od-grid"><div><span>무력</span><b>' + st.war + '</b></div><div><span>지력</span><b>' + st.int + '</b></div><div><span>통솔</span><b>' + st.lead + '</b></div>' +
+      '<div><span>공격</span><b>' + st.atk + '</b></div><div><span>방어</span><b>' + st.def + '</b></div><div><span>최대병력</span><b>' + st.maxHp + '</b></div>' +
+      '<div><span>MP</span><b>' + st.maxMp + '</b><small class="od-mp-note">' + (treeInfo.unlocked.length ? '지력 ' + st.int + ' 기반' : '') + '</small></div><div><span>이동</span><b>' + st.move + '</b></div><div><span>사거리</span><b>' + st.range + '</b></div>' +
+      '<div><span>회심</span><b>' + st.crit + '%</b></div><div><span>책략 위력</span><b>' + st.strat + '%</b></div></div>' +
+      '<h4 class="od-h">병종 책략 <small>' + line.name + ' 계열 · Lv.' + rt.lv + ' 해금 ' + treeInfo.unlocked.length + '개 · 레벨이 오르면 새 책략 해금·진화</small></h4><div class="sk-list">' + skills + '</div>' +
+      '<div class="sk-next-list"><span class="sk-next-label">다음 해금 예고</span>' + nextHtml + '</div>' +
+      '<h4 class="od-h">장비 (장수 개별)</h4><div class="eq-slots">' + slots + '</div>' +
+      toolsBoxHTML(rt) +
+      '<h4 class="od-h">병종 승급</h4>' + promoBox +
+      '<h4 class="od-h">병종 전환</h4>' + convBox +
+      (C.invCount('u_book') > 0 ? '<div class="book-use"><span>책략서 보유 ' + C.invCount('u_book') + '권 — 지력 +3 (영구 · 행동 1)</span><button class="btn sm gold" id="btn-book">책략서 읽기</button></div>' : '') +
+      '<div class="m-btns"><button class="btn" data-back-tavern="1">◀ 돌아가기</button><button class="btn" data-close="1">닫기</button></div>';
+  }
+  function openOfficerDetail(id) {
+    UI.modal(officerDetailHTML(id), { cls: 'detail-modal' });
+    UI.bindModal(function (ev) {
+      if (ev.target.closest('[data-back-tavern]')) { openTavern(); return; }
+      const eq = ev.target.closest('[data-eq]'); if (eq) { openEquipPicker(id, eq.dataset.eq); return; }
+      const pr = ev.target.closest('#btn-promote');
+      if (pr) {
+        const r = C.promote(C.state().officers[id], townCastle);
+        if (r.ok) { C.sfx('levelup'); UI.toast(OFF[id].name + '이(가) ' + r.cls.name + '(으)로 승급했다! (행동 -1)'); renderTown(); openOfficerDetail(id); }
+        else UI.toast(r.why || '승급할 수 없습니다');
+        return;
+      }
+      const cv = ev.target.closest('#btn-convert');
+      if (cv) { openConvertPicker(id); return; }
+      const bk = ev.target.closest('#btn-book');
+      if (bk) { const r = C.useBook(id); UI.toast(r.ok ? OFF[id].name + '의 지력이 +3 되었다! (행동 -1)' : r.why); if (r.ok) C.sfx('heal'); renderTown(); openOfficerDetail(id); return; }
+    });
+  }
+  function openEquipPicker(id, slot) {
+    const S = C.state(), rt = S.officers[id];
+    const cat = slot;
+    const invIds = Object.keys(S.inventory).filter(function (k) { return S.inventory[k] > 0 && ITEMS[k] && ITEMS[k].cat === cat; });
+    let html = '<h2 class="m-title">' + OFF[id].name + ' — ' + ({ weapon: '무기', armor: '방어구', acc: '보구' }[slot]) + ' 장착</h2>';
+    html += '<div class="eq-list">';
+    if (rt.equip[slot]) html += '<div class="eq-row"><div class="eq-main"><b>' + ITEMS[rt.equip[slot]].name + '</b><small>' + esc(ITEMS[rt.equip[slot]].desc) + '</small></div><button class="btn sm" data-unequip="1">해제</button></div>';
+    html += invIds.map(function (k) {
+      return '<div class="eq-row"><div class="eq-main"><b>' + ITEMS[k].name + '</b><small>' + esc(ITEMS[k].desc) + '</small></div><button class="btn sm gold" data-equip="' + k + '">장착 ×' + S.inventory[k] + '</button></div>';
+    }).join('');
+    if (!invIds.length) html += '<div class="empty">보관 중인 ' + ({ weapon: '무기', armor: '방어구', acc: '보구' }[slot]) + ' 아이템이 없습니다. 상점에서 구매하세요.</div>';
+    html += '</div><div class="m-btns"><button class="btn" data-back-od="1">◀ 돌아가기</button></div>';
+    UI.modal(html, { cls: 'detail-modal' });
+    UI.bindModal(function (ev) {
+      if (ev.target.closest('[data-back-od]')) { openOfficerDetail(id); return; }
+      const un = ev.target.closest('[data-unequip]');
+      if (un) { C.equipItem(id, slot, null); C.sfx('click'); openOfficerDetail(id); return; }
+      const eq = ev.target.closest('[data-equip]');
+      if (eq) {
+        const k = eq.dataset.equip;
+        C.equipItem(id, slot, k); C.sfx('click');
+        UI.toast(ITEMS[k].name + '을(를) 장착했습니다.');
+        openOfficerDetail(id);
+      }
+    });
+  }
+  function openConvertPicker(id) {
+    const S = C.state(), rt = S.officers[id];
+    let html = '<h2 class="m-title">' + OFF[id].name + ' — 병종 전환 (전환서 ' + C.invCount('c_convert') + '장)</h2><p class="m-sub">원하는 계열을 고르세요. 현재 등급(' + rt.tier + '차)은 유지됩니다. 행동 1 차감.</p><div class="pick-list">';
+    YG.CLASS_LINES.forEach(function (L, li) {
+      const cur = li === rt.line;
+      const c = YG.classOf(li, rt.tier);
+      html += '<button class="pick-row' + (cur ? ' dis' : '') + '" data-conv-line="' + li + '"' + (cur ? ' disabled' : '') + '>' +
+        '<span class="pr-port conv-ic">' + YGArt.classSVG(L.id) + '</span>' +
+        '<span class="pr-main"><b>' + L.name + ' 계열' + (cur ? ' (현재)' : '') + '</b><small>' + L.titles.join(' → ') + ' · 전환 후 ' + c.name + ' · Lv.1 책략: ' + L.skillTree.filter(function (e) { return e.lv <= 1; }).map(function (e) { return YG.STRATEGIES[e.id].name; }).join(', ') + '</small></span>' +
+        '<span class="pr-act">' + (cur ? '현재' : '전환') + '</span></button>';
+    });
+    html += '</div><div class="m-btns"><button class="btn" data-back-od="1">◀ 돌아가기</button></div>';
+    UI.modal(html, { cls: 'pick-modal' });
+    UI.bindModal(function (ev) {
+      if (ev.target.closest('[data-back-od]')) { openOfficerDetail(id); return; }
+      const p = ev.target.closest('[data-conv-line]'); if (!p) return;
+      const r = C.convertClass(rt, Number(p.dataset.convLine), townCastle);
+      if (!r.ok) { UI.toast(r.why); return; }
+      C.sfx('levelup'); UI.toast(OFF[id].name + '이(가) ' + r.cls.name + '(으)로 병종을 바꾸었다! (행동 -1)'); renderTown(); openOfficerDetail(id);
+    });
+  }
+
+  // ---------- 의뢰 ----------
+  function openRequests() {
+    const S = C.state();
+    const cards = S.requests.length ? S.requests.map(function (r) {
+      return '<div class="req-card type-' + r.type + '">' +
+        '<div class="rq-top"><span class="rq-type">' + r.typeName + '</span><span class="rq-stars">' + '★'.repeat(r.stars) + '☆'.repeat(5 - r.stars) + '</span></div>' +
+        '<div class="rq-title">' + esc(r.title) + '</div>' +
+        '<div class="rq-info">두목 <b>' + r.leaderName + '</b> (Lv ' + r.leaderLv + ') · 적 ' + r.enemies.length + '명 · 지형 ' + YG.V24.mapName(YG.V24.requestMap(r.type)) + '</div>' +
+        '<div class="rq-reward">보상: 금화 +' + comma(r.gold) + ' · 경험 +' + r.exp + (r.leaderId ? ' · <span class="rq-cap">🏮 토벌 시 주점에 등장!</span>' : '') + '</div>' +
+        '<button class="btn gold" data-req="' + r.id + '">출진 ▶</button></div>';
+    }).join('') : '<div class="empty">이번 달 의뢰는 모두 마쳤습니다. 「다음 달 ▶」로 새 의뢰를 받으세요.</div>';
+    UI.modal('<h2 class="m-title">📜 이달의 의뢰</h2><p class="m-sub">' + S.year + '년 ' + S.month + '월 (' + C.season().name + ') — 매달 산적·해적·이민족 의뢰가 새로 들어온다. 두목을 토벌하면 <b>주점에 나타나 금화로 등용</b>할 수 있다.</p><div class="req-list">' + cards + '</div><div class="m-btns"><button class="btn" data-close="1">닫기</button></div>', { cls: 'req-modal' });
+    UI.bindModal(function (ev) {
+      const b = ev.target.closest('[data-req]'); if (!b) return;
+      UI.closeModal(); openDeploy({ kind: 'request', requestId: b.dataset.req });
+    });
+  }
+
+  // ---------- 공격 대상 선택 ----------
+  function openAttack() {
+    const S = C.state();
+    const byTo = {};
+    C.playerCastles().forEach(function (mc) {
+      mc.adj.forEach(function (aid) {
+        if (S.castles[aid].owner === S.playerFaction) return;
+        if (!byTo[aid]) byTo[aid] = { to: YG.castleById[aid], from: [] };
+        byTo[aid].from.push(mc.name);
+      });
+    });
+    const keys = Object.keys(byTo);
+    let html = '<h2 class="m-title">⚔️ 타 지역 공격</h2><p class="m-sub">내 성과 도로로 이어진 적성 중 하나를 골라 출진한다. 성 공략은 <b>야전장(적 대장 격파 또는 적 본진 점령) → 공성전 2단계</b>로 이어진다.</p>';
+    if (!keys.length) html += '<div class="empty">지금은 공격할 수 있는 인접 적성이 없습니다.</div>';
+    else html += '<div class="atk-list">' + keys.map(function (kid) {
+      const b = byTo[kid], cd = b.to, cs = S.castles[kid], F = YG.FACTIONS[cs.owner];
+      const garr = C.castleGarrison(kid), cmd = C.castleCommander(kid);
+      const gen = C.castleGenericDefenders(kid, garr.length);
+      const names = garr.map(function (x) { return OFF[x].name + (x === cmd ? '★' : ''); }).concat(gen.map(function (g) { return g.name; }));
+      return '<button class="atk-card" data-atk="' + kid + '" style="--fc:' + F.color + '">' +
+        '<div class="ak-ic">' + YGArt.castleSVG(F.color, { id: kid, size: YG.SIZES[cd.size].rank }) + '</div>' +
+        '<div class="ak-main"><b>' + cd.name + ' <small class="size-tag size-' + YG.SIZES[cd.size].rank + '">' + cd.size + '</small></b><span style="color:' + F.light + '">' + F.name + ' · 개발도 ' + cs.dev + ' · 야전장 ' + YG.V24.mapName(YG.V24.fieldMapForCastle(kid)) + '</span>' +
+        '<small>' + names.join(' · ') + '</small></div><span class="ak-go">출진 ▶</span></button>';
+    }).join('') + '</div>';
+    html += '<div class="m-btns"><button class="btn" data-close="1">닫기</button></div>';
+    UI.modal(html, { cls: 'atk-modal' });
+    UI.bindModal(function (ev) {
+      const b = ev.target.closest('[data-atk]'); if (!b) return;
+      UI.closeModal(); openDeploy({ kind: 'castle', castleId: b.dataset.atk });
+    });
+  }
+  function openTownPicker() {
+    const S = C.state();
+    const pcs = C.playerCastles();
+    let html = '<h2 class="m-title">🏘️ 내 성 마을</h2><p class="m-sub">들어갈 성을 고르세요. 도시 규모가 클수록 좋은 상점·승급재료를 팔고, 성마다 개발도 100 전설 아이템이 다르다. <b>마을 입장만으로는 행동 횟수가 차감되지 않는다.</b></p><div class="atk-list">' +
+      pcs.map(function (cd) {
+        const cs = S.castles[cd.id], legId = YG.LEGEND_BY_CASTLE[cd.id];
+        return '<button class="atk-card own" data-town="' + cd.id + '" style="--fc:' + YG.FACTIONS[S.playerFaction].color + '">' +
+          '<div class="ak-ic">' + YGArt.castleSVG(YG.FACTIONS[S.playerFaction].color, { id: cd.id, size: YG.SIZES[cd.size].rank }) + '</div>' +
+          '<div class="ak-main"><b>' + cd.name + ' <small class="size-tag size-' + YG.SIZES[cd.size].rank + '">' + cd.size + '</small></b><span>개발도 ' + cs.dev + ' / 100 · 상점 등급 ' + C.shopTier(cd.id) + '/4</span>' +
+          '<small>전설 아이템: ' + ITEMS[legId].name + (cs.dev >= 100 ? ' (해금!)' : '') + '</small></div><span class="ak-go">입장 ▶</span></button>';
+      }).join('') + '</div><div class="m-btns"><button class="btn" data-close="1">닫기</button></div>';
+    UI.modal(html, { cls: 'atk-modal' });
+    UI.bindModal(function (ev) {
+      const b = ev.target.closest('[data-town]'); if (!b) return;
+      UI.closeModal(); enterTown(b.dataset.town);
+    });
+  }
+
+  // ---------- 출진 장수 직접 선택 (공격 6명 / 수비 10명 · 대장 ★ 직접 지정) ----------
+  let deploySel = { kind: null, castleId: null, requestId: null, ids: [], commanderId: null, invasion: null };
+  function powerOf(rt) { const st = C.statsOf(rt); return st.atk + st.def + st.maxHp * 0.3; }
+  function openDeploy(cfg) {
+    const kind = cfg.kind || 'castle';
+    deploySel = {
+      kind: kind, castleId: cfg.castleId || null, requestId: cfg.requestId || null, ids: [], commanderId: null,
+      invasion: cfg.invasion || (kind === 'defense' ? C.state().pendingInvasion : null)
+    };
+    renderDeploy();
+  }
+  UI.openDeploy = openDeploy;
+  function deployMax() { return deploySel.kind === 'defense' ? YG.MAX_DEFENDERS : YG.MAX_ATTACKERS; }
+  function deployEnemyInfo() {
+    const S = C.state();
+    if (deploySel.kind === 'castle') {
+      const id = deploySel.castleId, cd = YG.castleById[id], cs = S.castles[id], F = YG.FACTIONS[cs.owner];
+      const garr = C.castleGarrison(id), cmd = C.castleCommander(id), gen = C.castleGenericDefenders(id, garr.length);
+      const list = garr.map(function (x) { const o = OFF[x], r = S.officers[x]; return o.name + (x === cmd ? '★' : '') + ' Lv' + r.lv + ' ' + YG.classOf(r.line, r.tier).name; }).concat(gen.map(function (g) { return g.name + ' Lv' + g.lv; }));
+      return '<div class="dp-target" style="--fc:' + F.color + '"><div class="dt-ic">' + YGArt.castleSVG(F.color, { id: id, size: YG.SIZES[cd.size].rank }) + '</div><div><b>' + cd.name + ' 공략전 <small class="size-tag size-' + YG.SIZES[cd.size].rank + '">' + cd.size + '</small></b><small>' + F.name + ' · 개발도 ' + cs.dev + ' · 1단계 야전장(' + YG.V24.mapName(YG.V24.fieldMapForCastle(id)) + ') → 2단계 공성전(' + YG.V24.mapName(YG.V24.siegeMapForCastle(id)) + ')</small><div class="dt-list">' + list.join(' · ') + '</div></div></div>';
+    }
+    if (deploySel.kind === 'defense') {
+      const inv = deploySel.invasion, id = deploySel.castleId || (inv && inv.castleId);
+      const cd = YG.castleById[id], cs = S.castles[id], F = YG.FACTIONS[inv ? inv.faction : 'free'];
+      const from = inv && inv.fromId ? YG.castleById[inv.fromId] : null;
+      const list = (inv ? inv.enemies : []).map(function (e) { return (e.officerId ? OFF[e.officerId].name : e.name) + ' Lv' + e.lv; });
+      return '<div class="dp-target def" style="--fc:' + F.color + '"><div class="dt-ic">' + YGArt.castleSVG(F.color, { id: id, size: YG.SIZES[cd.size].rank }) + '</div><div><b>🛡 ' + cd.name + ' 수비전</b><small>' + F.name + (from ? ' (' + from.name + ' 주둔군)' : '') + '의 침공! · 수비 보너스: 아군 방어 +15% · 최대 <b>10명</b> 편성</small><div class="dt-list">' + list.join(' · ') + '</div></div></div>';
+    }
+    const req = S.requests.filter(function (r) { return r.id === deploySel.requestId; })[0];
+    if (!req) return '';
+    return '<div class="dp-target" style="--fc:#b0712f"><div><b>' + esc(req.title) + '</b><small>' + req.typeName + ' · 적 ' + req.enemies.length + '명 · 두목 ' + req.leaderName + ' Lv' + req.leaderLv + ' · 지형 ' + YG.V24.mapName(YG.V24.requestMap(req.type)) + '</small><div class="dt-list">보상: 금화 +' + comma(req.gold) + ' · 경험 +' + req.exp + (req.leaderId ? ' · 토벌하면 주점에 등장!' : '') + '</div></div></div>';
+  }
+  function renderDeploy() {
+    const S = C.state();
+    const max = deployMax();
+    const offs = C.playerOfficers().slice().sort(function (a, b) { return powerOf(b) - powerOf(a); });
+    const sel = deploySel.ids;
+    if (sel.length && sel.indexOf(deploySel.commanderId) < 0) deploySel.commanderId = sel[0];
+    if (!sel.length) deploySel.commanderId = null;
+    const cards = offs.map(function (rt) {
+      const o = OFF[rt.id], st = C.statsOf(rt), idx = sel.indexOf(rt.id), on = idx >= 0, isCmd = deploySel.commanderId === rt.id;
+      return '<button class="dp-card' + (on ? ' on' : '') + (isCmd ? ' cmd' : '') + '" data-pick="' + rt.id + '">' +
+        '<span class="dp-check">' + (on ? (isCmd ? '★' : '✔') : '') + '</span>' +
+        '<span class="dp-port">' + YGArt.portraitSVG(rt.id, o) + '</span>' +
+        '<b>' + o.name + '</b><small>Lv ' + rt.lv + ' ' + st.cls.name + '</small><small>지력 ' + st.int + ' · MP ' + st.maxMp + ' · 병력 ' + st.maxHp + '</small>' +
+        (on && !isCmd ? '<i class="dp-cmd-btn" data-cmd="' + rt.id + '">★ 대장 지정</i>' : '') +
+        (isCmd ? '<i class="dp-cmd">★ 대장</i>' : '') + '</button>';
+    }).join('');
+    const cmdOff = deploySel.commanderId ? OFF[deploySel.commanderId] : null;
+    const html = '<h2 class="m-title">' + (deploySel.kind === 'defense' ? '🛡 수비 출진 장수 선택' : '⚔ 출진 장수 선택') + '</h2>' + deployEnemyInfo() +
+      '<p class="m-sub">보유 장수를 눌러 <b>체크/해제</b> (최대 <b>' + max + '명</b>' + (deploySel.kind === 'defense' ? ' · 수비 최대 10명' : '') + '). <b>★ 대장</b>은 카드의 「★ 대장 지정」을 눌러 직접 바꿀 수 있습니다. ' +
+      '<br>승리: 적 대장(★) 격파 또는 <b>적 본진</b> 점령 · 패배: 아군 대장(★) 격파 또는 <b>아군 본진</b> 점령.</p>' +
+      '<div class="dp-cmd-bar">' + (cmdOff ? '현재 대장: <b>★ ' + cmdOff.name + '</b>' : '장수를 선택하면 첫 번째 장수가 대장이 됩니다') + '</div>' +
+      '<div class="dp-grid">' + cards + '</div>' +
+      '<div class="m-btns"><span class="dp-count">출진 ' + sel.length + ' / ' + max + '</span><button class="btn gold big" id="btn-sortie"' + (sel.length ? '' : ' disabled') + '>' + (deploySel.kind === 'defense' ? '수비 개시 🛡' : '전투 개시 ⚔') + '</button><button class="btn" data-close="1">취소</button></div>';
+    UI.modal(html, { cls: 'deploy-modal' });
+    UI.bindModal(function (ev) {
+      const cb = ev.target.closest('[data-cmd]');
+      if (cb) {
+        const cid = cb.dataset.cmd;
+        if (deploySel.ids.indexOf(cid) >= 0) { deploySel.commanderId = cid; C.sfx('select'); renderDeploy(); }
+        return;
+      }
+      const p = ev.target.closest('[data-pick]');
+      if (p) {
+        const id = p.dataset.pick, i = deploySel.ids.indexOf(id);
+        if (i >= 0) { deploySel.ids.splice(i, 1); if (deploySel.commanderId === id) deploySel.commanderId = deploySel.ids[0] || null; }
+        else {
+          if (deploySel.ids.length >= deployMax()) { UI.toast('최대 ' + deployMax() + '명까지 출진할 수 있습니다' + (deploySel.kind === 'defense' ? ' (수비)' : ' (공격)')); return; }
+          deploySel.ids.push(id);
+          if (!deploySel.commanderId) deploySel.commanderId = id;
+        }
+        C.sfx('click'); renderDeploy(); return;
+      }
+      const s = ev.target.closest('#btn-sortie');
+      if (s) {
+        const cfg = {
+          kind: deploySel.kind, castleId: deploySel.castleId, requestId: deploySel.requestId,
+          allyIds: deploySel.ids.slice(), commanderId: deploySel.commanderId || deploySel.ids[0],
+          invasion: deploySel.invasion
+        };
+        if (!cfg.allyIds.length) return;
+        UI.closeModal();
+        C.sfx('drum');
+        YG.Battle.start(cfg);
+      }
+    });
+  }
+  // 적 침공 알림 → 수비 출진
+  function openDefensePrompt() {
+    const S = C.state(), inv = S.pendingInvasion; if (!inv) return;
+    const cd = YG.castleById[inv.castleId], from = YG.castleById[inv.fromId], F = YG.FACTIONS[inv.faction];
+    const list = (inv.enemies || []).map(function (e) { return (e.officerId ? OFF[e.officerId].name : e.name) + ' Lv' + e.lv; });
+    UI.modal('<div class="res-head lose"><h2>🚨 ' + cd.name + ' 침공!</h2><p>' + F.name + (from ? ' (' + from.name + ')' : '') + '이(가) ' + cd.name + '을(를) 공격해 왔다!</p></div>' +
+      '<div class="dp-target def" style="--fc:' + F.color + '"><div><b>침공군</b><small>' + list.join(' · ') + '</small></div></div>' +
+      '<p class="m-sub">수비전은 <b>최대 10명</b>까지 편성할 수 있고, 아군 <b>방어 +15%</b> 보너스가 있습니다. 지면 이 성을 빼앗깁니다.</p>' +
+      '<div class="m-btns"><button class="btn gold big" id="btn-defend">🛡 수비 출진 (최대 10명)</button></div>', { cls: 'res-modal', dismiss: false });
+    UI.bindModal(function (ev) {
+      const b = ev.target.closest('#btn-defend'); if (!b) return;
+      UI.closeModal();
+      openDeploy({ kind: 'defense', castleId: inv.castleId, invasion: inv });
+    });
+  }
+  UI.openDefensePrompt = openDefensePrompt;
+  UI.deploySel = function () { return deploySel; };
+
+  // ---------- 다음 달 · 저장 · 메뉴 · 도움말 ----------
+  function onNextMonth() {
+    const S = C.state(), inc = C.totalIncome();
+    const nm = S.month === 12 ? (S.year + 1) + '년 1월' : S.year + '년 ' + (S.month + 1) + '월';
+    const nsea = C.seasonOf(S.month === 12 ? 1 : S.month + 1);
+    UI.confirm('한 턴이 지나 <b>' + nm + ' (' + nsea.icon + ' ' + nsea.name + ')</b>로 넘어갑니다.<br><br>예상 수입 <b>+' + comma(inc) + ' 금화</b> · 행동 횟수 <b>' + YG.ACTIONS_PER_MONTH + '회</b>로 회복<br>새 의뢰 3건이 들어오고, 남은 의뢰는 사라집니다.<br><small>저장하지 않은 진행은 "저장"을 눌러 남겨 두세요.</small>', function () {
+      const inc2 = C.advanceMonth();
+      renderMap();
+      UI.toast(S_yearMonth() + ' (' + C.season().name + ') — 수입 +' + comma(inc2) + '금화 · 행동 회복 · 새 의뢰가 들어왔다');
+      C.sfx('coin');
+      const due = C.jailDue();
+      if (due.length && !S.pendingInvasion) UI.toast('🔒 ' + OFF[due[0].id].name + '이(가) 옥중 1년을 채웠다 — 감옥 탭에서 해방/처형을 정하세요');
+    }, '다음 달 ▶');
+  }
+  function S_yearMonth() { const S = C.state(); return S.year + '년 ' + S.month + '월'; }
+
+  const HELP_HTML = '<h2 class="m-title">📖 가바보영걸삼국 v2.4 — 게임 방법</h2>' +
+    '<div class="help">' +
+    '<h4>흐름 (한 턴 = 한 달)</h4><ol><li>타이틀 <b>새로 시작</b> → 오프닝 → <b>시나리오 7종</b>(184 황건의 난 · 190 반동탁 연합 · 194 군웅할거 · 200 관도대전 · 208 적벽대전 · 214 익주 평정 · 220 삼국정립) → <b>세력(군주) 선택</b> → 중국지도(42성).</li>' +
+    '<li>모든 장수는 <b>Lv.1</b>에서 출발. <b>다음 달 ▶</b>을 누르면 정확히 <b>1개월</b>이 지나고(계절: 봄·여름·가을·겨울), 성 수입과 함께 <b>행동 횟수 ' + YG.ACTIONS_PER_MONTH + '회</b>가 회복됩니다.</li>' +
+    '<li>행동 횟수는 <b>실제 행동(구입·판매·투자·승급·등용·병종변경) 1회에 1</b>씩만 차감되고, <b>마을 입장만으로는 차감되지 않습니다.</b></li></ol>' +
+    '<h4>중국 전역 42성 · 4단계</h4><p><b>대도시 8 · 중도시 12 · 중소도시 12 · 소도시 10</b> — <b>소도시</b>(상점 1등급) · <b>중소도시</b>(2등급) · <b>중도시</b>(3등급 · 2차 승급재료 · 병종 전환서) · <b>대도시</b>(4등급 · 3차 고급 승급재료). 지도는 <b>＋/－/전체</b> 버튼이나 핀치·드래그로 확대해서 볼 수 있습니다.</p>' +
+    '<h4>병종 33종 (11계열 × 3단계)</h4><p>보병 · 창병 · 방패병 · 경기병 · 돌격기병 · 궁병 · 궁기병 · 공성병(투석차→발석거→벽력거) · 책사 · 무도가 · 수송병(수송병→보급대→군수대).</p>' +
+    '<h4>병종 상성 (v2.2 재설계)</h4><table class="aff-table"><tr><th>공격 병종</th><th>▲ 우위</th><th>▼ 불리</th></tr>' +
+    YG.AFFINITY_ROWS.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>'; }).join('') + '</table>' +
+    '<p>발석차(공성)는 <b>원거리 포격(거리 2 이상)</b>에서는 전 병종에 +25%(방패 +35%)로 강하지만, <b>근접전(거리 1)</b>에서는 주는 피해 -45%, 받는 피해 +45%로 매우 약합니다.</p>' +
+    '<h4>지력·병종 기반 MP 와 레벨별 책략 해금·진화</h4><ul>' +
+    '<li>최대 MP는 <b>지력과 병종 계열</b>로 정해집니다. Lv.1 기준 — 책사 45~60 · 수송대 40~50 · 보병/창/방패/궁병/공성 15~25 · 무력형 기병/무도가 8~16. 지력이 낮은 장비(Lv.1 MP 11)는 제갈량(Lv.1 MP 58)의 40%도 안 됩니다.</li>' +
+    '<li><b>Lv.1에는 기본 책략 1~2개만</b> 보유하고, 레벨이 오르면 새 책략이 해금되며 기존 책략이 <b>상위 티어로 진화</b>합니다 (위력·사거리·MP 상승).</li>' +
+    '<li><b>책사</b>: Lv.1 화계·수계 → Lv.5 낙석·혼란 → Lv.8 <b>중화계·중수계</b> → Lv.12 허위·번개 → Lv.16 <b>대화계·대수계</b>·중낙석 → Lv.22 대낙석·천벌·대혼란·대허위</li>' +
+    '<li><b>수송대</b>: Lv.1 보급 치유·사기 회복 → Lv.6 강행군·방어 정비 → Lv.10 중보급 치유·중사기 회복 → Lv.16 광역 치유·대정비</li>' +
+    '<li><b>보병/창/방패</b>: Lv.1 공격 강화 → Lv.5 방어 태세 → Lv.10 강공 → Lv.16 철벽 진형</li>' +
+    '<li><b>기병</b>: Lv.1 이동 강화 → Lv.6 돌격 질주 → Lv.12 신속 기동 → Lv.18 폭풍 돌격 (돌격기병은 순서가 달라 Lv.1 돌격 질주부터)</li>' +
+    '<li><b>궁병</b>: Lv.1 정밀 사격 → Lv.5 견제 사격 → Lv.11 관통 시위 → Lv.17 연사 폭우 · <b>궁기병</b>: Lv.1 이동 강화 → Lv.5 견제 사격 → Lv.12 신속 기동 → Lv.18 관통 시위</li>' +
+    '<li><b>공성병</b>: Lv.1 화약 증강 → Lv.7 파성 포격 → Lv.14 맹화 포격 · <b>무도가</b>: Lv.1 투기 집중 → Lv.5 기합 회복 → Lv.12 금강 투기</li>' +
+    '<li>장수 상세 화면에서 <b>현재 책략 + 다음 해금 예고(Lv.8 중화계 등)</b>를 확인할 수 있고, 레벨업하면 새 책략을 알려 줍니다.</li></ul>' +
+    '<h4>출진 · 양측 본진(HQ) · 대장</h4><ul>' +
+    '<li>출진 화면에서 장수를 직접 고르고 <b>★ 대장</b>을 지정합니다. <b>공격·의뢰 출진은 최대 6명</b>, <b>수비전(적 침공 방어)은 최대 10명</b> — 수비 측은 <b>방어 +15%</b> 보너스를 받습니다.</li>' +
+    '<li>전장 <b>양끝에 아군 본진(푸른 깃발)</b>과 <b>적군 본진(붉은 깃발)</b>이 있고, 전투 시작 시 <b>전장 전체가 한눈에 들어오는 맞춤 배율</b>로 열립니다 (＋/－·핀치로 확대).</li>' +
+    '<li><b>승리</b>: 적 대장(★) 격파 또는 적 본진 점령 · <b>패배</b>: 아군 대장(★) 격파 또는 아군 본진 점령.</li>' +
+    '<li>성 공략전은 1단계 야전장에서 적 대장을 격파하거나 <b>적 본진을 점령</b>하면 적이 성으로 후퇴 → <b>2단계 공성전</b>(성문·성벽·내성)으로 이어집니다.</li>' +
+    '<li><b>v2.4 육각 전장(30종)</b>: 전장마다 9×7 육각 칸이 그림의 길·다리·성문·계단·도하에 맞춰 배치됩니다. 붉은 점선 칸(물·절벽·성벽·건물)은 이동 불가, 파란 칸은 이동 가능, 빨간 칸은 공격, 보라 칸은 책략 범위입니다.</li>' +
+    '<li><b>전장 양끝에 아군·적군 본진</b>이 있고, 공격측은 본진 근처에서, 수비측은 성문·다리 앞·길목·고지 등 방어에 유리한 거점에서 시작합니다(수비전은 아군이 수비측).</li>' +
+    '<li>병종은 11계열×3단계(33종) 각각 대기(0~1)·이동(2~3)·공격(4~7) 프레임 스프라이트로 표시되며, 승급하면 외형이 바뀝니다.</li></ul>' +
+    '<h4>군주 포로 · 후계자 승계 · 감옥(1년)</h4><ul>' +
+    '<li>포로가 된 <b>군주</b>는 그 세력이 아직 성을 가지고 있으면 <b>살려주기(석방) / 처형</b> 두 가지만 고를 수 있습니다(등용 불가). 살려주면 본래 세력으로 돌아갑니다.</li>' +
+    '<li>군주를 <b>처형</b>하면 그 세력의 남은 장수 중 최고 책임자가 <b>새 군주로 승계</b>됩니다(새 군주 알림).</li>' +
+    '<li><b>마지막 성을 잃어 멸망한 세력의 군주</b>는 일반 포로처럼 등용할 수 있습니다.</li>' +
+    '<li>포로 등용에 실패하면 <b>🔒 감옥</b>에 수감됩니다. 달이 지날수록 등용 확률이 <b>매월 +5.5%</b> 오르고, <b>1년(12개월)</b>이 지나면 반드시 <b>해방</b> 또는 <b>처형</b>을 정해야 합니다. 주점·장수관리의 🔒 감옥 탭에서 관리합니다.</li></ul>' +
+    '<h4>승급 · 병종 전환 · 장비</h4><ul><li><b>2차 승급</b>: 중도시 이상 + Lv.10 + 병종별 고유 2차 재료 · <b>3차 승급</b>: 대도시 + Lv.22 + 고급 재료</li><li><b>병종 전환서</b>: 중도시 이상에서 구매, 계열을 바꿉니다(등급 유지 · 책략 트리도 새 계열로).</li>' +
+    '<li>전투용 도구는 <b>장수마다 3칸의 개별 도구 슬롯</b>에 들어가고 그 장수만 씁니다.</li></ul>' +
+    '<h4>경험치 · 이달의 의뢰 · 일기토 · BGM</h4><p>일반 타격 +10 EXP, 레벨 차이로 격파 경험치가 달라집니다. 의뢰 두목을 토벌하면 주점에 등장해 금화로 등용합니다. 계절별 지도 BGM 4곡과 마을·전투·일기토·오프닝·엔딩 음악이 WebAudio로 흐르며, 42성을 모두 점령하면 엔딩이 재생됩니다.</p>' +
+    '</div><div class="m-btns"><button class="btn gold" data-close="1">알겠습니다</button></div>';
+  UI.showBattleHelp = function () { UI.modal(HELP_HTML, { cls: 'help-modal' }); };
+  function showHelp() { UI.modal(HELP_HTML, { cls: 'help-modal' }); }
+
+  function openSystemMenu() {
+    const S = C.state();
+    UI.modal('<h2 class="m-title">⚙ 기능 · 정보</h2>' +
+      kv('타이틀', YG.GAME_TITLE + ' ' + YG.VERSION) +
+      kv('시나리오', C.scenario().name + ' · ' + S.year + '년 ' + S.month + '월 (' + C.season().icon + ' ' + C.season().name + ')') + kv('세력', C.factionName(S.playerFaction)) +
+      kv('보유 성', C.playerCastles().map(function (c) { return c.name + '(' + c.size + ')'; }).join(' · ')) +
+      kv('보유 장수', C.playerOfficers().length + '명') +
+      kv('행동 횟수', S.actions.left + ' / ' + S.actions.max) +
+      '<div class="m-btns col"><button class="btn gold" data-sys="save">저장하기</button><button class="btn" data-sys="load">불러오기</button><button class="btn" data-sys="sound">소리 켜기/끄기</button><button class="btn" data-sys="opening">🎬 오프닝 다시 보기</button><button class="btn purple" data-sys="ending">👑 엔딩 다시 보기 (크레딧 포함)</button><button class="btn" data-sys="help">게임 방법</button><button class="btn red" data-sys="title">타이틀로 (저장 안 하면 사라짐)</button><button class="btn" data-close="1">닫기</button></div>');
+    UI.bindModal(function (ev) {
+      const b = ev.target.closest('[data-sys]'); if (!b) return;
+      const a = b.dataset.sys;
+      if (a === 'save') { UI.closeModal(); doSave(); }
+      else if (a === 'load') { UI.closeModal(); doLoad(); }
+      else if (a === 'sound') { toggleSoundUI(); UI.closeModal(); }
+      else if (a === 'opening') { UI.closeModal(); UI.playOpening(function () { UI.showScreen(curScreen === 'title' ? 'title' : 'map'); if (C.state()) renderMap(); }); }
+      else if (a === 'ending') { UI.closeModal(); UI.playEnding(); }
+      else if (a === 'help') { UI.closeModal(); showHelp(); }
+      else if (a === 'title') { UI.closeModal(); UI.confirm('타이틀로 돌아갑니다. 저장하지 않은 진행은 사라집니다.', function () { UI.showScreen('title'); renderTitle(); }); }
+    });
+  }
+  function doSave() { const r = C.save(); UI.toast(r.ok ? '저장했습니다. (' + S_yearMonth() + ')' : '저장 실패: ' + r.why); if (r.ok) C.sfx('coin'); }
+  function doLoad() {
+    if (!C.hasSave()) { UI.toast('저장된 기록이 없습니다'); return; }
+    if (C.load()) { YG.UI.showScreen('map'); renderMap(); UI.toast('불러왔습니다. (' + S_yearMonth() + ')'); }
+    else UI.toast('불러오기 실패');
+  }
+  function toggleSoundUI() {
+    const on = !(C.settings().bgm || C.settings().sound);
+    if (C.settings().bgm === on) { /* already */ }
+    if (C.settings().sound && C.settings().bgm) { C.settings().sound = false; C.toggleBgm(); }
+    else { C.settings().sound = true; if (!C.settings().bgm) C.toggleBgm(); }
+    const now = C.settings().sound;
+    UI.toast(now ? '소리 켜짐' : '소리 꺼짐');
+    const b = $('#btn-sound'); if (b) b.textContent = now ? '♪ 소리 켬' : '✕ 소리 끔';
+  }
+
+  // 외부(전투 결과 등)에서 쓰는 진입점
+  UI.renderMap = renderMap; UI.enterTown = enterTown; UI.openRequests = openRequests; UI.openAttack = openAttack; UI.openTownPicker = openTownPicker; UI.renderTitle = renderTitle;
+  UI.renderScenarios = renderScenarios; UI.chooseScenario = chooseScenario; UI.openShop = openShop; UI.openTavern = openTavern; UI.openDev = openDev;
+
+  // ---------- 초기화 ----------
+  UI.init = function () {
+    if (YG.BGM) { YG.BGM.init(); }
+    // 타이틀
+    $('#btn-new').addEventListener('click', function () { C.sfx('click'); UI.playOpening(function () { UI.showScreen('scenario'); renderScenarios(); }); });
+    const ob = $('#btn-open-cine'); if (ob) ob.addEventListener('click', function () { C.sfx('click'); UI.playOpening(function () { renderTitle(); }); });
+    $('#btn-continue').addEventListener('click', function () { C.sfx('click'); if (!C.hasSave()) { UI.toast('저장된 기록이 없습니다'); return; } if (C.load()) { UI.showScreen('map'); renderMap(); } else UI.toast('불러오기 실패'); });
+    $('#btn-title-help').addEventListener('click', function () { C.sfx('click'); showHelp(); });
+    const bgt = $('#btn-bgm-title'); if (bgt) bgt.addEventListener('click', function () { const on = C.toggleBgm(); bgt.textContent = on ? '♪ BGM 켬' : '♪ BGM 끔'; UI.toast(on ? 'BGM 켜짐' : 'BGM 꺼짐'); });
+    // 시나리오 화면
+    $('#sc-back-title').addEventListener('click', function () { UI.showScreen('title'); renderTitle(); });
+    $('#sc-back-sc').addEventListener('click', function () { renderScenarios(); });
+    $('#sc-grid').addEventListener('click', function (ev) { const c = ev.target.closest('[data-sc]'); if (c) { C.sfx('select'); chooseScenario(c.dataset.sc); } });
+    $('#fac-grid').addEventListener('click', function (ev) { const c = ev.target.closest('[data-fac]'); if (c) { C.sfx('drum'); startGame(chosenScenario.id, c.dataset.fac); } });
+    // 지도
+    $('#btn-attack').addEventListener('click', function () { C.sfx('click'); openAttack(); });
+    $('#btn-town').addEventListener('click', function () { C.sfx('click'); openTownPicker(); });
+    $('#btn-request').addEventListener('click', function () { C.sfx('click'); openRequests(); });
+    $('#btn-nextmonth').addEventListener('click', function () { C.sfx('click'); onNextMonth(); });
+    $('#btn-save').addEventListener('click', function () { C.sfx('click'); doSave(); });
+    $('#btn-load').addEventListener('click', function () { C.sfx('click'); doLoad(); });
+    $('#btn-sound').addEventListener('click', function () { toggleSoundUI(); });
+    $('#btn-menu').addEventListener('click', function () { C.sfx('click'); openSystemMenu(); });
+    $('#map-nodes').addEventListener('click', function (ev) { const n = ev.target.closest('[data-castle]'); if (n) { C.sfx('select'); openCastleInfo(n.dataset.castle); } });
+    const mzi = $('#map-zoom-in'), mzo = $('#map-zoom-out'), mzf = $('#map-zoom-fit');
+    if (mzi) mzi.addEventListener('click', function () { C.sfx('click'); setMapZoom(mapZoom + 0.35); });
+    if (mzo) mzo.addEventListener('click', function () { C.sfx('click'); setMapZoom(mapZoom - 0.35); });
+    if (mzf) mzf.addEventListener('click', function () { C.sfx('click'); setMapZoom(1); });
+    // 데스크톱 마우스 드래그로 지도 이동 (줌 상태)
+    const mapArea = $('#map-area');
+    if (mapArea) {
+      let drag = null;
+      mapArea.addEventListener('pointerdown', function (e) {
+        if (e.pointerType !== 'mouse' || mapZoom <= 1) return;
+        drag = { x: e.clientX, y: e.clientY, l: mapArea.scrollLeft, t: mapArea.scrollTop, moved: false };
+      });
+      mapArea.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+        mapArea.scrollLeft = drag.l - dx; mapArea.scrollTop = drag.t - dy;
+      });
+      mapArea.addEventListener('pointerup', function () { setTimeout(function () { drag = null; }, 0); });
+      mapArea.addEventListener('pointercancel', function () { drag = null; });
+      mapArea.addEventListener('wheel', function (e) {
+        if (!e.ctrlKey) return; e.preventDefault();
+        setMapZoom(mapZoom + (e.deltaY < 0 ? 0.2 : -0.2));
+      }, { passive: false });
+    }
+    // 마을
+    $('#town-back').addEventListener('click', function () { C.sfx('click'); UI.showScreen('map'); renderMap(); });
+    $('#town-stage').addEventListener('click', function (ev) {
+      const h = ev.target.closest('[data-fac]'); if (!h) return;
+      C.sfx('click');
+      const f = h.dataset.fac;
+      if (f === 'weapon') openShop('weapon');
+      else if (f === 'tool') openShop('tool');
+      else if (f === 'dev') openDev();
+      else if (f === 'tavern') openTavern('officers');
+    });
+    $('#ts-info').addEventListener('click', function () { openCastleInfo(townCastle); });
+    $('#ts-officers').addEventListener('click', function () { openTavern('officers'); });
+    $('#ts-map').addEventListener('click', function () { UI.showScreen('map'); renderMap(); });
+    $('#ts-sys').addEventListener('click', function () { openSystemMenu(); });
+    // 시네마틱 · 크레딧 버튼
+    const cb1 = $('#credits-title'); if (cb1) cb1.addEventListener('click', function () { closeCredits(true); });
+    const cb2 = $('#credits-map'); if (cb2) cb2.addEventListener('click', function () { closeCredits(false); });
+    // 전투 바인딩
+    YG.Battle.bind();
+    // 첫 화면
+    UI.showScreen('title'); renderTitle();
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', UI.init); else UI.init();
+})(window);

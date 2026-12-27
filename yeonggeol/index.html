@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<title>가바보영걸삼국</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1220">
+<meta name="robots" content="noindex, nofollow">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="가바보영걸삼국">
+<meta name="application-name" content="가바보영걸삼국">
+<meta name="description" content="三國志 영걸전풍 턴제 SRPG — 42성 정복 · 33병종 · 육각 전장 · 일기토">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./icon192.png">
+<link rel="apple-touch-icon" href="./icon192.png">
+<meta name="claude:search" content="가바보영걸삼국 — 삼국지 영걸전풍 턴제 SRPG. 시나리오 7종과 세력을 골라 42개 성을 점령하고, 33종 병종과 레벨별로 해금·진화하는 책략·재설계 상성·일기토, 양측 본진과 대장을 둔 전투, 공격 6명·수비 10명 편성, 군주 포로·후계자 승계·감옥, 계절별 BGM과 오프닝·엔딩 시네마틱으로 천하를 통일하는 게임. v2.4: 전장 30종·육각 이동 칸·11병종×3단계 스프라이트.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="title">
+<div id="app">
+
+  <!-- ================= TITLE ================= -->
+  <section class="screen active" id="screen-title">
+    <div class="title-bg"></div>
+    <div class="title-inner">
+      <div class="title-seal">英傑三國</div>
+      <h1 class="title-main">가바보영걸삼국</h1>
+      <p class="title-sub">三國志 英傑傳風 · 계절과 상성이 살아 있는 타일 SRPG</p>
+      <div class="title-menu">
+        <button class="btn gold big" id="btn-new">새로 시작</button>
+        <button class="btn gold big" id="btn-continue">이어하기</button>
+        <button class="btn" id="btn-open-cine">🎬 오프닝 다시 보기</button>
+        <button class="btn" id="btn-title-help">게임 방법</button>
+        <button class="btn" id="btn-bgm-title">♪ BGM 켬</button>
+      </div>
+      <p class="title-saveinfo" id="title-saveinfo"></p>
+      <p class="title-ver">v2.4 · 전장 30종(산채·수채·야전·성안 공성) · 전장별 육각 이동 칸 · 양끝 본진과 수비 거점 · 병종 11×3단계 스프라이트 · 장수 125명 HD 초상화 · 42성 · 계절 BGM</p>
+    </div>
+  </section>
+
+  <!-- ================= SCENARIO SELECT ================= -->
+  <section class="screen" id="screen-scenario">
+    <div class="sc-head">
+      <button class="btn sm" id="sc-back-title">◀ 타이틀</button>
+      <h2 id="sc-title">시나리오 선택</h2>
+      <button class="btn sm" id="sc-back-sc" style="display:none">◀ 시나리오</button>
+    </div>
+    <div class="sc-body">
+      <div class="sc-step" id="sc-step1"><div class="sc-grid" id="sc-grid"></div></div>
+      <div class="sc-step" id="sc-step2" hidden>
+        <div class="sc-chosen" id="sc-chosen"></div>
+        <div class="fac-grid" id="fac-grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= WORLD MAP ================= -->
+  <section class="screen" id="screen-map">
+    <header class="topbar">
+      <div class="tb-left">
+        <span class="tb-title">가바보영걸삼국</span>
+        <span class="chip" id="tb-date">194년 1월 · ❄️ 겨울</span>
+        <span class="chip gold" id="tb-gold">금화 1,200</span>
+        <span class="chip act" id="tb-actions">행동 3/3</span>
+        <span class="chip" id="tb-castles">성 2 / 42</span>
+        <span class="chip" id="tb-officers">장수 4</span>
+      </div>
+      <div class="tb-right">
+        <button class="mini-btn" id="btn-nextmonth">다음 달 ▶</button>
+        <button class="mini-btn" id="btn-save">저장</button>
+        <button class="mini-btn" id="btn-load">불러오기</button>
+        <button class="mini-btn" id="btn-sound">♪ 소리 켬</button>
+        <button class="mini-btn" id="btn-menu">정보</button>
+      </div>
+    </header>
+    <div class="map-area" id="map-area">
+      <div class="map-season-overlay" id="map-season-overlay"></div>
+      <div class="map-stage" id="map-stage">
+        <img class="map-img" id="map-img" src="assets/map-bg.jpg" alt="">
+        <svg class="map-roads" id="map-roads" viewBox="0 0 1080 1088" preserveAspectRatio="none"></svg>
+        <div class="map-nodes" id="map-nodes"></div>
+      </div>
+      <div class="map-legend" id="map-legend"></div>
+      <div class="map-zoom" id="map-zoom">
+        <button class="mini-btn" id="map-zoom-in" aria-label="지도 확대">＋</button>
+        <button class="mini-btn" id="map-zoom-out" aria-label="지도 축소">－</button>
+        <button class="mini-btn" id="map-zoom-fit" aria-label="지도 전체 보기">전체</button>
+        <span class="mz-label" id="map-zoom-label">100%</span>
+      </div>
+    </div>
+    <div class="map-actions">
+      <button class="act-btn atk" id="btn-attack"><span class="act-ico">⚔️</span><span class="act-lb">타 지역 공격</span><span class="act-sub">야전장 → 공성전 2단계</span></button>
+      <button class="act-btn town" id="btn-town"><span class="act-ico">🏘️</span><span class="act-lb">내 성 마을</span><span class="act-sub">상점·개발·주점</span></button>
+      <button class="act-btn req" id="btn-request"><span class="act-ico">📜</span><span class="act-lb">이달의 의뢰</span><span class="act-sub" id="req-count">3건</span></button>
+    </div>
+  </section>
+
+  <!-- ================= TOWN ================= -->
+  <section class="screen" id="screen-town">
+    <div class="town-wrap">
+      <div class="town-main">
+        <div class="town-top">
+          <button class="btn sm" id="town-back">◀ 지도</button>
+          <span class="town-name" id="town-name">서주 마을</span>
+          <span class="town-dev">개발도 <b id="town-dev">22</b> / 100</span>
+        </div>
+        <div class="town-stage" id="town-stage">
+          <img src="assets/town-bg.jpg" alt="">
+          <div class="town-villagers" id="town-villagers"></div>
+          <div class="town-devbar"><i id="town-devbar" style="width:22%"></i></div>
+          <button class="hotspot" data-fac="weapon" style="left:33%;top:17%"><i></i><span>⚒ 무기상점</span></button>
+          <button class="hotspot" data-fac="tool" style="left:45%;top:26%"><i></i><span>🧪 도구·승급상점</span></button>
+          <button class="hotspot" data-fac="dev" style="left:61%;top:28%"><i></i><span>🏗 마을개발소</span></button>
+          <button class="hotspot" data-fac="tavern" style="left:34%;top:51%"><i></i><span>🏮 주점·장수관리</span></button>
+        </div>
+        <div class="town-msg" id="town-msg"></div>
+      </div>
+      <aside class="town-side">
+        <div class="ts-port" id="ts-port"></div>
+        <div class="ts-name" id="ts-name">유비</div>
+        <div class="ts-rows">
+          <div><span>금</span><b id="ts-gold">1,200</b></div>
+          <div><span>레벨</span><b id="ts-lv">1</b></div>
+          <div><span>장소</span><b id="ts-loc">서주</b></div>
+          <div><span>개발도</span><b id="ts-dev">22 / 100</b></div>
+          <div><span>행동</span><b id="ts-actions">3 / 3</b></div>
+        </div>
+        <div class="ts-grid">
+          <button class="ts-btn" id="ts-info">정보</button>
+          <button class="ts-btn" id="ts-officers">장수</button>
+          <button class="ts-btn" id="ts-map">지도</button>
+          <button class="ts-btn" id="ts-sys">기능</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= BATTLE ================= -->
+  <section class="screen" id="screen-battle">
+    <div class="bt-top">
+      <div class="bt-title">
+        <span class="bt-name" id="bt-battle-name">전투</span>
+        <span class="bt-sub" id="bt-sub"></span>
+        <span class="bt-turn" id="bt-turn">제 1턴 / 30</span>
+        <span class="bt-phase ally" id="bt-phase">아군 페이즈</span>
+      </div>
+      <div class="bt-counts"><span class="ally" id="bt-ally-count">● 아군 0</span><span class="enemy" id="bt-enemy-count">● 적군 0</span></div>
+      <div class="bt-menu"><button class="mini-btn" id="bt-help">?</button><button class="mini-btn" id="bt-retreat">퇴각</button></div>
+    </div>
+    <div class="bt-body">
+      <div class="bt-field-wrap" id="bt-field-wrap">
+        <div class="bt-hud">
+          <div class="bt-mini"><canvas id="bt-mini-canvas" width="140" height="96"></canvas></div>
+          <div class="bt-terrain"><b id="bt-terrain-name">평지</b><span id="bt-terrain-def">방어 +0%</span></div>
+          <div class="bt-zoom"><button class="mini-btn" id="bt-zoom-out">－</button><button class="mini-btn" id="bt-zoom-in">＋</button><span id="bt-zoom-label"></span></div>
+        </div>
+        <div class="bt-scroll" id="bt-scroll"><div class="bt-field" id="bt-field"></div></div>
+      </div>
+      <aside class="bt-side">
+        <div class="unit-card" id="bt-card"></div>
+        <div class="bt-log" id="bt-log"></div>
+      </aside>
+    </div>
+    <div class="bt-bottom"><div class="bt-actions" id="bt-actions"></div></div>
+  </section>
+
+  <!-- ================= OVERLAYS ================= -->
+  <div class="overlay" id="ov-cutscene">
+    <div class="cs-frame" id="cs-frame">
+      <div class="cs-top"><span id="cs-tag"></span></div>
+      <div class="cs-scene" id="cs-scene">
+        <div class="cs-sprite cs-att" id="cs-att"></div>
+        <div class="cs-sprite cs-def" id="cs-def"></div>
+        <div class="cs-float" id="cs-float"></div>
+        <div class="cs-float f2" id="cs-float2"></div>
+        <div class="cs-stamp" id="cs-stamp"></div>
+        <div class="cs-stamp s2" id="cs-stamp2"></div>
+        <div class="cs-names"><span class="cs-nm l" id="cs-att-name"></span><span class="cs-nm r" id="cs-def-name"></span></div>
+      </div>
+      <div class="cs-cards">
+        <div class="cs-card" id="cs-card-att"></div>
+        <div class="cs-card" id="cs-card-def"></div>
+      </div>
+      <div class="cs-hint" id="cs-hint">화면을 눌러 계속</div>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-duel">
+    <div class="duel-frame" id="duel-frame">
+      <div class="duel-bg"></div>
+      <div class="duel-plate left" id="duel-left-plate"></div>
+      <div class="duel-plate right" id="duel-right-plate"></div>
+      <div class="duel-stage" id="duel-stage">
+        <div class="duel-rider left" id="duel-rider-a"></div>
+        <div class="duel-rider right" id="duel-rider-b"></div>
+        <div class="duel-sparks" id="duel-sparks"></div>
+        <div class="duel-vs" id="duel-vs">VS</div>
+      </div>
+      <div class="duel-round" id="duel-round"></div>
+      <div class="duel-text" id="duel-text"></div>
+      <div class="duel-pips" id="duel-pips"></div>
+      <div class="duel-result" id="duel-result"></div>
+    </div>
+  </div>
+
+  <!-- ================= OPENING / ENDING CINEMATIC ================= -->
+  <div class="overlay cine" id="ov-cine">
+    <div class="cine-stage">
+      <div class="cine-bg kb kb-1" id="cine-bg"></div>
+      <div class="cine-vignette"></div>
+      <div class="cine-text">
+        <span class="cine-tag" id="cine-tag"></span>
+        <h2 id="cine-head"></h2>
+        <p id="cine-p"></p>
+      </div>
+      <div class="cine-title" id="cine-title"></div>
+      <div class="cine-bars"><i class="top"></i><i class="bot"></i></div>
+    </div>
+    <div class="cine-foot"><span id="cine-step">1 / 4</span><button class="btn sm" id="cine-skip">건너뛰기 ▶</button></div>
+  </div>
+
+  <!-- ================= ENDING CREDITS ================= -->
+  <div class="overlay credits" id="ov-credits">
+    <div class="credits-wrap"><div class="credits-roll" id="credits-roll"></div></div>
+    <div class="credits-foot">
+      <button class="btn gold" id="credits-map">지도로 돌아가기</button>
+      <button class="btn" id="credits-title">타이틀로</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-modal">
+    <div class="modal-frame" id="modal-frame">
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="data.js"></script>
+<script src="maps-data.js"></script>
+<script src="art-overrides.js"></script>
+<script src="art.js"></script>
+<script src="core.js"></script>
+<script src="bgm.js"></script>
+<script src="battle.js"></script>
+<script src="ui.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

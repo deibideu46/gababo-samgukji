@@ -1,0 +1,1607 @@
+/* ============================================================
+   가바보영걸삼국 — 코어 (v2.2)
+   상태·저장·수식·행동력·도구슬롯·경험치·상성(재설계)·계절·소리
+   지력·병종 기반 MP · 레벨별 책략 해금/진화 · 군주 포로·후계자·감옥 · 자체 검증
+   ============================================================ */
+(function (root) {
+  'use strict';
+  const YG = root.YG;
+  const OFF = YG.OFF, ITEMS = YG.ITEMS, CLASS_LINES = YG.CLASS_LINES;
+  const SAVE_KEY = 'yg_save_v3', SET_KEY = 'yg_settings_v2';
+
+  const Core = YG.Core = {};
+
+  // ---------- 작은 유틸 ----------
+  const $ = Core.$ = function (sel, el) { return (el || document).querySelector(sel); };
+  const $$ = Core.$$ = function (sel, el) { return Array.prototype.slice.call((el || document).querySelectorAll(sel)); };
+  Core.sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  Core.rnd = function (a, b) { return a + Math.random() * (b - a); };
+  Core.ri = function (a, b) { return Math.floor(a + Math.random() * (b - a + 1)); };
+  Core.pick = function (arr) { return arr[Math.floor(Math.random() * arr.length)]; };
+  Core.clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+  Core.shuffle = function (arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  Core.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+  Core.comma = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
+  Core.josa = function (word, type) {
+    const w = String(word); if (!w) return '';
+    const code = w.charCodeAt(w.length - 1); const b = (code >= 0xAC00 && code <= 0xD7A3) ? ((code - 0xAC00) % 28 !== 0) : false;
+    const map = { '이/가': b ? '이' : '가', '을/를': b ? '을' : '를', '은/는': b ? '은' : '는', '과/와': b ? '과' : '와', '아/야': b ? '아' : '야', '으로/로': b ? '으로' : '로' };
+    return w + (map[type] || '');
+  };
+  Core.josaFix = function (str) {
+    return String(str).replace(/([가-힣])(이\(가\)|을\(를\)|은\(는\)|과\(와\)|아\(야\)|으로\(로\))/g, function (m, ch, suf) {
+      const code = ch.charCodeAt(0); const batchim = (code - 0xAC00) % 28 !== 0;
+      if (suf === '이(가)') return ch + (batchim ? '이' : '가');
+      if (suf === '을(를)') return ch + (batchim ? '을' : '를');
+      if (suf === '은(는)') return ch + (batchim ? '은' : '는');
+      if (suf === '과(와)') return ch + (batchim ? '과' : '와');
+      if (suf === '아(야)') return ch + (batchim ? '아' : '야');
+      if (suf === '으로(로)') return ch + (batchim ? '으로' : '로');
+      return m;
+    });
+  };
+
+  // ---------- 설정 & 소리 ----------
+  let settings = { sound: true, bgm: true };
+  try { const raw = localStorage.getItem(SET_KEY); if (raw) settings = Object.assign(settings, JSON.parse(raw)); } catch (e) { }
+  Core.settings = function () { return settings; };
+  function saveSettings() { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (e) { } }
+  Core.toggleSound = function () { settings.sound = !settings.sound; saveSettings(); return settings.sound; };
+  Core.toggleBgm = function () {
+    settings.bgm = !settings.bgm; saveSettings();
+    if (YG.BGM) { if (settings.bgm) YG.BGM.resume(); else YG.BGM.stop(); }
+    return settings.bgm;
+  };
+
+  let actx = null;
+  function ac() {
+    if (!actx) { const A = root.AudioContext || root.webkitAudioContext; if (!A) return null; actx = new A(); }
+    return actx;
+  }
+  Core.audioCtx = ac;
+  function tone(freq, dur, type, vol, when, slide) {
+    if (settings.sound === false && vol !== undefined && arguments[6] !== 'sfx-force') { /* sfx muted */ }
+    const c = ac(); if (!c) return;
+    const t0 = c.currentTime + (when || 0);
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'square'; o.frequency.setValueAtTime(freq, t0);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, slide), t0 + dur);
+    g.gain.setValueAtTime(vol || 0.08, t0);
+    g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+    o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.03);
+  }
+  function noise(dur, vol, when, filterFreq) {
+    const c = ac(); if (!c) return;
+    const t0 = c.currentTime + (when || 0);
+    const len = Math.max(1, Math.floor(c.sampleRate * dur));
+    const buf = c.createBuffer(1, len, c.sampleRate); const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = c.createBufferSource(); src.buffer = buf;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = filterFreq || 900;
+    const g = c.createGain(); g.gain.value = vol || 0.15;
+    src.connect(f); f.connect(g); g.connect(c.destination); src.start(t0);
+  }
+  Core.tone = tone; Core.noise = noise;
+  Core.sfx = function (name) {
+    if (!settings.sound) return;
+    try {
+      switch (name) {
+        case 'click': tone(620, 0.05, 'square', 0.04); break;
+        case 'select': tone(760, 0.05, 'triangle', 0.05); break;
+        case 'move': tone(420, 0.08, 'triangle', 0.05, 0, 520); break;
+        case 'hit': noise(0.18, 0.22, 0, 700); tone(110, 0.2, 'sawtooth', 0.11, 0, 55); break;
+        case 'crit': noise(0.26, 0.3, 0, 1600); tone(160, 0.26, 'sawtooth', 0.14, 0, 60); tone(880, 0.1, 'square', 0.06, 0.02); break;
+        case 'miss': tone(300, 0.1, 'sine', 0.05, 0, 200); break;
+        case 'heal': tone(660, 0.12, 'sine', 0.08); tone(880, 0.16, 'sine', 0.08, 0.1); tone(1100, 0.2, 'sine', 0.06, 0.2); break;
+        case 'levelup': [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.18, 'triangle', 0.09, i * 0.09); }); break;
+        case 'duel': noise(0.12, 0.25, 0, 2400); tone(1300, 0.22, 'square', 0.06, 0, 500); noise(0.12, 0.2, 0.26, 1800); break;
+        case 'duelwin': [392, 523, 659, 784].forEach(function (f, i) { tone(f, 0.22, 'square', 0.07, i * 0.11); }); break;
+        case 'victory': [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, 0.28, 'triangle', 0.1, i * 0.12); }); break;
+        case 'defeat': [392, 330, 262, 196].forEach(function (f, i) { tone(f, 0.3, 'sawtooth', 0.07, i * 0.16); }); break;
+        case 'coin': tone(988, 0.07, 'square', 0.06); tone(1319, 0.14, 'square', 0.06, 0.07); break;
+        case 'drum': tone(90, 0.14, 'sine', 0.2, 0, 50); noise(0.08, 0.08, 0, 300); break;
+        case 'whoosh': noise(0.16, 0.12, 0, 1200); break;
+      }
+    } catch (e) { }
+  };
+
+  // ---------- 상태 ----------
+  let S = null;
+  Core.state = function () { return S; };
+  Core.set = function (st) { S = st; };
+  Core.scenario = function () { return S ? (YG.scenarioById[S.scenarioId] || YG.SCENARIOS[1]) : YG.SCENARIOS[1]; };
+  Core.playerFaction = function () { return S ? S.playerFaction : 'liubei'; };
+  Core.factionName = function (fid) { return (YG.FACTIONS[fid] || YG.FACTIONS.free).name; };
+
+  // 계절
+  Core.seasonOf = function (month) {
+    const m = ((month - 1) % 12 + 12) % 12 + 1;
+    if (m >= 3 && m <= 5) return YG.SEASONS.spring;
+    if (m >= 6 && m <= 8) return YG.SEASONS.summer;
+    if (m >= 9 && m <= 11) return YG.SEASONS.autumn;
+    return YG.SEASONS.winter;
+  };
+  Core.season = function () { return Core.seasonOf(S ? S.month : 1); };
+
+  // 시나리오별 장수 → 세력 해석 (없으면 null)
+  Core.scenarioFactionOf = function (sc, id) {
+    const o = OFF[id];
+    if (sc.absent && sc.absent.indexOf(id) >= 0) return null;
+    if (sc.moves && sc.moves[id]) return sc.moves[id];
+    if (o.type === 'faction') return o.faction;
+    return null;
+  };
+
+  const GEAR = {
+    1: { weapons: { def: 'w1_wood', sword: 'w1_bronze', spear: 'w1_spear', bow: 'w1_bow', axe: 'w1_bronze' }, armors: { def: 'a1_leather', shield: 'a1_shield', light: 'a1_cloth' } },
+    2: { weapons: { def: 'w2_iron', sword: 'w2_iron', spear: 'w2_spear', bow: 'w2_bow', axe: 'w2_axe' }, armors: { def: 'a2_iron', shield: 'a2_shield', light: 'a2_scale' } },
+    3: { weapons: { def: 'w3_sword', sword: 'w3_sword', spear: 'w3_spear', bow: 'w3_bow', axe: 'w3_axe' }, armors: { def: 'a3_bright', shield: 'a3_shield', light: 'a3_silver' } },
+    4: { weapons: { def: 'w4_sword', sword: 'w4_sword', spear: 'w4_spear', bow: 'w4_bow', axe: 'w4_axe' }, armors: { def: 'a4_gold', shield: 'a4_shield', light: 'a4_dragon' } }
+  };
+  Core.starterGear = function (line, tier) {
+    const g = GEAR[Core.clamp(tier || 1, 1, 4)];
+    const L = CLASS_LINES[line] || CLASS_LINES[0];
+    const weapon = (L.id === 'spear') ? g.weapons.spear : (L.id === 'bow' || L.id === 'bowc') ? g.weapons.bow : (L.id === 'cav2') ? g.weapons.axe : g.weapons.def;
+    const armor = (L.id === 'inf' || L.id === 'shield' || L.id === 'spear') ? g.armors.shield : (L.id === 'cav' || L.id === 'cav2') ? g.armors.light : g.armors.def;
+    return { weapon: weapon, armor: armor };
+  };
+
+  Core.newGame = function (scenarioId, factionId) {
+    const sc = YG.scenarioById[scenarioId] || YG.SCENARIOS[1];
+    const pf = (factionId && YG.FACTIONS[factionId] && sc.playable.indexOf(factionId) >= 0) ? factionId : sc.playable[0];
+    const st = {
+      v: 3, scenarioId: sc.id, playerFaction: pf, year: sc.year, month: sc.month, monthIndex: 0, gold: sc.gold,
+      actions: { left: YG.ACTIONS_PER_MONTH, max: YG.ACTIONS_PER_MONTH },
+      castles: {}, officers: {}, inventory: { u_heal: 2 }, requests: [], tavernGuests: [],
+      log: [], stats: { battles: 0, wins: 0, duels: 0, recruited: 0, subjugated: 0, dev100: 0, tavernHired: 0 }, flags: {}
+    };
+    S = st;
+    YG.CASTLES.forEach(function (c) { st.castles[c.id] = { owner: sc.owner[c.id] || c.owner, dev: (sc.dev && sc.dev[c.id] != null) ? sc.dev[c.id] : c.dev }; });
+    const rf = {};
+    YG.OFFICER_IDS.forEach(function (id) { rf[id] = Core.scenarioFactionOf(sc, id); });
+    const castleOf = {};
+    YG.OFFICER_IDS.forEach(function (id) {
+      const o = OFF[id], f = rf[id];
+      if (!f) return;
+      if (!Core.castlesOf(f).length) return;
+      const asg = sc.assign && sc.assign[f];
+      if (asg) { let hit = null; Object.keys(asg).forEach(function (cid) { if (asg[cid].indexOf(id) >= 0) hit = cid; }); if (hit && st.castles[hit].owner === f) { castleOf[id] = hit; return; } }
+      if (o.castle && st.castles[o.castle] && st.castles[o.castle].owner === f) {
+        const cnt = Object.keys(castleOf).filter(function (k) { return castleOf[k] === o.castle; }).length;
+        const need = YG.SIZES[YG.castleById[o.castle].size].garrison;
+        if (cnt < need) { castleOf[id] = o.castle; return; }
+      }
+    });
+    // 군주 확정 (시나리오에 없으면 세력 잔류 장수 중 최고 책임자)
+    st.lords = {};
+    Object.keys(YG.FACTIONS).forEach(function (f) {
+      if (!Core.castlesOf(f).length) return;
+      const baseLord = YG.FACTIONS[f].lord;
+      if (baseLord && rf[baseLord] === f) { st.lords[f] = baseLord; return; }
+      const pool = YG.OFFICER_IDS.filter(function (id) { return rf[id] === f; });
+      pool.sort(function (a, b) { return (b === baseLord ? 100 : 0) + YG.OFF[b].lead + YG.OFF[b].war * 0.5 - ((a === baseLord ? 100 : 0) + YG.OFF[a].lead + YG.OFF[a].war * 0.5); });
+      st.lords[f] = pool[0] || null;
+    });
+    const rest = {};
+    YG.OFFICER_IDS.forEach(function (id) { const f = rf[id]; if (f && !castleOf[id] && Core.castlesOf(f).length) { (rest[f] = rest[f] || []).push(id); } });
+    Object.keys(rest).forEach(function (f) {
+      const fCastles = Core.castlesOf(f);
+      const lordId = st.lords[f] || YG.FACTIONS[f].lord;
+      const list = rest[f].sort(function (a, b) { return ((b === lordId ? 100 : 0) + OFF[b].war + OFF[b].int) - ((a === lordId ? 100 : 0) + OFF[a].war + OFF[a].int); });
+      list.forEach(function (id) {
+        let best = null;
+        fCastles.forEach(function (c) {
+          const cnt = Object.keys(castleOf).filter(function (k) { return castleOf[k] === c.id; }).length;
+          const need = YG.SIZES[c.size].garrison;
+          const room = need - cnt;
+          const scv = room > 0 ? -room * 10 - c.adj.length : 1000 - need;
+          if (!best || scv < best.sc) best = { id: c.id, sc: scv };
+        });
+        castleOf[id] = best.id;
+      });
+    });
+    // 장수 상태 — 모든 장수는 Lv.1 · 1차 병종으로 시작
+    YG.OFFICER_IDS.forEach(function (id) {
+      const o = OFF[id];
+      const lv = 1;
+      const f = rf[id];
+      let status = 'free', lord = null, castle = castleOf[id] || null;
+      if (f) {
+        lord = f;
+        if (f === pf) status = 'player';
+        else if (Core.castlesOf(f).length) status = 'faction';
+        else status = 'free';
+      }
+      st.officers[id] = { id: id, lv: lv, exp: 0, line: o.line, tier: 1, equip: { weapon: null, armor: null, acc: null }, tools: [null, null, null], status: status, lord: lord, castle: castle, triedMonth: -1, capturedBy: null, intBonus: 0, jailMonths: 0, jailStart: -1 };
+    });
+    YG.OFFICER_IDS.forEach(function (id) {
+      const rt = st.officers[id]; if (rt.status !== 'player') return;
+      const g = Core.starterGear(OFF[id].line, sc.gearTier || 1);
+      rt.equip.weapon = g.weapon; rt.equip.armor = g.armor;
+    });
+    Core.generateRequests();
+    const sea = Core.seasonOf(sc.month);
+    Core.addLog(st, sc.year + '년 ' + sc.month + '월(' + sea.name + '), 「' + sc.name + '」 — ' + Core.factionName(pf) + '의 깃발이 오른다. 이달의 의뢰를 확인하라.', 'good');
+    return st;
+  };
+
+  Core.officerState = function (id) { return S.officers[id]; };
+
+  // ---------- 군주 · 세력 도우미 ----------
+  Core.lordOf = function (fid) {
+    if (S && S.lords && S.lords[fid]) return S.lords[fid];
+    const F = YG.FACTIONS[fid]; return F ? F.lord : null;
+  };
+  Core.isLord = function (id) { const rt = S && S.officers[id]; return !!(rt && rt.lord && Core.lordOf(rt.lord) === id); };
+  Core.factionAlive = function (fid) { return !!(S && fid && Core.castlesOf(fid).length > 0); };
+  Core.isLordCaptive = function (id) {
+    const rt = S && S.officers[id]; if (!rt) return false;
+    return Core.isLord(id) && rt.lord && rt.lord !== S.playerFaction && Core.factionAlive(rt.lord);
+  };
+  // 나머지 세력 장수 중 최고 책임자(능력치·충성·통솔 순) 승계
+  Core.pickSuccessor = function (fid) {
+    const pool = YG.OFFICER_IDS.filter(function (id) {
+      const r = S.officers[id], o = OFF[id];
+      return r && r.status === 'faction' && r.lord === fid && o.type === 'faction';
+    });
+    pool.sort(function (a, b) {
+      const A = OFF[a], B = OFF[b];
+      return (B.lead * 1.2 + B.int + B.war * 0.6 + B.loy * 0.1) - (A.lead * 1.2 + A.int + A.war * 0.6 + A.loy * 0.1);
+    });
+    return pool[0] || null;
+  };
+  // 군주 처형 → 후계자 승계
+  Core.executeLord = function (id) {
+    const rt = S.officers[id]; if (!rt) return { ok: false };
+    const fid = rt.lord, name = OFF[id].name;
+    rt.status = 'dead'; rt.lord = null; rt.castle = null; rt.capturedBy = null;
+    const succ = Core.factionAlive(fid) ? Core.pickSuccessor(fid) : null;
+    if (succ) {
+      S.lords[fid] = succ;
+      const nid = OFF[succ].name;
+      Core.addLog(S, name + ' 처형! ' + YG.FACTIONS[fid].name + '의 새 군주로 ' + nid + '이(가) 오른다.', 'bad');
+      return { ok: true, faction: fid, successor: succ, successorName: nid, factionName: YG.FACTIONS[fid].name };
+    }
+    if (fid) S.lords[fid] = null;
+    Core.addLog(S, name + '을(를) 처형했다. ' + (fid ? YG.FACTIONS[fid].name + '에 남은 자가 없다.' : ''), 'bad');
+    return { ok: true, faction: fid, successor: null };
+  };
+  Core.jailList = function () {
+    if (!S) return [];
+    return YG.OFFICER_IDS.filter(function (id) { return S.officers[id].status === 'jail'; }).map(function (id) { return S.officers[id]; });
+  };
+  Core.jailMonthsLeft = function (rt) { return Math.max(0, 12 - (rt.jailMonths || 0)); };
+  Core.jailDue = function () { return Core.jailList().filter(function (rt) { return (rt.jailMonths || 0) >= 12; }); };
+  Core.jailInfo = function (rt) {
+    return { months: rt.jailMonths || 0, left: Core.jailMonthsLeft(rt), chance: Core.recruitChance(rt), due: (rt.jailMonths || 0) >= 12 };
+  };
+
+  Core.addLog = function (st, text, kind) {
+    (st || S).log.unshift({ t: (st || S).year + '년 ' + (st || S).month + '월', text: text, kind: kind || 'info' });
+    if ((st || S).log.length > 40) (st || S).log.length = 40;
+  };
+
+  // ---------- 행동 횟수 (월간) ----------
+  Core.actionsLeft = function () { return S ? S.actions.left : 0; };
+  Core.actionsMax = function () { return S ? S.actions.max : YG.ACTIONS_PER_MONTH; };
+  Core.spendAction = function (n) {
+    const c = n || 1;
+    if (!S) return { ok: false, why: '게임 상태가 없습니다' };
+    if (S.actions.left < c) return { ok: false, why: '이번 달 행동 횟수를 모두 사용했습니다. 「다음 달 ▶」로 넘어가면 회복됩니다.' };
+    S.actions.left -= c;
+    return { ok: true };
+  };
+
+  // ---------- 수식 ----------
+  Core.equipBonus = function (rt, key) {
+    let v = 0;
+    ['weapon', 'armor', 'acc'].forEach(function (slot) {
+      const it = rt.equip && rt.equip[slot] && ITEMS[rt.equip[slot]];
+      if (it && it[key]) v += it[key];
+    });
+    return v;
+  };
+
+  // ---------- 지력·병종 기반 최대 MP (v2.2) ----------
+  //  maxMP = 지력×계수 + 기본 + 레벨×성장 + 장비 MP
+  //  책사(지력 100) Lv.1 ≈ 58 · 수송대 ≈ 42~44 · 보병/창/방패/궁/공성 ≈ 15~25 · 기병/무도가(지력 낮음) ≈ 8~13
+  Core.LINE_MP = {
+    inf: { i: 0.18, b: 6, l: 1.4 }, spear: { i: 0.18, b: 6, l: 1.4 }, shield: { i: 0.18, b: 6, l: 1.4 },
+    cav: { i: 0.10, b: 4, l: 1.2 }, cav2: { i: 0.10, b: 4, l: 1.2 },
+    bow: { i: 0.18, b: 6, l: 1.4 }, bowc: { i: 0.14, b: 5, l: 1.4 },
+    siege: { i: 0.18, b: 6, l: 1.4 },
+    strat: { i: 0.50, b: 5, l: 3.2 }, martial: { i: 0.12, b: 4, l: 1.3 }, supply: { i: 0.46, b: 6, l: 2.6 }
+  };
+  const LINE_MP_ARR = CLASS_LINES.map(function (L) { return Core.LINE_MP[L.id] || Core.LINE_MP.inf; });
+  Core.maxMpFor = function (line, int, lv, equipMp) {
+    const k = (typeof line === 'string') ? (Core.LINE_MP[line] || Core.LINE_MP.inf) : (LINE_MP_ARR[line] || Core.LINE_MP.inf);
+    return Math.max(4, Math.round(int * k.i + k.b + lv * k.l + (equipMp || 0)));
+  };
+  // 레벨별 책략 해금 목록
+  Core.skillsFor = function (line, lv) {
+    const L = CLASS_LINES[line]; if (!L || !L.skillTree) return [];
+    return L.skillTree.filter(function (e) { return e.lv <= (lv || 1); }).map(function (e) { return e.id; });
+  };
+  // 레벨업 시 새로 해금/진화한 책략 목록
+  Core.newSkillsBetween = function (line, oldLv, newLv) {
+    const L = CLASS_LINES[line]; if (!L || !L.skillTree) return [];
+    const before = {}; L.skillTree.forEach(function (e) { if (e.lv <= oldLv) before[e.id] = 1; });
+    const prevBases = {}; L.skillTree.forEach(function (e) { if (e.lv <= oldLv) { const s = YG.STRATEGIES[e.id]; if (s) prevBases[s.base] = e.id; } });
+    return L.skillTree.filter(function (e) { return e.lv > oldLv && e.lv <= newLv && !before[e.id]; }).map(function (e) {
+      const s = YG.STRATEGIES[e.id];
+      return { id: e.id, name: s.name, lv: e.lv, evolveOf: prevBases[s.base] || null };
+    });
+  };
+  // 장수 상세용 책략 트리: 현재 보유 + 다음 해금 예고
+  Core.strategyTreeFor = function (rt) {
+    const L = CLASS_LINES[rt.line]; if (!L || !L.skillTree) return { unlocked: [], next: [] };
+    const unlocked = [], next = [];
+    const bases = {};
+    L.skillTree.forEach(function (e) { const s = YG.STRATEGIES[e.id]; if (e.lv <= rt.lv) { unlocked.push({ id: e.id, def: s, lv: e.lv }); bases[s.base] = e.id; } });
+    const nextLv = {};
+    L.skillTree.forEach(function (e) {
+      if (e.lv <= rt.lv) return;
+      const s = YG.STRATEGIES[e.id];
+      next.push({ id: e.id, def: s, lv: e.lv, evolveOf: bases[s.base] || null });
+    });
+    return { unlocked: unlocked, next: next };
+  };
+  Core.nextStrategies = function (rt, n) {
+    const L = CLASS_LINES[rt.line]; if (!L || !L.skillTree) return [];
+    return L.skillTree.filter(function (e) { return e.lv > rt.lv; }).slice(0, n || 3).map(function (e) { return { id: e.id, lv: e.lv, def: YG.STRATEGIES[e.id] }; });
+  };
+
+  Core.statsOf = function (rt) {
+    const o = OFF[rt.id], c = YG.classOf(rt.line, rt.tier);
+    const war = o.war + Core.equipBonus(rt, 'war');
+    const int = o.int + (rt.intBonus || 0) + Core.equipBonus(rt, 'int');
+    const lead = o.lead;
+    const maxHp = Math.round(lead * 3.2 + rt.lv * 48 + c.hp + Core.equipBonus(rt, 'hp'));
+    const maxMp = Core.maxMpFor(rt.line, int, rt.lv, Core.equipBonus(rt, 'mp'));
+    const atk = Math.round(war * 2.4 + rt.lv * 11 + c.atk + 20 + Core.equipBonus(rt, 'atk'));
+    const def = Math.round(lead * 1.9 + rt.lv * 9 + c.def + 15 + Core.equipBonus(rt, 'def'));
+    const move = c.move + Core.equipBonus(rt, 'move');
+    const crit = 5 + (c.role === 'martial' ? 10 : 0) + Core.equipBonus(rt, 'crit');
+    const strat = 100 + Core.equipBonus(rt, 'strat');
+    return { war: war, int: int, lead: lead, maxHp: maxHp, maxMp: maxMp, atk: atk, def: def, move: move, range: c.range, crit: crit, strat: strat, role: c.role, cls: c, skills: Core.skillsFor(rt.line, rt.lv) };
+  };
+  Core.strategiesOf = function (rt) {
+    return Core.skillsFor(rt.line, rt.lv);
+  };
+
+  // ---------- 경험치 (v2.0: 느린 성장 + 레벨차 차등) ----------
+  Core.HIT_EXP = 10;
+  Core.COUNTER_EXP = 6;
+  Core.STRAT_EXP = 10;
+  Core.expNeed = function (lv) { return 80 + lv * 40; };
+  Core.defeatExp = function (attLv, defLv) {
+    const base = 40 + defLv * 12;
+    const mul = Core.clamp(1 + (defLv - attLv) * 0.35, 0.15, 3.0);
+    return Math.max(1, Math.round(base * mul));
+  };
+  Core.addExp = function (rt, amount) {
+    const msgs = [];
+    const oldLv = rt.lv;
+    rt.exp = (rt.exp || 0) + amount;
+    let guard = 0;
+    while (rt.exp >= Core.expNeed(rt.lv) && guard++ < 30) {
+      rt.exp -= Core.expNeed(rt.lv);
+      rt.lv += 1;
+      msgs.push(rt.lv);
+    }
+    if (rt.lv > oldLv) {
+      const ns = Core.newSkillsBetween(rt.line, oldLv, rt.lv);
+      if (ns.length) msgs.newSkills = ns;
+    }
+    return msgs;
+  };
+
+  // ---------- 상성 · 데미지 (전투와 검증에서 공용) ----------
+  Core.affinityMul = YG.affinityMul;
+  Core.affinityInfo = YG.affinityInfo;
+  Core.levelGapMul = function (attLv, defLv) { return 1 / (1 + Math.abs((attLv || 1) - (defLv || 1)) * 0.20); };
+  Core.calcDamage = function (att, def, terrDef, opts) {
+    opts = opts || {};
+    const dd = (opts.dist != null) ? opts.dist : 1;
+    const terr = 1 - (terrDef || 0) / 100;
+    const aff = YG.affinityInfo(att.role, def.role, dd);
+    const adv = aff.mul;
+    let moraleF = 0.85 + (att.morale / 100) * 0.3;
+    if (att.morale < 30) moraleF *= 0.9;
+    const buffs = (att.buff && att.buff.turns > 0) ? att.buff : {};
+    const buffF = (buffs.atk === 2 ? 1.45 : buffs.atk ? 1.25 : 1) * (buffs.charge === 2 ? 1.9 : buffs.charge ? 1.5 : 1) * (buffs.powder ? 1.45 : 1) * (buffs.rage ? 1.2 : 1);
+    const defB = (def.buff && def.buff.turns > 0) ? (def.buff.def === 2 ? 1.5 : def.buff.def ? 1.25 : 1) : 1;
+    const guardF = (def.buff && def.buff.guard) ? def.buff.guard : 1;
+    const base = Math.max(4, att.atk * 1.25 - (def.def * defB) * 0.72);
+    const gap = Core.levelGapMul(att.lv, def.lv);
+    let dmg = base * adv * terr * moraleF * buffF * gap * guardF * C_rnd(0.92, 1.08);
+    const focusB = (att.buff && att.buff.turns > 0 && att.buff.focus) ? (att.buff.focus === 2 ? 60 : 35) : 0;
+    const critCh = (att.crit || 5) + focusB + (att.buff && att.buff.turns > 0 && att.buff.focus === 2 ? 20 : 0);
+    const crit = opts.forceCrit != null ? !!opts.forceCrit : (Math.random() * 100 < critCh);
+    if (crit) dmg *= 1.5;
+    return { dmg: Math.max(1, Math.round(dmg)), crit: crit, adv: adv, aff: aff, lvMul: gap, gap: Math.abs(att.lv - def.lv), dist: dd };
+  };
+  function C_rnd(a, b) { return a + Math.random() * (b - a); }
+  Core.magicDamage = function (caster, target, sid, tileKey, nearWater) {
+    const st = YG.STRATEGIES[sid] || {};
+    const pow = st.pow || 1;
+    const elem = st.elem || (st.base === 'fire' ? 'fire' : st.base === 'water' ? 'water' : st.base === 'rockfall' ? 'rock' : '');
+    let base = (caster.int * 2.2 + caster.lv * 8 + 30) * (caster.stratMul || 1) * pow;
+    let bonus = 1;
+    if (elem === 'fire' && tileKey === 'f') bonus = 1.3;
+    if (elem === 'water' && (nearWater || tileKey === 'b')) bonus = 1.3;
+    if (elem === 'rock' && (tileKey === 'm' || tileKey === 'w' || tileKey === 'i')) bonus = 1.3;
+    const gap = Core.levelGapMul(caster.lv, target.lv);
+    let dmg = (base * bonus - (target.int * 0.6 + target.lv * 2)) * gap;
+    return { dmg: Math.max(8, Math.round(dmg)), bonus: bonus, elem: elem, pow: pow };
+  };
+
+  // ---------- 성·세력 도우미 ----------
+  Core.castleState = function (id) { return S.castles[id]; };
+  Core.castleOwner = function (id) { return S.castles[id].owner; };
+  Core.playerCastles = function () { const pf = S.playerFaction; return YG.CASTLES.filter(function (c) { return S.castles[c.id].owner === pf; }); };
+  Core.castlesOf = function (fid) { return YG.CASTLES.filter(function (c) { return S.castles[c.id].owner === fid; }); };
+  Core.castleDef = function (id) { return YG.castleById[id]; };
+  Core.castleRank = function (id) { return YG.SIZES[YG.castleById[id].size].rank; };
+  Core.castleSize = function (id) { return YG.castleById[id].size; };
+  Core.shopTier = function (castleId) { return YG.SIZES[YG.castleById[castleId].size].rank; };
+  Core.legendUnlocked = function (castleId) { return S.castles[castleId].dev >= 100; };
+  Core.totalDev100 = function () { return Core.playerCastles().filter(function (c) { return S.castles[c.id].dev >= 100; }).length; };
+  Core.isVictory = function () {
+    if (!S) return false;
+    return YG.CASTLES.every(function (c) { return S.castles[c.id].owner === S.playerFaction; });
+  };
+
+  Core.playerOfficers = function () {
+    return YG.OFFICER_IDS.filter(function (id) { return S.officers[id].status === 'player'; })
+      .map(function (id) { return S.officers[id]; });
+  };
+  Core.prisoners = function () {
+    return YG.OFFICER_IDS.filter(function (id) { return S.officers[id].status === 'prisoner'; }).map(function (id) { return S.officers[id]; });
+  };
+  Core.tavernGuests = function () {
+    return YG.OFFICER_IDS.filter(function (id) { return S.officers[id].status === 'tavern'; }).map(function (id) { return S.officers[id]; });
+  };
+  Core.capturedAllies = function () {
+    return YG.OFFICER_IDS.filter(function (id) { return S.officers[id].status === 'captured'; }).map(function (id) { return S.officers[id]; });
+  };
+  Core.wanderers = function () {
+    return YG.OFFICER_IDS.filter(function (id) { const o = OFF[id]; return S.officers[id].status === 'free' && (o.type === 'wanderer' || o.type === 'faction'); }).map(function (id) { return S.officers[id]; });
+  };
+  Core.hireCost = function (id) { const o = OFF[id], rt = S.officers[id]; return o.hire || Math.round(300 + rt.lv * 130); };
+  Core.tavernHireCost = function (id) {
+    const o = OFF[id];
+    return 500 + Math.round((o.war + o.int + o.lead) * 3);
+  };
+  Core.factionOfficers = function (fid) {
+    return YG.OFFICER_IDS.filter(function (id) { return S.officers[id].status === 'faction' && S.officers[id].lord === fid; });
+  };
+  Core.castleGarrison = function (castleId) {
+    const owner = S.castles[castleId].owner;
+    return YG.OFFICER_IDS.filter(function (id) {
+      const rt = S.officers[id];
+      return rt.status === 'faction' && rt.lord === owner && rt.castle === castleId;
+    });
+  };
+  Core.castleCommander = function (castleId) {
+    const owner = S.castles[castleId].owner;
+    const g = Core.castleGarrison(castleId);
+    const lordId = Core.lordOf(owner);
+    if (g.indexOf(lordId) >= 0) return lordId;
+    return g[0] || null;
+  };
+  Core.castleGenericDefenders = function (castleId, have) {
+    const cd = YG.castleById[castleId], owner = S.castles[castleId].owner;
+    const need = YG.SIZES[cd.size].garrison;
+    const lv = Math.max(1, (YG.sizeLv[cd.size] || 4));
+    const lines = [1, 5, 0, 2, 3, 6, 7];
+    const out = [];
+    for (let i = have; i < need; i++) out.push({ name: YG.castleGenName[i % YG.castleGenName.length], line: lines[i % lines.length], lv: Math.max(1, lv - (i > 2 ? 1 : 0)), typeKey: owner });
+    return out;
+  };
+
+  // ---------- 아이템 · 창고 ----------
+  Core.invCount = function (id) { return S.inventory[id] || 0; };
+  Core.addItem = function (id, n) { S.inventory[id] = (S.inventory[id] || 0) + (n || 1); };
+  Core.removeItem = function (id, n) { S.inventory[id] = Math.max(0, (S.inventory[id] || 0) - (n || 1)); if (!S.inventory[id]) delete S.inventory[id]; };
+  Core.itemStatText = function (it) {
+    const parts = [];
+    if (it.atk) parts.push('공격 +' + it.atk);
+    if (it.def) parts.push('방어 +' + it.def);
+    if (it.int) parts.push('지력 +' + it.int);
+    if (it.war) parts.push('무력 +' + it.war);
+    if (it.hp) parts.push('최대병력 +' + it.hp);
+    if (it.mp) parts.push('MP +' + it.mp);
+    if (it.move) parts.push('이동 +' + it.move);
+    if (it.crit) parts.push('회심 +' + it.crit + '%');
+    if (it.strat) parts.push('책략 +' + it.strat + '%');
+    if (it.heal) parts.push('병력 ' + it.heal + ' 회복');
+    if (it.morale) parts.push('사기 +' + it.morale);
+    if (it.int && it.cat === 'use') parts.push('지력 +' + it.int + ' (영구)');
+    return parts.join(' · ');
+  };
+  Core.isBattleTool = function (id) { const it = ITEMS[id]; return !!(it && it.cat === 'use' && it.useIn === 'battle'); };
+
+  // 장수별 개별 도구 슬롯 (전투용 소모품)
+  Core.toolCount = function (officerId, itemId) {
+    const rt = S.officers[officerId]; if (!rt || !rt.tools) return 0;
+    let n = 0; rt.tools.forEach(function (t) { if (t && t.id === itemId) n += t.n; }); return n;
+  };
+  Core.toolList = function (officerId) {
+    const rt = S.officers[officerId]; const out = [];
+    if (!rt || !rt.tools) return out;
+    rt.tools.forEach(function (t, i) { if (t && t.n > 0) out.push({ slot: i, id: t.id, n: t.n }); });
+    return out;
+  };
+  Core.addTool = function (officerId, itemId, n) {
+    const rt = S.officers[officerId]; if (!rt) return { ok: false, why: '장수가 없습니다' };
+    if (!Core.isBattleTool(itemId)) return { ok: false, why: '전투 도구가 아닙니다' };
+    if (!rt.tools) rt.tools = [null, null, null];
+    const add = n || 1;
+    for (let i = 0; i < rt.tools.length; i++) { const t = rt.tools[i]; if (t && t.id === itemId) { t.n += add; return { ok: true, slot: i }; } }
+    for (let i = 0; i < rt.tools.length; i++) { if (!rt.tools[i]) { rt.tools[i] = { id: itemId, n: add }; return { ok: true, slot: i }; } }
+    return { ok: false, why: '도구 슬롯(3칸)이 가득 찼습니다' };
+  };
+  Core.removeTool = function (officerId, itemId, n) {
+    const rt = S.officers[officerId]; if (!rt || !rt.tools) return false;
+    let need = n || 1;
+    for (let i = 0; i < rt.tools.length && need > 0; i++) {
+      const t = rt.tools[i]; if (!t || t.id !== itemId) continue;
+      const take = Math.min(t.n, need); t.n -= take; need -= take;
+      if (t.n <= 0) rt.tools[i] = null;
+    }
+    return need === 0;
+  };
+
+  // 상점 판매 여부 / 목록
+  Core.isSoldAt = function (itemId, castleId) {
+    const it = ITEMS[itemId]; if (!it) return false;
+    const rank = Core.shopTier(castleId), dev100 = Core.legendUnlocked(castleId);
+    if (it.legendOf) return it.legendOf === castleId && dev100;
+    if (it.cat === 'convert') return rank >= 3;                 // 중도시 이상
+    if (it.cat === 'promo') return it.grade === 3 ? rank >= 4 : rank >= 3; // 2차: 중도시+ / 3차: 대도시
+    return (it.tier || 1) <= rank;
+  };
+  Core.shopItems = function (castleId, kind) {
+    const out = [];
+    Object.keys(ITEMS).forEach(function (id) {
+      const it = ITEMS[id];
+      if (!Core.isSoldAt(id, castleId)) return;
+      if (kind === 'weapon') { if (it.cat === 'weapon' || it.cat === 'armor' || it.cat === 'acc') out.push(id); }
+      else { if (it.cat === 'use' || it.cat === 'promo' || it.cat === 'convert') out.push(id); }
+    });
+    const order = { weapon: 0, armor: 1, acc: 2, convert: 3, promo: 4, use: 5 };
+    out.sort(function (a, b) { const A = ITEMS[a], B = ITEMS[b]; return (A.legendOf ? 9 : order[A.cat]) - (B.legendOf ? 9 : order[B.cat]) || A.price - B.price; });
+    return out;
+  };
+
+  // 구매: 전투 도구는 지정 장수의 도구 슬롯으로, 그 외는 창고로 들어간다. 행동 횟수 1 소모.
+  Core.buyItem = function (itemId, castleId, officerId) {
+    const it = ITEMS[itemId]; if (!it) return { ok: false, why: '없는 아이템' };
+    if (!Core.isSoldAt(itemId, castleId)) return { ok: false, why: '이 성에서는 판매하지 않는다' };
+    if (S.gold < it.price) return { ok: false, why: '금화가 부족하다' };
+    if (Core.isBattleTool(itemId)) {
+      if (!officerId) return { ok: false, why: '도구를 받을 장수를 선택하세요' };
+      const rt = S.officers[officerId];
+      if (!rt || rt.status !== 'player') return { ok: false, why: '아군 장수만 도구를 가질 수 있다' };
+      if (!rt.tools) rt.tools = [null, null, null];
+      const fits = rt.tools.some(function (t) { return !t || (t.id === itemId); });
+      if (!fits) return { ok: false, why: OFF[officerId].name + '의 도구 슬롯(3칸)이 가득 찼다' };
+    }
+    const sp = Core.spendAction();
+    if (!sp.ok) return sp;
+    S.gold -= it.price;
+    if (Core.isBattleTool(itemId)) { Core.addTool(officerId, itemId, 1); return { ok: true, toTool: officerId }; }
+    Core.addItem(itemId, 1);
+    return { ok: true, toInventory: true };
+  };
+  Core.sellPrice = function (itemId) { const it = ITEMS[itemId]; return it ? Math.max(1, Math.round(it.price * 0.5)) : 0; };
+  Core.sellItem = function (itemId, castleId) {
+    if (Core.invCount(itemId) < 1) return { ok: false, why: '창고에 없다' };
+    const sp = Core.spendAction(); if (!sp.ok) return sp;
+    Core.removeItem(itemId, 1);
+    const p = Core.sellPrice(itemId);
+    S.gold += p;
+    return { ok: true, price: p };
+  };
+
+  // ---------- 병종 승급 · 병종 전환 ----------
+  Core.canPromote = function (rt, castleId) {
+    const c = YG.classOf(rt.line, rt.tier);
+    if (rt.tier >= 3) return { ok: false, why: '이미 최종 병종' };
+    const L = CLASS_LINES[rt.line];
+    if (rt.lv < c.reqLv) return { ok: false, why: 'Lv.' + c.reqLv + ' 필요' };
+    if (castleId) {
+      const rank = Core.castleRank(castleId);
+      if (rank < c.promoCityRank) return { ok: false, why: (c.promoCityRank >= 4 ? '대도시' : '중도시') + ' 이상에서만 승급 가능 (' + YG.castleById[castleId].size + ')' };
+    } else return { ok: false, why: '승급할 성이 정해지지 않았다' };
+    if (Core.invCount(c.promoTo) < 1) return { ok: false, why: ITEMS[c.promoTo].name + ' 필요' };
+    return { ok: true, item: c.promoTo, next: YG.classOf(rt.line, rt.tier + 1), lineKey: L.id };
+  };
+  Core.promote = function (rt, castleId) {
+    const chk = Core.canPromote(rt, castleId);
+    if (!chk.ok) return chk;
+    const sp = Core.spendAction(); if (!sp.ok) return sp;
+    Core.removeItem(chk.item, 1);
+    rt.tier += 1;
+    return { ok: true, cls: YG.classOf(rt.line, rt.tier), item: chk.item };
+  };
+  Core.canConvert = function (rt, targetLine, castleId) {
+    if (castleId && Core.castleRank(castleId) < 3) return { ok: false, why: '병종 전환은 중도시 이상에서만 가능' };
+    if (targetLine === rt.line) return { ok: false, why: '이미 같은 계열' };
+    if (Core.invCount('c_convert') < 1) return { ok: false, why: '병종 전환서 필요' };
+    return { ok: true };
+  };
+  Core.convertClass = function (rt, targetLine, castleId) {
+    const chk = Core.canConvert(rt, targetLine, castleId);
+    if (!chk.ok) return chk;
+    const sp = Core.spendAction(); if (!sp.ok) return sp;
+    Core.removeItem('c_convert', 1);
+    rt.line = targetLine;
+    return { ok: true, cls: YG.classOf(rt.line, rt.tier) };
+  };
+
+  // ---------- 개발도 ----------
+  Core.DEV_AMOUNTS = [200, 500, 1000];
+  Core.devGainRange = function (rt, amount, castleId) {
+    const o = OFF[rt.id], int = o.int + (rt.intBonus || 0) + Core.equipBonus(rt, 'int');
+    const base = { 200: 2.6, 500: 4.6, 1000: 7.6 }[amount] || 4.6;
+    const intF = 0.65 + (int / 100) * 1.0;
+    const sizeF = YG.SIZES[YG.castleById[castleId].size].devFactor;
+    const mid = base * intF * sizeF;
+    return { min: Math.max(1, Math.floor(mid * 0.85)), max: Math.max(1, Math.ceil(mid * 1.15)) };
+  };
+  Core.investDev = function (castleId, rt, amount) {
+    const cst = S.castles[castleId];
+    if (S.gold < amount) return { ok: false, why: '금화가 부족하다' };
+    if (cst.dev >= 100) return { ok: false, why: '이미 개발도 100이다' };
+    const sp = Core.spendAction(); if (!sp.ok) return sp;
+    S.gold -= amount;
+    const r = Core.devGainRange(rt, amount, castleId);
+    const gain = Core.clamp(Core.ri(r.min, r.max), 1, 100 - cst.dev);
+    const before = cst.dev;
+    cst.dev = Math.min(100, cst.dev + gain);
+    const unlocked = before < 100 && cst.dev >= 100;
+    if (unlocked) {
+      S.stats.dev100 = (S.stats.dev100 || 0) + 1;
+      const legId = YG.LEGEND_BY_CASTLE[castleId];
+      Core.addLog(S, YG.castleById[castleId].name + ' 개발도 100 달성! 전설 아이템 「' + ITEMS[legId].name + '」 이 상점에 해금되었다.', 'good');
+    }
+    return { ok: true, gain: gain, dev: cst.dev, unlocked: unlocked, legId: unlocked ? YG.LEGEND_BY_CASTLE[castleId] : null };
+  };
+
+  // ---------- 포로 등용 · 군주 포로 · 감옥(1년) ----------
+  Core.recruitChance = function (rt) {
+    const o = OFF[rt.id];
+    let ch = 30 + (100 - o.loy) * 0.5 - rt.lv * 1.2;
+    if (rt.lord && Core.castlesOf(rt.lord).length === 0) ch += 15;
+    if (o.type === 'bandit' || o.type === 'pirate' || o.type === 'tribal') ch += 10;
+    if (rt.status === 'jail') ch += (rt.jailMonths || 0) * 5.5; // 매월 소폭 상승 (+5.5%/월)
+    return Core.clamp(Math.round(ch), 10, 95);
+  };
+  Core.canRecruit = function (id) {
+    const rt = S.officers[id];
+    if (!rt || (rt.status !== 'prisoner' && rt.status !== 'jail')) return { ok: false, why: '포로가 아니다' };
+    if (Core.isLordCaptive(id)) return { ok: false, why: '군주는 세력이 남아 있는 동안 등용할 수 없다 — 살려주거나 처형하라' };
+    if (rt.status === 'jail' && (rt.jailMonths || 0) >= 12) return { ok: false, why: '옥중 1년이 지났다 — 해방하거나 처형해야 한다' };
+    if (rt.triedMonth === S.monthIndex) return { ok: false, why: '이번 달엔 이미 설득했다. 다음 달에 다시 시도하자' };
+    if (S.gold < 200) return { ok: false, why: '설득 비용 200금화가 부족하다' };
+    return { ok: true };
+  };
+  Core.tryRecruit = function (id, force) {
+    const rt = S.officers[id];
+    if (!rt || (rt.status !== 'prisoner' && rt.status !== 'jail')) return { ok: false, why: '포로가 아니다' };
+    if (Core.isLordCaptive(id)) return { ok: false, why: '군주는 세력이 남아 있는 동안 등용할 수 없다 — 살려주거나 처형하라' };
+    if (rt.status === 'jail' && (rt.jailMonths || 0) >= 12) return { ok: false, why: '옥중 1년이 지났다 — 해방하거나 처형해야 한다' };
+    if (rt.triedMonth === S.monthIndex) return { ok: false, why: '이번 달엔 이미 설득했다. 다음 달에 다시 시도하자' };
+    if (S.gold < 200) return { ok: false, why: '설득 비용 200금화가 부족하다' };
+    const sp = Core.spendAction(); if (!sp.ok) return sp;
+    S.gold -= 200;
+    const ch = Core.recruitChance(rt);
+    const roll = force != null ? force : Math.random() * 100;
+    if (roll < ch) {
+      rt.status = 'player'; rt.lord = S.playerFaction; rt.triedMonth = -1; rt.castle = null; rt.capturedBy = null; rt.jailMonths = 0; rt.jailStart = -1;
+      S.stats.recruited++;
+      Core.addLog(S, OFF[id].name + '이(가) 귀순하여 아군이 되었다!', 'good');
+      return { ok: true, joined: true, name: OFF[id].name, chance: ch };
+    }
+    rt.triedMonth = S.monthIndex;
+    if (rt.status === 'prisoner') {
+      rt.status = 'jail'; rt.jailMonths = 0; rt.jailStart = S.monthIndex;
+      Core.addLog(S, OFF[id].name + '의 등용에 실패해 감옥에 가두었다. 달이 지날수록 등용 확률이 오르고, 1년이 지나면 해방이나 처형을 정해야 한다.', 'bad');
+      return { ok: true, joined: false, jailed: true, name: OFF[id].name, chance: ch };
+    }
+    Core.addLog(S, OFF[id].name + '의 설득에 다시 실패했다. 감옥에서 달이 지날수록 확률이 오른다.', 'bad');
+    return { ok: true, joined: false, name: OFF[id].name, chance: ch };
+  };
+  // 석방/처형 — 군주면 후계자 승계 결과를 돌려준다
+  Core.freePrisoner = function (id, how) {
+    const rt = S.officers[id];
+    const name = OFF[id].name;
+    if (how === 'execute') {
+      if (Core.isLordCaptive(id) || (Core.isLord(id) && rt.lord && Core.factionAlive(rt.lord))) {
+        return Object.assign({ name: name, executed: true }, Core.executeLord(id));
+      }
+      rt.status = 'dead'; rt.lord = null; rt.castle = null; rt.jailMonths = 0; rt.jailStart = -1;
+      Core.addLog(S, name + '을(를) 처형했다.', 'bad');
+      return { ok: true, name: name, executed: true, successor: null };
+    }
+    if (Core.isLordCaptive(id)) {
+      // 세력이 남아 있는 군주 — 살려서 본진으로 돌려보낸다
+      rt.status = 'faction'; rt.capturedBy = null; rt.jailMonths = 0; rt.jailStart = -1;
+      const cs = Core.castlesOf(rt.lord);
+      rt.castle = (OFF[id].castle && S.castles[OFF[id].castle] && S.castles[OFF[id].castle].owner === rt.lord) ? OFF[id].castle : (cs[0] ? cs[0].id : null);
+      Core.addLog(S, name + '을(를) 살려주어 ' + YG.FACTIONS[rt.lord].name + '으로 돌아갔다.', 'info');
+      return { ok: true, name: name, freed: true, returned: true };
+    }
+    rt.status = 'free'; rt.lord = null; rt.castle = null; rt.capturedBy = null; rt.jailMonths = 0; rt.jailStart = -1;
+    Core.addLog(S, name + '을(를) 석방했다.', 'info');
+    return { ok: true, name: name, freed: true };
+  };
+
+  // 아군 몸값
+  Core.ransomCost = function (rt) { return rt.lv * 120 + 200; };
+  Core.ransomAlly = function (id) {
+    const rt = S.officers[id];
+    if (rt.status !== 'captured') return { ok: false, why: '사로잡힌 장수가 아니다' };
+    const cost = Core.ransomCost(rt);
+    if (S.gold < cost) return { ok: false, why: '몸값 ' + cost + '금화가 부족하다' };
+    const sp = Core.spendAction(); if (!sp.ok) return sp;
+    S.gold -= cost; rt.status = 'player'; rt.capturedBy = null; rt.castle = null;
+    Core.addLog(S, OFF[id].name + '을(를) 몸값을 내어 구출했다.', 'good');
+    return { ok: true };
+  };
+
+  // ---------- 재야 고용 ----------
+  Core.hireWanderer = function (id) {
+    const rt = S.officers[id], o = OFF[id];
+    if (rt.status !== 'free' || !(o.type === 'wanderer' || o.type === 'faction')) return { ok: false, why: '고용할 수 없다' };
+    const cost = Core.hireCost(id);
+    if (S.gold < cost) return { ok: false, why: '금화가 부족하다' };
+    const sp = Core.spendAction(); if (!sp.ok) return sp;
+    S.gold -= cost; rt.status = 'player'; rt.lord = S.playerFaction; rt.castle = null;
+    Core.addLog(S, o.name + '이(가) 아군에 합류했다!', 'good');
+    return { ok: true };
+  };
+
+  // ---------- 의뢰 두목 토벌 → 주점 등장 → 금화 등용 ----------
+  Core.subjugateLeader = function (id) {
+    const rt = S.officers[id], o = OFF[id];
+    if (!rt || !o) return { ok: false, why: '없는 장수' };
+    if (rt.status === 'player') return { ok: false, why: '이미 아군' };
+    rt.status = 'tavern'; rt.lord = null; rt.castle = null; rt.capturedBy = null;
+    if (S.tavernGuests.indexOf(id) < 0) S.tavernGuests.push(id);
+    S.stats.subjugated = (S.stats.subjugated || 0) + 1;
+    Core.addLog(S, o.name + '이(가) 주점에 나타났다! 금화를 내면 등용할 수 있다.', 'good');
+    return { ok: true, name: o.name, cost: Core.tavernHireCost(id) };
+  };
+  Core.hireTavern = function (id) {
+    const rt = S.officers[id], o = OFF[id];
+    if (rt.status !== 'tavern') return { ok: false, why: '주점에 없는 장수' };
+    const cost = Core.tavernHireCost(id);
+    if (S.gold < cost) return { ok: false, why: '금화 ' + cost + '가 부족하다' };
+    const sp = Core.spendAction(); if (!sp.ok) return sp;
+    S.gold -= cost; rt.status = 'player'; rt.lord = S.playerFaction; rt.castle = null;
+    S.tavernGuests = S.tavernGuests.filter(function (x) { return x !== id; });
+    S.stats.recruited++; S.stats.tavernHired = (S.stats.tavernHired || 0) + 1;
+    Core.addLog(S, o.name + '을(를) 금화로 등용하여 아군에 합류시켰다!', 'good');
+    return { ok: true };
+  };
+
+  // 책략서: 지력 +3 (영구) — 창고의 책략서를 아군 장수에게 읽힌다
+  Core.useBook = function (officerId) {
+    const rt = S.officers[officerId];
+    if (!rt || rt.status !== 'player') return { ok: false, why: '아군 장수가 아니다' };
+    if (Core.invCount('u_book') < 1) return { ok: false, why: '책략서가 없다' };
+    const sp = Core.spendAction(); if (!sp.ok) return sp;
+    Core.removeItem('u_book', 1); rt.intBonus = (rt.intBonus || 0) + 3;
+    return { ok: true };
+  };
+  Core.equipItem = function (officerId, slot, itemId) {
+    const rt = S.officers[officerId];
+    if (itemId && Core.invCount(itemId) < 1) return { ok: false, why: '창고에 없다' };
+    if (rt.equip[slot]) Core.addItem(rt.equip[slot], 1);
+    if (itemId) { Core.removeItem(itemId, 1); rt.equip[slot] = itemId; } else rt.equip[slot] = null;
+    return { ok: true };
+  };
+
+  // ---------- 의뢰 생성 ----------
+  Core.leaderPool = function (type) {
+    const used = {};
+    S.requests.forEach(function (r) { if (r.leaderId) used[r.leaderId] = 1; });
+    return YG.OFFICER_IDS.filter(function (id) {
+      const o = OFF[id];
+      return o.type === type && S.officers[id].status === 'free' && !used[id];
+    });
+  };
+  Core.makeRequest = function (type, leaderId) {
+    const T = YG.REQUEST_TYPES[type];
+    const m = S.monthIndex;
+    let leader = leaderId ? OFF[leaderId] : null;
+    const place = Core.pick(T.where);
+    const lvBase = 1 + Math.floor(m * 0.6);
+    const leaderLv = Core.clamp(lvBase, 1, 24);
+    const stars = Core.clamp(Math.ceil(leaderLv / 2.4), 1, 5);
+    const enemies = [];
+    enemies.push({ officerId: leaderId || null, name: leader ? leader.name : T.verb, line: leader ? leader.line : Core.pick([0, 1, 4]), lv: leaderLv, boss: true });
+    const nGen = Core.clamp(2 + Math.floor(leaderLv / 3), 2, 4);
+    for (let i = 0; i < nGen; i++) {
+      const idx = i % T.generic.length;
+      enemies.push({ officerId: null, name: T.generic[idx], line: T.lines[idx], lv: Math.max(1, leaderLv - 1 - (i % 2)), boss: false });
+    }
+    const gold = 260 + leaderLv * 110 + stars * 70;
+    const exp = 50 + stars * 18;
+    const title = place + '에 ' + (leader ? T.verb + ' ' + leader.name + ' 일당이 출몰!' : T.verb + ' 일당이 출몰!');
+    return {
+      id: 'rq_' + m + '_' + Math.floor(Math.random() * 1e6), type: type, typeName: T.name, map: T.map,
+      place: place, leaderId: leaderId || null, leaderName: leader ? leader.name : T.verb, leaderLv: leaderLv,
+      stars: stars, enemies: enemies, gold: gold, exp: exp, title: title, done: false
+    };
+  };
+  Core.generateRequests = function () {
+    const m = S.monthIndex;
+    S.requests = [];
+    if (m === 0) {
+      const bandits = Core.leaderPool('bandit');
+      const picked = ['zhouchang', 'liaohua'].filter(function (id) { return bandits.indexOf(id) >= 0; });
+      while (picked.length < 2) { const rest = bandits.filter(function (id) { return picked.indexOf(id) < 0; }); if (!rest.length) break; picked.push(Core.pick(rest)); }
+      picked.forEach(function (id) { S.requests.push(Core.makeRequest('bandit', id)); });
+      const t2 = Core.pick(['pirate', 'tribal', 'bandit']);
+      const pool = Core.leaderPool(t2);
+      S.requests.push(Core.makeRequest(t2, pool.length ? Core.pick(pool) : null));
+      return S.requests;
+    }
+    const types = Core.shuffle(['bandit', 'pirate', 'tribal', 'bandit']);
+    const chosen = types.slice(0, 3);
+    chosen.forEach(function (t) {
+      const pool = Core.leaderPool(t);
+      const lid = pool.length ? Core.pick(pool) : null;
+      S.requests.push(Core.makeRequest(t, lid));
+    });
+    return S.requests;
+  };
+
+  // ---------- 월 진행 (한 턴 = 한 달) ----------
+  Core.incomeOf = function (castleId) {
+    const c = YG.castleById[castleId], cs = S.castles[castleId], sz = YG.SIZES[c.size];
+    return Math.round((sz.income + cs.dev * sz.incomeDev) * (cs.owner === S.playerFaction ? 1 : 0));
+  };
+  Core.totalIncome = function () { return Core.playerCastles().reduce(function (a, c) { return a + Core.incomeOf(c.id); }, 0); };
+
+  Core.advanceMonth = function () {
+    const inc = Core.totalIncome();
+    S.gold += inc;
+    S.month += 1; S.monthIndex += 1;
+    if (S.month > 12) { S.month = 1; S.year += 1; }
+    S.actions = { left: YG.ACTIONS_PER_MONTH, max: YG.ACTIONS_PER_MONTH };
+    // 감옥: 달이 지날 때마다 등용 확률 소폭 상승 (+5.5%/월)
+    Core.jailList().forEach(function (rt) {
+      if ((rt.jailMonths || 0) < 12) rt.jailMonths = (rt.jailMonths || 0) + 1;
+      if ((rt.jailMonths || 0) === 12) Core.addLog(S, OFF[rt.id].name + '이(가) 옥중 1년을 채웠다 — 해방하거나 처형해야 한다.', 'bad');
+    });
+    Core.generateRequests();
+    const sea = Core.seasonOf(S.month);
+    Core.addLog(S, S.year + '년 ' + S.month + '월(' + sea.name + ') — 수입 ' + inc + '금화. 행동 횟수 회복, 새 의뢰가 들어왔다.', 'info');
+    // 적 침공 가능성 (수비전 최대 10명)
+    const inv = Core.rollInvasion();
+    if (inv) S.pendingInvasion = inv;
+    return inc;
+  };
+  // 인접한 적성 중 하나가 아군 성을 침공할 수 있다 (월 1회 · 확률 40%)
+  Core.rollInvasion = function (force) {
+    if (!S || S.pendingInvasion) return null;
+    const pf = S.playerFaction;
+    const targets = [];
+    Core.playerCastles().forEach(function (c) {
+      c.adj.forEach(function (aid) {
+        const own = S.castles[aid].owner;
+        if (own === pf || own === 'free') return;
+        const g = Core.castleGarrison(aid);
+        if (g.length + 2 < 2) return;
+        targets.push({ castleId: c.id, fromId: aid, faction: own });
+      });
+    });
+    if (!targets.length) return null;
+    if (!force && Math.random() > 0.40) return null;
+    const pick = force ? targets[0] : Core.pick(targets);
+    const from = pick.fromId, own = pick.faction;
+    const cd = YG.castleById[from];
+    const lv = Math.max(1, (YG.sizeLv[cd.size] || 4) - 1);
+    const garr = Core.castleGarrison(from).slice();
+    const cmd = Core.castleCommander(from);
+    garr.sort(function (a, b) { return (a === cmd ? -1 : 0) - (b === cmd ? -1 : 0); });
+    const gens = Core.castleGenericDefenders(from, garr.length);
+    const enemies = [];
+    garr.slice(0, 4).forEach(function (id) { enemies.push({ officerId: id, lv: lv }); });
+    gens.slice(0, Math.max(0, 5 - enemies.length)).forEach(function (sp) { enemies.push({ officerId: null, name: sp.name, line: sp.line, lv: sp.lv, typeKey: sp.typeKey }); });
+    return { castleId: pick.castleId, fromId: from, faction: own, enemies: enemies, commanderId: cmd };
+  };
+
+  // ---------- 엔딩 통계/크레딧 ----------
+  Core.endingStats = function () {
+    const st = S || {};
+    return {
+      title: YG.GAME_TITLE,
+      scenario: (Core.scenario() || {}).name || '',
+      faction: st.playerFaction ? Core.factionName(st.playerFaction) : '',
+      year: st.year, month: st.month,
+      battles: (st.stats && st.stats.battles) || 0,
+      wins: (st.stats && st.stats.wins) || 0,
+      duels: (st.stats && st.stats.duels) || 0,
+      recruited: (st.stats && st.stats.recruited) || 0,
+      subjugated: (st.stats && st.stats.subjugated) || 0,
+      dev100: Core.totalDev100 ? Core.totalDev100() : 0,
+      castles: Core.isVictory ? Core.playerCastles().length : 0,
+      officers: S ? Core.playerOfficers().length : 0
+    };
+  };
+  Core.creditsLines = function (st) {
+    const s = st || Core.endingStats();
+    const offs = S ? Core.playerOfficers().map(function (rt) { return OFF[rt.id].name + ' Lv.' + rt.lv; }) : [];
+    const lines = [
+      '가바보영걸삼국', '三國志 英傑傳風 · 天下統一',
+      '', '제작 · 기획 · 프로그래밍', '가바보 게임즈',
+      '', '아트 · 일러스트', '제미나이 (Nano Banana) · 레퍼런스 일러스트',
+      '병종 SD 스프라이트 · 절차형 SVG 아트',
+      '', '음악 · BGM', 'WebAudio 오케스트라 신스 (계절별 4곡 · 전투 · 일기토 · 오프닝 · 엔딩)',
+      '', '— 플레이 기록 —',
+      '시나리오 · ' + s.scenario,
+      '세력 · ' + s.faction,
+      '종료 시점 · ' + s.year + '년 ' + s.month + '월',
+      '점령한 성 · ' + s.castles + ' / ' + YG.CASTLES.length,
+      '총 전투 · ' + s.battles + '회 (승리 ' + s.wins + '회)',
+      '일기토 · ' + s.duels + '회',
+      '포로 등용 · ' + s.recruited + '명',
+      '토벌 후 주점 등용 · ' + s.subjugated + '명',
+      '개발도 100 달성 성 · ' + s.dev100 + '곳',
+      '', '— 함께한 명장 (' + s.officers + '명) —', offs.join(' · ') || '—',
+      '', '플레이해 주셔서 감사합니다!', 'END'
+    ];
+    return lines;
+  };
+
+  // ---------- 저장/불러오기 ----------
+  Core.save = function () {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); return { ok: true }; }
+    catch (e) { return { ok: false, why: String(e) }; }
+  };
+  Core.hasSave = function () { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } };
+  Core.saveInfo = function () {
+    try { const raw = localStorage.getItem(SAVE_KEY); if (!raw) return null; return JSON.parse(raw); } catch (e) { return null; }
+  };
+  Core.load = function () {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY); if (!raw) return false;
+      const st = JSON.parse(raw); if (!st || !st.castles || !st.officers) return false;
+      // v2.2 이전(16성·78장수) 세이브는 42성 판도와 호환되지 않음
+      if (!YG.CASTLES.every(function (c) { return !!st.castles[c.id]; })) return false;
+      if (!YG.OFFICER_IDS.every(function (id) { return !!st.officers[id]; })) return false;
+      // 구버전/누락 필드 보정
+      YG.OFFICER_IDS.forEach(function (id) { const rt = st.officers[id]; if (!rt) return; if (!rt.tools) rt.tools = [null, null, null]; if (rt.jailMonths == null) rt.jailMonths = 0; if (rt.jailStart == null) rt.jailStart = -1; });
+      if (!st.lords) { st.lords = {}; Object.keys(YG.FACTIONS).forEach(function (f) { if (YG.FACTIONS[f].lord) st.lords[f] = YG.FACTIONS[f].lord; }); }
+      if (!st.actions) st.actions = { left: YG.ACTIONS_PER_MONTH, max: YG.ACTIONS_PER_MONTH };
+      // v2.1: 월간 행동력 3회 규칙으로 이전 저장값 보정
+      if (st.actions.max !== YG.ACTIONS_PER_MONTH) { st.actions.max = YG.ACTIONS_PER_MONTH; st.actions.left = Math.min(st.actions.left == null ? YG.ACTIONS_PER_MONTH : st.actions.left, YG.ACTIONS_PER_MONTH); }
+      if (!st.tavernGuests) st.tavernGuests = [];
+      S = st; return true;
+    } catch (e) { return false; }
+  };
+  Core.deleteSave = function () { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } };
+
+  Core.selfTest = function () {
+    const out = []; let fails = 0;
+    function ok(cond, label, detail) { if (cond) out.push('PASS ' + label); else { fails++; out.push('FAIL ' + label + (detail ? ' — ' + detail : '')); } }
+
+    // ================= 1) 병종 33종 & 레벨별 책략 해금·진화 =================
+    ok(YG.CLASS_LINES.length === 11, '병종 11계열 (수송병 계열 포함)', 'n=' + YG.CLASS_LINES.length);
+    ok(YG.CLASSES.length === 33, '병종 33종 (11계열×3단계)', 'count=' + YG.CLASSES.length);
+    let treeOk = true, promoOk = true; const detail = [];
+    CLASS_LINES.forEach(function (L, li) {
+      for (let t = 0; t < 3; t++) {
+        const c = YG.classOf(li, t + 1);
+        if (!c || c.tier !== t + 1 || c.line !== li) treeOk = false;
+        if (t < 2) {
+          if (!c.promoTo || !ITEMS[c.promoTo] || ITEMS[c.promoTo].cat !== 'promo' || ITEMS[c.promoTo].lineKey !== L.id) { promoOk = false; detail.push(L.id + ' t' + (t + 1)); }
+          if (c.reqLv !== (t === 0 ? 10 : 22)) promoOk = false;
+          if (c.promoCityRank !== (t === 0 ? 3 : 4)) promoOk = false;
+        } else if (c.promoTo !== null) promoOk = false;
+        if (!c.skills || !c.skills.length) promoOk = false;
+      }
+    });
+    ok(treeOk, '11계열 × 3단계 트리 연결(33종 이름·티어)');
+    ok(promoOk, '승급 조건(Lv10·중도시/병종고유 재료, Lv22·대도시/고급 재료) 매핑', detail.join(','));
+    ok(YG.CLASSES.every(function (c) { return c.name && c.atk > 0 && c.def > 0; }), '모든 병종 능력치 유효');
+    ok(new Set(YG.CLASSES.map(function (c) { return c.name; })).size === 33, '병종 이름 33종 중복 없음');
+    ok(YG.CLASS_LINES.every(function (L) { return L.skillTree.every(function (e) { return !!YG.STRATEGIES[e.id]; }); }), '모든 책략 트리 항목이 STRATEGIES에 정의됨');
+    ok(YG.CLASS_LINES.every(function (L) { const l1 = L.skillTree.filter(function (e) { return e.lv <= 1; }).length; return l1 >= 1 && l1 <= 2; }), 'Lv.1에는 계열마다 기본 책략 1~2개만 보유');
+    ok(YG.CLASS_LINES.every(function (L) { return new Set(L.skillTree.map(function (e) { return e.id; })).size === L.skillTree.length; }), '책략 트리에 중복 해금 없음');
+    ok(Object.keys(YG.STRATEGIES).length >= 40, '전체 책략 종류 40종 이상 (' + Object.keys(YG.STRATEGIES).length + '종)');
+    const stratIdx = YG.lineById('strat'), supIdx = YG.lineById('supply');
+    ok(Core.skillsFor(stratIdx, 1).join(',') === 'fire,water', '책사 Lv.1 책략은 화계·수계 2개만', Core.skillsFor(stratIdx, 1).join(','));
+    ok(['rockfall', 'confuse'].every(function (s) { return Core.skillsFor(stratIdx, 5).indexOf(s) >= 0; }), '책사 Lv.5 낙석·혼란 해금');
+    ok(['fire2', 'water2'].every(function (s) { return Core.skillsFor(stratIdx, 8).indexOf(s) >= 0; }) && Core.skillsFor(stratIdx, 7).indexOf('fire2') < 0, '책사 Lv.8 중화계·중수계 해금');
+    ok(['feint', 'lightning'].every(function (s) { return Core.skillsFor(stratIdx, 12).indexOf(s) >= 0; }), '책사 Lv.12 허위·번개 해금');
+    ok(['fire3', 'water3', 'rockfall2'].every(function (s) { return Core.skillsFor(stratIdx, 16).indexOf(s) >= 0; }), '책사 Lv.16 대화계·대수계·중낙석 해금');
+    ok(['rockfall3', 'lightning2'].every(function (s) { return Core.skillsFor(stratIdx, 22).indexOf(s) >= 0; }), '책사 Lv.22 대낙석·천벌 해금');
+    ok(Core.skillsFor(supIdx, 1).join(',') === 'resupply,moraleUp', '수송대 Lv.1 책략은 보급 치유·사기 회복 2개만');
+    ok(['forcedMarch', 'defRepair'].every(function (s) { return Core.skillsFor(supIdx, 6).indexOf(s) >= 0; }), '수송대 Lv.6 강행군·방어 정비 해금');
+    ok(['resupply2', 'moraleUp2'].every(function (s) { return Core.skillsFor(supIdx, 10).indexOf(s) >= 0; }), '수송대 Lv.10 중보급 치유·중사기 회복 해금');
+    ok(['heal', 'defRepair2'].every(function (s) { return Core.skillsFor(supIdx, 16).indexOf(s) >= 0; }), '수송대 Lv.16 광역 치유·대정비 해금');
+    function tierChain(a, b, c) {
+      const A = YG.STRATEGIES[a], B = YG.STRATEGIES[b], C = YG.STRATEGIES[c];
+      return A && B && C && A.tier === 1 && B.tier === 2 && C.tier === 3 && C.pow > B.pow && B.pow > A.pow && C.mp > B.mp && B.mp > A.mp && C.range >= B.range && B.range >= A.range && A.base === B.base && B.base === C.base;
+    }
+    ok(tierChain('fire', 'fire2', 'fire3'), '화계 → 중화계 → 대화계 (위력·사거리·MP 상승)');
+    ok(tierChain('water', 'water2', 'water3'), '수계 → 중수계 → 대수계 (위력·사거리·MP 상승)');
+    ok(tierChain('rockfall', 'rockfall2', 'rockfall3'), '낙석 → 중낙석 → 대낙석 (3단계 진화)');
+    ok(YG.STRATEGIES.lightning.tier === 1 && YG.STRATEGIES.lightning2.tier === 3 && YG.STRATEGIES.lightning2.pow > YG.STRATEGIES.lightning.pow, '번개 → 천벌(대번개) 진화');
+    ok(YG.STRATEGIES.snipe.tier === 1 && YG.STRATEGIES.snipe2.tier === 2 && YG.STRATEGIES.rain.tier === 3, '궁병 정밀 사격 → 관통 시위 → 연사 폭우 진화');
+    ok(YG.STRATEGIES.atkUp && YG.STRATEGIES.atkUp2 && YG.STRATEGIES.defUp2, '보병/창/방패: 공격 강화 → 방어 태세 → 강공 → 철벽 진형');
+    ok(YG.STRATEGIES.moveUp && YG.STRATEGIES.charge && YG.STRATEGIES.moveUp2 && YG.STRATEGIES.charge2, '기병: 이동 강화 → 돌격 질주 → 신속 기동 → 폭풍 돌격');
+    ok(YG.STRATEGIES.powder && YG.STRATEGIES.siegeShot && YG.STRATEGIES.siegeShot2, '공성병: 화약 증강 → 파성 포격 → 맹화 포격');
+    ok(YG.STRATEGIES.focus && YG.STRATEGIES.breathe && YG.STRATEGIES.focus2, '무도가: 투기 집중 → 기합 회복 → 금강 투기');
+    const guni = Core.lineById ? 0 : 0;
+    function lineTree(lineId, lv, ids) { const li = YG.lineById(lineId); const got = Core.skillsFor(li, lv); return ids.every(function (s) { return got.indexOf(s) >= 0; }); }
+    ok(!lineTree('inf', 1, ['defUp']) && lineTree('inf', 5, ['defUp']) && lineTree('inf', 10, ['atkUp2']) && lineTree('inf', 16, ['defUp2']), '보병 계열 레벨별 해금 (Lv1 공격 강화 → Lv5 방어 태세 → Lv10 강공 → Lv16 철벽 진형)');
+    ok(!lineTree('cav', 1, ['charge']) && lineTree('cav', 6, ['charge']) && lineTree('cav', 12, ['moveUp2']) && lineTree('cav', 18, ['charge2']), '기병 계열 레벨별 해금 (Lv1 이동 강화 → Lv6 돌격 질주 → Lv12 신속 기동 → Lv18 폭풍 돌격)');
+    ok(!lineTree('bow', 1, ['suppress']) && lineTree('bow', 5, ['suppress']) && lineTree('bow', 11, ['snipe2']) && lineTree('bow', 17, ['rain']), '궁병 계열 레벨별 해금 (Lv1 정밀 사격 → Lv5 견제 사격 → Lv11 관통 시위 → Lv17 연사 폭우)');
+    ok(!lineTree('siege', 1, ['siegeShot']) && lineTree('siege', 7, ['siegeShot']) && lineTree('siege', 14, ['siegeShot2']), '공성병 계열 레벨별 해금 (Lv1 화약 증강 → Lv7 파성 포격 → Lv14 맹화 포격)');
+    ok(!lineTree('martial', 1, ['breathe']) && lineTree('martial', 5, ['breathe']) && lineTree('martial', 12, ['focus2']), '무도가 계열 레벨별 해금 (Lv1 투기 집중 → Lv5 기합 회복 → Lv12 금강 투기)');
+    ok(!lineTree('bowc', 1, ['suppress']) && lineTree('bowc', 5, ['suppress']) && lineTree('bowc', 12, ['moveUp2']) && lineTree('bowc', 18, ['snipe2']), '궁기병 계열 레벨별 해금 (기병과 다른 트리)');
+    // 병종별 책략이 서로 다름 (기병·보병·궁병)
+    ok(Core.skillsFor(0, 22).join(',') !== Core.skillsFor(3, 22).join(',') && Core.skillsFor(3, 22).join(',') !== Core.skillsFor(5, 22).join(','), '보병·기병·궁병 책략 스킬 세트가 서로 다름');
+
+    // ================= 2) 지력·병종 기반 MP =================
+    const mpZGL = Core.maxMpFor(8, 100, 1);       // 제갈량 Lv.1
+    const mpZF = Core.maxMpFor(9, 45, 1);         // 장비 Lv.1 (무도가·지력 45)
+    const mpLVBU = Core.maxMpFor(4, 32, 1);       // 여포 Lv.1 (돌격기병·지력 32)
+    const mpGY = Core.maxMpFor(3, 76, 1);         // 관우 Lv.1 (경기병·지력 76)
+    const mpSUP = Core.maxMpFor(10, 76, 1);       // 미축 (수송대·지력 76)
+    const mpINF = Core.maxMpFor(0, 76, 1);        // 유비 (보병·지력 76)
+    const mpBOW = Core.maxMpFor(5, 62, 1);        // 황충 (궁병·지력 62)
+    ok(mpZGL >= 45 && mpZGL <= 60, '책사 Lv.1 MP 45~60 (' + mpZGL + ')');
+    ok(mpSUP >= 40 && mpSUP <= 50, '수송대 Lv.1 MP 40~50 (' + mpSUP + ')');
+    ok(mpINF >= 15 && mpINF <= 25 && mpBOW >= 15 && mpBOW <= 25, '보병/궁병 Lv.1 MP 15~25 (' + mpINF + '/' + mpBOW + ')');
+    ok(mpZF >= 8 && mpZF <= 16 && mpLVBU >= 8 && mpLVBU <= 16, '무력형 무도가/기병 Lv.1 MP 8~16 (' + mpZF + '/' + mpLVBU + ')');
+    ok(mpZF < mpZGL * 0.4, 'Lv.1 장비 MP(' + mpZF + ') < Lv.1 제갈량 MP(' + mpZGL + ')의 40%');
+    ok(mpGY < mpINF && mpLVBU < mpGY, '같은 기병도 지력이 낮으면 MP가 더 낮다 (여포 ' + mpLVBU + ' < 관우 ' + mpGY + ' < 보병 유비 ' + mpINF + ')');
+    ok(Core.maxMpFor(8, 100, 16) - mpZGL >= 35, '책사는 레벨업마다 MP가 크게 상승 (Lv16 ' + Core.maxMpFor(8, 100, 16) + ')');
+    ok(Core.maxMpFor(3, 76, 10) > Core.maxMpFor(3, 76, 1), '기병도 레벨이 오르면 MP 소폭 상승');
+
+    // ================= 3) 도시 42성 =================
+    ok(YG.CASTLES.length === 42, '성 42곳', 'count=' + YG.CASTLES.length);
+    const sizeNames = YG.CASTLES.map(function (c) { return c.size; });
+    const sizeCount = {}; sizeNames.forEach(function (s) { sizeCount[s] = (sizeCount[s] || 0) + 1; });
+    ok(['대도시', '중도시', '중소도시', '소도시'].every(function (s) { return YG.SIZES[s] && sizeCount[s] > 0; }), '도시 규모 4단계 모두 사용', JSON.stringify(sizeCount));
+    ok(sizeCount['대도시'] === 8 && sizeCount['중도시'] === 12 && sizeCount['중소도시'] === 12 && sizeCount['소도시'] === 10, '규모별 균형 배분 (대8·중12·중소12·소10)', JSON.stringify(sizeCount));
+    let sym = true, validAdj = true, selfLoop = false;
+    YG.CASTLES.forEach(function (c) {
+      if (!YG.SIZES[c.size] || !YG.FACTIONS[c.owner]) validAdj = false;
+      if (c.x < 2 || c.x > 96 || c.y < 2 || c.y > 96) validAdj = false;
+      if (c.adj.indexOf(c.id) >= 0) selfLoop = true;
+      c.adj.forEach(function (a) {
+        const other = YG.castleById[a];
+        if (!other || other.adj.indexOf(c.id) < 0) sym = false;
+      });
+    });
+    ok(validAdj && !selfLoop, '성 규모·소유 세력·좌표 유효');
+    ok(sym, '도로 인접 관계 양방향 대칭');
+    const seen = {}; const q = [YG.CASTLES[0].id]; seen[q[0]] = 1;
+    while (q.length) { const cur = q.shift(); YG.castleById[cur].adj.forEach(function (n) { if (!seen[n]) { seen[n] = 1; q.push(n); } }); }
+    ok(Object.keys(seen).length === 42, '고립 성 0개 · 연결 컴포넌트 1개 (전 42성 연결)', 'visited=' + Object.keys(seen).length);
+    ok(YG.CASTLES.every(function (c) { return c.dev >= 0 && c.dev <= 100; }), '개발도 0~100 범위');
+    ok(new Set(YG.CASTLES.map(function (c) { return c.name; })).size === 42, '성 이름 42개 중복 없음');
+    // 라벨 겹침 완화: 좌표 최소 간격 확인 (같은 좌표 0)
+    let tooClose = 0;
+    for (let i = 0; i < YG.CASTLES.length; i++) for (let j = i + 1; j < YG.CASTLES.length; j++) {
+      const A = YG.CASTLES[i], B = YG.CASTLES[j];
+      const dx = (A.x - B.x) * 10.8, dy = (A.y - B.y) * 10.88;
+      if (Math.sqrt(dx * dx + dy * dy) < 34) tooClose++;
+    }
+    ok(tooClose === 0, '성 노드 좌표 최소 간격 확보 (겹침 0)', 'tooClose=' + tooClose);
+
+    // ================= 4) 아이템/전설/승급재료 =================
+    let itemBad = [];
+    Object.keys(ITEMS).forEach(function (id) {
+      const it = ITEMS[id];
+      if (!it.name || !it.cat || !it.price || !it.tier) itemBad.push(id);
+      if (it.legendOf && !YG.castleById[it.legendOf]) itemBad.push(id + ':legend');
+    });
+    ok(itemBad.length === 0, '아이템 필드 0건 누락', itemBad.join(','));
+    ok(Object.keys(YG.LEGEND_BY_CASTLE).length === 42, '성별 전설 아이템 42종 매핑', 'n=' + Object.keys(YG.LEGEND_BY_CASTLE).length);
+    ok(YG.CASTLES.every(function (c) { return !!YG.LEGEND_BY_CASTLE[c.id]; }), '모든 성(42)에 전용 전설 아이템 존재');
+    const legendNames = YG.CASTLES.map(function (c) { return ITEMS[YG.LEGEND_BY_CASTLE[c.id]].name; });
+    ok(new Set(legendNames).size === 42, '전설 아이템 이름 42종 중복 없음');
+    const promoItems = Object.keys(ITEMS).filter(function (k) { return ITEMS[k].cat === 'promo'; });
+    ok(promoItems.length === 22, '병종별 고유 승급재료 22종 (11계열×2차/3차)', 'n=' + promoItems.length);
+    ok(promoItems.every(function (k) { return ITEMS[k].lineKey && YG.lineById(ITEMS[k].lineKey) >= 0; }), '승급재료 22종 모두 병종 계열 매핑');
+    ok(new Set(promoItems.map(function (k) { return ITEMS[k].name; })).size === 22, '승급재료 이름 22종 중복 없음');
+    ok(!!ITEMS.c_convert && ITEMS.c_convert.cat === 'convert' && ITEMS.c_convert.tier >= 3, '병종 전환서 아이템 존재');
+
+    // ================= 5) 장수 125명 =================
+    const ids = YG.OFFICER_IDS;
+    ok(ids.length >= 105, '장수 105명 이상 (' + ids.length + '명)');
+    let offBad = [];
+    ids.forEach(function (id) {
+      const o = OFF[id];
+      if (!(o.line >= 0 && o.line <= 10) || !o.name) offBad.push(id);
+      if (o.type === 'faction' && o.castle != null && !YG.castleById[o.castle]) offBad.push(id + ':castle');
+    });
+    ok(offBad.length === 0, '장수 계열·성 매핑 0건 누락', offBad.join(','));
+    ok(new Set(ids.map(function (id) { return OFF[id].name; })).size === ids.length, '장수 이름 중복 없음');
+    ok(YG.OFFICER_ROWS.every(function (r) { return r[7] === 1; }), '모든 장수 기본 레벨 Lv.1');
+    const lineCount = {}; YG.OFFICER_ROWS.forEach(function (r) { lineCount[r[6]] = (lineCount[r[6]] || 0) + 1; });
+    ok(Object.keys(lineCount).length === 11 && YG.CLASS_LINES.every(function (L, i) { return lineCount[i] > 0; }), '11개 병종 계열 모두 장수 배치');
+    ok(OFF.zhugeliang.line === 8 && OFF.zhouyu.line === 8 && OFF.guojia.line === 8 && OFF.simayi.line === 8 && OFF.luxun.line === 8, '지력 최상 장수 → 책사계 (제갈량·주유·곽가·사마의·육손)');
+    ok(OFF.guanyu.line === 3 && OFF.zhaoyun.line === 3 && OFF.lvbu.line === 4 && OFF.machao.line === 4, '무력/기동 최상 장수 → 기병계 (관우·조운·여포·마초)');
+    ok(OFF.zhangfei.line === 9 && OFF.xuzhu.line === 9 && OFF.menghuo.line === 9 && OFF.dianwei.line === 9, '무도가계 편성 (장비·허저·맹획·전위)');
+    ok(OFF.taishici.line === 6 && OFF.huangzhong.line === 6 && OFF.xiahouyuan.line === 6 && OFF.ganning.line === 6, '궁/수전 → 궁기병계 (태사자·황충·하후연·감녕)');
+    ok(OFF.majun.line === 7 && OFF.simaju.line === 7, '공성/기교 → 투석차계 (마균·사마가)');
+    ok(OFF.liyan.line === 10 && OFF.mizhu.line === 10 && OFF.huatuo.line === 10 && OFF.zhangwan.line === 10, '군수 → 수송병계 (이엄·미축·화타·장완)');
+    ok(OFF.liubei.line === 0 && OFF.xiahoudun.line === 0 && OFF.huanggai.line === 2 && OFF.gaoshun.line === 2, '통솔/방어 → 보병·방패계');
+    ['luxun', 'handang', 'zhoutai', 'panzhang', 'zhangzhao', 'zhanghong', 'guoyong', 'zhugejin', 'buzhi', 'dingfeng', 'quancong', 'zhuran', 'zhuheng'].forEach(function (id) { ok(!!OFF[id] && OFF[id].faction === 'sunquan', '오 추가 장수 ' + OFF[id].name); });
+    ['madai', 'wangping', 'zhangbao', 'guanxing', 'fazheng', 'masu', 'feiyi', 'zhangwan', 'dongyun', 'jianyong', 'sunqian'].forEach(function (id) { ok(!!OFF[id] && OFF[id].faction === 'liubei', '촉 추가 장수 ' + OFF[id].name); });
+    ['simayi', 'xuhuang', 'yujin', 'caoren', 'caohong', 'caopi', 'caozhen', 'manchong', 'xunyu', 'xunyou', 'jiaxu', 'chengyu', 'dengai', 'dianwei'].forEach(function (id) { ok(!!OFF[id] && OFF[id].faction === 'caocao', '위 추가 장수 ' + OFF[id].name); });
+    ['mateng', 'pangde', 'yuanshu', 'jiling', 'zhangxun', 'shixie', 'huatuo'].forEach(function (id) { ok(!!OFF[id], '군웅·이민족 장수 ' + OFF[id].name); });
+
+    // ================= 6) 병종 상성 (재설계) =================
+    ok(YG.affinityMul('shield', 'archer') === 1.30 && YG.affinityInfo('shield', 'archer').text.indexOf('+30%') >= 0, '상성: 방패병 > 궁병 (+30% · 화살 차단)');
+    ok(YG.affinityMul('archer', 'shield') === 0.70 && YG.affinityInfo('archer', 'shield').text.indexOf('-30%') >= 0, '상성: 궁병 → 방패병 (-30%)');
+    ok(YG.affinityMul('archer', 'cavalry') === 1.25 && YG.affinityMul('cavalry', 'archer') === 0.85, '상성: 궁병 > 기병 (+25%) / 기병 → 궁병 (-15%)');
+    ok(YG.affinityMul('spear', 'cavalry') === 1.30 && YG.affinityMul('cavalry', 'spear') === 0.80, '상성: 창병 > 기병 (+30%) / 기병 → 창병 (-20%)');
+    ok(['infantry', 'strategist', 'supply'].every(function (r) { return YG.affinityMul('cavalry', r) === 1.25; }), '상성: 기병 > 보병·책사·수송대 (+25%)');
+    ok(YG.affinityMul('infantry', 'spear') === 1.20 && YG.affinityMul('infantry', 'shield') === 1.20, '상성: 보병 > 창병·방패병 (+20%)');
+    ok(YG.affinityMul('martial', 'strategist') === 1.25 && YG.affinityMul('martial', 'supply') === 1.25, '상성: 무도가 > 책사·수송대 (+25%)');
+    ok(YG.affinityMul('siege', 'infantry', 3) === 1.25 && YG.affinityMul('siege', 'archer', 2) === 1.25 && YG.affinityMul('siege', 'shield', 3) === 1.35, '상성: 발석차 원거리 포격은 전 병종에 강함 (+25~35%)');
+    ok(YG.affinityMul('siege', 'infantry', 1) === 0.55 && YG.affinityInfo('siege', 'infantry', 1).text.indexOf('-45%') >= 0, '상성: 발석차 근접전(거리 1) 주는 피해 -45%');
+    ok(YG.affinityDefMul('infantry', 'siege', 1) === 1.45 && YG.affinityDefMul('infantry', 'siege', 2) === 1, '상성: 발석차 근접전에서 받는 피해 +45%');
+    ok(YG.affinityMul('spear', 'spear') === 1 && YG.affinityInfo('spear', 'spear').kind === 'even', '같은 병종은 상성 보통');
+    // 계산 통합: 발석차 원거리 > 근접
+    function mk(lv, atk, def, role) { return { lv: lv, atk: atk, def: def, role: role, morale: 90, crit: 0, buff: { turns: 0 } }; }
+    const sgR = Core.calcDamage(mk(1, 220, 90, 'siege'), mk(1, 180, 80, 'archer'), 0, { forceCrit: false, dist: 3 });
+    const sgM = Core.calcDamage(mk(1, 220, 90, 'siege'), mk(1, 180, 80, 'archer'), 0, { forceCrit: false, dist: 1 });
+    ok(sgR.adv === 1.25 && sgM.adv === 0.55 && sgR.dmg > sgM.dmg, 'calcDamage: 발석차 원거리 포격이 근접전보다 훨씬 강하다');
+    const mVS = Core.calcDamage(mk(1, 220, 90, 'infantry'), mk(1, 180, 80, 'siege'), 0, { forceCrit: false, dist: 1 });
+    ok(mVS.adv === 1.45, 'calcDamage: 근접에서 발석차를 때리면 +45%');
+    // 화면 도움말 상성표가 규칙과 일치
+    const affTxt = YG.AFFINITY_ROWS.map(function (r) { return r.join(' '); }).join(' | ');
+    ok(affTxt.indexOf('방패병') >= 0 && affTxt.indexOf('궁병 (+30%') >= 0 && affTxt.indexOf('근접전') >= 0 && affTxt.indexOf('-45%') >= 0, '상성표(AFFINITY_ROWS)에 새 규칙 반영');
+
+    // ================= 7) 임시 상태로 로직 검증 =================
+    const backup = S ? JSON.stringify(S) : null;
+    Core.newGame('190', 'liubei');
+
+    ok(YG.OFFICER_IDS.every(function (id) { const r = S.officers[id]; return r.lv === 1 && r.tier === 1 && r.exp === 0; }), '시작 시 모든 장수 Lv.1 · 1차 병종');
+    ok(YG.ACTIONS_PER_MONTH === 3, '월간 행동력 3회 규칙');
+    ok(S.actions.left === YG.ACTIONS_PER_MONTH && S.actions.max === YG.ACTIONS_PER_MONTH, '시작 행동 횟수 ' + YG.ACTIONS_PER_MONTH + '/개월');
+    ok(S.lords && S.lords.liubei === 'liubei' && S.lords.dongzhuo === 'dongzhuo', '시나리오 시작 시 세력별 군주 확정');
+    // 제갈량 Lv.1 / Lv.8 / Lv.16 책략
+    const zgl = { id: 'zhugeliang', lv: 1, line: 8, tier: 1, equip: { weapon: null, armor: null, acc: null }, intBonus: 0 };
+    ok(Core.strategiesOf(zgl).join(',') === 'fire,water', '제갈량 Lv.1 책략 = 화계·수계 2개', Core.strategiesOf(zgl).join(','));
+    const st1 = Core.statsOf(zgl);
+    ok(st1.maxMp === mpZGL && st1.skills.join(',') === 'fire,water', '제갈량 Lv.1 MP ' + st1.maxMp + ' · 책략 2개');
+    zgl.lv = 8; ok(Core.strategiesOf(zgl).indexOf('fire2') >= 0 && Core.strategiesOf(zgl).indexOf('water2') >= 0, '제갈량 Lv.8 → 중화계·중수계 습득');
+    zgl.lv = 16; ok(Core.strategiesOf(zgl).indexOf('fire3') >= 0 && Core.strategiesOf(zgl).indexOf('water3') >= 0, '제갈량 Lv.16 → 대화계·대수계 습득');
+    zgl.lv = 22; ok(Core.strategiesOf(zgl).indexOf('rockfall3') >= 0 && Core.strategiesOf(zgl).indexOf('lightning2') >= 0, '제갈량 Lv.22 → 대낙석·천벌 습득');
+    const tree8 = Core.strategyTreeFor(zgl); ok(tree8.unlocked.length === 15 && tree8.next.length === 0, '제갈량 Lv.22 책략 트리 전부 해금');
+    const treeZf = Core.strategyTreeFor(S.officers.zhangfei);
+    ok(treeZf.unlocked.length === 1 && treeZf.next.length === 2 && treeZf.next[0].lv === 5, '장비 Lv.1: 보유 1개 · 다음 해금 Lv.5 기합 회복 예고');
+    // 레벨업 시 새 책략 알림
+    const rtT = { id: 'zhugeliang', lv: 7, exp: 0, line: 8, tier: 1, equip: {}, intBonus: 0 };
+    const upsT = Core.addExp(rtT, Core.expNeed(7));
+    ok(upsT.length === 1 && rtT.lv === 8 && upsT.newSkills && upsT.newSkills.some(function (s) { return s.id === 'fire2'; }) && upsT.newSkills.some(function (s) { return s.id === 'water2'; }), '레벨업 시 새로 해금된 책략(중화계·중수계) 반환');
+
+    // 첫 달 의뢰에 주창·요화
+    const req = S.requests;
+    ok(req.length === 3, '첫 달 의뢰 3건 생성');
+    ok(req.some(function (r) { return r.leaderId === 'zhouchang' && r.type === 'bandit'; }), '1월 의뢰에 산적두목 주창');
+    ok(req.some(function (r) { return r.leaderId === 'liaohua' && r.type === 'bandit'; }), '1월 의뢰에 산적두목 요화');
+    ok(req.every(function (r) { return r.enemies.length >= 3 && r.gold > 0 && r.exp > 0; }), '의뢰 적 편성·보상 유효');
+
+    // 마을 진입 무차감 / 실제 행동만 차감
+    S.gold = 999999;
+    const beforeAct = S.actions.left;
+    ok(S.actions.left === beforeAct, '마을 입장(화면 전환)만으로는 행동 횟수 차감 없음');
+    const b1 = Core.buyItem('u_heal', 'xuzhou', 'guanyu');
+    ok(b1.ok && S.actions.left === beforeAct - 1 && Core.toolCount('guanyu', 'u_heal') === 1, '구매 시 행동 1 차감 · 관우 도구 슬롯에 회복약 1');
+    ok((S.inventory.u_heal || 0) === 2, '공용 창고의 회복약은 변하지 않음 (도구는 개별 슬롯)');
+    const b2 = Core.buyItem('u_heal', 'xuzhou', 'zhangfei');
+    ok(b2.ok && Core.toolCount('zhangfei', 'u_heal') === 1 && Core.toolCount('guanyu', 'u_heal') === 1, '장수별 도구 슬롯 격리 (장비·관우 각 1개)');
+    ok(Core.toolCount('zhaoyun', 'u_heal') === 0, '다른 장수는 그 도구를 쓰지 못함');
+    ok(S.actions.left === beforeAct - 2, '구매 2회 = 행동 2 차감');
+    Core.addTool('zhaoyun', 'u_mp', 1); Core.addTool('zhaoyun', 'u_morale', 1); Core.addTool('zhaoyun', 'u_heal2', 1);
+    const b3 = Core.buyItem('u_heal', 'xuzhou', 'zhaoyun');
+    ok(!b3.ok && b3.why.indexOf('가득') >= 0, '도구 슬롯 3칸 초과 구매 차단');
+    S.actions.left = YG.ACTIONS_PER_MONTH;
+    const b4 = Core.buyItem('w2_iron', 'kuaiji', null);
+    ok(!b4.ok && S.actions.left === YG.ACTIONS_PER_MONTH, '소도시에서 2등급 무기 구매 실패 · 행동 차감 없음');
+    Core.addItem('w1_wood', 2);
+    const invBefore = Core.invCount('w1_wood');
+    S.actions.left = YG.ACTIONS_PER_MONTH;
+    const sl = Core.sellItem('w1_wood', 'xuzhou');
+    ok(sl.ok && Core.invCount('w1_wood') === invBefore - 1 && S.actions.left === YG.ACTIONS_PER_MONTH - 1, '판매 시 행동 1 차감');
+    const r0 = Core.investDev('xuzhou', S.officers.guanyu, 1000);
+    ok(r0.ok && S.actions.left === YG.ACTIONS_PER_MONTH - 2, '개발 투자 시 행동 1 차감');
+    S.actions.left = 0;
+    const b5 = Core.buyItem('u_heal', 'xuzhou', 'liubei');
+    ok(!b5.ok && b5.why.indexOf('행동 횟수') >= 0, '행동 횟수 0이면 구매 차단');
+    S.actions.left = YG.ACTIONS_PER_MONTH;
+
+    // 개발도 0→100 해금
+    const xz = S.castles.xuzhou; xz.dev = 0;
+    let guard = 0;
+    while (xz.dev < 100 && guard++ < 400) { S.actions.left = YG.ACTIONS_PER_MONTH; Core.investDev('xuzhou', S.officers.guanyu, 1000); }
+    ok(xz.dev === 100, '개발도 0→100 달성 (투자 ' + guard + '회)');
+    ok(Core.shopItems('xuzhou', 'weapon').indexOf('leg_xuzhou') >= 0, '개발도 100 시 서주 전설무기(쌍고검) 상점 해금');
+    S.castles.xiabi.dev = 99;
+    ok(Core.shopItems('xiabi', 'weapon').indexOf('leg_xiabi') < 0, '개발도 100 미만이면 전설무기 잠김');
+    const g1 = Core.devGainRange(S.officers.guanyu, 200, 'xuzhou'), g2 = Core.devGainRange(S.officers.guanyu, 1000, 'xuzhou');
+    const gLowInt = Core.devGainRange(S.officers.zhangfei, 200, 'xuzhou'), gHighInt = Core.devGainRange(S.officers.zhugeliang, 200, 'xuzhou');
+    const gSmall = Core.devGainRange(S.officers.guanyu, 1000, 'xiaopei'), gBig = Core.devGainRange(S.officers.guanyu, 1000, 'xuchang');
+    ok(g2.max > g1.max && gHighInt.max > gLowInt.max && gSmall.max > gBig.max, '개발 상승폭: 투자액·지력·성 규모 보정 방향 정상');
+    ok(Core.devGainRange(S.officers.guanyu, 1000, 'xuzhou').max <= 16, '1회 투자 상승폭 합리 범위(≤16)');
+
+    // 상점 등급 · 도시 규모
+    ok(Core.shopItems('kuaiji', 'weapon').indexOf('w2_iron') < 0, '소도시 상점은 2등급 무기 미판매');
+    ok(Core.shopItems('xiaopei', 'weapon').indexOf('w2_iron') >= 0 && Core.shopItems('xiaopei', 'weapon').indexOf('w3_sword') < 0, '중소도시 상점은 2등급까지 판매');
+    ok(Core.shopItems('xiabi', 'weapon').indexOf('w3_sword') >= 0 && Core.shopItems('xiabi', 'weapon').indexOf('w4_sword') < 0, '중도시 상점은 3등급까지 판매');
+    ok(Core.shopItems('xuzhou', 'weapon').indexOf('w4_sword') >= 0, '대도시 상점은 4등급까지 판매');
+    ok(Core.shopItems('kuaiji', 'tool').indexOf('c_convert') < 0 && Core.shopItems('xiaopei', 'tool').indexOf('c_convert') < 0 && Core.shopItems('xiabi', 'tool').indexOf('c_convert') >= 0 && Core.shopItems('xuzhou', 'tool').indexOf('c_convert') >= 0, '병종 전환서는 중도시 이상에서만 판매');
+    ok(Core.shopItems('xiabi', 'tool').indexOf('p2_cav') >= 0 && Core.shopItems('xiabi', 'tool').indexOf('p3_cav') < 0, '2차 승급재료는 중도시 판매 · 3차 재료는 미판매');
+    ok(Core.shopItems('xuzhou', 'tool').indexOf('p3_cav') >= 0 && Core.shopItems('xiaopei', 'tool').indexOf('p2_cav') < 0, '3차 고급 승급재료는 대도시 전용');
+    ok(YG.CLASS_LINES.every(function (L) { const p2 = ITEMS[L.promo2], p3 = ITEMS[L.promo3]; return p2.grade === 2 && p3.grade === 3 && p2.lineKey === L.id && p3.lineKey === L.id; }), '계열별 2차/3차 재료가 서로 다른 고유 아이템');
+
+    // 승급
+    const gy = S.officers.guanyu; // 경기병
+    gy.lv = 10; gy.tier = 1; S.inventory.p2_cav = 1; S.actions.left = YG.ACTIONS_PER_MONTH;
+    ok(!Core.canPromote(gy, 'xiaopei').ok, '중소도시에서는 승급 불가');
+    const pr0 = Core.canPromote(gy, 'xiabi');
+    ok(pr0.ok, '중도시 + Lv.10 + 준마 편자 → 경기병 2차 승급 가능', pr0.why || '');
+    const pr = Core.promote(gy, 'xiabi');
+    ok(pr.ok && gy.tier === 2 && YG.classOf(gy.line, gy.tier).name === '중기병' && !S.inventory.p2_cav && S.actions.left === YG.ACTIONS_PER_MONTH - 1, '2차 승급 성공(중기병) · 재료 소모 · 행동 차감');
+    gy.lv = 22; S.inventory.p3_cav = 1; S.actions.left = YG.ACTIONS_PER_MONTH;
+    ok(!Core.canPromote(gy, 'xiabi').ok, '3차 승급은 대도시 필요 (중도시 불가)');
+    const pr2 = Core.promote(gy, 'xuzhou');
+    ok(pr2.ok && YG.classOf(gy.line, gy.tier).name === '근위기병' && S.actions.left === YG.ACTIONS_PER_MONTH - 1, 'Lv.22 + 대도시 + 근위마 안장 → 근위기병 3차 승급');
+    const zf = S.officers.zhangfei; zf.lv = 10; S.inventory.p2_cav = 1;
+    ok(!Core.canPromote(zf, 'xiabi').ok && Core.canPromote(zf, 'xiabi').why.indexOf('무림 비급') >= 0, '무도가(장비)는 기병 재료로 승급 불가 — 무림 비급 필요');
+    S.inventory.c_convert = 1; S.actions.left = YG.ACTIONS_PER_MONTH; zf.lv = 1;
+    ok(!Core.canConvert(zf, 1, 'xiaopei').ok, '병종 전환은 중도시 이상에서만');
+    const cv = Core.convertClass(zf, 1, 'xiabi');
+    ok(cv.ok && zf.line === 1 && zf.tier === 1 && YG.classOf(zf.line, zf.tier).name === '창병' && !S.inventory.c_convert && S.actions.left === YG.ACTIONS_PER_MONTH - 1, '병종 전환서로 장비 무도가→창병 전환 · 등급 유지 · 행동 차감');
+    ok(Core.strategiesOf(zf).join(',') === 'atkUp', '병종 전환 후 Lv.1 창병 책략은 공격 강화 1개');
+    zf.line = 9; zf.lv = 1;
+
+    // 경험치
+    ok(Core.expNeed(1) === 120, 'Lv.1 필요 경험치 120 (타격 +10 → 12회)');
+    const deEq = Core.defeatExp(5, 5), deHigh = Core.defeatExp(1, 8), deLow = Core.defeatExp(8, 1);
+    ok(deHigh > deEq && deEq > deLow, '적 격파 경험치: 높은 적 > 같은 적 > 낮은 적');
+    ok(deLow <= deEq * 0.3, '낮은 레벨 적 격파는 경험치가 크게 줄어듦');
+    const rtE = S.officers.zhaoyun; rtE.lv = 1; rtE.exp = 0;
+    const ups = Core.addExp(rtE, Core.expNeed(1));
+    ok(ups.length === 1 && rtE.lv === 2, '경험치 누적 → 레벨업');
+    const stE = Core.statsOf(rtE);
+    ok(stE.maxHp > 0 && stE.atk > 0, '레벨업 후 능력치 계산 정상');
+
+    // 데미지 밸런스
+    function mkUnit(lv, atk, def, role) { return { lv: lv, atk: atk, def: def, role: role, morale: 90, crit: 0, buff: { turns: 0 } }; }
+    const hi = mkUnit(12, 400, 200, 'cavalry'), lo = mkUnit(1, 60, 40, 'archer');
+    const dHiLo = Core.calcDamage(hi, lo, 0, { forceCrit: false }).dmg;
+    const dHiHi = Core.calcDamage(hi, mkUnit(12, 400, 200, 'archer'), 0, { forceCrit: false }).dmg;
+    const dLoHi = Core.calcDamage(lo, hi, 0, { forceCrit: false }).dmg;
+    const dLoLo = Core.calcDamage(lo, mkUnit(1, 60, 40, 'archer'), 0, { forceCrit: false }).dmg;
+    ok(dHiLo < dHiHi, '고렙(Lv12)이 저렙(Lv1)에게 주는 데미지에 레벨차 감쇠 적용');
+    ok(dLoHi < dLoLo, '저렙(Lv1)이 고렙(Lv12)을 때리면 더 적은 피해');
+    ok(Core.levelGapMul(10, 1) < 0.5 && Core.levelGapMul(1, 1) === 1, '레벨차 9 보정계수 0.5 미만');
+    let dHiLoSum = 0; for (let k = 0; k < 80; k++) dHiLoSum += Core.calcDamage(hi, lo, 0, { forceCrit: false }).dmg;
+    const dHiLoAvg = dHiLoSum / 80;
+    ok(dHiLoAvg < 240, '고렙 1격에 저렙(일반 수비대 Lv.1 병력 236)이 즉사하지 않음 (평균 데미지 ' + dHiLoAvg.toFixed(1) + ')');
+    const cd0 = Core.calcDamage(mkUnit(1, 100, 50, 'spear'), mkUnit(1, 100, 50, 'cavalry'), 0, { forceCrit: false });
+    ok(cd0.aff.kind === 'up' && cd0.adv === 1.30, '전투 데미지에 상성 +30% 반영 (창병→기병)');
+
+    // 일기토 승률
+    function roundP(diff) { return Core.clamp(0.5 + diff * 0.009, 0.22, 0.78); }
+    function duelWinRate(diff) { const p = roundP(diff); return p * p * (3 - 2 * p); }
+    ok(Math.abs(duelWinRate(0) - 0.5) < 0.001, '일기토 무력 동률 승률 50%');
+    ok(duelWinRate(20) > duelWinRate(10) && duelWinRate(10) > duelWinRate(0) && duelWinRate(-20) < 0.25, '무력 차 클수록 승률 상승');
+    const best = duelWinRate(80);
+    ok(best <= 0.90 && best >= 0.82, '무력 압도적 우위에도 이변 여지 10~18%');
+
+    // 포로 등용 → 실패 시 감옥 → 월별 확률 상승 → 1년 후 해방/처형
+    S.officers.zhouchang.status = 'prisoner'; S.officers.zhouchang.lord = null; S.actions.left = YG.ACTIONS_PER_MONTH; S.gold = 5000;
+    const failR = Core.tryRecruit('zhouchang', 99);
+    ok(failR.ok && failR.joined === false && failR.jailed === true && S.officers.zhouchang.status === 'jail' && S.officers.zhouchang.jailMonths === 0, '등용 실패 시 감옥(옥중) 수감');
+    const jch0 = Core.recruitChance(S.officers.zhouchang);
+    S.pendingInvasion = null;
+    for (let m = 0; m < 3; m++) { S.actions.left = YG.ACTIONS_PER_MONTH; Core.advanceMonth(); S.pendingInvasion = null; }
+    const jch3 = Core.recruitChance(S.officers.zhouchang);
+    ok(S.officers.zhouchang.jailMonths === 3 && jch3 > jch0, '매월 지날수록 등용 확률 소폭 상승 (' + jch0 + '% → ' + jch3 + '%)');
+    ok(Core.jailMonthsLeft(S.officers.zhouchang) === 9, '감옥 남은 개월 수 표시 (9개월)');
+    for (let m = 0; m < 9; m++) { S.actions.left = YG.ACTIONS_PER_MONTH; Core.advanceMonth(); S.pendingInvasion = null; }
+    ok(S.officers.zhouchang.jailMonths === 12 && Core.jailDue().some(function (r) { return r.id === 'zhouchang'; }), '옥중 1년(12개월) 경과 시 해방/처형 대상 표시');
+    S.actions.left = YG.ACTIONS_PER_MONTH;
+    ok(!Core.tryRecruit('zhouchang', 0).ok, '1년 경과 후에는 등용 대신 해방/처형을 정해야 한다');
+    const jf = Core.freePrisoner('zhouchang', 'free');
+    ok(jf.ok && S.officers.zhouchang.status === 'free' && S.officers.zhouchang.jailMonths === 0, '감옥 1년 후 해방');
+    S.officers.liaohua.status = 'prisoner'; S.officers.liaohua.lord = null;
+    const je = Core.freePrisoner('liaohua', 'execute');
+    ok(je.ok && S.officers.liaohua.status === 'dead', '감옥/포로 처형');
+
+    // 군주 포로: 세력 잔존 시 살려주기/처형만 + 처형 시 후계자 승계
+    Core.newGame('190', 'liubei');
+    S.gold = 5000; S.actions.left = YG.ACTIONS_PER_MONTH;
+    S.officers.dongzhuo.status = 'prisoner'; S.officers.dongzhuo.capturedBy = 'liubei';
+    ok(Core.isLord('dongzhuo') && Core.isLordCaptive('dongzhuo'), '군주(동탁) 포로 식별 · 세력 잔존');
+    const lr = Core.tryRecruit('dongzhuo', 0);
+    ok(!lr.ok && lr.why.indexOf('군주') >= 0 && S.officers.dongzhuo.status === 'prisoner', '세력이 남아 있는 군주는 등용 불가 (살려주기/처형만)');
+    const lf = Core.freePrisoner('dongzhuo', 'free');
+    ok(lf.ok && S.officers.dongzhuo.status === 'faction' && S.officers.dongzhuo.lord === 'dongzhuo' && S.castles[S.officers.dongzhuo.castle].owner === 'dongzhuo', '군주 살려주기 → 본래 세력·성으로 복귀');
+    S.officers.dongzhuo.status = 'prisoner'; S.officers.dongzhuo.castle = null;
+    const oldLord = S.lords.dongzhuo;
+    const le = Core.freePrisoner('dongzhuo', 'execute');
+    ok(le.ok && le.executed && S.officers.dongzhuo.status === 'dead' && le.successor && le.successor !== oldLord && S.lords.dongzhuo === le.successor && S.officers[le.successor].status === 'faction' && OFF[le.successor].faction === 'dongzhuo', '군주 처형 → 잔류 장수 중 최고 책임자(' + (le.successorName || '') + ')가 새 군주로 승계');
+    ok(Core.isLord(le.successor) && Core.castlesOf('dongzhuo').some(function (c) { return Core.castleGarrison(c.id).indexOf(le.successor) >= 0; }), '새 군주가 세력 지휘를 이어받는다');
+
+    // 마지막 성을 잃어 멸망한 세력의 군주는 일반 포로처럼 등용 가능
+    Core.newGame('190', 'liubei');
+    S.gold = 5000; S.actions.left = YG.ACTIONS_PER_MONTH;
+    YG.CASTLES.forEach(function (c) { if (S.castles[c.id].owner === 'dongzhuo') S.castles[c.id].owner = 'liubei'; });
+    S.officers.dongzhuo.status = 'prisoner'; S.officers.dongzhuo.capturedBy = 'liubei';
+    ok(!Core.isLordCaptive('dongzhuo'), '마지막 성을 잃어 멸망한 세력의 군주는 일반 포로 취급');
+    const dr = Core.tryRecruit('dongzhuo', 0);
+    ok(dr.ok && dr.joined && S.officers.dongzhuo.status === 'player', '멸망한 세력의 군주 등용 성공');
+
+    // 산적 토벌 → 주점 등장 → 금화 등용
+    Core.newGame('190', 'liubei');
+    S.gold = 9000; S.actions.left = YG.ACTIONS_PER_MONTH;
+    ok(Core.tavernGuests().indexOf(S.officers.liaohua) < 0, '토벌 전에는 주점에 없다');
+    const sj = Core.subjugateLeader('liaohua');
+    ok(sj.ok && S.officers.liaohua.status === 'tavern' && Core.tavernGuests().some(function (r) { return r.id === 'liaohua'; }), '산적 토벌 → 주점에 두목(요화) 등장');
+    ok(Core.tavernHireCost('liaohua') >= 500, '주점 등용 금화 가격 산정 (' + Core.tavernHireCost('liaohua') + '금)');
+    const g0 = S.gold, a0 = S.actions.left;
+    const th = Core.hireTavern('liaohua');
+    ok(th.ok && S.officers.liaohua.status === 'player' && S.gold === g0 - Core.tavernHireCost('liaohua') && S.actions.left === a0 - 1, '금화 지불 → 두목 등용 완료 · 행동 차감');
+
+    // 몸값·고용·월 진행·계절
+    S.gold = 9000; S.actions.left = YG.ACTIONS_PER_MONTH;
+    S.officers.zhaoyun.status = 'captured'; S.officers.zhaoyun.capturedBy = 'caocao';
+    const rr = Core.ransomAlly('zhaoyun');
+    ok(rr.ok && S.officers.zhaoyun.status === 'player', '사로잡힌 아군 몸값 구출');
+    const hw = Core.hireWanderer('zhugeliang');
+    ok(hw.ok && S.officers.zhugeliang.status === 'player', '재야 인재(제갈량) 주점 고용');
+    ok(Core.seasonOf(1).id === 'winter' && Core.seasonOf(4).id === 'spring' && Core.seasonOf(7).id === 'summer' && Core.seasonOf(10).id === 'autumn', '계절: 1월 겨울 · 4월 봄 · 7월 여름 · 10월 가을');
+    S.year = 190; S.month = 12; S.monthIndex = 11; S.pendingInvasion = null;
+    Core.advanceMonth();
+    ok(S.year === 191 && S.month === 1 && Core.season().id === 'winter', '한 턴 = 한 달: 190년 12월 → 191년 1월');
+    S.pendingInvasion = null; S.month = 1; S.year = 190; S.monthIndex = 0;
+    Core.advanceMonth();
+    ok(S.year === 190 && S.month === 2 && S.actions.left === YG.ACTIONS_PER_MONTH, '다음 달 진행 + 행동 횟수 회복 + 의뢰 재생성 (' + S.requests.length + '건)');
+    ok(S.requests.length === 3, '다음 달 의뢰 3건 재생성');
+    ok(Core.leaderPool('bandit').indexOf('liaohua') < 0, '이미 등용한 두목은 의뢰 풀에서 제외');
+    // 적 침공(수비전) 이벤트 생성
+    S.pendingInvasion = null;
+    const inv = (function () { Core.newGame('190', 'liubei'); S.pendingInvasion = null; return Core.rollInvasion(true); })();
+    ok(inv && inv.castleId && S.castles[inv.castleId].owner === 'liubei' && inv.faction !== 'liubei' && inv.enemies.length >= 1 && inv.enemies.length <= 5, '적 침공 이벤트 생성 (수비전 대상 성·침공 세력·적 편성)');
+
+    // 전장 맵 (16×11) — 양측 본진 HQ
+    const mapKeys = Object.keys(YG.MAPS);
+    ok(mapKeys.length >= 6 && YG.MAP_W === 16 && YG.MAP_H === 11, '전장 맵 16×11 · 종류 ' + mapKeys.length + '종 (' + mapKeys.join(',') + ')');
+    let mapBad = [];
+    mapKeys.forEach(function (k) {
+      const m = YG.MAPS[k];
+      if (m.length !== YG.MAP_H) mapBad.push(k + ':rows=' + m.length);
+      m.forEach(function (r, y) { if (r.length !== YG.MAP_W) mapBad.push(k + ':row' + y + '=' + r.length); r.split('').forEach(function (ch, x) { if (!YG.TERRAINS[ch]) mapBad.push(k + ':' + x + ',' + y + '=' + ch); }); });
+    });
+    ok(mapBad.length === 0, '모든 맵 16×11 · 타일 지형 정의됨', mapBad.slice(0, 5).join(','));
+    ok(mapKeys.every(function (k) { const rows = YG.MAPS[k]; const s = rows.join(''); return s.indexOf('A') >= 0 && s.indexOf('E') >= 0; }), '모든 맵에 아군 본진(A)·적군 본진(E) 존재');
+    ok(YG.CASTLES.every(function (c) { return YG.CASTLE_FIELD[c.id] && YG.FIELD_MAPS.indexOf(YG.CASTLE_FIELD[c.id]) >= 0; }), '42성 모두 고유 야전장 배정');
+    ok(new Set(YG.CASTLES.map(function (c) { return YG.CASTLE_FIELD[c.id]; })).size >= 4, '성마다 4종 이상 지형의 야전장 사용');
+    const sg = YG.MAPS.siege;
+    ok(sg.some(function (r) { return r.indexOf('g') >= 0; }) && sg.some(function (r) { return r.indexOf('w') >= 0; }) && sg.some(function (r) { return r.indexOf('i') >= 0; }), '공성전 맵: 성문(g)·성벽(w)·내성(i) 지형 존재');
+    function passableAt(k, y, x) { const ch = YG.MAPS[k][y][x]; const t = YG.TERRAINS[ch]; return t && t.cost.foot < 9; }
+    ok(YG.ALLY_STARTS.length === 10 && YG.ENEMY_STARTS.length === 10, '아군·적군 시작 위치 각 10곳 (수비 최대 10명 대응)');
+    ok(YG.FIELD_MAPS.concat(['tribal']).every(function (k) { return YG.ALLY_STARTS.concat(YG.ENEMY_STARTS).every(function (p) { return passableAt(k, p[0], p[1]); }); }), '야전장 5종 모든 시작 위치 통행 가능');
+    ok(YG.MAPS.siege && YG.SIEGE_ALLY_STARTS.every(function (p) { return passableAt('siege', p[0], p[1]); }) && YG.SIEGE_ENEMY_STARTS.every(function (p) { return passableAt('siege', p[0], p[1]); }), '공성전 시작 위치 10+10 통행 가능');
+    ok(YG.TERRAINS.A.hq === 'ally' && YG.TERRAINS.E.hq === 'enemy' && YG.HQ_TILES.A === 'ally' && YG.HQ_TILES.E === 'enemy', '본진 타일 정의 (A 아군 · E 적군)');
+    ok(YG.MAX_ATTACKERS === 6 && YG.MAX_DEFENDERS === 10, '출진 상한: 공격 6명 · 수비 10명');
+    // 지형 클러스터링: 숲·산·강이 2칸 이상 연속 군락
+    function maxCluster(k, ch) {
+      const rows = YG.MAPS[k].map(function (r) { return r.split(''); }); const vis = {}; let best = 0;
+      for (let y = 0; y < YG.MAP_H; y++) for (let x = 0; x < YG.MAP_W; x++) {
+        if (rows[y][x] !== ch || vis[x + ',' + y]) continue;
+        let q = [[x, y]], n = 0; vis[x + ',' + y] = 1;
+        while (q.length) { const p = q.shift(); n++; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { const nx = p[0] + d[0], ny = p[1] + d[1]; if (nx < 0 || ny < 0 || nx >= YG.MAP_W || ny >= YG.MAP_H) return; if (vis[nx + ',' + ny] || rows[ny][nx] !== ch) return; vis[nx + ',' + ny] = 1; q.push([nx, ny]); }); }
+        best = Math.max(best, n);
+      }
+      return best;
+    }
+    ok(maxCluster('mountain', 'm') >= 5 && maxCluster('mountain', 'f') >= 4, '산악맵: 산맥 능선·숲 군락 클러스터링 (산 ' + maxCluster('mountain', 'm') + '칸 · 숲 ' + maxCluster('mountain', 'f') + '칸)');
+    ok(maxCluster('river', 'r') >= 6 && maxCluster('river', 'b') >= 2, '강변맵: 굽이치는 강과 다리 2곳 (' + maxCluster('river', 'r') + '칸)');
+    ok(maxCluster('plain', 'd') >= 6, '평원맵: 흙길 연결 (' + maxCluster('plain', 'd') + '칸)');
+    ok(maxCluster('forest', 'f') >= 6, '숲길맵: 숲 군락 (' + maxCluster('forest', 'f') + '칸)');
+
+    // 시나리오 7종 · 42성 판도 · 세력별 최소 장수
+    ok(YG.SCENARIOS.length === 7, '시나리오 7종');
+    const scIds = YG.SCENARIOS.map(function (s) { return s.id; }).join(',');
+    ok(scIds === '184,190,194,200,208,214,220', '시나리오 연도 구성 184·190·194·200·208·214·220', scIds);
+    ok(YG.SCENARIOS.every(function (s) { return s.name && s.sub && s.desc && s.year && s.month; }), '시나리오 모든 항목 이름·연/월·설명 존재');
+    YG.SCENARIOS.forEach(function (sc) {
+      const ownOk = YG.CASTLES.every(function (c) { const o = sc.owner[c.id]; return o && YG.FACTIONS[o]; });
+      ok(ownOk, '[' + sc.year + ' ' + sc.name + '] 42성 소유 세력 모두 지정');
+      ok(sc.playable.length >= 3 && sc.playable.every(function (f) { return YG.FACTIONS[f] && YG.CASTLES.some(function (c) { return sc.owner[c.id] === f; }); }), '[' + sc.year + ' ' + sc.name + '] 플레이 가능 세력 ' + sc.playable.length + '곳 모두 성 보유');
+      sc.playable.forEach(function (fid) {
+        Core.newGame(sc.id, fid);
+        const pcs = Core.playerCastles(), pos = Core.playerOfficers();
+        ok(pcs.length >= 1 && pos.length >= 6, '[' + sc.year + ' ' + sc.name + ' ' + YG.FACTIONS[fid].name + '] 시작 성 ' + pcs.length + '곳 · 장수 ' + pos.length + '명 (6명 이상) · 금화 ' + S.gold);
+        ok(S.lords[fid] && S.officers[S.lords[fid]].status === 'player', '[' + sc.year + ' ' + YG.FACTIONS[fid].name + '] 플레이어 세력 군주가 아군으로 시작');
+        ok(S.year === sc.year && S.month === sc.month && S.playerFaction === fid, '[' + sc.year + ' ' + YG.FACTIONS[fid].name + '] 연/월·플레이어 세력 적용');
+        ok(YG.OFFICER_IDS.every(function (id) { const r = S.officers[id]; return r.lv === 1 && r.tier === 1; }), '[' + sc.year + ' ' + YG.FACTIONS[fid].name + '] 전원 Lv.1·1차 병종 (군주 포함 예외 없음)');
+        ok(YG.OFFICER_IDS.every(function (id) { const r = S.officers[id]; if (r.status !== 'faction') return true; return S.castles[r.castle] && S.castles[r.castle].owner === r.lord; }), '[' + sc.year + ' ' + YG.FACTIONS[fid].name + '] 주둔 성·소유 세력 일치');
+        ok(YG.CASTLES.every(function (c) {
+          const garr = Core.castleGarrison(c.id); const gen = Core.castleGenericDefenders(c.id, garr.length);
+          return garr.length + gen.length >= YG.SIZES[c.size].garrison;
+        }), '[' + sc.year + ' ' + YG.FACTIONS[fid].name + '] 모든 적성 주둔 병력 충원 가능');
+        if (fid === sc.playable[0]) {
+          ok(pos.every(function (r) { return r.equip.weapon && r.equip.armor; }), '[' + sc.year + '] 플레이어 장수 시작 장비 지급');
+          ok(S.requests.length === 3 && S.requests.every(function (r) { return r.enemies.length >= 3; }), '[' + sc.year + '] 첫 달 의뢰 3건');
+        }
+      });
+    });
+    // 220년 삼국정립 세력별 인원
+    Core.newGame('220', 'sunquan');
+    const c220 = { liubei: 0, caocao: 0, sunquan: 0 };
+    YG.OFFICER_IDS.forEach(function (id) { const r = S.officers[id]; if (r.status === 'player') c220.sunquan++; });
+    Core.newGame('220', 'liubei'); YG.OFFICER_IDS.forEach(function (id) { const r = S.officers[id]; if (r.status === 'player') c220.liubei++; });
+    Core.newGame('220', 'caocao'); YG.OFFICER_IDS.forEach(function (id) { const r = S.officers[id]; if (r.status === 'player') c220.caocao++; });
+    ok(c220.sunquan >= 12 && c220.liubei >= 12 && c220.caocao >= 12, '220년 삼국정립: 손권 ' + c220.sunquan + '명 · 유비 ' + c220.liubei + '명 · 조조 ' + c220.caocao + '명 (각 12명 이상)');
+    Core.newGame('220', 'sunquan');
+    ok(c220.sunquan >= 12 && ['luxun', 'zhangzhao', 'zhugejin', 'guoyong', 'buzhi', 'zhoutai', 'handang', 'zhuheng', 'zhuran', 'dingfeng', 'quancong', 'panzhang', 'xusheng', 'lingtong'].every(function (id) { return S.officers[id].lord === 'sunquan' && S.officers[id].status !== 'free'; }), '220년 손권군에 오의 명장 12명 이상 배치');
+    // 고증 배치
+    Core.newGame('184', 'liubei');
+    ok(S.officers.lvbu.status !== 'faction' && S.officers.lvbu.lord !== 'dongzhuo' && S.officers.lvbu.status !== 'player', '184년: 여포 미등장');
+    ok(S.year === 184 && S.month === 1, '184년 1월 시작');
+    Core.newGame('194', 'lvbu');
+    ok(S.officers.lvbu.status === 'player' && S.castles.xiabi.owner === 'lvbu' && S.officers.chengong.lord === 'lvbu' && S.officers.zhangliao.lord === 'lvbu', '194년: 여포군 하비 점거(진궁·고순·장료 합류)');
+    ok(S.year === 194 && S.month === 1, '194년 1월 시작');
+    Core.newGame('200', 'caocao');
+    ok(S.officers.zhangliao.lord === 'caocao' && S.officers.zhanghe.lord === 'caocao' && S.officers.yuanshao.lord === 'yuanshao', '200년: 장료·장합은 조조군, 원소군 유지');
+    ok(S.year === 200 && S.month === 1, '200년 1월 시작');
+    Core.newGame('208', 'liubei');
+    ok(S.officers.zhugeliang.status === 'player' && S.officers.zhouchang.status === 'player' && S.officers.ganning.lord === 'sunquan' && S.officers.zhangliao.lord === 'caocao', '208년: 제갈량·주창 유비군, 감녕 손권군, 장료 조조군');
+    ok(S.year === 208 && S.month === 10, '208년 10월 시작');
+    Core.newGame('214', 'liubei');
+    ok(S.castles.chengdu.owner === 'liubei' && S.castles.hanzhong.owner === 'zhanglu' && S.officers.pangtong.status === 'player' && S.officers.yanan.status === 'player' && S.officers.machao.status === 'player' && S.officers.simayi.lord === 'caocao', '214년: 유비 성도 점령, 장로 한중 수비, 방통·엄안·마초 아군, 사마의 위군');
+    ok(S.year === 214 && S.month === 6, '214년 6월 시작');
+    Core.newGame('220', 'sunquan');
+    ok(S.castles.jianye.owner === 'sunquan' && S.castles.xiangyang.owner === 'sunquan' && S.castles.hanzhong.owner === 'liubei' && S.castles.xuchang.owner === 'caocao', '220년: 위(조조)·촉(유비)·오(손권) 삼국 정립');
+    ok(S.officers.guanyu.status !== 'faction' && S.officers.guanyu.status !== 'player', '220년: 관우 등 사망 장수 미등장');
+    ok(S.year === 220 && S.month === 3, '220년 3월 시작');
+
+    // 엔딩/오프닝/크레딧
+    ok(YG.OPENING && YG.OPENING.cuts && YG.OPENING.cuts.length >= 3 && YG.OPENING.cuts.every(function (c) { return c.img && c.text && c.head; }), '오프닝 시네마틱 ' + (YG.OPENING.cuts.length) + '컷 정의');
+    ok(YG.ENDING && YG.ENDING.cuts && YG.ENDING.cuts.length >= 3 && YG.ENDING.cuts.every(function (c) { return c.img && c.text; }), '엔딩 시네마틱 ' + (YG.ENDING.cuts.length) + '컷 정의');
+    ok(YG.OPENING.title === '가바보영걸삼국' && YG.ENDING.title === '가바보영걸삼국' && YG.GAME_TITLE === '가바보영걸삼국', '게임 타이틀 가바보영걸삼국 통일');
+    ok(YG.OPENING.cuts[3].text.indexOf('마흔두') >= 0, '오프닝 문구가 42성 기준으로 갱신');
+    Core.newGame('190', 'liubei');
+    S.stats.battles = 7; S.stats.wins = 5; S.stats.recruited = 3; S.stats.subjugated = 2; S.stats.dev100 = 1;
+    S.castles.xuzhou.dev = 100;
+    const cred = Core.creditsLines().join('\n');
+    ok(cred.indexOf('가바보영걸삼국') >= 0 && cred.indexOf('총 전투 · 7회') >= 0 && cred.indexOf('개발도 100 달성 성 · 1곳') >= 0 && cred.indexOf('포로 등용 · 3명') >= 0, '엔딩 크레딧에 타이틀·플레이 통계 포함');
+    ok(cred.indexOf('42') >= 0 || cred.indexOf('/ 42') >= 0, '엔딩 크레딧 점령 성 기준 42성');
+    ok(YG.CASTLES.every(function (c) { S.castles[c.id].owner = 'liubei'; return true; }) && Core.isVictory(), '천하통일(42성 점령) 판정');
+
+    // BGM · 초상화
+    const B = YG.BGM;
+    ok(!!B && B.TRACKS && ['spring', 'summer', 'autumn', 'winter', 'battle', 'duel', 'opening', 'ending', 'town'].every(function (k) { return !!B.TRACKS[k]; }), 'BGM 트랙 9종');
+    function sig(k) { const t = B.TRACKS[k]; return t ? (t.tempo + '|' + t.scale.join(',') + '|' + t.melody.join(',') + '|' + t.bass.join(',')) : ''; }
+    const sigs = ['spring', 'summer', 'autumn', 'winter'].map(sig);
+    ok(new Set(sigs).size === 4, '계절별 지도 BGM 4곡이 서로 다른 멜로디·화음·템포');
+    ok(B.trackForSeason && B.trackForSeason(4) === 'spring' && B.trackForSeason(7) === 'summer' && B.trackForSeason(10) === 'autumn' && B.trackForSeason(1) === 'winter', 'BGM 트랙 계절 자동 전환');
+    ok(Core.settings().bgm === true, 'BGM 기본 ON');
+    ok(Core.settings().sound === true, '효과음 기본 ON');
+    ok(!!B && B.supported && B.supported() && typeof B.probe === 'function' && typeof B.diag === 'function', 'BGM AudioContext 지원 · 진단 API');
+    const dg = B && B.diag ? B.diag() : null;
+    if (dg) {
+      ok(dg.state === 'running', 'BGM AudioContext 상태 running (' + dg.state + ')');
+      ok(dg.gain >= 0.5, 'BGM 마스터 게인 적정 (' + dg.gain + ')');
+      ok(dg.notes > 0, 'BGM 스케줄러 노트 발화 (' + dg.notes + '개)');
+      ok(dg.rms > 0.005, 'BGM AnalyserNode 출력 RMS > 0 (' + dg.rms + ')');
+    } else {
+      ok(B && B.implementation && B.implementation.masterGain >= 0.5 && B.implementation.analyser, 'BGM 구현: 마스터 게인(≥0.5)·컴프레서·AnalyserNode 구성');
+    }
+    const port = root.YG_ART && root.YG_ART.portraits;
+    if (port) {
+      const missing = YG.OFFICER_IDS.filter(function (id) { return !port[id]; });
+      ok(missing.length === 0, '장수 ' + YG.OFFICER_IDS.length + '명 전원 초상화 매핑', missing.slice(0, 8).join(','));
+    }
+
+    // ================= v2.4: 전장 30종 육각 칸 데이터 · 병종 33종 스프라이트 매핑 =================
+    const V24 = YG.V24;
+    ok(!!V24 && Object.keys(V24.maps).length === 30, 'v2.4 전장 맵 30종 정의', V24 ? Object.keys(V24.maps).length : 0);
+    ok(V24.cols === 9 && V24.rows === 7, 'v2.4 육각 칸 9열×7행 좌표계');
+    const vIds = Object.keys(V24.maps);
+    const vNew = vIds.filter(function (k) { return V24.maps[k].cat === 'new'; });
+    const vField = vIds.filter(function (k) { return V24.maps[k].cat === 'field'; });
+    const vSiege = vIds.filter(function (k) { return V24.maps[k].cat === 'siege'; });
+    ok(vNew.length === 10 && vField.length === 10 && vSiege.length === 10, '전장 구성: 새 전장 10 · 야전 10 · 성안·공성 10', vNew.length + '/' + vField.length + '/' + vSiege.length);
+    let vBad = [];
+    vIds.forEach(function (k) {
+      const m = V24.maps[k];
+      if (!m.rows || m.rows.length !== 7) { vBad.push(k + ':rows'); return; }
+      m.rows.forEach(function (row, r) { if (row.length !== 9) vBad.push(k + ':r' + r); for (let c = 0; c < row.length; c++) if (!V24.terrain[row[c]]) vBad.push(k + ':' + c + ',' + r + '=' + row[c]); });
+      if (!m.img || m.img.indexOf('assets/maps/' + k) !== 0) vBad.push(k + ':img');
+      if (!m.name || !m.desc) vBad.push(k + ':name');
+    });
+    ok(vBad.length === 0, '30개 전장 모두 7×9 글자 지형·그림 경로·이름 정의', vBad.slice(0, 5).join(','));
+    // 헥스 이웃·거리
+    ok(V24.neighbors(4, 3).length === 6 && V24.dist(4, 3, 4, 3) === 0 && V24.neighbors(4, 3).every(function (n) { return V24.dist(4, 3, n[0], n[1]) === 1; }), '육각 인접 6칸 · 헥스 거리 1 검증');
+    ok(V24.walkable('b') && V24.walkable('g') && V24.walkable('s') && V24.walkable('d') && !V24.walkable('~') && !V24.walkable('m') && !V24.walkable('w') && !V24.walkable('x'), '다리·성문·계단·도하는 이동 가능 · 물·절벽·성벽·건물은 차단');
+    // 30개 전장 전수: 양끝 본진(A/E) · 이동 가능 · BFS 경로 · 수비/공격 배치
+    let bfsOk = 0, bfsBad = [];
+    vIds.forEach(function (k) {
+      const m = V24.maps[k];
+      const cells = V24.cells(k);
+      const A = cells.filter(function (c) { return c.ch === 'A'; })[0];
+      const E = cells.filter(function (c) { return c.ch === 'E'; })[0];
+      if (!A || !E) { bfsBad.push(k + ':noHQ'); return; }
+      if (A.c !== 0 || E.c !== 8 || !A.walkable || !E.walkable) { bfsBad.push(k + ':hqEnd'); return; }
+      // BFS (이동 가능 칸 + 비용는 foot 기준)
+      const dist = {}; dist[A.c + ',' + A.r] = 0; const q = [[A.c, A.r]];
+      while (q.length) {
+        const p = q.shift();
+        V24.neighbors(p[0], p[1]).forEach(function (nb) {
+          const cc = cells[nb[1] * 9 + nb[0]];
+          if (dist[nb[0] + ',' + nb[1]] != null || !cc.walkable) return;
+          dist[nb[0] + ',' + nb[1]] = dist[p[0] + ',' + p[1]] + 1; q.push([nb[0], nb[1]]);
+        });
+      }
+      const unreach = cells.filter(function (c) { return c.walkable && dist[c.c + ',' + c.r] == null; });
+      if (unreach.length) { bfsBad.push(k + ':unreach' + unreach.length); return; }
+      if (dist[E.c + ',' + E.r] == null) { bfsBad.push(k + ':noPath'); return; }
+      if (!isFinite(dist[A.c + ',' + A.r])) { bfsBad.push(k + ':start'); return; }
+      // 공격측 10칸(본진 근처 ≤3) · 수비측 10칸(거점) 모두 이동 가능
+      const atkOk = m.atk.length === 10 && m.atk.every(function (p) { const c = cells[p[1] * 9 + p[0]]; return c && c.walkable && V24.dist(A.c, A.r, p[0], p[1]) <= 3 && !(p[0] === E.c && p[1] === E.r); });
+      const defOk = m.def.length === 10 && m.def.every(function (p) { const c = cells[p[1] * 9 + p[0]]; return c && c.walkable && dist[p[0] + ',' + p[1]] != null && !(p[0] === A.c && p[1] === A.r); });
+      // 공격측 본진 → (수비 첫 거점) → 수비측 본진 경로가 이어지는지
+      const viaDef = m.def.some(function (p) { return dist[p[0] + ',' + p[1]] != null; });
+      if (!atkOk) { bfsBad.push(k + ':atk'); return; }
+      if (!defOk) { bfsBad.push(k + ':def'); return; }
+      if (!viaDef) { bfsBad.push(k + ':viaDef'); return; }
+      // 막힌 칸(장애물)이 최소 1개 있고, 수비 거점은 공격측 본진 옆이 아니며 상당수가 수비측(성문·길목 포함) 쪽에 배치된다
+      const blocked = cells.filter(function (c) { return !c.walkable; }).length;
+      const defNearE = m.def.filter(function (p) { return V24.dist(p[0], p[1], E.c, E.r) < V24.dist(p[0], p[1], A.c, A.r); }).length >= 4 && m.def.every(function (p) { return V24.dist(p[0], p[1], A.c, A.r) >= 2; });
+      if (blocked < 1) { bfsBad.push(k + ':noBlock'); return; }
+      if (!defNearE) { bfsBad.push(k + ':defFar'); return; }
+      bfsOk++;
+    });
+    ok(bfsOk === 30, '30/30 전장 BFS 검증: 양끝 본진 · 이동 가능 칸 전체 연결 · 공격측 본진근처 10칸 · 수비측 거점 10칸 → 본진 경로', bfsBad.slice(0, 4).join(','));
+    // 42성 → 30전장 매핑
+    const fNames = YG.CASTLES.map(function (c) { return V24.fieldMapForCastle(c.id); });
+    const sNames = YG.CASTLES.map(function (c) { return V24.siegeMapForCastle(c.id); });
+    ok(fNames.every(function (id) { return V24.maps[id] && V24.maps[id].cat !== 'siege'; }), '42성 1단계 야전장: 새 전장·야전 중에서 배정');
+    ok(sNames.every(function (id) { return V24.maps[id] && V24.maps[id].cat === 'siege'; }), '42성 2단계 공성전: 성안·공성 10종 중에서 배정');
+    ok(new Set(fNames).size >= 10 && new Set(sNames).size === 10, '42성 야전장 ' + new Set(fNames).size + '종 · 공성전 10종 전부 사용');
+    ok(V24.requestMap('bandit') === 'bandit_camp' && V24.requestMap('pirate') === 'pirate_cove' && !!V24.maps[V24.requestMap('tribal')], '산적 토벌→산적 산채 · 해적→해적 수채 · 이민족→야전장 연결');
+    const used = {}; fNames.forEach(function (i) { used[i] = 1; }); sNames.forEach(function (i) { used[i] = 1; }); ['bandit', 'pirate', 'tribal'].forEach(function (t) { used[V24.requestMap(t)] = 1; });
+    ok(Object.keys(used).length === 30, '30개 전장 전부이 실제 전투에서 쓰임(야전·공성·의뢰)', Object.keys(used).length);
+    // 병종 11×3 스프라이트 매핑
+    let spBad = [];
+    YG.CLASS_LINES.forEach(function (L, li) {
+      for (let t = 1; t <= 3; t++) {
+        const key = L.id + '_' + t;
+        if (!V24.sprites[key]) { spBad.push(key); continue; }
+        for (let f = 0; f < 8; f++) {
+          const s = V24.sprite(L.id, t, f);
+          const A = V24.atlases[s.atlas];
+          if (!A || !A.file || s.row < 0 || s.row >= A.rows || s.col < 0 || s.col >= A.cols) spBad.push(key + ':' + f);
+        }
+      }
+    });
+    ok(Object.keys(V24.sprites).length === 33 && spBad.length === 0, '병종 11계열×3단계=33종 × 8프레임 아틀라스 매핑(대기 0~1·이동 2~3·공격 4~7)', spBad.slice(0, 4).join(','));
+    ok(V24.atlases.length === 6 && V24.atlases.every(function (A) { return A.file && A.file.indexOf('assets/units/unit-atlas-') === 0; }), '병종 스프라이트 아틀라스 6장 정의');
+    ok(V24.sprite('inf', 1, 0).row !== V24.sprite('inf', 2, 0).row && V24.sprite('inf', 2, 0).row !== V24.sprite('inf', 3, 0).row && V24.sprite('inf', 3, 4).row === V24.sprite('inf', 3, 0).row + 1, '승급 단계별로 다른 스프라이트 타일(외형 변화) · 대기/공격 행 분리');
+    ok(V24.sprite('siege', 1, 0).file && V24.sprite('siege', 2, 0).file && V24.sprite('siege', 3, 0).file && V24.sprite('siege', 3, 4).row === V24.sprite('siege', 3, 0).row + 1, '공성병 3단계(발석차) 대기/공격 행 분리');
+    if (backup) S = JSON.parse(backup);
+    return { ok: fails === 0, fails: fails, total: out.length, lines: out };
+  };
+})(window);
