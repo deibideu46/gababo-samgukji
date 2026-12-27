@@ -283,6 +283,24 @@ begin
    where status = 'waiting'
      and updated_at < now() - interval '2 minutes';
 
+  -- 0) 내가 이미 대기 중인 랜덤 방이 있으면 새로 만들지 않고 그대로 돌려준다 (중복 대기방 방지)
+  select * into v_room
+    from public.net_rooms
+   where mode = 'random'
+     and status = 'waiting'
+     and host_id = p_client_id
+   order by created_at asc
+   limit 1
+   for update;
+
+  if found then
+    update public.net_rooms
+       set updated_at = now()
+     where id = v_room.id
+     returning * into v_room;
+    return v_room;
+  end if;
+
   -- 1) 대기 중인 랜덤 방 하나를 잠그고 가져온다 (내가 만든 방은 제외)
   select * into v_room
     from public.net_rooms
@@ -483,7 +501,7 @@ begin
   -- 종료된 판은 전적에 기록 (무승부 종료는 제외)
   if v_status = 'finished' and v_winner <> '무승부' then
     insert into public.net_matches (room_code, winner_name, loser_name, score)
-    values (v_room.code, v_winner, v_loser, v_host_wins || '-' || v_guest_wins);
+    values (v_room.code, v_winner, v_loser, v_host_wins::text || '-' || v_guest_wins::text);
   end if;
 
   return v_room;
