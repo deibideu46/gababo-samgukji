@@ -120,6 +120,16 @@ body.in-battle #panel button:disabled{opacity:.42!important}
 .home-mood{position:relative;border-radius:14px;padding:12px;margin:6px 0 10px;background:radial-gradient(circle at 50% 25%,#4a2530 0%,#24121b 65%,#140b12 100%);border:1px solid rgba(244,196,138,.45);animation:candleGlow 3.2s ease-in-out infinite}
 .home-mood .host-pic{border-color:#f2b88b!important;box-shadow:0 0 16px rgba(255,186,120,.38)}
 .home-mood small{color:#f3d2be}
+@media (max-width:480px){
+  #stat .tb-title{display:none}
+  #stat{font-size:10.8px;gap:3px}
+  #stat .chip{padding:2px 5px}
+  main{padding:4px 4px calc(64px + env(safe-area-inset-bottom,0))}
+  .port-hero img{height:78px}
+  #panel{padding:7px;font-size:12px}
+  #panel button{font-size:11.5px;padding:6px 8px;min-height:33px;margin:2px}
+  #mapctrl button{min-height:26px;font-size:10px;padding:3px 6px}
+}
 @media (orientation:landscape), (min-width:820px){
   html,body{height:100%;overflow:hidden}
   body{display:flex;flex-direction:column;height:100dvh}
@@ -135,6 +145,8 @@ body.in-battle #panel button:disabled{opacity:.42!important}
   #newrow{flex:0 0 auto;margin-top:4px}
   #bottom-nav{position:static;flex:0 0 auto;max-width:none;width:100%;padding-bottom:3px}
   #panel .port-hero{display:none}
+  #mapctrl{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 8px);gap:3px;right:4px;top:4px}
+  #mapctrl button{min-height:24px;font-size:10px;padding:3px 6px}
   #char-overlay{padding:10px 14px calc(10px + env(safe-area-inset-bottom,0))}
   #char-head{max-width:960px;margin-bottom:6px}
   #char-grid{grid-template-columns:repeat(3,1fr);max-width:960px;gap:8px}
@@ -143,11 +155,13 @@ body.in-battle #panel button:disabled{opacity:.42!important}
   #dpad{left:10px;bottom:10px}
   body.in-battle #map{max-width:100%}
 }
-@media (max-height:480px) and (orientation:landscape){
-  #portscene.on{flex-basis:22%}
+@media (max-height:560px) and (orientation:landscape){
+  #portscene.on{display:none!important}
   .port-hero img{height:80px}
   .disc-hero img{max-height:110px}
   #panel{padding:7px}
+  #bottom-nav button{min-height:38px;font-size:10px}
+  #bottom-nav button span{font-size:14px}
 }
 
 @keyframes winPop{0%{opacity:0;transform:scale(.7)}55%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:scale(1)}}
@@ -2968,6 +2982,7 @@ if(_bls)_bls.onclick=()=>{closeOverlays();if(!S){S=normalizeS({v:81,job:0,port:0
 $('btn-new-start').onclick=openCharSelect;
 $('char-back').onclick=()=>{$('char-overlay').style.display='none';$('intro-overlay').style.display='flex';syncMusic()};
 updateSndBtns();
+renderHud();
 syncMusic(true);
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
