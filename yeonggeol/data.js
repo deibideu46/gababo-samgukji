@@ -7,7 +7,7 @@
 (function (root) {
   'use strict';
   const YG = root.YG = root.YG || {};
-  YG.VERSION = 'v2.4';
+  YG.VERSION = 'v2.5';
   YG.GAME_TITLE = '가바보영걸삼국';
   YG.START = { year: 194, month: 1, gold: 1200 };
   YG.MAX_TURNS = 30;
@@ -102,17 +102,17 @@
   //  skillTree: 레벨별 책략 해금·진화 [{lv, id}] — Lv.1에서는 1~2개만!
   // ------------------------------------------------------------
   YG.CLASS_LINES = [
-    { id: 'inf',     name: '보병',     role: 'infantry',   titles: ['단병', '중보병', '친위대'],       atk: [22, 48, 84],  def: [12, 24, 46], hp: [40, 90, 150],  mp: [16, 22, 30],  move: [4, 4, 5], range: [1, 1, 1], promo2: 'p2_inf',     promo3: 'p3_inf',     skillTree: [{ lv: 1, id: 'atkUp' }, { lv: 5, id: 'defUp' }, { lv: 10, id: 'atkUp2' }, { lv: 16, id: 'defUp2' }] },
-    { id: 'spear',   name: '창병',     role: 'spear',      titles: ['창병', '장창병', '황금창병'],     atk: [26, 54, 92],  def: [14, 28, 48], hp: [40, 85, 140],  mp: [16, 22, 30],  move: [4, 4, 4], range: [1, 1, 1], promo2: 'p2_spear',   promo3: 'p3_spear',   skillTree: [{ lv: 1, id: 'atkUp' }, { lv: 5, id: 'defUp' }, { lv: 10, id: 'atkUp2' }, { lv: 16, id: 'defUp2' }] },
-    { id: 'shield',  name: '방패병',   role: 'shield',     titles: ['방패병', '철벽병', '호위대'],     atk: [16, 32, 56],  def: [28, 54, 92], hp: [60, 110, 170], mp: [16, 22, 30],  move: [4, 3, 4], range: [1, 1, 1], promo2: 'p2_shield',  promo3: 'p3_shield',  skillTree: [{ lv: 1, id: 'atkUp' }, { lv: 5, id: 'defUp' }, { lv: 10, id: 'atkUp2' }, { lv: 16, id: 'defUp2' }] },
-    { id: 'cav',     name: '경기병',   role: 'cavalry',    titles: ['경기병', '중기병', '근위기병'],   atk: [28, 54, 90],  def: [12, 24, 44], hp: [40, 85, 140],  mp: [16, 22, 30],  move: [6, 6, 7], range: [1, 1, 1], promo2: 'p2_cav',     promo3: 'p3_cav',     skillTree: [{ lv: 1, id: 'moveUp' }, { lv: 6, id: 'charge' }, { lv: 12, id: 'moveUp2' }, { lv: 18, id: 'charge2' }] },
-    { id: 'cav2',    name: '돌격기병', role: 'cavalry',    titles: ['돌격기병', '철기병', '효기대'],   atk: [36, 66, 108], def: [10, 20, 38], hp: [40, 80, 135],  mp: [16, 22, 30],  move: [6, 6, 7], range: [1, 1, 1], promo2: 'p2_cav2',    promo3: 'p3_cav2',    skillTree: [{ lv: 1, id: 'charge' }, { lv: 6, id: 'moveUp' }, { lv: 12, id: 'charge2' }, { lv: 18, id: 'moveUp2' }] },
-    { id: 'bow',     name: '궁병',     role: 'archer',     titles: ['궁병', '강궁병', '연노병'],       atk: [24, 46, 78],  def: [10, 20, 36], hp: [35, 75, 125],  mp: [18, 24, 32],  move: [4, 4, 4], range: [2, 2, 3], promo2: 'p2_bow',     promo3: 'p3_bow',     skillTree: [{ lv: 1, id: 'snipe' }, { lv: 5, id: 'suppress' }, { lv: 11, id: 'snipe2' }, { lv: 17, id: 'rain' }] },
-    { id: 'bowc',    name: '궁기병',   role: 'archer',     titles: ['궁기병', '속사기병', '비기궁병'], atk: [28, 50, 84],  def: [10, 20, 36], hp: [35, 75, 125],  mp: [18, 24, 32],  move: [6, 7, 7], range: [2, 2, 3], promo2: 'p2_bowc',    promo3: 'p3_bowc',    skillTree: [{ lv: 1, id: 'moveUp' }, { lv: 5, id: 'suppress' }, { lv: 12, id: 'moveUp2' }, { lv: 18, id: 'snipe2' }] },
-    { id: 'siege',   name: '공성병',   role: 'siege',      titles: ['투석차', '발석거', '벽력거'],     atk: [42, 76, 116], def: [16, 30, 52], hp: [60, 110, 170], mp: [20, 26, 34],  move: [3, 3, 3], range: [3, 3, 4], promo2: 'p2_siege',   promo3: 'p3_siege',   skillTree: [{ lv: 1, id: 'powder' }, { lv: 7, id: 'siegeShot' }, { lv: 14, id: 'siegeShot2' }] },
-    { id: 'strat',   name: '책사',     role: 'strategist', titles: ['책사', '참모', '군사'],           atk: [12, 22, 40],  def: [14, 28, 48], hp: [30, 60, 100],  mp: [50, 85, 130], move: [4, 4, 5], range: [1, 2, 2], promo2: 'p2_strat',   promo3: 'p3_strat',   skillTree: [{ lv: 1, id: 'fire' }, { lv: 1, id: 'water' }, { lv: 5, id: 'rockfall' }, { lv: 5, id: 'confuse' }, { lv: 8, id: 'fire2' }, { lv: 8, id: 'water2' }, { lv: 12, id: 'feint' }, { lv: 12, id: 'lightning' }, { lv: 16, id: 'fire3' }, { lv: 16, id: 'water3' }, { lv: 16, id: 'rockfall2' }, { lv: 22, id: 'rockfall3' }, { lv: 22, id: 'lightning2' }, { lv: 22, id: 'confuse2' }, { lv: 22, id: 'feint2' }] },
-    { id: 'martial', name: '무도가',   role: 'martial',    titles: ['무도가', '권사', '무성'],         atk: [30, 58, 98],  def: [14, 26, 46], hp: [55, 100, 160], mp: [20, 28, 38],  move: [5, 5, 6], range: [1, 1, 1], promo2: 'p2_martial', promo3: 'p3_martial', skillTree: [{ lv: 1, id: 'focus' }, { lv: 5, id: 'breathe' }, { lv: 12, id: 'focus2' }] },
-    { id: 'supply',  name: '수송병',   role: 'supply',     titles: ['수송병', '보급대', '군수대'],     atk: [14, 26, 44],  def: [18, 34, 56], hp: [55, 105, 165], mp: [40, 65, 100], move: [4, 4, 5], range: [1, 1, 1], promo2: 'p2_supply',  promo3: 'p3_supply',  skillTree: [{ lv: 1, id: 'resupply' }, { lv: 1, id: 'moraleUp' }, { lv: 6, id: 'forcedMarch' }, { lv: 6, id: 'defRepair' }, { lv: 10, id: 'resupply2' }, { lv: 10, id: 'moraleUp2' }, { lv: 16, id: 'heal' }, { lv: 16, id: 'defRepair2' }] }
+    { id: 'inf',     name: '보병',     role: 'infantry',   titles: ['단병', '중보병', '친위대'],       atk: [22, 48, 84],  def: [12, 24, 46], hp: [40, 90, 150],  mp: [16, 22, 30],  move: [6, 6, 7], range: [1, 1, 1], promo2: 'p2_inf',     promo3: 'p3_inf',     skillTree: [{ lv: 1, id: 'atkUp' }, { lv: 5, id: 'defUp' }, { lv: 10, id: 'atkUp2' }, { lv: 16, id: 'defUp2' }] },
+    { id: 'spear',   name: '창병',     role: 'spear',      titles: ['창병', '장창병', '황금창병'],     atk: [26, 54, 92],  def: [14, 28, 48], hp: [40, 85, 140],  mp: [16, 22, 30],  move: [6, 6, 6], range: [1, 1, 1], promo2: 'p2_spear',   promo3: 'p3_spear',   skillTree: [{ lv: 1, id: 'atkUp' }, { lv: 5, id: 'defUp' }, { lv: 10, id: 'atkUp2' }, { lv: 16, id: 'defUp2' }] },
+    { id: 'shield',  name: '방패병',   role: 'shield',     titles: ['방패병', '철벽병', '호위대'],     atk: [16, 32, 56],  def: [28, 54, 92], hp: [60, 110, 170], mp: [16, 22, 30],  move: [6, 5, 6], range: [1, 1, 1], promo2: 'p2_shield',  promo3: 'p3_shield',  skillTree: [{ lv: 1, id: 'atkUp' }, { lv: 5, id: 'defUp' }, { lv: 10, id: 'atkUp2' }, { lv: 16, id: 'defUp2' }] },
+    { id: 'cav',     name: '경기병',   role: 'cavalry',    titles: ['경기병', '중기병', '근위기병'],   atk: [28, 54, 90],  def: [12, 24, 44], hp: [40, 85, 140],  mp: [16, 22, 30],  move: [8, 8, 9], range: [1, 1, 1], promo2: 'p2_cav',     promo3: 'p3_cav',     skillTree: [{ lv: 1, id: 'moveUp' }, { lv: 6, id: 'charge' }, { lv: 12, id: 'moveUp2' }, { lv: 18, id: 'charge2' }] },
+    { id: 'cav2',    name: '돌격기병', role: 'cavalry',    titles: ['돌격기병', '철기병', '효기대'],   atk: [36, 66, 108], def: [10, 20, 38], hp: [40, 80, 135],  mp: [16, 22, 30],  move: [8, 8, 9], range: [1, 1, 1], promo2: 'p2_cav2',    promo3: 'p3_cav2',    skillTree: [{ lv: 1, id: 'charge' }, { lv: 6, id: 'moveUp' }, { lv: 12, id: 'charge2' }, { lv: 18, id: 'moveUp2' }] },
+    { id: 'bow',     name: '궁병',     role: 'archer',     titles: ['궁병', '강궁병', '연노병'],       atk: [24, 46, 78],  def: [10, 20, 36], hp: [35, 75, 125],  mp: [18, 24, 32],  move: [6, 6, 6], range: [3, 3, 4], promo2: 'p2_bow',     promo3: 'p3_bow',     skillTree: [{ lv: 1, id: 'snipe' }, { lv: 5, id: 'suppress' }, { lv: 11, id: 'snipe2' }, { lv: 17, id: 'rain' }] },
+    { id: 'bowc',    name: '궁기병',   role: 'archer',     titles: ['궁기병', '속사기병', '비기궁병'], atk: [28, 50, 84],  def: [10, 20, 36], hp: [35, 75, 125],  mp: [18, 24, 32],  move: [8, 9, 9], range: [3, 3, 4], promo2: 'p2_bowc',    promo3: 'p3_bowc',    skillTree: [{ lv: 1, id: 'moveUp' }, { lv: 5, id: 'suppress' }, { lv: 12, id: 'moveUp2' }, { lv: 18, id: 'snipe2' }] },
+    { id: 'siege',   name: '공성병',   role: 'siege',      titles: ['투석차', '발석거', '벽력거'],     atk: [42, 76, 116], def: [16, 30, 52], hp: [60, 110, 170], mp: [20, 26, 34],  move: [4, 4, 5], range: [4, 4, 5], promo2: 'p2_siege',   promo3: 'p3_siege',   skillTree: [{ lv: 1, id: 'powder' }, { lv: 7, id: 'siegeShot' }, { lv: 14, id: 'siegeShot2' }] },
+    { id: 'strat',   name: '책사',     role: 'strategist', titles: ['책사', '참모', '군사'],           atk: [12, 22, 40],  def: [14, 28, 48], hp: [30, 60, 100],  mp: [50, 85, 130], move: [6, 6, 7], range: [2, 3, 3], promo2: 'p2_strat',   promo3: 'p3_strat',   skillTree: [{ lv: 1, id: 'fire' }, { lv: 1, id: 'water' }, { lv: 5, id: 'rockfall' }, { lv: 5, id: 'confuse' }, { lv: 8, id: 'fire2' }, { lv: 8, id: 'water2' }, { lv: 12, id: 'feint' }, { lv: 12, id: 'lightning' }, { lv: 16, id: 'fire3' }, { lv: 16, id: 'water3' }, { lv: 16, id: 'rockfall2' }, { lv: 22, id: 'rockfall3' }, { lv: 22, id: 'lightning2' }, { lv: 22, id: 'confuse2' }, { lv: 22, id: 'feint2' }] },
+    { id: 'martial', name: '무도가',   role: 'martial',    titles: ['무도가', '권사', '무성'],         atk: [30, 58, 98],  def: [14, 26, 46], hp: [55, 100, 160], mp: [20, 28, 38],  move: [7, 7, 8], range: [1, 1, 1], promo2: 'p2_martial', promo3: 'p3_martial', skillTree: [{ lv: 1, id: 'focus' }, { lv: 5, id: 'breathe' }, { lv: 12, id: 'focus2' }] },
+    { id: 'supply',  name: '수송병',   role: 'supply',     titles: ['수송병', '보급대', '군수대'],     atk: [14, 26, 44],  def: [18, 34, 56], hp: [55, 105, 165], mp: [40, 65, 100], move: [6, 6, 7], range: [1, 1, 1], promo2: 'p2_supply',  promo3: 'p3_supply',  skillTree: [{ lv: 1, id: 'resupply' }, { lv: 1, id: 'moraleUp' }, { lv: 6, id: 'forcedMarch' }, { lv: 6, id: 'defRepair' }, { lv: 10, id: 'resupply2' }, { lv: 10, id: 'moraleUp2' }, { lv: 16, id: 'heal' }, { lv: 16, id: 'defRepair2' }] }
   ];
 
   // ------------------------------------------------------------
@@ -125,50 +125,50 @@
     atkUp:     { id: 'atkUp',     name: '공격 강화',   mp: 8,  range: 1, target: 'self',  tier: 1, base: 'atkUp',     desc: '자신과 인접 아군의 공격 +25% (2턴)' },
     defUp:     { id: 'defUp',     name: '방어 태세',   mp: 8,  range: 1, target: 'self',  tier: 1, base: 'defUp',     desc: '자신과 인접 아군의 방어 +25% (2턴)' },
     atkUp2:    { id: 'atkUp2',    name: '강공',        mp: 16, range: 1, target: 'self',  tier: 2, base: 'atkUp',     desc: '자신과 인접 아군의 공격 +45% (2턴)' },
-    defUp2:    { id: 'defUp2',    name: '철벽 진형',   mp: 18, range: 2, target: 'ally',  tier: 3, base: 'defUp',     desc: '아군 하나와 그 인접 아군의 방어 +50%, 받는 피해 -15% (2턴)' },
+    defUp2:    { id: 'defUp2',    name: '철벽 진형',   mp: 18, range: 3, target: 'ally',  tier: 3, base: 'defUp',     desc: '아군 하나와 그 인접 아군의 방어 +50%, 받는 피해 -15% (2턴)' },
     // --- 기병·궁기병
-    moveUp:    { id: 'moveUp',    name: '이동 강화',   mp: 7,  range: 2, target: 'ally',  tier: 1, base: 'moveUp',    desc: '아군 하나의 이동력 +2 (2턴)' },
+    moveUp:    { id: 'moveUp',    name: '이동 강화',   mp: 7,  range: 3, target: 'ally',  tier: 1, base: 'moveUp',    desc: '아군 하나의 이동력 +3 (2턴)' },
     charge:    { id: 'charge',    name: '돌격 질주',   mp: 12, range: 1, target: 'self',  tier: 1, base: 'charge',    desc: '다음 공격 위력 +50% (이동 후 돌격)' },
-    moveUp2:   { id: 'moveUp2',   name: '신속 기동',   mp: 14, range: 3, target: 'ally',  tier: 2, base: 'moveUp',    desc: '아군 하나의 이동력 +3, 사기 +10 (2턴)' },
+    moveUp2:   { id: 'moveUp2',   name: '신속 기동',   mp: 14, range: 4, target: 'ally',  tier: 2, base: 'moveUp',    desc: '아군 하나의 이동력 +4, 사기 +10 (2턴)' },
     charge2:   { id: 'charge2',   name: '폭풍 돌격',   mp: 24, range: 1, target: 'self',  tier: 3, base: 'charge',    desc: '다음 공격 위력 +90%, 회심 +20%' },
     // --- 궁병
-    snipe:     { id: 'snipe',     name: '정밀 사격',   mp: 10, range: 4, target: 'enemy', tier: 1, base: 'snipe',     pow: 1.0,  desc: '사거리 4의 정밀 사격. 지형 방어 무시' },
-    suppress:  { id: 'suppress',  name: '견제 사격',   mp: 10, range: 3, target: 'enemy', tier: 1, base: 'suppress',  pow: 0.55, desc: '적 하나의 사기 -25, 다음 턴 이동 -2' },
-    snipe2:    { id: 'snipe2',    name: '관통 시위',   mp: 20, range: 5, target: 'enemy', tier: 2, base: 'snipe',     pow: 1.55, desc: '사거리 5의 관통 사격. 지형 방어 무시, 방어 -20%' },
-    rain:      { id: 'rain',      name: '연사 폭우',   mp: 30, range: 4, target: 'enemy', tier: 3, base: 'snipe',     pow: 1.35, splash: 1, desc: '화살 폭우 — 대상과 주변 적에게 큰 피해' },
+    snipe:     { id: 'snipe',     name: '정밀 사격',   mp: 10, range: 6, target: 'enemy', tier: 1, base: 'snipe',     pow: 1.0,  desc: '사거리 6의 정밀 사격. 지형 방어 무시' },
+    suppress:  { id: 'suppress',  name: '견제 사격',   mp: 10, range: 4, target: 'enemy', tier: 1, base: 'suppress',  pow: 0.55, desc: '적 하나의 사기 -25, 다음 턴 이동 -3' },
+    snipe2:    { id: 'snipe2',    name: '관통 시위',   mp: 20, range: 7, target: 'enemy', tier: 2, base: 'snipe',     pow: 1.55, desc: '사거리 7의 관통 사격. 지형 방어 무시, 방어 -20%' },
+    rain:      { id: 'rain',      name: '연사 폭우',   mp: 30, range: 6, target: 'enemy', tier: 3, base: 'snipe',     pow: 1.35, splash: 1, desc: '화살 폭우 — 대상과 주변 적에게 큰 피해' },
     // --- 공성병
     powder:    { id: 'powder',    name: '화약 증강',   mp: 10, range: 1, target: 'self',  tier: 1, base: 'powder',    desc: '다음 공격 위력 +45%, 사거리 +1' },
-    siegeShot: { id: 'siegeShot', name: '파성 포격',   mp: 16, range: 4, target: 'enemy', tier: 1, base: 'siegeShot', pow: 1.0,  desc: '사거리 4 포격. 성문·성벽·내성 위 적에게 +60%' },
-    siegeShot2:{ id: 'siegeShot2',name: '맹화 포격',   mp: 28, range: 5, target: 'enemy', tier: 2, base: 'siegeShot', pow: 1.6, splash: 1, desc: '사거리 5 맹화 포격. 대상과 주변 적에게 피해, 성벽 +80%' },
+    siegeShot: { id: 'siegeShot', name: '파성 포격',   mp: 16, range: 6, target: 'enemy', tier: 1, base: 'siegeShot', pow: 1.0,  desc: '사거리 6 포격. 성문·성벽·내성 위 적에게 +60%' },
+    siegeShot2:{ id: 'siegeShot2',name: '맹화 포격',   mp: 28, range: 7, target: 'enemy', tier: 2, base: 'siegeShot', pow: 1.6, splash: 1, desc: '사거리 7 맹화 포격. 대상과 주변 적에게 피해, 성벽 +80%' },
     // --- 책사 (화계 → 중화계 → 대화계 / 수계 → 중수계 → 대수계)
-    fire:      { id: 'fire',      name: '화계',     mp: 12, range: 3, target: 'enemy', tier: 1, base: 'fire',      pow: 1.0,  elem: 'fire',  desc: '불길로 적 하나를 공격. 숲에서 위력 +30%' },
-    water:     { id: 'water',     name: '수계',     mp: 14, range: 3, target: 'enemy', tier: 1, base: 'water',     pow: 1.05, elem: 'water', desc: '물을 몰아 적 하나를 공격. 강·다리 옆 적에게 +30%' },
-    rockfall:  { id: 'rockfall',  name: '낙석',     mp: 16, range: 3, target: 'enemy', tier: 1, base: 'rockfall',  pow: 1.15, elem: 'rock',  desc: '돌을 떨어뜨려 적 하나를 공격. 산·성벽에서 위력 +30%' },
-    confuse:   { id: 'confuse',   name: '혼란',     mp: 18, range: 3, target: 'enemy', tier: 1, base: 'confuse',   desc: '적을 혼란시켜 2턴간 행동 불가 (지력 차이 확률)' },
-    fire2:     { id: 'fire2',     name: '중화계',   mp: 26, range: 4, target: 'enemy', tier: 2, base: 'fire',      pow: 1.55, elem: 'fire',  desc: '화계 진화 — 사거리 4, 위력 1.55배. 숲 +30%' },
-    water2:    { id: 'water2',    name: '중수계',   mp: 28, range: 4, target: 'enemy', tier: 2, base: 'water',     pow: 1.6,  elem: 'water', desc: '수계 진화 — 사거리 4, 위력 1.6배. 강·다리 옆 +30%' },
-    feint:     { id: 'feint',     name: '허위',     mp: 20, range: 4, target: 'enemy', tier: 1, base: 'feint',     desc: '적 하나의 사기 -25, 다음 행동 봉쇄 (지력 차이)' },
-    lightning: { id: 'lightning', name: '번개',     mp: 30, range: 4, target: 'enemy', tier: 1, base: 'lightning', pow: 1.45, elem: 'thunder', desc: '낙뢰로 적 하나와 주변 적에게 큰 피해' },
-    fire3:     { id: 'fire3',     name: '대화계',   mp: 46, range: 5, target: 'enemy', tier: 3, base: 'fire',      pow: 2.25, elem: 'fire',  splash: 1, desc: '화계 최종 진화 — 사거리 5, 위력 2.25배, 주변까지 불길' },
-    water3:    { id: 'water3',    name: '대수계',   mp: 48, range: 5, target: 'enemy', tier: 3, base: 'water',     pow: 2.35, elem: 'water', splash: 1, desc: '수계 최종 진화 — 사거리 5, 위력 2.35배, 주변까지 물길' },
-    rockfall2: { id: 'rockfall2', name: '중낙석',   mp: 34, range: 4, target: 'enemy', tier: 2, base: 'rockfall',  pow: 1.7,  elem: 'rock',  desc: '낙석 진화 — 사거리 4, 위력 1.7배. 산·성벽 +30%' },
-    rockfall3: { id: 'rockfall3', name: '대낙석',   mp: 52, range: 5, target: 'enemy', tier: 3, base: 'rockfall',  pow: 2.5,  elem: 'rock',  splash: 1, desc: '낙석 최종 진화 — 사거리 5, 위력 2.5배, 주변까지 산사태' },
-    lightning2:{ id: 'lightning2',name: '천벌',     mp: 60, range: 5, target: 'enemy', tier: 3, base: 'lightning', pow: 2.6,  elem: 'thunder', splash: 1, desc: '번개 최종 진화 — 하늘의 벼락, 주변 적까지 강타' },
-    confuse2:  { id: 'confuse2',  name: '대혼란',   mp: 34, range: 4, target: 'enemy', tier: 2, base: 'confuse',   desc: '혼란 강화 — 3턴간 행동 불가 (지력 차이 확률 상승)' },
-    feint2:    { id: 'feint2',    name: '대허위',   mp: 32, range: 5, target: 'enemy', tier: 2, base: 'feint',     desc: '허위 강화 — 사기 -40, 다음 행동 봉쇄 (지력 차이)' },
+    fire:      { id: 'fire',      name: '화계',     mp: 12, range: 4, target: 'enemy', tier: 1, base: 'fire',      pow: 1.0,  elem: 'fire',  desc: '불길로 적 하나를 공격. 숲에서 위력 +30%' },
+    water:     { id: 'water',     name: '수계',     mp: 14, range: 4, target: 'enemy', tier: 1, base: 'water',     pow: 1.05, elem: 'water', desc: '물을 몰아 적 하나를 공격. 강·다리 옆 적에게 +30%' },
+    rockfall:  { id: 'rockfall',  name: '낙석',     mp: 16, range: 4, target: 'enemy', tier: 1, base: 'rockfall',  pow: 1.15, elem: 'rock',  desc: '돌을 떨어뜨려 적 하나를 공격. 산·성벽에서 위력 +30%' },
+    confuse:   { id: 'confuse',   name: '혼란',     mp: 18, range: 4, target: 'enemy', tier: 1, base: 'confuse',   desc: '적을 혼란시켜 2턴간 행동 불가 (지력 차이 확률)' },
+    fire2:     { id: 'fire2',     name: '중화계',   mp: 26, range: 6, target: 'enemy', tier: 2, base: 'fire',      pow: 1.55, elem: 'fire',  desc: '화계 진화 — 사거리 6, 위력 1.55배. 숲 +30%' },
+    water2:    { id: 'water2',    name: '중수계',   mp: 28, range: 6, target: 'enemy', tier: 2, base: 'water',     pow: 1.6,  elem: 'water', desc: '수계 진화 — 사거리 6, 위력 1.6배. 강·다리 옆 +30%' },
+    feint:     { id: 'feint',     name: '허위',     mp: 20, range: 6, target: 'enemy', tier: 1, base: 'feint',     desc: '적 하나의 사기 -25, 다음 행동 봉쇄 (지력 차이)' },
+    lightning: { id: 'lightning', name: '번개',     mp: 30, range: 6, target: 'enemy', tier: 1, base: 'lightning', pow: 1.45, elem: 'thunder', desc: '낙뢰로 적 하나와 주변 적에게 큰 피해' },
+    fire3:     { id: 'fire3',     name: '대화계',   mp: 46, range: 7, target: 'enemy', tier: 3, base: 'fire',      pow: 2.25, elem: 'fire',  splash: 1, desc: '화계 최종 진화 — 사거리 7, 위력 2.25배, 주변까지 불길' },
+    water3:    { id: 'water3',    name: '대수계',   mp: 48, range: 7, target: 'enemy', tier: 3, base: 'water',     pow: 2.35, elem: 'water', splash: 1, desc: '수계 최종 진화 — 사거리 7, 위력 2.35배, 주변까지 물길' },
+    rockfall2: { id: 'rockfall2', name: '중낙석',   mp: 34, range: 6, target: 'enemy', tier: 2, base: 'rockfall',  pow: 1.7,  elem: 'rock',  desc: '낙석 진화 — 사거리 6, 위력 1.7배. 산·성벽 +30%' },
+    rockfall3: { id: 'rockfall3', name: '대낙석',   mp: 52, range: 7, target: 'enemy', tier: 3, base: 'rockfall',  pow: 2.5,  elem: 'rock',  splash: 1, desc: '낙석 최종 진화 — 사거리 7, 위력 2.5배, 주변까지 산사태' },
+    lightning2:{ id: 'lightning2',name: '천벌',     mp: 60, range: 7, target: 'enemy', tier: 3, base: 'lightning', pow: 2.6,  elem: 'thunder', splash: 1, desc: '번개 최종 진화 — 하늘의 벼락, 주변 적까지 강타' },
+    confuse2:  { id: 'confuse2',  name: '대혼란',   mp: 34, range: 6, target: 'enemy', tier: 2, base: 'confuse',   desc: '혼란 강화 — 3턴간 행동 불가 (지력 차이 확률 상승)' },
+    feint2:    { id: 'feint2',    name: '대허위',   mp: 32, range: 7, target: 'enemy', tier: 2, base: 'feint',     desc: '허위 강화 — 사기 -40, 다음 행동 봉쇄 (지력 차이)' },
     // --- 무도가
     focus:     { id: 'focus',     name: '투기 집중', mp: 7,  range: 1, target: 'self',  tier: 1, base: 'focus',     desc: '자신의 회심(치명타) +35% (2턴)' },
     breathe:   { id: 'breathe',   name: '기합 회복', mp: 12, range: 1, target: 'self',  tier: 1, base: 'breathe',   desc: '자신의 병력 30% 회복, MP +20' },
     focus2:    { id: 'focus2',    name: '금강 투기', mp: 18, range: 1, target: 'self',  tier: 2, base: 'focus',     desc: '회심 +60%, 공격 +20% (3턴), 병력 15% 회복' },
     // --- 수송병
-    resupply:  { id: 'resupply',  name: '보급 치유',   mp: 8,  range: 2, target: 'ally',  tier: 1, base: 'resupply',  pow: 0.25, desc: '아군 하나의 병력을 최대병력의 25% 회복' },
+    resupply:  { id: 'resupply',  name: '보급 치유',   mp: 8,  range: 3, target: 'ally',  tier: 1, base: 'resupply',  pow: 0.25, desc: '아군 하나의 병력을 최대병력의 25% 회복' },
     moraleUp:  { id: 'moraleUp',  name: '사기 회복',   mp: 8,  range: 1, target: 'self',  tier: 1, base: 'moraleUp',  desc: '자신과 인접 아군의 사기 +30' },
-    forcedMarch:{ id: 'forcedMarch', name: '강행군',   mp: 18, range: 2, target: 'ally',  tier: 1, base: 'forcedMarch', desc: '이미 행동한 아군 하나를 다시 움직이게 한다 (이동 +2)' },
-    defRepair: { id: 'defRepair', name: '방어 정비',   mp: 10, range: 2, target: 'ally',  tier: 1, base: 'defRepair', desc: '아군 하나의 방어 +40% (2턴), 병력 10% 회복' },
-    resupply2: { id: 'resupply2', name: '중보급 치유', mp: 16, range: 3, target: 'ally',  tier: 2, base: 'resupply',  pow: 0.42, desc: '보급 치유 진화 — 사거리 3, 최대병력 42% 회복' },
-    moraleUp2: { id: 'moraleUp2', name: '중사기 회복', mp: 16, range: 2, target: 'self',  tier: 2, base: 'moraleUp',  desc: '자신과 2칸 안 아군의 사기 +45' },
-    heal:      { id: 'heal',      name: '광역 치유',   mp: 26, range: 3, target: 'ally',  tier: 3, base: 'resupply',  pow: 0.65, splash: 1, desc: '대상과 주변 아군의 병력을 크게 회복 (지력 비례)' },
-    defRepair2:{ id: 'defRepair2',name: '대정비',      mp: 24, range: 3, target: 'ally',  tier: 3, base: 'defRepair', desc: '아군 하나와 인접 아군의 방어 +50%, 병력 20% 회복' }
+    forcedMarch:{ id: 'forcedMarch', name: '강행군',   mp: 18, range: 3, target: 'ally',  tier: 1, base: 'forcedMarch', desc: '이미 행동한 아군 하나를 다시 움직이게 한다 (이동 +3)' },
+    defRepair: { id: 'defRepair', name: '방어 정비',   mp: 10, range: 3, target: 'ally',  tier: 1, base: 'defRepair', desc: '아군 하나의 방어 +40% (2턴), 병력 10% 회복' },
+    resupply2: { id: 'resupply2', name: '중보급 치유', mp: 16, range: 5, target: 'ally',  tier: 2, base: 'resupply',  pow: 0.42, desc: '보급 치유 진화 — 사거리 5, 최대병력 42% 회복' },
+    moraleUp2: { id: 'moraleUp2', name: '중사기 회복', mp: 16, range: 3, target: 'self',  tier: 2, base: 'moraleUp',  desc: '자신과 3칸 안 아군의 사기 +45' },
+    heal:      { id: 'heal',      name: '광역 치유',   mp: 26, range: 5, target: 'ally',  tier: 3, base: 'resupply',  pow: 0.65, splash: 1, desc: '대상과 주변 아군의 병력을 크게 회복 (지력 비례)' },
+    defRepair2:{ id: 'defRepair2',name: '대정비',      mp: 24, range: 5, target: 'ally',  tier: 3, base: 'defRepair', desc: '아군 하나와 인접 아군의 방어 +50%, 병력 20% 회복' }
   };
   // CLASS_LINES.skills = skillTree의 전체 id 목록 (호환용)
   YG.CLASS_LINES.forEach(function (L) {

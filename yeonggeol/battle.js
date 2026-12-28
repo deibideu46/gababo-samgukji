@@ -7,10 +7,9 @@
   'use strict';
   const YG = root.YG, C = YG.Core, $ = C.$, $$ = C.$$;
   const OFF = YG.OFF;
-  // v2.4 — 육각(헥스) 전장 9×7 (maps-data.js) · 좌표계 viewBox 1000×(1000·265/396)
-  const W = 9, H = 7;
-  const VW = 1000, VH = 1000 * 265 / 396;
-  const HW = VW / (W + 0.5), HH = HW * 2 / Math.sqrt(3);
+  // v2.5 — 육각(헥스) 전장 18×14 (maps-data.js) · 좌표계 viewBox 1000×(1000·265/396)
+  const W = YG.V25.cols, H = YG.V25.rows;
+  const VW = 1000, HW = VW / (W + 0.5), HH = HW * 2 / Math.sqrt(3), VH = HH * (0.75 * H + 0.25);
   let B = null, uidSeq = 0, battleSeq = 0;
   const Battle = YG.Battle = {};
   const wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
@@ -33,13 +32,30 @@
   function hxCY(c, r) { return HH * 0.5 + r * 0.75 * HH; }
   function hxNX(c, r) { return hxCX(c, r) / VW; }
   function hxNY(c, r) { return hxCY(c, r) / VH; }
-  function hexPoints(c, r, sc) {
-    const cx = hxCX(c, r), cy = hxCY(c, r); let p = [];
-    for (let k = 0; k < 6; k++) {
-      const a = Math.PI / 180 * (60 * k - 30);
-      p.push((cx + HW * 0.5 * (sc || 0.96) * Math.cos(a)).toFixed(1) + ',' + (cy + HH * 0.5 * (sc || 0.96) * Math.sin(a)).toFixed(1));
+  function hexVerts(c, r, sc) {
+    const cx = hxCX(c, r), cy = hxCY(c, r); const out = [];
+    const k = sc || 0.985;
+    for (let i = 0; i < 6; i++) {
+      const a = Math.PI / 180 * (60 * i - 30);
+      out.push([cx + HW * 0.5 * k * Math.cos(a), cy + HH * 0.5 * k * Math.sin(a)]);
     }
-    return p.join(' ');
+    return out;
+  }
+  function hexPoints(c, r, sc) {
+    return hexVerts(c, r, sc).map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
+  }
+  // 변 k(0=오른쪽,1=오른아래,2=왼아래,3=왼쪽,4=왼위,5=오른위) 건너편 이웃 좌표
+  function edgeNeighbor(c, r, e) {
+    const odd = (r & 1);
+    let x, y;
+    if (e === 0) { x = c + 1; y = r; }
+    else if (e === 3) { x = c - 1; y = r; }
+    else if (e === 1) { x = c + (odd ? 1 : 0); y = r + 1; }
+    else if (e === 2) { x = c - (odd ? 0 : 1); y = r + 1; }
+    else if (e === 5) { x = c + (odd ? 1 : 0); y = r - 1; }
+    else { x = c - (odd ? 0 : 1); y = r - 1; }
+    if (x < 0 || y < 0 || x >= W || y >= H) return null;
+    return [x, y];
   }
   function isHqAlly(x, y) { return !!(B && B.hqAlly && B.hqAlly.x === x && B.hqAlly.y === y); }
   function isHqEnemy(x, y) { return !!(B && B.hqEnemy && B.hqEnemy.x === x && B.hqEnemy.y === y); }
@@ -230,14 +246,14 @@
   function computeReach(u) {
     const mt = moveType(u);
     const maxMove = effMove(u);
-    const dmap = {}; dmap[u.x + ',' + u.y] = 0;
+    const dmap = {}; const prev = {}; dmap[u.x + ',' + u.y] = 0;
     const frontier = [[u.x, u.y, 0]];
     while (frontier.length) {
       let bi = 0;
       for (let i = 1; i < frontier.length; i++) if (frontier[i][2] < frontier[bi][2]) bi = i;
       const cur = frontier.splice(bi, 1)[0]; const x = cur[0], y = cur[1], cst = cur[2];
       if (cst > dmap[x + ',' + y]) continue;
-      const dirs = YG.V24.neighbors(x, y);
+      const dirs = YG.V25.neighbors(x, y);
       for (let k = 0; k < dirs.length; k++) {
         const nx = dirs[k][0], ny = dirs[k][1];
         const occ = unitAt(nx, ny);
@@ -245,7 +261,7 @@
         const tc = terrAt(nx, ny).cost[mt]; if (tc >= 9) continue;
         const nc = cst + tc; if (nc > maxMove) continue;
         const key = nx + ',' + ny;
-        if (dmap[key] == null || nc < dmap[key]) { dmap[key] = nc; frontier.push([nx, ny, nc]); }
+        if (dmap[key] == null || nc < dmap[key]) { dmap[key] = nc; prev[key] = [x, y]; frontier.push([nx, ny, nc]); }
       }
     }
     const stand = [];
@@ -254,7 +270,21 @@
       const occ = unitAt(x, y);
       if (!occ || occ.uid === u.uid) stand.push([x, y, dmap[key]]);
     });
-    return { dist: dmap, stand: stand };
+    return { dist: dmap, stand: stand, prev: prev };
+  }
+  // 최단 이동 경로 (prev 추적) — 시작 칸 포함
+  function computePath(reach, u, tx, ty) {
+    if (!reach || !reach.prev) return null;
+    const out = []; let cur = [tx, ty]; let guard = 0;
+    while (!(cur[0] === u.x && cur[1] === u.y) && guard++ < 300) {
+      out.unshift(cur);
+      const pk = reach.prev[cur[0] + ',' + cur[1]];
+      if (!pk) return null;
+      cur = pk;
+    }
+    if (guard >= 300) return null;
+    out.unshift([u.x, u.y]);
+    return out;
   }
   function computeAttackMap(u, reach) {
     const map = {};
@@ -580,9 +610,9 @@
       const d = Math.max(2, Math.round((caster.atk * 0.5 - target.def * 0.25) * C.levelGapMul(caster.lv, target.lv) * (st.pow || 0.55) / 0.55));
       dmgTotal = d;
       target.hp = Math.max(0, target.hp - d); target.morale = Math.max(0, target.morale - 25);
-      target.buff = target.buff || {}; target.buff.slow = 2; target.buff.turns = Math.max(target.buff.turns || 0, 2);
+      target.buff = target.buff || {}; target.buff.slow = 3; target.buff.turns = Math.max(target.buff.turns || 0, 2);
       numText = '-' + d + ' 사기 -25'; cls = '';
-      note = st.name + ' — 다음 턴 이동 -2';
+      note = st.name + ' — 다음 턴 이동 -3';
       if (target.hp <= 0) { target.alive = false; dead = true; }
     } else if (base === 'siegeShot') {
       const tkey = YG.V24.terr(tk).key;
@@ -622,9 +652,9 @@
       });
       numText = '방어 +' + pct + '%' + (st.tier >= 3 ? ' · 피해 -15%' : ''); cls = 'heal'; note = st.tier >= 3 ? '대상과 인접 아군 2턴' : '자신과 인접 아군 2턴';
     } else if (base === 'moveUp') {
-      target.buff = target.buff || {}; target.buff.move = st.tier >= 2 ? 3 : 2; target.buff.turns = Math.max(target.buff.turns || 0, 2);
+      target.buff = target.buff || {}; target.buff.move = st.tier >= 2 ? 4 : 3; target.buff.turns = Math.max(target.buff.turns || 0, 2);
       if (st.tier >= 2) target.morale = Math.min(100, target.morale + 10);
-      numText = '이동 +' + (st.tier >= 2 ? 3 : 2) + (st.tier >= 2 ? ' 사기 +10' : ''); cls = 'heal'; note = st.name + ' · 2턴';
+      numText = '이동 +' + (st.tier >= 2 ? 4 : 3) + (st.tier >= 2 ? ' 사기 +10' : ''); cls = 'heal'; note = st.name + ' · 2턴';
     } else if (base === 'charge') {
       caster.buff = caster.buff || {}; caster.buff.charge = st.tier >= 2 ? 2 : 1;
       if (st.tier >= 2) { caster.buff.rage = 1; caster.buff.focus = Math.max(caster.buff.focus || 0, 1); caster.buff.turns = Math.max(caster.buff.turns || 0, 2); }
@@ -646,12 +676,12 @@
       healInfo = caster.hp - before;
       numText = '+' + healInfo + ' MP +20'; cls = 'heal'; note = '기합 회복';
     } else if (base === 'moraleUp') {
-      const rng = st.tier >= 2 ? 2 : 1, add = st.tier >= 2 ? 45 : 30;
+      const rng = st.tier >= 2 ? 3 : 2, add = st.tier >= 2 ? 45 : 30;
       [caster].concat(alive(caster.side).filter(function (a) { return a.uid !== caster.uid && dist(a, caster) <= rng; })).forEach(function (a) { a.morale = Math.min(100, a.morale + add); });
-      numText = '사기 +' + add; cls = 'heal'; note = st.tier >= 2 ? '자신과 2칸 안 아군' : '자신과 인접 아군';
+      numText = '사기 +' + add; cls = 'heal'; note = st.tier >= 2 ? '자신과 3칸 안 아군' : '자신과 인접 아군';
     } else if (base === 'forcedMarch') {
-      target.acted = false; target.buff = target.buff || {}; target.buff.move = 2; target.buff.turns = Math.max(target.buff.turns || 0, 2);
-      numText = '재행동!'; cls = 'heal'; note = '강행군 — 이미 행동한 아군이 다시 움직인다';
+      target.acted = false; target.buff = target.buff || {}; target.buff.move = 3; target.buff.turns = Math.max(target.buff.turns || 0, 2);
+      numText = '재행동!'; cls = 'heal'; note = '강행군 — 이미 행동한 아군이 다시 움직인다 (이동 +3)';
     } else if (base === 'defRepair') {
       const big = st.tier >= 3;
       const targets = big ? [target].concat(alive(caster.side).filter(function (a) { return a.uid !== target.uid && dist(a, target) <= 1; })) : [target];
@@ -874,30 +904,90 @@
     if (B.hover && B.hover.x === x && B.hover.y === y) cl += ' hover';
     return cl;
   }
+  // v2.5 — 레퍼런스풍 하이라이트: 이동 가능 범위 외곽선(파란 테두리) + 선택 유닛→목적지 이동 경로 화살표
+  function renderHighlights(f) {
+    const hl = f && f._hl; if (!hl) return;
+    let s = '';
+    const sel = B.sel ? unitByUid(B.sel) : null;
+    if (sel && B.mode === 'select' && B.reach && B.reach.dist && Object.keys(B.reach.dist).length) {
+      // 외곽선은 '도달 가능한 모든 칸(reach.dist)' 기준 — 아군이 서 있어 못 서는 칸도 영역 안으로 이어 그린다
+      const region = B.reach.dist;
+      const segs = [];
+      Object.keys(region).forEach(function (k) {
+        const p = k.split(','), x = Number(p[0]), y = Number(p[1]);
+        const vs = hexVerts(x, y, 0.975);
+        for (let e = 0; e < 6; e++) {
+          const nb = edgeNeighbor(x, y, e);
+          if (nb && region[nb[0] + ',' + nb[1]] != null) continue;
+          const a = vs[e], b = vs[(e + 1) % 6];
+          segs.push('M' + a[0].toFixed(1) + ' ' + a[1].toFixed(1) + 'L' + b[0].toFixed(1) + ' ' + b[1].toFixed(1));
+        }
+      });
+      if (segs.length) s += '<path class="hl-move" d="' + segs.join('') + '"/>';
+      // 이동 경로 화살표 (호버한 목적지까지)
+      if (B.hover) {
+        const hk = B.hover.x + ',' + B.hover.y;
+        if (B.moveSet[hk] && !(B.hover.x === sel.x && B.hover.y === sel.y)) {
+          const path = computePath(B.reach, sel, B.hover.x, B.hover.y);
+          if (path && path.length > 1) {
+            let d = '';
+            path.forEach(function (p, i) { const cx = hxCX(p[0], p[1]), cy = hxCY(p[0], p[1]); d += (i ? 'L' : 'M') + cx.toFixed(1) + ' ' + cy.toFixed(1); });
+            s += '<path class="hl-path" d="' + d + '"/>';
+            const a = path[path.length - 2], b = path[path.length - 1];
+            const ax = hxCX(a[0], a[1]), ay = hxCY(a[0], a[1]), bx = hxCX(b[0], b[1]), by = hxCY(b[0], b[1]);
+            const ang = Math.atan2(by - ay, bx - ax);
+            const ex = bx - Math.cos(ang) * HW * 0.10, ey = by - Math.sin(ang) * HW * 0.10;
+            const r = HW * 0.26, spread = 0.55;
+            const p1 = [(ex - r * Math.cos(ang - spread)).toFixed(1), (ey - r * Math.sin(ang - spread)).toFixed(1)];
+            const p2 = [(ex - r * Math.cos(ang + spread)).toFixed(1), (ey - r * Math.sin(ang + spread)).toFixed(1)];
+            s += '<polygon class="hl-arrow" points="' + ex.toFixed(1) + ',' + ey.toFixed(1) + ' ' + p1.join(',') + ' ' + p2.join(',') + '"/>';
+            s += '<circle class="hl-dest" cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="' + (HW * 0.36).toFixed(1) + '"/>';
+          }
+        }
+      }
+    }
+    hl.innerHTML = s;
+  }
+  function setHover(x, y) {
+    const f = el('bt-field'); if (!f || !f._polys) return;
+    const prev = B.hover; if (prev && prev.x === x && prev.y === y) return;
+    B.hover = { x: x, y: y };
+    [prev, B.hover].forEach(function (h) { if (!h) return; const p = f._polys[h.x + ',' + h.y]; if (p) p.setAttribute('class', hexClass(h.x, h.y)); });
+    renderHighlights(f);
+    const t = terrAt(x, y), uu = unitAt(x, y);
+    el('bt-terrain-name').textContent = t.name;
+    el('bt-terrain-def').textContent = '방어 +' + t.def + '%' + (uu ? ' · ' + uu.name : '');
+  }
   function unitInnerHTML(u) {
-    const hpPct = Math.max(0, u.hp / u.maxHp * 100);
     const badges = (u.commander ? '<i class="ub-cmd">★</i>' : '') + (u.confuse > 0 ? '<i class="ub-cf">?</i>' : '') + (u.buff && u.buff.turns > 0 ? '<i class="ub-bf">▲</i>' : '');
-    return '<div class="u-spr">' + spriteOfUnit(u) + '<span class="ub-box">' + badges + '</span></div>' +
-      '<div class="u-hp"><i style="width:' + hpPct + '%"></i></div>' +
+    return '<div class="u-spr">' + spriteOfUnit(u) + '<span class="ub-box">' + badges + '</span></div>';
+  }
+  // v2.5: 이름 알약·HP바는 모든 유닛 스프라이트 위의 별도 층(.bt-tags)에 그려 다른 유닛 스프라이트에 가리지 않게 한다
+  function tagInnerHTML(u) {
+    const hpPct = Math.max(0, u.hp / u.maxHp * 100);
+    return '<div class="u-hp"><i style="width:' + hpPct + '%"></i></div>' +
       '<div class="u-nm">' + C.esc(u.name) + '</div>';
   }
   function renderField() {
     const f = el('bt-field'); if (!f) return;
-    const M = YG.V24.maps[B.mapId];
-    // 전장(맵 그림)이 바뀌면 육각 칸·본진·유닛 층을 새로 만든다
+    const M = YG.V25.maps[B.mapId];
+    // 전장(맵 그림)이 바뀌면 육각 칸·하이라이트·본진·유닛 층을 새로 만든다
     if (f._seq !== B.fieldSeq || f._mapId !== B.mapId) {
       let svg = '';
       for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
-        svg += '<polygon class="hex" data-x="' + c + '" data-y="' + r + '" points="' + hexPoints(c, r) + '"><title>' + YG.V24.terr(B.grid[r][c]).name + '</title></polygon>';
+        svg += '<polygon class="hex" data-x="' + c + '" data-y="' + r + '" points="' + hexPoints(c, r) + '"><title>' + YG.V25.terr(B.grid[r][c]).name + '</title></polygon>';
       }
       let hqH = '';
-      if (B.hqAlly) hqH += '<div class="bt-hq ally" style="left:' + (hxNX(B.hqAlly.x, B.hqAlly.y) * 100).toFixed(2) + '%;top:' + (hxNY(B.hqAlly.x, B.hqAlly.y) * 100).toFixed(2) + '%">⚑ ' + (B.isDefense ? '수비 본진' : '아군 본진') + '</div>';
-      if (B.hqEnemy) hqH += '<div class="bt-hq enemy" style="left:' + (hxNX(B.hqEnemy.x, B.hqEnemy.y) * 100).toFixed(2) + '%;top:' + (hxNY(B.hqEnemy.x, B.hqEnemy.y) * 100).toFixed(2) + '%">⚑ ' + (B.isDefense ? '적 침공 본진' : '적군 본진') + '</div>';
+      // v2.5: 이름 알약과 겹치지 않게 깃발 글리프만 — 지형/이름은 하단 지형 패널과 툴팁에 표시
+      if (B.hqAlly) hqH += '<div class="bt-hq ally" title="' + (B.isDefense ? '수비 본진' : '아군 본진') + '" style="left:' + (hxNX(B.hqAlly.x, B.hqAlly.y) * 100).toFixed(2) + '%;top:' + (hxNY(B.hqAlly.x, B.hqAlly.y) * 100).toFixed(2) + '%">⚑</div>';
+      if (B.hqEnemy) hqH += '<div class="bt-hq enemy" title="' + (B.isDefense ? '적 침공 본진' : '적군 본진') + '" style="left:' + (hxNX(B.hqEnemy.x, B.hqEnemy.y) * 100).toFixed(2) + '%;top:' + (hxNY(B.hqEnemy.x, B.hqEnemy.y) * 100).toFixed(2) + '%">⚑</div>';
       f.innerHTML = '<img class="bt-map" src="' + M.img + '" alt="' + C.esc(M.name) + '">' +
         '<svg class="bt-hex" viewBox="0 0 ' + VW.toFixed(1) + ' ' + VH.toFixed(2) + '" preserveAspectRatio="none">' + svg + '</svg>' +
-        '<div class="bt-units" id="bt-units"></div>' + hqH;
+        '<svg class="bt-hl" viewBox="0 0 ' + VW.toFixed(1) + ' ' + VH.toFixed(2) + '" preserveAspectRatio="none"></svg>' +
+        '<div class="bt-units" id="bt-units"></div>' +
+        '<div class="bt-tags" id="bt-tags"></div>' + hqH;
       f._seq = B.fieldSeq; f._mapId = B.mapId;
-      f._polys = {};
+      f._polys = {}; f._hl = f.querySelector('.bt-hl');
       const ps = f.querySelectorAll('polygon.hex');
       for (let i = 0; i < ps.length; i++) f._polys[ps[i].dataset.x + ',' + ps[i].dataset.y] = ps[i];
     }
@@ -905,6 +995,7 @@
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const p = f._polys[x + ',' + y]; if (p) p.setAttribute('class', hexClass(x, y));
     }
+    renderHighlights(f);
     // 유닛 층 — DOM 재사용으로 이동·공격 프레임 애니메이션 유지
     const layer = el('bt-units'); if (!layer) return;
     const keep = {};
@@ -953,6 +1044,23 @@
     });
     // 사라진 유닛 노드 제거
     Array.prototype.slice.call(layer.children).forEach(function (n) { if (!keep[n.dataset.uid]) n.remove(); });
+    // v2.5: 이름·HP 층 갱신
+    const tl = el('bt-tags'); if (!tl) return;
+    const keepT = {};
+    B.units.forEach(function (u) {
+      if (!u.alive) return;
+      keepT[u.uid] = 1;
+      let tn = tl.querySelector('.utag[data-uid="' + u.uid + '"]');
+      const pc = hxNX(u.x, u.y) * 100, pt = hxNY(u.x, u.y) * 100;
+      if (!tn) {
+        tn = document.createElement('div'); tn.dataset.uid = u.uid; tn.innerHTML = tagInnerHTML(u);
+        tl.appendChild(tn);
+      }
+      tn.className = 'utag ' + u.side + (u.acted && u.side === 'ally' ? ' acted' : '') + (B.sel === u.uid ? ' sel' : '') + (B.inspect === u.uid ? ' insp' : '');
+      tn.style.left = pc + '%'; tn.style.top = pt + '%';
+      const thp = tn.querySelector('.u-hp i'); if (thp) thp.style.width = Math.max(0, u.hp / u.maxHp * 100) + '%';
+    });
+    Array.prototype.slice.call(tl.children).forEach(function (n) { if (!keepT[n.dataset.uid]) n.remove(); });
   }
   function renderMinimap() {
     const cv = el('bt-mini-canvas'); if (!cv) return;
@@ -1093,12 +1201,15 @@
     const sc = el('bt-scroll');
     const availW = (sc ? sc.clientWidth : wrap.clientWidth) - 10;
     const availH = (sc ? sc.clientHeight : window.innerHeight) - 92;
-    // v2.4: 전장 그림(396:265) 비율 그대로 전체가 한눈에 들어오는 맞춤 너비(px)
+    // v2.5: 전장 그림(396:265) 비율 그대로 전체가 한눈에 들어오는 맞춤 너비(px)
     const aspect = 396 / 265;
     let fw = Math.floor(Math.min(availW, Math.max(180, availH) * aspect));
     fw = Math.max(320, Math.min(1600, fw));
+    // 좌은 화면(모바일): 18×14 헥스와 이름표를 읽을 수 있는 최소 크기로 기본 확대 + 미니맵/드래그 탐색
+    if (availW < 640) fw = Math.max(fw, Math.min(660, Math.round(availW * 1.68)));
     if (B) B.ts = fw;
     f.style.setProperty('--fw', fw + 'px');
+    const zl = el('bt-zoom-label'); if (zl) zl.textContent = Math.round(fw) + 'px';
   }
   Battle.zoom = function (dir) {
     if (!B) return;
@@ -1427,6 +1538,14 @@
       f.addEventListener('click', function (ev) {
         const tile = ev.target.closest ? ev.target.closest('.hex') : null;
         if (tile) onTileClick(Number(tile.dataset.x), Number(tile.dataset.y));
+      });
+      // v2.5: 마우스 호버로 이동 경로 화살표 미리보기
+      f.addEventListener('pointermove', function (ev) {
+        if (!B || B.busy || B.ended) return;
+        if (ev.pointerType === 'touch') return;
+        const tile = ev.target.closest ? ev.target.closest('.hex') : null;
+        if (!tile) return;
+        setHover(Number(tile.dataset.x), Number(tile.dataset.y));
       });
     }
     const ab = el('bt-actions');

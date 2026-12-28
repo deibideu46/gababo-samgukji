@@ -27,6 +27,7 @@
     document.body.dataset.screen = name;
     window.scrollTo(0, 0);
     bgmForScreen(name);
+    if (name !== 'town' && UI.stopTownAnim) UI.stopTownAnim();
   };
   UI.currentScreen = function () { return curScreen; };
 
@@ -332,26 +333,108 @@
     });
   }
 
-  // ---------- 마을 (주민 애니메이션) ----------
+  // ---------- 마을 (주민 애니메이션: 실제 포석 도로를 따라 걷는다) ----------
   let townCastle = null;
+  // 마을 배경(1566×988) 위 실제 포석 도로 중심선 — 퍼센트 좌표 (x%, y%)
+  const TOWN_ROADS = {
+    main:  [[4,93],[15,85],[26,77],[37,69],[46,63],[53,58],[58,53],[63,47],[68,40],[73,33],[78,27],[84,21],[90,16],[96,11]],
+    right: [[53,58],[58,60],[64,64],[70,68],[77,72],[83,76],[86,79]],
+    upper: [[31,25],[36,22],[43,27],[50,32],[56,37],[60,43],[63,47]]
+  };
+  const TOWN_W = 1566, TOWN_H = 988;
+  // 상인·백성·병사·아낙 등 9명 — 서로 다른 도로·속도·출발점
   const VILLAGERS = [
-    { cls: 'v-h', top: 58, dur: 16, delay: -2, dist: 62, look: 0 },
-    { cls: 'v-h', top: 70, dur: 21, delay: -9, dist: 70, look: 1 },
-    { cls: 'v-h', top: 47, dur: 19, delay: -14, dist: 54, look: 2 },
-    { cls: 'v-h rev', top: 76, dur: 24, delay: -5, dist: 60, look: 3 },
-    { cls: 'v-v', left: 26, dur: 18, delay: -3, dist: 52, look: 1 },
-    { cls: 'v-v rev', left: 73, dur: 22, delay: -11, dist: 48, look: 2 },
-    { cls: 'v-h', top: 63, dur: 27, delay: -17, dist: 80, look: 0 }
+    { road: 'main',  from: 0.02, dir:  1, speed: 60, look: 0, scale: 1.00 },
+    { road: 'main',  from: 0.24, dir:  1, speed: 47, look: 1, scale: 0.94 },
+    { road: 'main',  from: 0.50, dir: -1, speed: 66, look: 2, scale: 1.05 },
+    { road: 'main',  from: 0.76, dir: -1, speed: 53, look: 3, scale: 0.96 },
+    { road: 'main',  from: 0.38, dir:  1, speed: 39, look: 2, scale: 0.90 },
+    { road: 'right', from: 0.04, dir:  1, speed: 45, look: 1, scale: 0.98 },
+    { road: 'right', from: 0.66, dir: -1, speed: 55, look: 0, scale: 0.92 },
+    { road: 'upper', from: 0.06, dir:  1, speed: 51, look: 3, scale: 1.00 },
+    { road: 'upper', from: 0.74, dir: -1, speed: 43, look: 2, scale: 0.95 }
   ];
-  function villagerHTML() {
-    return VILLAGERS.map(function (v, i) {
-      const st = '--dur:' + v.dur + 's;--delay:' + v.delay + 's;--dist:' + v.dist + '%;' + (v.cls.indexOf('v-v') >= 0 ? 'left:' + v.left + '%;' : 'top:' + v.top + '%;');
-      return '<span class="vil ' + v.cls + '" style="' + st + '" data-look="' + v.look + '"><i class="vil-in">' + YGArt.villagerSVG(v.look, i) + '</i></span>';
-    }).join('');
+  const TOWN_ROAD_CACHE = {};
+  function townRoad(key) {
+    if (TOWN_ROAD_CACHE[key]) return TOWN_ROAD_CACHE[key];
+    const pts = TOWN_ROADS[key]; let acc = 0; const arr = [];
+    for (let i = 0; i < pts.length; i++) {
+      const x = pts[i][0] / 100 * TOWN_W, y = pts[i][1] / 100 * TOWN_H;
+      if (i) acc += Math.sqrt((x - arr[i - 1].x) * (x - arr[i - 1].x) + (y - arr[i - 1].y) * (y - arr[i - 1].y));
+      arr.push({ x: x, y: y, s: acc });
+    }
+    return (TOWN_ROAD_CACHE[key] = { pts: arr, len: acc });
   }
-  UI.villagerHTML = villagerHTML;
+  function townPos(road, s) {
+    const p = road.pts; if (s <= 0) return p[0]; if (s >= road.len) return p[p.length - 1];
+    let i = 1; while (i < p.length - 1 && p[i].s < s) i++;
+    const a = p[i - 1], b = p[i]; const seg = (b.s - a.s) || 1; const t = (s - a.s) / seg;
+    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+  }
+  var townRaf = null, townNpcs = [], townStageId = null;
+  // 배경 그림이 object-fit:cover로 잘려도 주민 좌표가 그림과 정확히 겹치도록, 그림이 실제로 그려진 상자에 층을 맞춘다
+  function fitTownLayer() {
+    const stage = $('.town-stage'), layer = $('#town-villagers'); if (!stage || !layer) return;
+    const sw = stage.clientWidth, sh = stage.clientHeight; if (!sw || !sh) return;
+    const sc = Math.max(sw / TOWN_W, sh / TOWN_H);
+    const dw = TOWN_W * sc, dh = TOWN_H * sc;
+    layer.style.left = ((sw - dw) / 2).toFixed(1) + 'px';
+    layer.style.top = ((sh - dh) / 2).toFixed(1) + 'px';
+    layer.style.width = dw.toFixed(1) + 'px'; layer.style.height = dh.toFixed(1) + 'px';
+    layer.style.right = 'auto'; layer.style.bottom = 'auto';
+  }
+  function placeNpc(n) {
+    const p = townPos(n.road, n.s); n.x = p.x; n.y = p.y;
+    n.el.style.left = (p.x / TOWN_W * 100).toFixed(2) + '%';
+    n.el.style.top = (p.y / TOWN_H * 100).toFixed(2) + '%';
+    n.el.style.zIndex = String(10 + Math.round(p.y / 8));
+  }
+  function stepNpc(n, dt) {
+    if (n.wait > 0) {
+      n.wait -= dt;
+      if (n.wait <= 0) { n.dir = -n.dir; n.el.classList.toggle('flip', n.dir < 0); n.el.classList.remove('idle'); }
+      return;
+    }
+    n.s += n.dir * n.cfg.speed * dt;
+    if (n.s >= n.road.len) { n.s = n.road.len; n.wait = 0.5; n.el.classList.add('idle'); }
+    else if (n.s <= 0) { n.s = 0; n.wait = 0.5; n.el.classList.add('idle'); }
+    placeNpc(n);
+  }
+  function stopTownAnim() { if (townRaf) { cancelAnimationFrame(townRaf); townRaf = null; } townStageId = null; }
+  function startTownAnim(force) {
+    const layer = $('#town-villagers'); if (!layer) return;
+    if (townRaf && !force && townStageId === townCastle) { fitTownLayer(); return; }
+    stopTownAnim();
+    townStageId = townCastle;
+    townNpcs = VILLAGERS.map(function (v, i) {
+      const road = townRoad(v.road);
+      const el = document.createElement('span');
+      el.className = 'vil' + (v.dir < 0 ? ' flip' : '');
+      el.dataset.i = String(i); el.dataset.road = v.road; el.dataset.look = String(v.look);
+      el.style.setProperty('--sc', String(v.scale));
+      el.innerHTML = '<i class="vil-flip"><i class="vil-in">' + YGArt.villagerSVG(v.look, i) + '</i></i>';
+      return { cfg: v, road: road, s: v.from * road.len, dir: v.dir, wait: 0, x: 0, y: 0, el: el };
+    });
+    layer.innerHTML = '';
+    townNpcs.forEach(function (n) { layer.appendChild(n.el); placeNpc(n); });
+    fitTownLayer();
+    let last = (root.performance && performance.now) ? performance.now() : Date.now();
+    function frame(now) {
+      const dt = Math.min(0.06, Math.max(0, (now - last) / 1000)); last = now;
+      for (let i = 0; i < townNpcs.length; i++) stepNpc(townNpcs[i], dt);
+      townRaf = requestAnimationFrame(frame);
+    }
+    townRaf = requestAnimationFrame(frame);
+  }
+  UI.stopTownAnim = stopTownAnim;
+  UI.startTownAnim = startTownAnim;
+  UI.townNpc = function () {
+    return townNpcs.map(function (n) { return { i: Number(n.el.dataset.i), road: n.cfg.road, x: Math.round(n.x * 10) / 10, y: Math.round(n.y * 10) / 10, dir: n.dir, wait: n.wait > 0 }; });
+  };
+  UI.townNpcHTML = function () { return townNpcs; };
+  if (root.addEventListener) root.addEventListener('resize', function () { if (UI.currentScreen() === 'town') fitTownLayer(); });
 
-  function enterTown(id) { townCastle = id; UI.showScreen('town'); renderTown(); }
+  function enterTown(id) { townCastle = id; UI.showScreen('town'); startTownAnim(true); renderTown(); }
   function renderTown() {
     const S = C.state(), cd = YG.castleById[townCastle], cs = S.castles[townCastle];
     $('#town-name').textContent = cd.name + ' 마을';
@@ -364,7 +447,7 @@
     $('#ts-loc').textContent = cd.name + ' (' + cd.size + ')';
     $('#ts-dev').textContent = cs.dev + ' / 100';
     const tsAct = $('#ts-actions'); if (tsAct) tsAct.textContent = S.actions.left + ' / ' + S.actions.max;
-    const tv = $('#town-villagers'); if (tv) tv.innerHTML = villagerHTML();
+    startTownAnim();
     const legId = YG.LEGEND_BY_CASTLE[townCastle], leg = ITEMS[legId];
     const sea = C.season();
     $('#town-msg').innerHTML = (cs.dev >= 100
@@ -942,7 +1025,7 @@
   }
   function S_yearMonth() { const S = C.state(); return S.year + '년 ' + S.month + '월'; }
 
-  const HELP_HTML = '<h2 class="m-title">📖 가바보영걸삼국 v2.4 — 게임 방법</h2>' +
+  const HELP_HTML = '<h2 class="m-title">📖 가바보영걸삼국 v2.5 — 게임 방법</h2>' +
     '<div class="help">' +
     '<h4>흐름 (한 턴 = 한 달)</h4><ol><li>타이틀 <b>새로 시작</b> → 오프닝 → <b>시나리오 7종</b>(184 황건의 난 · 190 반동탁 연합 · 194 군웅할거 · 200 관도대전 · 208 적벽대전 · 214 익주 평정 · 220 삼국정립) → <b>세력(군주) 선택</b> → 중국지도(42성).</li>' +
     '<li>모든 장수는 <b>Lv.1</b>에서 출발. <b>다음 달 ▶</b>을 누르면 정확히 <b>1개월</b>이 지나고(계절: 봄·여름·가을·겨울), 성 수입과 함께 <b>행동 횟수 ' + YG.ACTIONS_PER_MONTH + '회</b>가 회복됩니다.</li>' +
@@ -967,7 +1050,7 @@
     '<li>전장 <b>양끝에 아군 본진(푸른 깃발)</b>과 <b>적군 본진(붉은 깃발)</b>이 있고, 전투 시작 시 <b>전장 전체가 한눈에 들어오는 맞춤 배율</b>로 열립니다 (＋/－·핀치로 확대).</li>' +
     '<li><b>승리</b>: 적 대장(★) 격파 또는 적 본진 점령 · <b>패배</b>: 아군 대장(★) 격파 또는 아군 본진 점령.</li>' +
     '<li>성 공략전은 1단계 야전장에서 적 대장을 격파하거나 <b>적 본진을 점령</b>하면 적이 성으로 후퇴 → <b>2단계 공성전</b>(성문·성벽·내성)으로 이어집니다.</li>' +
-    '<li><b>v2.4 육각 전장(30종)</b>: 전장마다 9×7 육각 칸이 그림의 길·다리·성문·계단·도하에 맞춰 배치됩니다. 붉은 점선 칸(물·절벽·성벽·건물)은 이동 불가, 파란 칸은 이동 가능, 빨간 칸은 공격, 보라 칸은 책략 범위입니다.</li>' +
+    '<li><b>v2.5 육각 전장(30종)</b>: 전장마다 <b>18×14 촘촘한 육각 칸</b>이 그림의 강·다리·성문·계단·도하·성벽에 맞춰 배치됩니다. 이동 가능한 파란 칸은 밝은 파란 외곽선으로 둘러지고, 목적지에 마우스를 올리면 <b>노란 이동 경로 화살표</b>가 미리 보입니다. 빨간 칸은 공격, 보라 칸은 책략 범위이며 물·절벽·성벽·건물 위에는 설 수 없습니다.</li>' +
     '<li><b>전장 양끝에 아군·적군 본진</b>이 있고, 공격측은 본진 근처에서, 수비측은 성문·다리 앞·길목·고지 등 방어에 유리한 거점에서 시작합니다(수비전은 아군이 수비측).</li>' +
     '<li>병종은 11계열×3단계(33종) 각각 대기(0~1)·이동(2~3)·공격(4~7) 프레임 스프라이트로 표시되며, 승급하면 외형이 바뀝니다.</li></ul>' +
     '<h4>군주 포로 · 후계자 승계 · 감옥(1년)</h4><ul>' +

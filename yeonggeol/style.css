@@ -164,10 +164,15 @@ svg.pt-svg{display:block;width:100%;height:100%}
 .town-stage>img{width:100%;height:100%;object-fit:cover;display:block}
 .town-devbar{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(0,0,0,.55)}
 .town-devbar i{display:block;height:100%;background:linear-gradient(90deg,#c8962f,#ffe27a);transition:width .4s}
-.hotspot{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;cursor:pointer;padding:0;min-width:48px;min-height:48px}
-.hotspot i{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%, #fff3c4, #d9a53a 55%, #7a5416);box-shadow:0 0 0 4px rgba(255,220,130,.28), 0 2px 6px rgba(0,0,0,.7);animation:pulse 1.9s infinite}
-.hotspot span{font-size:11.5px;font-weight:800;color:#fff4d4;background:rgba(8,14,24,.88);border:1px solid rgba(226,189,107,.7);border-radius:6px;padding:2px 6px;white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,.55)}
-.hotspot:active i{transform:scale(.9)}
+.hotspot{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;cursor:pointer;padding:0;min-width:44px;min-height:44px;z-index:5}
+/* v2.5: 커다란 노란 공 → 작은 금빛 핀 마커(은은한 물결 링) */
+.hotspot i{position:relative;width:13px;height:13px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:linear-gradient(135deg,#ffe9a8,#e3b44a 55%,#9a6b1e);box-shadow:0 0 0 1.5px rgba(20,14,4,.72),0 0 7px 1px rgba(255,214,110,.55),0 2px 3px rgba(0,0,0,.55);animation:hotBob 2.4s ease-in-out infinite}
+.hotspot i::after{content:'';position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;border-radius:50%;background:#fff7dc;box-shadow:0 0 3px #fff3c4}
+.hotspot i::before{content:'';position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;border:1px solid rgba(255,224,140,.8);transform:rotate(45deg);animation:hotRing 2.4s ease-out infinite;pointer-events:none}
+.hotspot span{font-size:11px;font-weight:800;color:#fff4d4;background:rgba(8,14,24,.84);border:1px solid rgba(226,189,107,.6);border-radius:6px;padding:2px 6px;white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,.5)}
+.hotspot:active i{transform:rotate(-45deg) scale(.86)}
+@keyframes hotBob{0%,100%{translate:0 0}50%{translate:0 -2.5px}}
+@keyframes hotRing{0%{transform:rotate(45deg) scale(.8);opacity:.85}70%{transform:rotate(45deg) scale(2.6);opacity:0}100%{transform:rotate(45deg) scale(2.6);opacity:0}}
 .town-msg{background:rgba(8,14,24,.85);border:1px solid var(--gold-d);border-radius:8px;padding:8px 12px;font-size:12.5px;color:#e6d7b4;line-height:1.5}
 .town-msg b{color:#ffe27a}
 .town-side{flex:0 0 290px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(180deg,#0f1d31,#0a1424);border:2px solid var(--gold-d);border-radius:12px;padding:10px;min-height:0}
@@ -685,25 +690,25 @@ svg.pt-svg{display:block;width:100%;height:100%}
 #screen-map[data-season="autumn"] .map-season-overlay{background:radial-gradient(circle at 50% 45%, rgba(255,150,70,.14), transparent 62%)}
 #screen-map[data-season="winter"] .map-season-overlay{background:radial-gradient(circle at 50% 40%, rgba(170,210,255,.16), transparent 65%)}
 .map-season-overlay{position:absolute;inset:0;pointer-events:none;z-index:1;transition:background .6s}
-/* ---- 마을 주민 애니메이션 ---- */
+/* ---- 마을 주민 애니메이션 (v2.5: JS 웨이포인트 도보 — 실제 도로 위를 걸어 다닌다) ---- */
 .town-villagers{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
-.vil{position:absolute;display:block;will-change:transform}
-.vil-in{display:block;width:34px;height:34px;animation:vilBob .42s ease-in-out infinite alternate;filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))}
-.vil-svg{width:100%;height:100%;display:block}
-.vil.v-h{left:0;animation:vilH var(--dur,18s) linear var(--delay,0s) infinite alternate}
-.vil.v-h.rev{animation-name:vilHrev}
-.vil.v-v{top:0;animation:vilV var(--dur,18s) linear var(--delay,0s) infinite alternate}
-.vil.v-v.rev{animation-name:vilVrev}
-.vil.v-h .vil-in{--flip:1}
-.vil.v-h.rev .vil-in{transform:scaleX(-1)}
-.vil.v-h.rev{animation-name:vilHrev}
-.vil.rev .vil-in{transform:scaleX(-1)}
-@keyframes vilH{from{transform:translateX(-6%)}to{transform:translateX(var(--dist,60%))}}
-@keyframes vilHrev{from{transform:translateX(calc(var(--dist,60%) + 8px))}to{transform:translateX(4%)}}
-@keyframes vilV{from{transform:translateY(-4%)}to{transform:translateY(var(--dist,50%))}}
-@keyframes vilVrev{from{transform:translateY(calc(var(--dist,50%) + 8px))}to{transform:translateY(2%)}}
-@keyframes vilBob{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-2px) rotate(2deg)}}
-.vil.v-h.rev .vil-in{animation:vilBob .42s ease-in-out infinite alternate}
+.vil{position:absolute;display:block;width:5.6%;aspect-ratio:1/1;height:auto;transform:translate(-50%,-96%);will-change:left,top;pointer-events:none}
+.vil-flip{display:block;width:100%;height:100%;transition:none}
+.vil.flip .vil-flip{transform:scaleX(-1)}
+.vil-in{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5));animation:vilBob .36s ease-in-out infinite alternate}
+.vil-svg{width:100%;height:100%;display:block;overflow:visible}
+.vil-in .v-leg{transform-box:fill-box;transform-origin:50% 0%}
+.vil-in .v-leg.l{animation:vilLegL .34s ease-in-out infinite alternate}
+.vil-in .v-leg.r{animation:vilLegR .34s ease-in-out infinite alternate}
+.vil-in .v-arm{transform-box:fill-box;transform-origin:50% 0%}
+.vil-in .v-arm.l{animation:vilArmL .34s ease-in-out infinite alternate}
+.vil-in .v-arm.r{animation:vilArmR .34s ease-in-out infinite alternate}
+.vil.idle .vil-in,.vil.idle .vil-in .v-leg,.vil.idle .vil-in .v-arm{animation-play-state:paused}
+@keyframes vilBob{from{transform:translateY(0)}to{transform:translateY(-2.6%)}}
+@keyframes vilLegL{from{transform:rotate(17deg)}to{transform:rotate(-17deg)}}
+@keyframes vilLegR{from{transform:rotate(-17deg)}to{transform:rotate(17deg)}}
+@keyframes vilArmL{from{transform:rotate(12deg)}to{transform:rotate(-12deg)}}
+@keyframes vilArmR{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
 .town-act-note{display:block;margin-top:3px;font-size:10.5px;color:#b9c9b0;line-height:1.45}
 /* ---- 상점 · 구매 대상 선택 ---- */
 .pick-list{display:flex;flex-direction:column;gap:6px;margin:6px 0}
@@ -798,7 +803,7 @@ svg.pt-svg{display:block;width:100%;height:100%}
 .tile.move.srange::after{background:rgba(120,120,230,.30);box-shadow:inset 0 0 0 2px rgba(198,158,255,.85)}
 @media (max-width:899px){ .bt-hud .bt-mini canvas{width:88px;height:60px} .bt-scroll{padding-top:72px} }
 @media (max-width:899px){
-  .bt-field-wrap{height:min(54dvh,480px);min-height:320px;flex:0 0 auto;width:100%}
+  .bt-field-wrap{height:min(60dvh,520px);min-height:320px;flex:0 0 auto;width:100%}
   .bt-body{align-items:stretch}
 }
 /* ---- 지도 노드 라벨 간소화 (도시명 1줄 + 규모 배지) ---- */
@@ -913,24 +918,32 @@ svg.pt-svg{display:block;width:100%;height:100%}
 .bt-field{display:block!important;position:relative;width:var(--fw,620px);height:auto;aspect-ratio:396/265;overflow:hidden;flex:0 0 auto;margin:0 auto;border-radius:8px;background:#0d131c;box-shadow:0 10px 30px rgba(0,0,0,.7),0 0 0 2px #6c5524,0 0 0 4px #1c1608;touch-action:manipulation;z-index:2}
 .bt-field .bt-map{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;pointer-events:none;user-select:none}
 .bt-field .bt-hex{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2}
-.bt-hex polygon.hex{fill:rgba(0,0,0,0);stroke:rgba(255,255,255,.26);stroke-width:2;cursor:pointer;transition:fill .1s}
-.bt-hex polygon.hex.blk{stroke:rgba(255,90,70,.30);stroke-dasharray:5 5;cursor:not-allowed}
-.bt-hex polygon.hex.hover{fill:rgba(255,255,255,.13)}
-.bt-hex polygon.hex.move{fill:rgba(70,150,255,.42);stroke:rgba(170,215,255,.98);stroke-width:3.2}
-.bt-hex polygon.hex.srange{fill:rgba(150,110,230,.06);stroke:rgba(198,158,255,.50);stroke-width:1.6;stroke-dasharray:7 5}
-.bt-hex polygon.hex.move.srange{fill:rgba(70,150,255,.36);stroke:rgba(170,215,255,.95);stroke-width:3;stroke-dasharray:none}
-.bt-hex polygon.hex.atk{fill:rgba(232,62,50,.42);stroke:rgba(255,130,110,.98);stroke-width:3;animation:atkpulse 1s infinite}
-.bt-hex polygon.hex.strat{fill:rgba(168,92,255,.48);stroke:rgba(226,196,255,.98);stroke-width:3;animation:atkpulse 1s infinite}
-.bt-hex polygon.hex.active{fill:rgba(255,226,122,.16);stroke:#ffe27a;stroke-width:6}
-.bt-hex polygon.hex.hq-ally{stroke:#5bc8ff;stroke-width:6;fill:rgba(70,160,255,.12)}
-.bt-hex polygon.hex.hq-enemy{stroke:#ff6a5a;stroke-width:6;fill:rgba(255,90,70,.12)}
-.bt-hex polygon.hex.hq-ally.move,.bt-hex polygon.hex.hq-enemy.move{fill:rgba(70,150,255,.36)}
+/* v2.5 — 18×14 촘촘한 육각 그리드: 얇고 은은한 반투명 선 (전장 일러스트를 가리지 않는다) */
+.bt-hex polygon.hex{fill:rgba(0,0,0,0);stroke:rgba(255,255,255,.30);stroke-width:.85;stroke-linejoin:round;cursor:pointer;transition:fill .1s}
+.bt-hex polygon.hex.blk{fill:rgba(0,0,0,.13);stroke:rgba(255,255,255,.19);stroke-width:.75;cursor:not-allowed}
+.bt-hex polygon.hex.hover{fill:rgba(255,255,255,.10);stroke:rgba(255,255,255,.42);stroke-width:.9}
+.bt-hex polygon.hex.move{fill:rgba(92,165,255,.20);stroke:rgba(150,205,255,.26);stroke-width:.5}
+.bt-hex polygon.hex.move.hover{fill:rgba(120,190,255,.38);stroke:rgba(210,235,255,.9);stroke-width:.9}
+.bt-hex polygon.hex.srange{fill:rgba(150,110,230,.10);stroke:rgba(198,158,255,.34);stroke-width:.6;stroke-dasharray:2.4 1.8}
+.bt-hex polygon.hex.move.srange{fill:rgba(92,165,255,.26);stroke:rgba(150,205,255,.26);stroke-width:.5}
+.bt-hex polygon.hex.atk{fill:rgba(238,72,56,.36);stroke:rgba(255,150,130,.86);stroke-width:.9;animation:atkpulse 1.1s infinite}
+.bt-hex polygon.hex.strat{fill:rgba(168,92,255,.44);stroke:rgba(230,200,255,.95);stroke-width:.9;animation:atkpulse 1s infinite}
+.bt-hex polygon.hex.active{fill:rgba(255,226,122,.16);stroke:#ffe27a;stroke-width:1.5}
+.bt-hex polygon.hex.hq-ally{stroke:#63c8ff;stroke-width:1.9;fill:rgba(70,160,255,.16)}
+.bt-hex polygon.hex.hq-enemy{stroke:#ff6a5a;stroke-width:1.9;fill:rgba(255,90,70,.16)}
+.bt-hex polygon.hex.hq-ally.move,.bt-hex polygon.hex.hq-enemy.move{fill:rgba(92,165,255,.26)}
 .bt-hex polygon.hex.taken{opacity:.45}
-.bt-hq{position:absolute;transform:translate(-50%,-116%);z-index:4;font-size:clamp(8px,calc(var(--fw,600px)*.0185),13px);font-weight:800;padding:1px 5px;border-radius:5px;white-space:nowrap;pointer-events:none;border:1px solid;line-height:1.4;text-shadow:0 1px 2px #000}
-.bt-hq.ally{background:rgba(8,30,60,.88);color:#bfe6ff;border-color:#5bc8ff}
-.bt-hq.enemy{background:rgba(60,8,8,.88);color:#ffd0c8;border-color:#ff6a5a}
+/* v2.5 — 하이라이트 층: 이동 범위 외곽 파란 테두리 + 이동 경로 노란 화살표 */
+.bt-field .bt-hl{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2;pointer-events:none}
+.bt-hl path.hl-move{fill:none;stroke:#9fd4ff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2.5px rgba(90,175,255,.95))}
+.bt-hl path.hl-path{fill:none;stroke:#ffd75e;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:5 3.2;filter:drop-shadow(0 0 2px rgba(0,0,0,.85))}
+.bt-hl polygon.hl-arrow{fill:#ffe27a;stroke:#3a2600;stroke-width:.7;filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}
+.bt-hl circle.hl-dest{fill:rgba(255,226,122,.22);stroke:#ffe27a;stroke-width:1.6}
+.bt-hq{position:absolute;transform:translate(-50%,-58%);z-index:2;font-size:clamp(11px,calc(var(--fw,600px)*.026),24px);font-weight:900;line-height:1;pointer-events:none;text-shadow:0 1px 2px #000,0 0 6px currentColor}
+.bt-hq.ally{color:#8fd8ff}
+.bt-hq.enemy{color:#ff8a7a}
 .bt-units{position:absolute;inset:0;z-index:3;pointer-events:none}
-.bt-units .unit{position:absolute;width:14.2%;aspect-ratio:1/1;transform:translate(-50%,-84%);display:block;transition:left .26s ease-out, top .26s ease-out;pointer-events:none;z-index:2}
+.bt-units .unit{position:absolute;width:8.4%;aspect-ratio:1/1;transform:translate(-50%,-84%);display:block;transition:left .28s ease-out, top .28s ease-out;pointer-events:none;z-index:2}
 .bt-units .unit.sel{z-index:6}
 .bt-units .unit.insp{z-index:5}
 .bt-units .unit .u-spr{position:relative;width:100%;height:100%;display:block}
@@ -938,17 +951,24 @@ svg.pt-svg{display:block;width:100%;height:100%}
 .bt-units .unit.ally .u-spr .spr{filter:drop-shadow(0 0 1.5px rgba(91,184,255,.95)) drop-shadow(0 2px 2px rgba(0,0,0,.72))}
 .bt-units .unit.enemy .u-spr .spr{filter:drop-shadow(0 0 1.5px rgba(255,91,77,.95)) drop-shadow(0 2px 2px rgba(0,0,0,.72))}
 .bt-units .unit.acted .u-spr .spr{filter:grayscale(.85) brightness(.72)}
-.bt-units .unit.sel .u-spr{outline:2px solid #ffe27a;outline-offset:-2px;border-radius:8px;box-shadow:0 0 10px rgba(255,226,122,.65)}
-.bt-units .unit.insp .u-spr{outline:2px dashed #fff;outline-offset:-2px;border-radius:8px}
+.bt-units .unit.sel .u-spr{outline:1.5px solid #ffe27a;outline-offset:-1px;border-radius:6px;box-shadow:0 0 8px rgba(255,226,122,.65)}
+.bt-units .unit.insp .u-spr{outline:1.5px dashed #fff;outline-offset:-1px;border-radius:6px}
 .bt-units .unit.spawn{animation:unitSpawn .22s ease-out}
 @keyframes unitSpawn{from{opacity:0;transform:translate(-50%,-84%) scale(.82)}to{opacity:1;transform:translate(-50%,-84%) scale(1)}}
-.bt-units .unit .u-hp{position:absolute;left:16%;right:16%;bottom:-1.5%;height:5px;background:rgba(0,0,0,.72);border:1px solid rgba(0,0,0,.85);border-radius:3px;overflow:hidden}
-.bt-units .unit .u-hp i{display:block;height:100%;background:linear-gradient(90deg,#3fae6a,#8fe3ac)}
-.bt-units .unit.enemy .u-hp i{background:linear-gradient(90deg,#d6453b,#ff8a6e)}
-.bt-units .unit .u-nm{position:absolute;left:50%;bottom:-22%;transform:translateX(-50%);font-size:clamp(7px,calc(var(--fw,600px)*.0185),12px)!important;line-height:1.15;padding:1px 4px;background:rgba(8,24,46,.92);color:#fff7e2;border:1px solid rgba(0,0,0,.65);border-radius:4px;white-space:nowrap;letter-spacing:-.02em;font-weight:700}
-.bt-units .unit.enemy .u-nm{color:#ffd9d2;background:rgba(40,8,8,.92)}
-.bt-units .unit .ub-box{position:absolute;right:15%;top:8%;display:flex;gap:1px;z-index:4}
-.bt-units .unit .ub-cmd,.bt-units .unit .ub-cf,.bt-units .unit .ub-bf{font-style:normal;font-size:clamp(9px,calc(var(--fw,600px)*.024),15px);line-height:1;text-shadow:0 1px 2px #000}
+/* v2.5 — 이름 알약·HP바 층 (유닛 스프라이트 위) */
+.bt-tags{position:absolute;inset:0;z-index:4;pointer-events:none}
+.bt-tags .utag{position:absolute;width:8.4%;aspect-ratio:1/1;transform:translate(-50%,-84%);display:block;pointer-events:none;transition:left .28s ease-out, top .28s ease-out;z-index:1}
+.bt-tags .utag.sel{z-index:6}
+.bt-tags .utag.insp{z-index:5}
+.bt-tags .utag .u-hp{position:absolute;left:18%;right:18%;bottom:-2%;height:3px;background:rgba(0,0,0,.72);border:1px solid rgba(0,0,0,.85);border-radius:2px;overflow:hidden}
+.bt-tags .utag .u-hp i{display:block;height:100%;background:linear-gradient(90deg,#3fae6a,#8fe3ac)}
+.bt-tags .utag.enemy .u-hp i{background:linear-gradient(90deg,#d6453b,#ff8a6e)}
+.bt-tags .utag.acted .u-nm,.bt-tags .utag.acted .u-hp{opacity:.62}
+.bt-tags .utag .u-nm{position:absolute;left:50%;bottom:-26%;transform:translateX(-50%);font-size:clamp(6.5px,calc(var(--fw,600px)*.0095),10.5px)!important;line-height:1.18;padding:0 1px;background:rgba(8,24,46,.92);color:#fff7e2;border:0;box-shadow:0 0 0 1px rgba(0,0,0,.7);border-radius:3px;white-space:nowrap;letter-spacing:-.06em;font-weight:700}
+.bt-tags .utag.enemy .u-nm{color:#ffd9d2;background:rgba(40,8,8,.92)}
+.bt-tags .utag.sel .u-nm{box-shadow:0 0 0 1px #ffe27a}
+.bt-units .unit .ub-box{position:absolute;right:6%;top:0;display:flex;gap:1px;z-index:4}
+.bt-units .unit .ub-cmd,.bt-units .unit .ub-cf,.bt-units .unit .ub-bf{font-style:normal;font-size:clamp(8px,calc(var(--fw,600px)*.016),12px);line-height:1;text-shadow:0 1px 2px #000}
 .bt-units .unit .ub-cmd{color:#ffd75e}
 .bt-units .unit .ub-cf{color:#ff8ae0}
 .bt-units .unit .ub-bf{color:#8fe3ac}
@@ -958,7 +978,5 @@ svg.pt-svg{display:block;width:100%;height:100%}
 .cs-def .spr{transform-origin:50% 90%}
 .cs-sprite .spr.flip,.duel-rider .spr.flip{transform:scaleX(-1)}
 @media (max-width:899px){
-  .bt-units .unit{width:15.5%}
-  .bt-hq{font-size:8px;padding:0 3px}
-  .bt-units .unit .u-nm{font-size:7.5px!important;bottom:-26%}
+  .bt-units .unit,.bt-tags .utag{width:8.6%}
 }

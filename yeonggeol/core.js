@@ -1515,10 +1515,10 @@
       ok(missing.length === 0, '장수 ' + YG.OFFICER_IDS.length + '명 전원 초상화 매핑', missing.slice(0, 8).join(','));
     }
 
-    // ================= v2.4: 전장 30종 육각 칸 데이터 · 병종 33종 스프라이트 매핑 =================
-    const V24 = YG.V24;
-    ok(!!V24 && Object.keys(V24.maps).length === 30, 'v2.4 전장 맵 30종 정의', V24 ? Object.keys(V24.maps).length : 0);
-    ok(V24.cols === 9 && V24.rows === 7, 'v2.4 육각 칸 9열×7행 좌표계');
+    // ================= v2.5: 전장 30종 육각 칸 데이터(18×14) · 병종 33종 스프라이트 매핑 =================
+    const V24 = YG.V25;
+    ok(!!V24 && Object.keys(V24.maps).length === 30, 'v2.5 전장 맵 30종 정의', V24 ? Object.keys(V24.maps).length : 0);
+    ok(V24.cols === 18 && V24.rows === 14, 'v2.5 육각 칸 18열×14행 좌표계(촘촘한 전술 그리드)');
     const vIds = Object.keys(V24.maps);
     const vNew = vIds.filter(function (k) { return V24.maps[k].cat === 'new'; });
     const vField = vIds.filter(function (k) { return V24.maps[k].cat === 'field'; });
@@ -1527,14 +1527,14 @@
     let vBad = [];
     vIds.forEach(function (k) {
       const m = V24.maps[k];
-      if (!m.rows || m.rows.length !== 7) { vBad.push(k + ':rows'); return; }
-      m.rows.forEach(function (row, r) { if (row.length !== 9) vBad.push(k + ':r' + r); for (let c = 0; c < row.length; c++) if (!V24.terrain[row[c]]) vBad.push(k + ':' + c + ',' + r + '=' + row[c]); });
+      if (!m.rows || m.rows.length !== 14) { vBad.push(k + ':rows'); return; }
+      m.rows.forEach(function (row, r) { if (row.length !== 18) vBad.push(k + ':r' + r); for (let c = 0; c < row.length; c++) if (!V24.terrain[row[c]]) vBad.push(k + ':' + c + ',' + r + '=' + row[c]); });
       if (!m.img || m.img.indexOf('assets/maps/' + k) !== 0) vBad.push(k + ':img');
       if (!m.name || !m.desc) vBad.push(k + ':name');
     });
-    ok(vBad.length === 0, '30개 전장 모두 7×9 글자 지형·그림 경로·이름 정의', vBad.slice(0, 5).join(','));
+    ok(vBad.length === 0, '30개 전장 모두 14×18 글자 지형·그림 경로·이름 정의', vBad.slice(0, 5).join(','));
     // 헥스 이웃·거리
-    ok(V24.neighbors(4, 3).length === 6 && V24.dist(4, 3, 4, 3) === 0 && V24.neighbors(4, 3).every(function (n) { return V24.dist(4, 3, n[0], n[1]) === 1; }), '육각 인접 6칸 · 헥스 거리 1 검증');
+    ok(V24.neighbors(9, 6).length === 6 && V24.dist(9, 6, 9, 6) === 0 && V24.neighbors(9, 6).every(function (n) { return V24.dist(9, 6, n[0], n[1]) === 1; }), '육각 인접 6칸 · 헥스 거리 1 검증');
     ok(V24.walkable('b') && V24.walkable('g') && V24.walkable('s') && V24.walkable('d') && !V24.walkable('~') && !V24.walkable('m') && !V24.walkable('w') && !V24.walkable('x'), '다리·성문·계단·도하는 이동 가능 · 물·절벽·성벽·건물은 차단');
     // 30개 전장 전수: 양끝 본진(A/E) · 이동 가능 · BFS 경로 · 수비/공격 배치
     let bfsOk = 0, bfsBad = [];
@@ -1544,13 +1544,13 @@
       const A = cells.filter(function (c) { return c.ch === 'A'; })[0];
       const E = cells.filter(function (c) { return c.ch === 'E'; })[0];
       if (!A || !E) { bfsBad.push(k + ':noHQ'); return; }
-      if (A.c !== 0 || E.c !== 8 || !A.walkable || !E.walkable) { bfsBad.push(k + ':hqEnd'); return; }
+      if (A.c !== 0 || E.c !== 17 || !A.walkable || !E.walkable) { bfsBad.push(k + ':hqEnd'); return; }
       // BFS (이동 가능 칸 + 비용는 foot 기준)
       const dist = {}; dist[A.c + ',' + A.r] = 0; const q = [[A.c, A.r]];
       while (q.length) {
         const p = q.shift();
         V24.neighbors(p[0], p[1]).forEach(function (nb) {
-          const cc = cells[nb[1] * 9 + nb[0]];
+          const cc = cells[nb[1] * 18 + nb[0]];
           if (dist[nb[0] + ',' + nb[1]] != null || !cc.walkable) return;
           dist[nb[0] + ',' + nb[1]] = dist[p[0] + ',' + p[1]] + 1; q.push([nb[0], nb[1]]);
         });
@@ -1559,9 +1559,9 @@
       if (unreach.length) { bfsBad.push(k + ':unreach' + unreach.length); return; }
       if (dist[E.c + ',' + E.r] == null) { bfsBad.push(k + ':noPath'); return; }
       if (!isFinite(dist[A.c + ',' + A.r])) { bfsBad.push(k + ':start'); return; }
-      // 공격측 10칸(본진 근처 ≤3) · 수비측 10칸(거점) 모두 이동 가능
-      const atkOk = m.atk.length === 10 && m.atk.every(function (p) { const c = cells[p[1] * 9 + p[0]]; return c && c.walkable && V24.dist(A.c, A.r, p[0], p[1]) <= 3 && !(p[0] === E.c && p[1] === E.r); });
-      const defOk = m.def.length === 10 && m.def.every(function (p) { const c = cells[p[1] * 9 + p[0]]; return c && c.walkable && dist[p[0] + ',' + p[1]] != null && !(p[0] === A.c && p[1] === A.r); });
+      // 공격측 10칸(본진 근처 ≤5) · 수비측 10칸(거점) 모두 이동 가능
+      const atkOk = m.atk.length === 10 && m.atk.every(function (p) { const c = cells[p[1] * 18 + p[0]]; return c && c.walkable && V24.dist(A.c, A.r, p[0], p[1]) <= 5 && !(p[0] === E.c && p[1] === E.r); });
+      const defOk = m.def.length === 10 && m.def.every(function (p) { const c = cells[p[1] * 18 + p[0]]; return c && c.walkable && dist[p[0] + ',' + p[1]] != null && !(p[0] === A.c && p[1] === A.r); });
       // 공격측 본진 → (수비 첫 거점) → 수비측 본진 경로가 이어지는지
       const viaDef = m.def.some(function (p) { return dist[p[0] + ',' + p[1]] != null; });
       if (!atkOk) { bfsBad.push(k + ':atk'); return; }
@@ -1575,6 +1575,12 @@
       bfsOk++;
     });
     ok(bfsOk === 30, '30/30 전장 BFS 검증: 양끝 본진 · 이동 가능 칸 전체 연결 · 공격측 본진근처 10칸 · 수비측 거점 10칸 → 본진 경로', bfsBad.slice(0, 4).join(','));
+    // v2.5: 촘촘한 18×14 밀도에 맞춘 이동력·사거리 밸런스
+    const _inf = YG.CLASS_LINES[0], _cav = YG.CLASS_LINES[3], _bow = YG.CLASS_LINES[5], _siege = YG.CLASS_LINES[7];
+    ok(_inf.move[0] === 6 && _cav.move[0] === 8 && _bow.range[0] === 3 && _siege.move[0] === 4 && _siege.range[0] === 4, '18×14 밀도 밸런스: 보병 이동 6 · 기병 8 · 궁병 사거리 3 · 발석차 이동 4/사거리 4');
+    ok(YG.STRATEGIES.fire.range === 4 && YG.STRATEGIES.fire3.range === 7 && YG.STRATEGIES.snipe2.range === 7 && YG.STRATEGIES.siegeShot2.range === 7, '18×14 책략 사거리 재조정 (화계 4 → 대화계 7 · 관통 시위 7 · 맹화 포격 7)');
+    // 이동 경로 추적(prev) + 이동 범위 외곽선 하이라이트 함수 존재
+    ok(typeof YG.V25.cellAt === 'function' && YG.V25.cellAt('farmland', 0, 6).ch === 'A' && YG.V25.cellAt('farmland', 18, 6) === null, 'V25.cellAt 경계 검사(0,6)=A · 18열 밖 null');
     // 42성 → 30전장 매핑
     const fNames = YG.CASTLES.map(function (c) { return V24.fieldMapForCastle(c.id); });
     const sNames = YG.CASTLES.map(function (c) { return V24.siegeMapForCastle(c.id); });
