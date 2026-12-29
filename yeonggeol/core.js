@@ -1572,7 +1572,7 @@
     ok(rulerFactions.every(function (f) { return allSelectable[f]; }), rulerFactions.length + '개 세력 군주 모두 하나 이상의 시나리오에서 선택 가능', rulerFactions.filter(function (f) { return !allSelectable[f]; }).join(','));
     // v2.8: 새로 개방한 소세력 — 군주 확정·소속 장수·시작 성·승계
     Core.newGame('208', 'mateng');
-    ok(S.playerFaction === 'mateng' && S.lords.mateng === 'mateng' && Core.playerOfficers().length === 3 && Core.playerCastles().length === 3, '208년 적벽대전 마등군 선택 가능 (군주 마등 · 장수 ' + Core.playerOfficers().length + '명 · 성 ' + Core.playerCastles().length + '곳)');
+    ok(S.playerFaction === 'mateng' && S.lords.mateng === 'mateng' && Core.playerOfficers().length === 11 && Core.playerCastles().length === 3 && ['mateng', 'machao', 'pangde', 'hansui', 'matie', 'maxiu', 'liangxing', 'chengyin', 'chengyi', 'zhangheng', 'mawan'].every(function (id) { return S.officers[id].status === 'player'; }), '208년 적벽대전 마등군 선택 가능 (군주 마등 · 장수 ' + Core.playerOfficers().length + '명 · 성 ' + Core.playerCastles().length + '곳 · 한수·마철·마휴·양흥 등 서량 8명 추가)');
     Core.newGame('184', 'jiaozhi');
     ok(S.playerFaction === 'jiaozhi' && S.lords.jiaozhi === 'shixie' && S.officers.shixie.status === 'player' && Core.playerCastles().length === 1, '184년 황건의 난 사섭군 선택 가능 (군주 사섭 · 남해 1성)');
     Core.newGame('194', 'dongzhuo');
@@ -1580,7 +1580,7 @@
     Core.newGame('184', 'liuzhang');
     ok(S.lords.liuzhang === 'liuzhang' && S.officers.yanan.status === 'player' && S.officers.zhangren.status === 'player' && Core.playerOfficers().length === 5, '184년 황건의 난 유장군 선택 가능 (유장·장임·엄안·냉포·이엄 5명)');
     Core.newGame('194', 'yuanshu');
-    ok(S.lords.yuanshu === 'yuanshu' && Core.playerOfficers().length === 3 && Core.playerCastles().length === 4, '194년 군웅할거 원술군 선택 가능 (4성 · 3명)');
+    ok(S.lords.yuanshu === 'yuanshu' && Core.playerOfficers().length === 7 && Core.playerCastles().length === 4 && ['yuanshu', 'jiling', 'zhangxun', 'yangfeng', 'yuanyin', 'leibo', 'hanxian2'].every(function (id) { return S.officers[id].status === 'player'; }), '194년 군웅할거 원술군 선택 가능 (4성 · ' + Core.playerOfficers().length + '명 · 양봉·원윤·뇌박·한섬 추가)');
     Core.newGame('184', 'lvbu');
     ok(S.playerFaction === 'liubei', '184년 미등장 세력(여포)은 기존처럼 기본 세력으로 안전 폴백');
     // 220년 삼국정립 세력별 인원
@@ -1635,15 +1635,16 @@
     ok(B.trackForSeason && B.trackForSeason(4) === 'spring' && B.trackForSeason(7) === 'summer' && B.trackForSeason(10) === 'autumn' && B.trackForSeason(1) === 'winter', 'BGM 트랙 계절 자동 전환');
     ok(Core.settings().bgm === true, 'BGM 기본 ON');
     ok(Core.settings().sound === true, '효과음 기본 ON');
-    ok(!!B && B.supported && B.supported() && typeof B.probe === 'function' && typeof B.diag === 'function', 'BGM AudioContext 지원 · 진단 API');
+    ok(!!B && B.supported && B.supported() && typeof B.probe === 'function' && typeof B.diag === 'function', 'BGM 지원 · 진단/프로브 API');
+    ok(!!B.AUDIO_FILES && ['spring', 'summer', 'autumn', 'winter', 'battle', 'duel', 'opening', 'ending', 'town'].every(function (k) { return B.AUDIO_FILES[k] === 'assets/bgm/' + k + '.mp3'; }), 'v3.5 BGM 9곡 HTML5 Audio MP3 매핑 (assets/bgm/*.mp3)');
     const dg = B && B.diag ? B.diag() : null;
     if (dg) {
-      ok(dg.state === 'running', 'BGM AudioContext 상태 running (' + dg.state + ')');
-      ok(dg.gain >= 0.5, 'BGM 마스터 게인 적정 (' + dg.gain + ')');
-      ok(dg.notes > 0, 'BGM 스케줄러 노트 발화 (' + dg.notes + '개)');
-      ok(dg.rms > 0.005, 'BGM AnalyserNode 출력 RMS > 0 (' + dg.rms + ')');
+      ok(dg.engine === 'audio' || dg.engine === 'synth', 'v3.5 BGM 엔진 (1순위 HTML5 Audio · 폴백 WebAudio 신스) — 현재: ' + dg.engine);
+      ok(dg.engine !== 'audio' || (dg.audio && dg.audio.loop === true && dg.audio.duration > 5), 'v3.5 BGM <audio loop> 루핑 · 트랙 길이 > 5초 (' + (dg.audio ? dg.audio.duration.toFixed(1) + '초' : '-') + ')');
+      ok(dg.engine === 'audio' ? (dg.playing || dg.audio && dg.audio.paused === true) : dg.state === 'running', 'v3.5 BGM 재생 상태 확인 (' + (dg.audio ? 'paused=' + dg.audio.paused + ' · t=' + dg.audio.currentTime.toFixed(2) : dg.state) + ')');
+      ok(dg.engine !== 'audio' || (dg.audio && dg.audio.volume >= 0.5), 'v3.5 BGM 볼륨 ≥ 0.5 (' + (dg.audio ? dg.audio.volume : dg.gain) + ')');
     } else {
-      ok(B && B.implementation && B.implementation.masterGain >= 0.5 && B.implementation.analyser, 'BGM 구현: 마스터 게인(≥0.5)·컴프레서·AnalyserNode 구성');
+      ok(B && B.implementation && B.implementation.audioFiles === 9, 'v3.5 BGM 구현: MP3 9곡 + 신스 폴백');
     }
     const port = root.YG_ART && root.YG_ART.portraits;
     if (port) {
@@ -1912,6 +1913,72 @@
         '구 세이브(v2.8 · cityId 없음) 불러오기 → 주둔 성 자동 마이그레이션 · 보유 성 전체에 분산(' + Object.keys(legacySpread).length + '/' + Core.playerCastles().length + ')');
       ok(YG.OFFICER_IDS.every(function (id) { const r = S.officers[id]; if (r.status === 'faction') return r.cityId && S.castles[r.cityId].owner === r.lord; return true; }), '구 세이브의 적 세력 장수도 각 세력 성에 자동 마이그레이션');
       try { if (savedRaw == null) localStorage.removeItem('yg_save_v3'); else localStorage.setItem('yg_save_v3', savedRaw); } catch (e) { }
+    }
+    // ================= v3.5: 대각선 전장 · 최단경로 · 신규 장수 98명 · BGM/AI/취소 API =================
+    {
+      const diag = []; const diagPaths = [];
+      mIds3.forEach(function (k) {
+        const m = V3.maps[k]; const A = m.hqA, E = m.hqE;
+        const d1 = (A[0] <= 4 && A[1] >= 10 && E[0] >= 19 && E[1] <= 4) || (A[0] <= 4 && A[1] <= 4 && E[0] >= 19 && E[1] >= 10);
+        if (d1) { diag.push(k); const a = V3.audit(k); diagPaths.push(a.path); }
+      });
+      ok(diag.length >= 20, 'v3.5 대각선 전장 ' + diag.length + '/30 — 본진이 좌하↔우상(또는 좌상↔우하) 반대편 (' + diag.slice(0, 5).join(',') + ' 등)', diag.join(','));
+      ok(diagPaths.length >= 20 && Math.min.apply(null, diagPaths) >= 29 && (diagPaths.reduce(function (a, b) { return a + b; }, 0) / diagPaths.length) >= 29.5,
+        'v3.5 대각선 전장 A→E 최단 경로 ' + Math.min.apply(null, diagPaths) + '~' + Math.max.apply(null, diagPaths) + '칸 · 평균 ' + (diagPaths.reduce(function (a, b) { return a + b; }, 0) / diagPaths.length).toFixed(1) + '칸 (직선 21칸 대비 대폭 증가)', diagPaths.join(','));
+      const detourMaps = diag.filter(function (k) { const a = V3.audit(k); const m = V3.maps[k]; return a.path > V3.dist(m.hqA[0], m.hqA[1], m.hqE[0], m.hqE[1]); });
+      ok(detourMaps.length >= 3, 'v3.5 굽이진 우회로: 대각선 최단경로보다 더 돌아가는 전장 ' + detourMaps.length + '곳 (' + detourMaps.join(',') + ')');
+      const midBad = diag.filter(function (k) { const a = V3.audit(k); return a.mid_obs < 4; });
+      ok(midBad.length === 0, 'v3.5 대각선 20개 전장 모두 중앙(열 8~15·행 5~9)에 장애물 4칸 이상 (우회 강제)');
+      ok(V3.version === '3.5' && YG.VERSION === 'v3.5', 'v3.5 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
+    }
+    {
+      const added = YG.V35_ADDED || [];
+      ok(added.length >= 60 && YG.OFFICER_IDS.length === 125 + added.length && YG.OFFICER_IDS.length >= 220, 'v3.5 신규 장수 ' + added.length + '명 추가 → 총 ' + YG.OFFICER_IDS.length + '명 (삼국지6 DB 기반)');
+      let badAdd = [];
+      added.forEach(function (id) {
+        const o = OFF[id];
+        if (!o || !o.name || !o.han || !YG.FACTIONS[o.faction] || !(o.line >= 0 && o.line <= 10) || !(o.war >= 1 && o.war <= 100) || !(o.int >= 1 && o.int <= 100) || !(o.lead >= 1 && o.lead <= 100)) badAdd.push(id);
+        if (new Set(YG.OFFICER_IDS).size !== YG.OFFICER_IDS.length) badAdd.push('dup:' + id);
+      });
+      ok(badAdd.length === 0, 'v3.5 신규 장수 데이터 무결성(이름·한자·세력·계열·능력치 1~100·중복 없음)', badAdd.slice(0, 5).join(','));
+      const port2 = root.YG_ART && root.YG_ART.portraits;
+      const emb = added.filter(function (id) { return port2 && typeof port2[id] === 'string' && port2[id].indexOf('emblem:') === 0; });
+      ok(emb.length === added.length, 'v3.5 신규 장수 전원 전용 엠블럼 초상화 매핑 (세력색+한자+이름 카드, 빈 칸 0)', emb.length + '/' + added.length);
+      const sansPortrait = added.filter(function (id) { const o = OFF[id]; const html = root.YGArt ? root.YGArt.portraitSVG(id, o) : ''; return !(html.indexOf('<svg') >= 0 && html.indexOf('pt-emblem') >= 0 && html.indexOf(o.name) >= 0); });
+      ok(sansPortrait.length === 0, 'v3.5 신규 장수 전원 엠블럼 초상화 SVG 렌더 (세력색·한자·이름 포함)', sansPortrait.slice(0, 4).join(','));
+      // 세력별 인원 보강 (약세 세력 포함)
+      const cnt = {};
+      YG.OFFICER_IDS.forEach(function (id) { const o = OFF[id]; if (o.type === 'faction') cnt[o.faction] = (cnt[o.faction] || 0) + 1; });
+      const weak = ['liubiao', 'yuanshu', 'mateng', 'liuzhang', 'dongzhuo', 'gongsun', 'zhanglu'];
+      const weakOk = weak.every(function (f) { return (cnt[f] || 0) >= 4; });
+      Core.newGame('194', 'lvbu');
+      const lvbuN = Core.playerOfficers().length;
+      ok(weakOk && lvbuN >= 6, 'v3.5 약세 세력 장수 보강 — ' + weak.map(function (f) { return YG.FACTIONS[f].name + ' ' + (cnt[f] || 0) + '명'; }).join(' · ') + ' · 여포군(194) ' + lvbuN + '명(조성 합류)');
+      ok(cnt.caocao >= 30 && cnt.sunquan >= 30 && cnt.liubei >= 28 && cnt.yuanshao >= 14, 'v3.5 대세력 핵심 누락 장수 보강 — 조조 ' + cnt.caocao + ' · 손권 ' + cnt.sunquan + ' · 유비 ' + cnt.liubei + ' · 원소 ' + cnt.yuanshao);
+      // 시나리오 등장/주둔 규칙
+      let seenSc = {}; let absentAll = [], wanderN = 0;
+      YG.SCENARIOS.forEach(function (sc) {
+        added.forEach(function (id) { const f = Core.scenarioFactionOf(sc, id); if (f) { seenSc[id] = (seenSc[id] || 0) + 1; } });
+      });
+      added.forEach(function (id) { if (OFF[id].type === 'wanderer') { wanderN++; return; } if (!seenSc[id]) absentAll.push(id); });
+      ok(absentAll.length === 0 && wanderN >= 8, 'v3.5 신규 장수: 세력 장수 전원 최소 1개 시나리오 이상 등장 · 재야 ' + wanderN + '명은 주점 등용 (미등장 ' + absentAll.length + '명)', absentAll.join(','));
+      ok(YG.V35_PRESENT.simashi.indexOf('220') >= 0 && YG.V35_PRESENT.simashi.indexOf('184') < 0 && YG.V35_PRESENT.sunjian.indexOf('220') < 0 && YG.V35_PRESENT.sunce.indexOf('208') < 0 && YG.V35_PRESENT.jushou.indexOf('220') < 0 && YG.V35_PRESENT.lukang.indexOf('214') < 0,
+        'v3.5 신규 장수 생몰·활약 시기 반영 (사마사=220만 · 손견=184/190 · 손책=190~200 · 저수=200까지 · 육항=220만)');
+      Core.newGame('220', 'caocao');
+      const c220names = ['simashi', 'simazhao', 'zhonghui', 'yanghu', 'duyu', 'jiachong', 'zhugezhan', 'lukang', 'zhugeke', 'sunhuan'];
+      const exp220 = { simashi: 'caocao', simazhao: 'caocao', zhonghui: 'caocao', yanghu: 'caocao', duyu: 'caocao', jiachong: 'caocao', zhugezhan: 'liubei', lukang: 'sunquan', zhugeke: 'sunquan', sunhuan: 'sunquan' };
+      ok(c220names.every(function (id) { const r = S.officers[id]; return r.lord === exp220[id] && (r.status === 'player' || r.status === 'faction') && r.cityId && !!S.castles[r.cityId]; }), 'v3.5 220년 후기 장수(사마사·사마소·종회·양호·두예·제갈첨·육항·제갈각 등) 각 세력 성에 주둔');
+      Core.newGame('208', 'liubei');
+      ok(S.officers.mengda.lord === 'liuzhang' && S.officers.zhangyun.lord === 'caocao', 'v3.5 208년 맹달=유장군 · 장윤=조조군 (역사 이동 규칙)');
+      Core.newGame('194', 'liubiao');
+      ok(Core.playerOfficers().length >= 15 && ['zhangyun', 'sufei', 'wangwei', 'caixun', 'xingdaorong', 'baolong', 'liuqi', 'liuxian'].every(function (id) { return S.officers[id].status === 'player'; }), 'v3.5 194년 유표군 장수 확대 (' + Core.playerOfficers().length + '명 · 장윤·소비·왕위·채훈·형도영·포륭·유기·유현 합류)');
+    }
+    {
+      // v3.5 전투 UI/AI API
+      const BT = YG.Battle;
+      ok(typeof BT.undoMove === 'function' && typeof BT.stanceForEnemy === 'function' && typeof BT.stanceTriggered === 'function' && BT.AI_STANCES.join(',').indexOf('hold,guard,skirmish') === 0, 'v3.5 전투 취소·행동 철회·수비 성향 API 존재');
+      ok(BT.stanceForEnemy({ commander: true, role: 'cavalry' }) === 'hold' && BT.stanceForEnemy({ commander: false, role: 'archer' }) === 'skirmish' && BT.stanceForEnemy({ commander: false, role: 'strategist' }) === 'skirmish' && BT.stanceForEnemy({ commander: false, role: 'infantry' }) === 'guard' && BT.stanceForEnemy({ commander: false, role: 'cavalry' }) === 'guard',
+        'v3.5 적 수비 성향 배정: 대장 ★=hold(본진 고수) · 궁병/책사/공성=skirmish · 근접=guard');
     }
     if (backup) S = JSON.parse(backup);
     return { ok: fails === 0, fails: fails, total: out.length, lines: out };

@@ -1,10 +1,9 @@
 /* ============================================================
-   가바보영걸삼국 — WebAudio 오케스트라풍 BGM (v2.2 — 재생 버그 수정)
+   가바보영걸삼국 — BGM (v3.5 · HTML5 Audio 루핑 MP3 엔진 + WebAudio 신스 폴백)
    계절별 지도 테마 4곡(봄·여름·가을·겨울) · 마을 · 전투 · 일기토 · 오프닝 · 엔딩
-   - 마스터 게인 0.9 + 컴프레서 + AnalyserNode (실제 출력 레벨 검증 가능)
-   - suspended 상태에서 resume() 완료를 확인한 뒤 스케줄러 시작
-   - pointerdown / touchstart / click / keydown 어느 터치에도 즉시 unlock
-   - 재생 중 ctx가 suspended로 돌아가면 자동 재개 (WebView 대응)
+   - v3.5: 9곡을 루핑 MP3(assets/bgm/*.mp3)로 렌더링해 HTML5 <audio loop>로 재생 — Android WebView/Pickle 미니앱에서 확실히 들린다
+   - 첫 터치(pointerdown/touchstart/click/keydown) 즉시 재생, 백그라운드 일시정지·복귀 재생
+   - 파일 오류 시 WebAudio 신스로 자동 폴백
    ============================================================ */
 (function (root) {
   'use strict';
@@ -76,16 +75,86 @@
     }
   };
 
-  const MASTER_GAIN = 0.9;       // 마스터 출력 (컴프레서 전)
-  const MUSIC_LEVEL = 0.9;       // musicGain 목표값
-  let ctx = null, musicGain = null, comp = null, analyser = null, analyserBuf = null;
-  let current = null, timer = null, retryTimer = null, step = 0, nextTime = 0, unlocked = false, playing = false;
-  let noteCount = 0, lastRms = 0, lastPeak = 0, lastSchedAt = 0;
-  let wantTrack = null;
+  // ============================================================
+  //  v3.5 — HTML5 <audio> 루핑 MP3 엔진 (1순위) + WebAudio 신스 (폴백)
+  //  · Android WebView/Pickle 미니앱은 <audio src> 재생이 가장 확실하다.
+  //  · mp3 9곡은 이 신스의 악보(TRACKS)를 그대로 렌더링한 루핑 트랙(assets/bgm/*.mp3).
+  //  · 파일이 없거나 재생 불가(오류)면 자동으로 WebAudio 신스로 폴백한다.
+  // ============================================================
+  const AUDIO_FILES = {
+    spring: 'assets/bgm/spring.mp3', summer: 'assets/bgm/summer.mp3', autumn: 'assets/bgm/autumn.mp3', winter: 'assets/bgm/winter.mp3',
+    town: 'assets/bgm/town.mp3', battle: 'assets/bgm/battle.mp3', duel: 'assets/bgm/duel.mp3', opening: 'assets/bgm/opening.mp3', ending: 'assets/bgm/ending.mp3'
+  };
+  const AUDIO_VOLUME = 0.8;
+  const MASTER_GAIN = 0.9;
+  const MUSIC_LEVEL = 0.9;
 
-  function supported() { return !!(root.AudioContext || root.webkitAudioContext); }
+  let engine = 'audio';          // 'audio' | 'synth'
+  let audioEl = null, audioFail = {}, audioTried = {};
+  let current = null, wantTrack = null, playing = false, unlocked = false, pausedByHidden = false;
+
+  // ---- WebAudio 신스(폴백) 상태 ----
+  let ctx = null, musicGain = null, comp = null, analyser = null, analyserBuf = null;
+  let timer = null, retryTimer = null, step = 0, nextTime = 0;
+  let noteCount = 0, lastRms = 0, lastPeak = 0, lastSchedAt = 0;
+
+  function supported() { return !!(root.Audio || root.AudioContext || root.webkitAudioContext); }
+  function log() { try { if (root.console && root.console.debug) root.console.debug.apply(root.console, ['[BGM]'].concat([].slice.call(arguments))); } catch (e) { } }
+  function trackName(id) { return TRACKS[id] ? TRACKS[id].name : id; }
+
+  // ---------- Audio 요소 엔진 ----------
+  function ensureAudio() {
+    if (audioEl || typeof root.Audio === 'undefined') return audioEl;
+    try {
+      audioEl = new root.Audio();
+      audioEl.loop = true;
+      audioEl.preload = 'auto';
+      audioEl.volume = AUDIO_VOLUME;
+      audioEl.setAttribute('playsinline', '');
+      audioEl.addEventListener('error', function () { onAudioError(); });
+      audioEl.addEventListener('playing', function () { if (!current) return; playing = true; unlocked = true; log('playing', current); });
+      audioEl.addEventListener('pause', function () { log('pause', current); });
+    } catch (e) { audioEl = null; }
+    return audioEl;
+  }
+  function onAudioError() {
+    if (!audioEl || !current) return;
+    audioFail[current] = true;
+    log('audio error on', current, audioEl.error && audioEl.error.code);
+    // 이 트랙 파일이 없거나 재생 불가 → 신스 폴백
+    switchToSynth('audio-error:' + current);
+  }
+  function audioCanPlayTrack(id) { return !!AUDIO_FILES[id] && !audioFail[id]; }
+  function audioPlay(trackId) {
+    const el = ensureAudio();
+    if (!el || !audioCanPlayTrack(trackId)) return false;
+    const file = AUDIO_FILES[trackId];
+    const abs = new URL(file, root.location ? root.location.href : 'http://x/').href;
+    if (el.src !== abs) {
+      el.src = file;
+      try { el.load(); } catch (e) { }
+    }
+    try { el.volume = AUDIO_VOLUME; el.loop = true; } catch (e) { }
+    let pr = null;
+    try { pr = el.play(); } catch (e) { pr = null; }
+    if (pr && pr.then) {
+      pr.then(function () {
+        if (current === trackId) { playing = true; unlocked = true; log('play ok', trackId); }
+      }).catch(function (err) {
+        // 자동재생 차단(제스처 대기) — 다음 제스처에서 unlock()이 다시 재생한다
+        log('play blocked', trackId, err && err.name);
+      });
+    }
+    return true;
+  }
+  function audioStop() {
+    if (!audioEl) return;
+    try { audioEl.pause(); } catch (e) { }
+  }
+
+  // ---------- WebAudio 신스(폴백) ----------
   function ensureCtx() {
-    if (ctx || !supported()) return ctx;
+    if (ctx || !(root.AudioContext || root.webkitAudioContext)) return ctx;
     const A = root.AudioContext || root.webkitAudioContext;
     ctx = new A();
     comp = ctx.createDynamicsCompressor();
@@ -95,29 +164,21 @@
     analyser = ctx.createAnalyser();
     analyser.fftSize = 2048; analyser.smoothingTimeConstant = 0.5;
     analyserBuf = new Float32Array(analyser.fftSize);
-    musicGain.connect(comp);
-    comp.connect(analyser);
-    analyser.connect(ctx.destination);
+    musicGain.connect(comp); comp.connect(analyser); analyser.connect(ctx.destination);
     return ctx;
   }
   function midi(n) { return 440 * Math.pow(2, (n - 69) / 12); }
-  function schedTime() { return Math.max(ctx.currentTime + 0.04, nextTime); }
-
   function scheduleNote(freq, t, dur, type, vol, pan, attack) {
     if (!ctx) return;
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type || 'triangle'; o.frequency.setValueAtTime(freq, t);
     const a = attack == null ? 0.012 : attack;
     const peak = Math.max(0.02, vol);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(peak, t + a);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a);
     g.gain.exponentialRampToValueAtTime(0.0008, t + Math.max(a + 0.03, dur));
-    if (pan != null && ctx.createStereoPanner) {
-      const p = ctx.createStereoPanner(); p.pan.value = pan;
-      o.connect(g); g.connect(p); p.connect(musicGain);
-    } else { o.connect(g); g.connect(musicGain); }
-    o.start(t); o.stop(t + dur + 0.08);
-    noteCount++;
+    if (pan != null && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; o.connect(g); g.connect(p); p.connect(musicGain); }
+    else { o.connect(g); g.connect(musicGain); }
+    o.start(t); o.stop(t + dur + 0.08); noteCount++;
   }
   function scheduleBass(freq, t, dur, vol) {
     if (!ctx) return;
@@ -125,8 +186,7 @@
     o.type = 'sawtooth'; o.frequency.setValueAtTime(freq, t);
     f.type = 'lowpass'; f.frequency.setValueAtTime(460, t); f.frequency.exponentialRampToValueAtTime(170, t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    o.connect(f); f.connect(g); g.connect(musicGain); o.start(t); o.stop(t + dur + 0.06);
-    noteCount++;
+    o.connect(f); f.connect(g); g.connect(musicGain); o.start(t); o.stop(t + dur + 0.06); noteCount++;
   }
   function schedulePad(notes, t, dur, vol) {
     if (!ctx) return;
@@ -135,8 +195,7 @@
       o.type = 'sawtooth'; o.frequency.setValueAtTime(midi(semi), t); o.detune.value = (i - 1) * 6;
       f.type = 'lowpass'; f.frequency.setValueAtTime(800, t); f.frequency.linearRampToValueAtTime(1500, t + dur * 0.5); f.frequency.linearRampToValueAtTime(700, t + dur);
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.2); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-      o.connect(f); f.connect(g); g.connect(musicGain); o.start(t); o.stop(t + dur + 0.06);
-      noteCount++;
+      o.connect(f); f.connect(g); g.connect(musicGain); o.start(t); o.stop(t + dur + 0.06); noteCount++;
     });
   }
   function scheduleDrum(ch, t, isAccent) {
@@ -145,57 +204,15 @@
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'sine'; o.frequency.setValueAtTime(isAccent ? 150 : 120, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14);
       g.gain.setValueAtTime(isAccent ? 0.42 : 0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-      o.connect(g); g.connect(musicGain); o.start(t); o.stop(t + 0.2);
-      noteCount++;
-    } else if (ch === 's') {
-      const len = Math.floor(ctx.sampleRate * 0.13), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+      o.connect(g); g.connect(musicGain); o.start(t); o.stop(t + 0.2); noteCount++;
+    } else if (ch === 's' || ch === 'h') {
+      const durS = ch === 's' ? 0.13 : 0.04, len = Math.floor(ctx.sampleRate * durS), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
       const src = ctx.createBufferSource(); src.buffer = buf;
-      const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1400;
-      const g = ctx.createGain(); g.gain.value = isAccent ? 0.15 : 0.09;
-      src.connect(f); f.connect(g); g.connect(musicGain); src.start(t);
-      noteCount++;
-    } else if (ch === 'h') {
-      const len = Math.floor(ctx.sampleRate * 0.04), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-      const src = ctx.createBufferSource(); src.buffer = buf;
-      const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 6000;
-      const g = ctx.createGain(); g.gain.value = 0.035;
-      src.connect(f); f.connect(g); g.connect(musicGain); src.start(t);
+      const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = ch === 's' ? 1400 : 6000;
+      const g = ctx.createGain(); g.gain.value = ch === 's' ? (isAccent ? 0.15 : 0.09) : 0.035;
+      src.connect(f); f.connect(g); g.connect(musicGain); src.start(t); if (ch === 's') noteCount++;
     }
-  }
-
-  function scheduleAhead() {
-    if (!ctx || !current) return;
-    if (ctx.state === 'suspended') { try { ctx.resume().catch(function () { }); } catch (e) { } return; }
-    const T = TRACKS[current]; if (!T) return;
-    if (nextTime < ctx.currentTime - 0.5) nextTime = ctx.currentTime + 0.05;
-    lastSchedAt = Date.now();
-    const stepDur = 60 / T.tempo / 2;
-    let guard = 0;
-    while (nextTime < ctx.currentTime + 0.4 && guard++ < 32) {
-      const s = step;
-      const m = T.melody.length, h = T.harmony.length, b = T.bass.length, d = T.drums.length;
-      const semi = T.melody[s % m];
-      if (semi >= 0) {
-        const f = midi(T.root + 12 + semi);
-        scheduleNote(f, nextTime, stepDur * 0.95, 'triangle', 0.16 * T.vol, -0.15);
-        scheduleNote(f * 2, nextTime, stepDur * 0.55, 'sine', 0.05 * T.vol, 0.2);
-        if (s % 8 === 0) scheduleNote(f, nextTime, stepDur * 1.9, 'square', 0.06 * T.vol, 0.05);
-      }
-      if (s % 2 === 0) {
-        const bsemi = T.bass[(Math.floor(s / 2)) % b];
-        scheduleBass(midi(T.root - 24 + bsemi), nextTime, stepDur * 2.2, 0.20 * T.vol);
-      }
-      if (s % 8 === 0) {
-        const chord = T.harmony[(Math.floor(s / 8)) % h];
-        schedulePad(chord.map(function (c) { return T.root + c; }), nextTime, stepDur * 8.1, 0.05 * T.vol);
-      }
-      const ch = T.drums[s % d];
-      if (ch && ch !== '.') scheduleDrum(ch, nextTime, s % 8 === 0);
-      nextTime += stepDur; step++;
-    }
-    readRms();
   }
   function readRms() {
     if (!analyser || !analyserBuf) return 0;
@@ -208,29 +225,81 @@
     } catch (e) { }
     return lastRms;
   }
-
+  function scheduleAhead() {
+    if (!ctx || !current) return;
+    if (ctx.state === 'suspended') { try { ctx.resume().catch(function () { }); } catch (e) { } return; }
+    const T = TRACKS[current]; if (!T) return;
+    if (nextTime < ctx.currentTime - 0.5) nextTime = ctx.currentTime + 0.05;
+    lastSchedAt = Date.now();
+    const stepDur = 60 / T.tempo / 2;
+    let guard = 0;
+    while (nextTime < ctx.currentTime + 0.4 && guard++ < 32) {
+      const s = step, m = T.melody.length, h = T.harmony.length, b = T.bass.length, d = T.drums.length;
+      const semi = T.melody[s % m];
+      if (semi >= 0) {
+        const f = midi(T.root + 12 + semi);
+        scheduleNote(f, nextTime, stepDur * 0.95, 'triangle', 0.16 * T.vol, -0.15);
+        scheduleNote(f * 2, nextTime, stepDur * 0.55, 'sine', 0.05 * T.vol, 0.2);
+        if (s % 8 === 0) scheduleNote(f, nextTime, stepDur * 1.9, 'square', 0.06 * T.vol, 0.05);
+      }
+      if (s % 2 === 0) { const bsemi = T.bass[(Math.floor(s / 2)) % b]; scheduleBass(midi(T.root - 24 + bsemi), nextTime, stepDur * 2.2, 0.20 * T.vol); }
+      if (s % 8 === 0) { const chord = T.harmony[(Math.floor(s / 8)) % h]; schedulePad(chord.map(function (c) { return T.root + c; }), nextTime, stepDur * 8.1, 0.05 * T.vol); }
+      const ch = T.drums[s % d]; if (ch && ch !== '.') scheduleDrum(ch, nextTime, s % 8 === 0);
+      nextTime += stepDur; step++;
+    }
+    readRms();
+  }
   function startScheduler(trackId) {
     if (!ctx || current !== trackId) return;
-    if (ctx.state !== 'running') return; // resume 완료 후 재시도
+    if (ctx.state !== 'running') return;
     nextTime = ctx.currentTime + 0.06;
-    if (!playing) {
-      playing = true;
-      if (timer) clearInterval(timer);
-      timer = setInterval(scheduleAhead, 50);
-    }
-    if (musicGain) {
-      try {
-        musicGain.gain.cancelScheduledValues(ctx.currentTime);
-        musicGain.gain.setTargetAtTime(MUSIC_LEVEL, ctx.currentTime, 0.08);
-      } catch (e) { }
-    }
+    if (!timer) timer = setInterval(scheduleAhead, 50);
+    playing = true; unlocked = true;
+    if (musicGain) { try { musicGain.gain.cancelScheduledValues(ctx.currentTime); musicGain.gain.setTargetAtTime(MUSIC_LEVEL, ctx.currentTime, 0.08); } catch (e) { } }
     scheduleAhead();
+  }
+  function switchToSynth(why) {
+    if (engine === 'synth' && ctx) return;
+    engine = 'synth';
+    log('switch to synth:', why);
+    audioStop();
+    ensureCtx(); if (!ctx) { engine = 'none'; return; }
+    const tid = current || wantTrack; if (!tid) return;
+    unlocked = true;
+    const go = function () { startScheduler(tid); };
+    if (ctx.state === 'suspended') { try { ctx.resume().then(go).catch(function () { }); } catch (e) { } } else go();
+    if (!retryTimer) {
+      retryTimer = setInterval(function () {
+        if (engine !== 'synth' || !current) return;
+        if (ctx && ctx.state === 'running') { clearInterval(retryTimer); retryTimer = null; startScheduler(current); }
+        else if (ctx) { try { ctx.resume().catch(function () { }); } catch (e) { } }
+      }, 400);
+    }
+  }
+
+  // ---------- 공통 ----------
+  function isActuallyPlaying() {
+    if (engine === 'audio') return !!(audioEl && current && !audioEl.paused && !audioEl.ended);
+    if (engine === 'synth') return !!(ctx && current && playing && ctx.state === 'running');
+    return false;
+  }
+  function startTrack(trackId) {
+    if (engine === 'audio') {
+      if (audioPlay(trackId)) return;
+      switchToSynth('no-audio-file:' + trackId);
+    }
+    if (engine === 'synth') {
+      ensureCtx(); if (!ctx) return;
+      if (ctx.state === 'suspended') { try { ctx.resume().then(function () { startScheduler(trackId); }).catch(function () { }); } catch (e) { } }
+      else startScheduler(trackId);
+    }
   }
 
   const UNLOCK_EVENTS = ['pointerdown', 'touchstart', 'touchend', 'click', 'mousedown', 'keydown'];
   const BGM = YG.BGM = {
     TRACKS: TRACKS,
-    implementation: { masterGain: MASTER_GAIN, musicLevel: MUSIC_LEVEL, compressor: true, analyser: true, unlockEvents: UNLOCK_EVENTS },
+    AUDIO_FILES: AUDIO_FILES,
+    implementation: { engine: 'audio+synth-fallback', audioFiles: 9, audioVolume: AUDIO_VOLUME, masterGain: MASTER_GAIN, compressor: true, analyser: true, unlockEvents: UNLOCK_EVENTS },
     trackForSeason: function (month) {
       const m = ((month - 1) % 12 + 12) % 12 + 1;
       if (m >= 3 && m <= 5) return 'spring';
@@ -239,9 +308,12 @@
       return 'winter';
     },
     current: function () { return current; },
-    isPlaying: function () { return playing; },
+    playing: isActuallyPlaying,
+    isPlaying: isActuallyPlaying,
     isUnlocked: function () { return unlocked; },
     supported: supported,
+    engineName: function () { return engine; },
+    audioElement: function () { return audioEl; },
     trackForScreen: function (screen, month) {
       if (screen === 'battle') return 'battle';
       if (screen === 'town') return 'town';
@@ -253,99 +325,114 @@
     play: function (trackId) {
       if (!TRACKS[trackId]) return;
       const en = YG.Core && YG.Core.settings().bgm;
-      if (!en) { current = trackId; return; }
+      if (!en) { current = trackId; audioStop(); playing = false; return; }
       wantTrack = trackId;
-      if (current === trackId && playing && ctx && ctx.state === 'running') return;
-      ensureCtx(); if (!ctx) return;
+      if (current === trackId && isActuallyPlaying()) return;
       if (current !== trackId) { current = trackId; step = 0; }
-      const tryStart = function () { startScheduler(trackId); };
-      if (ctx.state === 'suspended') {
-        try { ctx.resume().then(tryStart).catch(function () { }); } catch (e) { }
-        // WebView에서 resume가 늦게 풀리는 경우를 대비해 재시도
-        if (!retryTimer) {
-          retryTimer = setInterval(function () {
-            if (!ctx || !current || !playing && !wantTrack) return;
-            if (ctx.state === 'running') { clearInterval(retryTimer); retryTimer = null; if (current) startScheduler(current); }
-            else { try { ctx.resume().catch(function () { }); } catch (e) { } }
-          }, 350);
-        }
-      } else tryStart();
+      if (engine === 'audio') startTrack(trackId);
+      else if (engine === 'synth') startTrack(trackId);
+      else { engine = 'audio'; startTrack(trackId); }
     },
     resume: function () {
       const en = YG.Core && YG.Core.settings().bgm; if (!en) return;
-      ensureCtx(); if (!ctx) return;
-      if (ctx.state === 'suspended') { try { ctx.resume().then(function () { if (current || wantTrack) BGM.play(current || wantTrack); }).catch(function () { }); } catch (e) { } }
-      else { if (current || wantTrack) BGM.play(current || wantTrack); }
+      const t = current || wantTrack; if (!t) return;
+      current = t; startTrack(t);
     },
     stop: function () {
+      playing = false; wantTrack = null;
+      audioStop();
       if (timer) { clearInterval(timer); timer = null; }
       if (retryTimer) { clearInterval(retryTimer); retryTimer = null; }
-      playing = false; wantTrack = null;
       if (musicGain && ctx) { try { musicGain.gain.cancelScheduledValues(ctx.currentTime); musicGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.05); } catch (e) { } }
     },
     unlock: function () {
-      ensureCtx(); if (!ctx) return false;
-      if (unlocked && ctx.state === 'running' && playing) return true;
-      const finish = function () {
-        unlocked = true;
-        if (musicGain) { try { musicGain.gain.setTargetAtTime(MUSIC_LEVEL, ctx.currentTime, 0.08); } catch (e) { } }
-        const target = current || wantTrack;
-        if (target && YG.Core && YG.Core.settings().bgm) { current = target; if (!playing || ctx.state === 'running') BGM.play(target); }
-      };
-      if (ctx.state === 'suspended') {
-        try { ctx.resume().then(finish).catch(function () { }); } catch (e) { }
-      } else finish();
-      return ctx.state === 'running';
+      unlocked = true;
+      const t = current || wantTrack;
+      const en = YG.Core && YG.Core.settings().bgm;
+      if (t && en) {
+        if (engine === 'audio') {
+          if (audioEl && !audioEl.paused && audioEl.src && !audioEl.ended) return true;
+          audioPlay(t);
+        } else if (engine === 'synth') {
+          ensureCtx();
+          if (ctx && ctx.state === 'suspended') { try { ctx.resume().then(function () { startScheduler(t); }).catch(function () { }); } catch (e) { } }
+          else if (ctx) startScheduler(t);
+        }
+      }
+      return true;
     },
     init: function () {
       if (!supported()) return;
-      ensureCtx();
-      if (ctx && ctx.state === 'suspended') { try { ctx.resume().catch(function () { }); } catch (e) { } }
-      if (ctx && ctx.state === 'running') unlocked = true;
-      // 첫 터치/클릭/키 입력이 오면 즉시 재생 — 한 번에 성공하지 못해도(WebView 이벤트 종류 차이) 실제 재생될 때까지 계속 잡는다.
+      ensureAudio();
+      // BGM 기본 ON — 첫 화면부터 바로 재생 시도(자동재생 허용 기기), 차단되면 첫 터치에서 즉시 재생
+      if (YG.Core && YG.Core.settings().bgm) {
+        const t = wantTrack || current;
+        if (t) { current = t; if (engine === 'audio') startTrack(t); }
+      }
       const onGesture = function () {
-        const done = BGM.unlock();
-        if (done && ctx && ctx.state === 'running' && playing) {
-          UNLOCK_EVENTS.forEach(function (ev) { root.removeEventListener(ev, onGesture, true); });
-          try { document.removeEventListener('visibilitychange', onVisible); } catch (e) { }
-        }
-      };
-      const onVisible = function () {
-        if (document.visibilityState !== 'visible' || !ctx) return;
-        if (ctx.state === 'suspended') { try { ctx.resume().then(function () { if (current || wantTrack) BGM.play(current || wantTrack); }).catch(function () { }); } catch (e) { } }
-        else if ((current || wantTrack) && !playing) BGM.play(current || wantTrack);
+        const t = current || wantTrack;
+        if (!t || !(YG.Core && YG.Core.settings().bgm)) return;
+        if (engine === 'audio') { if (!audioEl || audioEl.paused) audioPlay(t); }
+        else if (engine === 'synth') BGM.unlock();
       };
       UNLOCK_EVENTS.forEach(function (ev) { root.addEventListener(ev, onGesture, { capture: true, passive: true }); });
-      try { document.addEventListener('visibilitychange', onVisible); } catch (e) { }
-      root.addEventListener('pageshow', onVisible);
-      if (ctx && ctx.state === 'running') onGesture();
+      // 백그라운드로 가면 일시정지, 돌아오면 이어서 재생
+      const onVis = function () {
+        if (!(YG.Core && YG.Core.settings().bgm)) return;
+        const t = current || wantTrack;
+        if (!t) return;
+        if (document.visibilityState === 'hidden') { pausedByHidden = isActuallyPlaying(); audioStop(); }
+        else if (pausedByHidden) { pausedByHidden = false; startTrack(t); }
+      };
+      try { document.addEventListener('visibilitychange', onVis); } catch (e) { }
+      root.addEventListener('pageshow', function () { const t = current || wantTrack; if (t && YG.Core && YG.Core.settings().bgm && !isActuallyPlaying()) startTrack(t); });
     },
-    // 진단: 현재 AudioContext 상태·게인·노트 수·AnalyserNode RMS
+    // 진단: 엔진·트랙·재생 상태·현재 재생 시간/길이·RMS(신스 또는 probe 측정값)
     diag: function () {
-      if (ctx) readRms();
+      if (engine === 'synth') readRms();
+      const a = audioEl;
       return {
-        supported: supported(), state: ctx ? ctx.state : 'none', current: current, playing: playing, unlocked: unlocked,
-        gain: musicGain ? musicGain.gain.value : 0, masterGain: MASTER_GAIN, notes: noteCount,
-        rms: lastRms, peak: lastPeak, analyser: !!analyser, step: step, sampleRate: ctx ? ctx.sampleRate : 0
+        engine: engine, supported: supported(),
+        state: engine === 'audio' ? (isActuallyPlaying() ? 'running' : (unlocked ? 'idle' : 'suspended')) : (ctx ? ctx.state : 'none'),
+        current: current, wantTrack: wantTrack, playing: isActuallyPlaying(), unlocked: unlocked,
+        gain: engine === 'audio' ? (a ? a.volume : AUDIO_VOLUME) : (musicGain ? musicGain.gain.value : 0),
+        masterGain: MASTER_GAIN, notes: engine === 'audio' ? step : noteCount, rms: lastRms, peak: lastPeak, analyser: !!analyser, step: step, sampleRate: ctx ? ctx.sampleRate : 0,
+        audio: a ? { paused: a.paused, ended: a.ended, currentTime: a.currentTime, duration: isFinite(a.duration) ? a.duration : 0, readyState: a.readyState, loop: a.loop, volume: a.volume, muted: a.muted, src: a.currentSrc || a.src, error: a.error ? a.error.code : 0 } : null,
+        audioFail: Object.keys(audioFail), files: AUDIO_FILES
       };
     },
-    // QA용: 오디오를 실제로 재생하고 RMS를 측정해 반환 (제스처/자동재생 허용 환경에서 동작)
+    // QA: 요청 트랙을 실제로 재생하고 0.9초 뒤 상태 + (별도 AudioContext로) 실제 신호 RMS/피크를 측정해 반환
     probe: function (trackId) {
       const tid = trackId || current || 'battle';
-      ensureCtx();
-      if (!ctx) return Promise.resolve(BGM.diag());
-      wantTrack = tid;
-      const run = function () {
-        unlocked = true; current = tid; step = 0;
-        startScheduler(tid);
-        return new Promise(function (resolve) {
-          setTimeout(function () { resolve(BGM.diag()); }, 950);
-        });
-      };
-      if (ctx.state === 'suspended') {
-        return ctx.resume().then(run).catch(function () { return BGM.diag(); });
-      }
-      return run();
+      wantTrack = tid; current = tid; unlocked = true; step = 0;
+      if (engine === 'audio') startTrack(tid);
+      return new Promise(function (resolve) {
+        if (engine !== 'audio' || typeof root.AudioContext === 'undefined') { setTimeout(function () { resolve(BGM.diag()); }, 950); return; }
+        // 실제 mp3 출력 신호를 별도 Audio 요소 + AnalyserNode로 계측
+        let el2 = null, pctx = null, out = { probeRms: 0, probePeak: 0, probeTime: 0, probePaused: true, probeDuration: 0, probeError: 0 };
+        try {
+          el2 = new root.Audio(AUDIO_FILES[tid]); el2.loop = true; el2.volume = 0.8;
+          pctx = new (root.AudioContext || root.webkitAudioContext)();
+          const src = pctx.createMediaElementSource(el2), an = pctx.createAnalyser(); an.fftSize = 2048;
+          src.connect(an); an.connect(pctx.destination);
+          if (pctx.state === 'suspended') { try { pctx.resume(); } catch (e) { } }
+          el2.play().catch(function () { });
+          const buf = new Float32Array(an.fftSize);
+          setTimeout(function () {
+            try {
+              an.getFloatTimeDomainData(buf);
+              let sum = 0, pk = 0; for (let i = 0; i < buf.length; i++) { const v = buf[i]; sum += v * v; if (Math.abs(v) > pk) pk = Math.abs(v); }
+              out.probeRms = Math.sqrt(sum / buf.length); out.probePeak = pk;
+              out.probeTime = el2.currentTime; out.probePaused = el2.paused; out.probeDuration = isFinite(el2.duration) ? el2.duration : 0;
+              out.probeError = el2.error ? el2.error.code : 0;
+            } catch (e) { }
+            try { el2.pause(); pctx.close(); } catch (e) { }
+            const d = BGM.diag(); for (const k in out) d[k] = out[k]; resolve(d);
+          }, 900);
+        } catch (e) {
+          setTimeout(function () { resolve(BGM.diag()); }, 900);
+        }
+      });
     }
   };
 })(window);

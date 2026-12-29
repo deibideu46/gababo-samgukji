@@ -288,10 +288,43 @@
     return { defs: g, look: L };
   }
 
+  // v3.5 — 신규 장수 전용 엠블럼 초상화: 세력색 + 한자 문양 + 이름 (아틀라스에 없는 장수용 통일 카드)
+  const EMBLEM_FNAME = { liubei: '촉', caocao: '위', sunquan: '오', yuanshao: '원소', gongsun: '공손', dongzhuo: '동탁', lvbu: '여포', liubiao: '유표', liuzhang: '유장', zhanglu: '장로', mateng: '마등', yuanshu: '원술', jiaozhi: '사섭', free: '재야' };
+  function emblemPortraitSVG(id, off, fac) {
+    const o = off || {};
+    const fam = (o.faction && LOOK_BASE[o.faction]) ? o.faction : ((fac && LOOK_BASE[fac]) ? fac : 'free');
+    const pal = LOOK_BASE[fam] || LOOK_BASE.free;
+    const uid = 'em' + hash('emb' + id).toString(36);
+    const han = (o.han || o.name || '英').slice(0, 1);
+    const fname = EMBLEM_FNAME[fam] || '군웅';
+    const nm = o.name || id;
+    return `<svg class="pt-svg pt-emblem" viewBox="0 0 200 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${nm} 초상화">` +
+      `<defs>` +
+      `<linearGradient id="${uid}bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(pal.bgA, 0.18)}"/><stop offset="1" stop-color="${pal.bgB}"/></linearGradient>` +
+      `<radialGradient id="${uid}gl" cx="50%" cy="42%" r="62%"><stop offset="0" stop-color="${pal.accent}" stop-opacity="0.30"/><stop offset="1" stop-color="${pal.accent}" stop-opacity="0"/></radialGradient>` +
+      `<linearGradient id="${uid}fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.78"/></linearGradient>` +
+      `</defs>` +
+      `<rect width="200" height="240" fill="url(#${uid}bg)"/><rect width="200" height="240" fill="url(#${uid}gl)"/>` +
+      `<rect x="7" y="7" width="186" height="226" rx="10" fill="none" stroke="${pal.accent}" stroke-opacity="0.6" stroke-width="3"/>` +
+      `<path d="M7 34 L34 7 M193 34 L166 7 M7 206 L34 233 M193 206 L166 233" stroke="${pal.accent}" stroke-opacity="0.45" stroke-width="2.5"/>` +
+      `<circle cx="100" cy="104" r="62" fill="${pal.robeDark}" stroke="${pal.accent}" stroke-width="4"/>` +
+      `<circle cx="100" cy="104" r="52" fill="none" stroke="${pal.accent}" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="6 5"/>` +
+      `<text x="100" y="131" text-anchor="middle" font-family="'Noto Serif CJK KR','Noto Sans CJK KR','Hahmlet',serif" font-size="82" font-weight="900" fill="${pal.accent}" stroke="${pal.robeDark}" stroke-width="2.5" paint-order="stroke">${han}</text>` +
+      `<rect x="62" y="17" width="76" height="24" rx="12" fill="${pal.robe}" stroke="${pal.accent}" stroke-width="1.6"/>` +
+      `<text x="100" y="34" text-anchor="middle" font-size="13.5" font-weight="900" fill="#fff6dc" letter-spacing="1">${fname}</text>` +
+      `<rect x="0" y="180" width="200" height="60" fill="url(#${uid}fade)"/>` +
+      `<text x="100" y="215" text-anchor="middle" font-size="30" font-weight="900" fill="#fff3d2" stroke="#0a0806" stroke-width="4.5" paint-order="stroke" letter-spacing="-0.5">${nm}</text>` +
+      `<text x="100" y="233" text-anchor="middle" font-size="9.5" fill="${pal.accent}" letter-spacing="2">英傑三國 · ${han}</text>` +
+      `</svg>`;
+  }
+
   // 외부 override(제미나이 초상화 등) 지원 — v2.1: 개별 이미지(문자열) + 스프라이트 아틀라스([atlas, col, row])
   function portraitSVG(id, off) {
     const art = root.YG_ART || {};
     const ov = (art.portraits && art.portraits[id]) || null;
+    if (typeof ov === 'string' && ov.indexOf('emblem:') === 0) {
+      return emblemPortraitSVG(id, off, ov.slice(7));
+    }
     if (typeof ov === 'string') {
       return `<div class="pt-over"><img src="${ov}" alt=""></div>`;
     }
@@ -501,5 +534,5 @@
     return `<svg class="cls-emb" viewBox="0 0 32 32" aria-hidden="true">${map[lineId] || map.inf}</svg>`;
   }
 
-  root.YGArt = { hash, mulberry, shade, LOOK_BASE, LOOK_OVERRIDE, getLook, portraitSVG, unitSpriteSVG, castleSVG, villagerSVG, classSVG };
+  root.YGArt = { hash, mulberry, shade, LOOK_BASE, LOOK_OVERRIDE, getLook, portraitSVG, emblemPortraitSVG, unitSpriteSVG, castleSVG, villagerSVG, classSVG };
 })(window);

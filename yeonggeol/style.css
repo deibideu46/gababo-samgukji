@@ -1209,3 +1209,24 @@ svg.pt-svg{display:block;width:100%;height:100%}
 .mv-dest small{color:#c9b98f;font-weight:700;font-size:11.5px}
 .mv-dest.cur{opacity:.5;border-style:dashed;cursor:default}
 @media (max-width:720px){ .map-actions{grid-template-columns:repeat(4,1fr);gap:5px;padding:6px 6px calc(8px + env(safe-area-inset-bottom,0))} .act-btn{min-height:62px;padding:5px 2px} .act-btn .act-lb{font-size:12px} .act-btn .act-sub{font-size:8.5px;text-align:center;line-height:1.15} }
+
+/* ============================================================
+   v3.5 — 전투 취소·행동 철회 버튼 + 전투 결과 대형 헤드라인
+   ============================================================ */
+.bt3-cancelwrap{position:absolute;left:50%;bottom:calc(68px + env(safe-area-inset-bottom,0));transform:translateX(-50%);display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:calc(100vw - 12px);z-index:14}
+.bt3-cancelwrap .cw-btn{min-height:42px;font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,.6);white-space:nowrap}
+.bt3-actions .cancel-btn{font-weight:900;border-color:#d2584c;color:#ffd9d2;background:linear-gradient(180deg,#4a1d18,#2a0f0c)}
+.bt3-actions .undo-btn{font-weight:900}
+.bt3-actions .strat-list{max-height:32dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:2px}
+@media (max-width:720px){
+  .bt3-cancelwrap{bottom:calc(62px + env(safe-area-inset-bottom,0));gap:5px}
+  .bt3-cancelwrap .cw-btn{font-size:12px;padding:7px 12px;min-height:38px}
+}
+.res-head{padding-top:2px}
+.res-badge{display:inline-block;font-weight:900;letter-spacing:.14em;font-size:12px;padding:3px 12px;border-radius:999px;margin-bottom:4px;border:1.5px solid}
+.res-badge.win{color:#1c1405;background:linear-gradient(180deg,#ffe9a8,#d9a93c);border-color:#fff1c2}
+.res-badge.lose{color:#fff0ec;background:linear-gradient(180deg,#b83b30,#6f1d17);border-color:#ff9a8c}
+.res-badge.retreat{color:#e9e3d6;background:linear-gradient(180deg,#555,#2c2c2c);border-color:#999}
+.res-head h2{font-size:clamp(34px,7vw,58px);line-height:1.12;letter-spacing:-.02em}
+.res-head.lose h2{color:#ff9a8c;text-shadow:0 0 18px rgba(255,80,60,.45)}
+.res-head.win h2{color:#ffe27a;text-shadow:0 0 22px rgba(255,200,90,.6)}

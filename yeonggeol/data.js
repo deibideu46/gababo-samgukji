@@ -7,7 +7,7 @@
 (function (root) {
   'use strict';
   const YG = root.YG = root.YG || {};
-  YG.VERSION = 'v3.4';
+  YG.VERSION = 'v3.5';
   YG.GAME_TITLE = '가바보영걸삼국';
   YG.START = { year: 194, month: 1, gold: 1200 };
   YG.MAX_TURNS = 30;
@@ -382,7 +382,7 @@
 
   // ------------------------------------------------------------
   //  장수 데이터 [id, 이름, 한자, 세력, 성, 유형, 계열, Lv, 무력, 지력, 통솔, 충성, 고용금, 한줄소개]
-  //  123명 전원 Lv.1 · 계열(0보병 1창 2방패 3경기병 4돌격기병 5궁 6궁기병 7공성 8책사 9무도가 10수송)
+  //  223명 전원 Lv.1 · 계열(0보병 1창 2방패 3경기병 4돌격기병 5궁 6궁기병 7공성 8책사 9무도가 10수송)
   // ------------------------------------------------------------
   YG.OFFICER_ROWS = [
     ['liubei', '유비', '劉備', 'liubei', null, 'faction', 0, 1, 74, 76, 82, 100, 0, '인의의 군주. 쌍고검을 든다'],
@@ -515,7 +515,106 @@
     ['weiyan', '위연', '魏延', 'free', null, 'wanderer', 3, 1, 92, 58, 84, 62, 1700, '이상한 계책을 내는 용장'],
     ['jiangwei', '강유', '姜維', 'free', null, 'wanderer', 8, 1, 90, 89, 88, 68, 2500, '천수의 젊은 기재'],
     ['majun', '마균', '馬鈞', 'free', null, 'wanderer', 7, 1, 46, 80, 66, 70, 1500, '발석거와 벽력거를 설계한 기교의 달인'],
-    ['mizhu', '미축', '糜竺', 'free', null, 'wanderer', 10, 1, 32, 76, 70, 72, 1200, '서주의 부호. 유비의 군량과 수송을 맡았다']
+    ['mizhu', '미축', '糜竺', 'free', null, 'wanderer', 10, 1, 32, 76, 70, 72, 1200, '서주의 부호. 유비의 군량과 수송을 맡았다'],
+    // --- v3.5: 삼국지6 장수 DB(sengokubukan.jp/sangoku/db/s6/) 참고 추가 장수 98명 — 빈약 세력(유표·원술·마등·유장·동탁·공손찬·여포·장로)과 대세력 누락 장수
+    ['zhangyun', '장윤', '張允', 'liubiao', null, 'faction', 6, 1, 59, 60, 67, 82, 0, '형주 수군을 이끄는 장수'],
+    ['liuqi', '유기', '劉琦', 'liubiao', null, 'faction', 8, 1, 19, 73, 57, 84, 0, '유표의 장남. 강하를 지켰다'],
+    ['sufei', '소비', '蘇飛', 'liubiao', null, 'faction', 6, 1, 63, 49, 67, 76, 0, '강하의 수군 장수'],
+    ['wangwei', '왕위', '王威', 'liubiao', null, 'faction', 1, 1, 60, 68, 59, 80, 0, '유표군의 창병장'],
+    ['caixun', '채훈', '蔡勳', 'liubiao', null, 'faction', 6, 1, 58, 46, 65, 78, 0, '채모의 일족. 형주 수군'],
+    ['xingdaorong', '형도영', '邢道榮', 'liubiao', null, 'faction', 4, 1, 78, 23, 49, 70, 0, '영릉의 용장. 큰 도끼를 든다'],
+    ['baolong', '포륭', '鮑隆', 'liubiao', null, 'faction', 1, 1, 74, 20, 53, 72, 0, '전사 출신의 형주 장수'],
+    ['liuxian', '유현', '劉賢', 'liubiao', null, 'faction', 0, 1, 56, 55, 32, 76, 0, '유표의 조카. 영릉 태수'],
+    ['yangfeng', '양봉', '楊奉', 'yuanshu', null, 'faction', 3, 1, 78, 61, 62, 70, 0, '백파적 출신. 여포의 장수'],
+    ['yuanyin', '원윤', '袁胤', 'yuanshu', null, 'faction', 10, 1, 34, 60, 41, 76, 0, '원술의 일족. 군량을 맡았다'],
+    ['leibo', '뇌박', '雷薄', 'yuanshu', null, 'faction', 1, 1, 54, 33, 54, 68, 0, '원술군의 창병장'],
+    ['hanxian2', '한섬', '韓暹', 'yuanshu', null, 'faction', 4, 1, 62, 35, 39, 66, 0, '백파적 출신의 돌격기병장'],
+    ['hansui', '한수', '韓遂', 'mateng', null, 'faction', 3, 1, 76, 77, 66, 74, 0, '서량의 군웅. 마등과 오랜 라이벌'],
+    ['matie', '마철', '馬鉄', 'mateng', null, 'faction', 3, 1, 60, 31, 71, 84, 0, '마등의 아들'],
+    ['maxiu', '마휴', '馬休', 'mateng', null, 'faction', 3, 1, 60, 32, 71, 84, 0, '마등의 아들'],
+    ['liangxing', '양흥', '梁興', 'mateng', null, 'faction', 4, 1, 68, 17, 52, 72, 0, '서량의 돌격기병장'],
+    ['chengyin', '정은', '程銀', 'mateng', null, 'faction', 1, 1, 62, 26, 53, 74, 0, '서량의 창병장'],
+    ['chengyi', '성의', '成宜', 'mateng', null, 'faction', 1, 1, 64, 22, 45, 72, 0, '서량의 장수'],
+    ['zhangheng', '장횡', '張横', 'mateng', null, 'faction', 4, 1, 67, 25, 53, 74, 0, '서량의 기병장'],
+    ['mawan', '마완', '馬玩', 'mateng', null, 'faction', 1, 1, 64, 26, 49, 70, 0, '서량의 장수'],
+    ['liuyan', '유언', '劉焉', 'liuzhang', null, 'faction', 8, 1, 40, 74, 60, 90, 0, '익주 목사. 유장의 아버지'],
+    ['wanglu', '왕루', '王累', 'liuzhang', null, 'faction', 8, 1, 28, 76, 40, 88, 0, '익주에 충언을 바친 신하'],
+    ['zhangsong', '장송', '張松', 'liuzhang', null, 'faction', 8, 1, 28, 93, 49, 60, 0, '익주의 지략가. 뚱보라 놀림받았다'],
+    ['yanghuai', '양회', '楊懐', 'liuzhang', null, 'faction', 1, 1, 67, 40, 60, 76, 0, '부수관을 지키는 장수'],
+    ['gaopei', '고패', '高沛', 'liuzhang', null, 'faction', 2, 1, 56, 28, 53, 74, 0, '부수관을 지키는 방패장'],
+    ['liru', '이유', '李儒', 'dongzhuo', null, 'faction', 8, 1, 22, 90, 64, 92, 0, '동탁의 사위이자 책사'],
+    ['caiyong', '채옹', '蔡邕', 'dongzhuo', null, 'faction', 8, 1, 17, 89, 21, 80, 0, '당대의 학자. 채문희의 아버지'],
+    ['xurong', '서영', '徐榮', 'dongzhuo', null, 'faction', 4, 1, 63, 33, 47, 82, 0, '동탁군의 기병장. 조조를 패퇴시켰다'],
+    ['dongmin', '동민', '董旻', 'dongzhuo', null, 'faction', 2, 1, 65, 49, 52, 84, 0, '동탁의 동생'],
+    ['zhangji', '장제', '張済', 'dongzhuo', null, 'faction', 3, 1, 65, 59, 70, 78, 0, '동탁군 장수. 장수(張繡)의 숙부'],
+    ['fanchou', '번조', '樊稠', 'dongzhuo', null, 'faction', 4, 1, 77, 21, 67, 74, 0, '서량 출신의 돌격기병장'],
+    ['danjing', '단경', '單経', 'gongsun', null, 'faction', 8, 1, 61, 68, 68, 84, 0, '공손찬의 책사'],
+    ['gongsunxu', '공손속', '公孫続', 'gongsun', null, 'faction', 4, 1, 76, 41, 60, 82, 0, '공손찬의 일족'],
+    ['tiankai', '전해', '田楷', 'gongsun', null, 'faction', 0, 1, 59, 51, 61, 82, 0, '공손찬군의 보병장'],
+    ['gongsunkang', '공손강', '公孫康', 'gongsun', null, 'faction', 3, 1, 72, 61, 64, 86, 0, '요동을 다스린 공손씨'],
+    ['gongsunyeon', '공손연', '公孫淵', 'gongsun', null, 'faction', 4, 1, 79, 64, 74, 72, 0, '요동에서 연왕을 자칭한 장수'],
+    ['gongsundu', '공손도', '公孫度', 'gongsun', null, 'faction', 0, 1, 72, 41, 62, 82, 0, '요동 태수. 공손씨의 시조'],
+    ['jiafan', '가범', '賈範', 'gongsun', null, 'faction', 8, 1, 48, 73, 58, 80, 0, '공손연을 간한 모사'],
+    ['caoxing', '조성', '曹性', 'lvbu', null, 'faction', 6, 1, 69, 51, 44, 76, 0, '여포군의 궁기병장'],
+    ['yangbo', '양백', '楊柏', 'zhanglu', null, 'faction', 1, 1, 54, 53, 55, 70, 0, '양송의 동생'],
+    ['haozhao', '학소', '郝昭', 'caocao', null, 'faction', 2, 1, 81, 86, 89, 88, 0, '진창을 지킨 수비의 명장'],
+    ['simashi', '사마사', '司馬師', 'caocao', null, 'faction', 3, 1, 64, 91, 87, 88, 0, '사마의의 장남. 위의 대장군'],
+    ['simazhao', '사마소', '司馬昭', 'caocao', null, 'faction', 8, 1, 63, 84, 93, 88, 0, '사마의의 차남. 촉을 멸했다'],
+    ['zhonghui', '종회', '鍾會', 'caocao', null, 'faction', 8, 1, 58, 93, 84, 74, 0, '사마소의 책사. 촉 정벌의 대장'],
+    ['yanghu', '양호', '羊祜', 'caocao', null, 'faction', 3, 1, 69, 80, 91, 86, 0, '양양을 다스린 위의 대장군'],
+    ['duyu', '두예', '杜預', 'caocao', null, 'faction', 0, 1, 80, 84, 88, 86, 0, '오를 멸한 위의 명장'],
+    ['guohuai', '곽회', '郭淮', 'caocao', null, 'faction', 2, 1, 75, 71, 77, 84, 0, '옹량을 지킨 위의 방패장'],
+    ['chentai', '진태', '陳泰', 'caocao', null, 'faction', 4, 1, 76, 70, 79, 84, 0, '사마사·사마소를 보좌한 명장'],
+    ['caozhang', '조창', '曹彰', 'caocao', null, 'faction', 4, 1, 88, 37, 75, 88, 0, '조조의 아들. 황색 수염의 맹장'],
+    ['zhangxiu', '장수', '張繡', 'caocao', null, 'faction', 4, 1, 72, 69, 71, 72, 0, '완성을 차지한 서량 장수'],
+    ['xiahoushang', '하후상', '夏侯尚', 'caocao', null, 'faction', 3, 1, 62, 71, 67, 86, 0, '하후연의 족자. 위의 기병장'],
+    ['caochun', '조순', '曹純', 'caocao', null, 'faction', 3, 1, 57, 72, 66, 86, 0, '호표기 기병대를 이끌었다'],
+    ['caoang', '조앙', '曹昂', 'caocao', null, 'faction', 3, 1, 65, 62, 44, 88, 0, '조조의 장남. 완성에서 목숨을 잃었다'],
+    ['jiachong', '가충', '賈充', 'caocao', null, 'faction', 8, 1, 25, 87, 50, 76, 0, '사마씨의 심복. 위의 권신'],
+    ['dongzhao', '동소', '董昭', 'caocao', null, 'faction', 8, 1, 46, 62, 46, 82, 0, '조조를 보좌한 책사'],
+    ['liuye', '유엽', '劉曄', 'caocao', null, 'faction', 8, 1, 29, 79, 40, 82, 0, '조조의 모사. 지략이 넓다'],
+    ['guanping', '관평', '關平', 'liubei', null, 'faction', 1, 1, 80, 70, 77, 88, 0, '관우의 양자. 충절의 장수'],
+    ['guansuo', '관색', '關索', 'liubei', null, 'faction', 3, 1, 85, 67, 69, 86, 0, '관우의 아들. 촉의 기병장'],
+    ['maliang', '마량', '馬良', 'liubei', null, 'faction', 8, 1, 25, 87, 57, 86, 0, '백미. 촉의 모사'],
+    ['chendeng', '진등', '陳登', 'liubei', null, 'faction', 8, 1, 62, 71, 64, 84, 0, '서주의 지략가. 진규의 아들'],
+    ['huangquan', '황권', '黃權', 'liubei', null, 'faction', 8, 1, 46, 77, 76, 84, 0, '촉의 모사. 이릉 후 위로 갔다'],
+    ['lihui', '이회', '李恢', 'liubei', null, 'faction', 10, 1, 50, 79, 67, 84, 0, '익주의 군수·외교를 맡은 장수'],
+    ['zhangyi', '장의', '張嶷', 'liubei', null, 'faction', 1, 1, 67, 73, 72, 84, 0, '남중을 평정한 촉의 창병장'],
+    ['huojun', '곽준', '霍峻', 'liubei', null, 'faction', 2, 1, 69, 73, 76, 86, 0, '가맹관을 지킨 촉의 방패장'],
+    ['xiangchong', '향총', '向寵', 'liubei', null, 'faction', 2, 1, 42, 73, 76, 86, 0, '촉한의 근위 수비장'],
+    ['liaoli', '요립', '廖立', 'liubei', null, 'faction', 8, 1, 41, 84, 65, 60, 0, '재주가 뛰어난 촉의 모사'],
+    ['liufeng', '유봉', '劉封', 'liubei', null, 'faction', 1, 1, 65, 62, 60, 62, 0, '유비의 양자. 촉의 창병장'],
+    ['mengda', '맹달', '孟達', 'liubei', null, 'faction', 8, 1, 66, 72, 70, 50, 0, '상용을 맡았던 무장 출신 모사'],
+    ['zhugezhan', '제갈첨', '諸葛瞻', 'liubei', null, 'faction', 3, 1, 52, 76, 73, 86, 0, '제갈량의 아들. 촉의 기병장'],
+    ['dengzhi', '등지', '鄧芝', 'liubei', null, 'faction', 8, 1, 51, 80, 74, 86, 0, '촉의 외교·정치가'],
+    ['sunjian', '손견', '孫堅', 'sunquan', null, 'faction', 3, 1, 95, 76, 96, 92, 0, '강동의 호랑이. 손권의 아버지'],
+    ['sunce', '손책', '孫策', 'sunquan', null, 'faction', 4, 1, 96, 78, 96, 90, 0, '소패왕. 강동을 평정했다'],
+    ['lusu', '노숙', '魯粛', 'sunquan', null, 'faction', 8, 1, 42, 94, 90, 88, 0, '손권을 보좌한 대도독. 천하이분지계'],
+    ['lukang', '육항', '陸抗', 'sunquan', null, 'faction', 8, 1, 69, 94, 95, 86, 0, '육손의 아들. 오의 마지막 명장'],
+    ['zhugeke', '제갈각', '諸葛恪', 'sunquan', null, 'faction', 8, 1, 53, 92, 61, 80, 0, '제갈근의 아들. 오의 권신'],
+    ['sunshao', '손소', '孫韶', 'sunquan', null, 'faction', 3, 1, 80, 68, 76, 84, 0, '강동의 기병장'],
+    ['sunhuan', '손환', '孫桓', 'sunquan', null, 'faction', 4, 1, 65, 70, 79, 84, 0, '이릉에서 유비를 막은 오의 장수'],
+    ['zumao', '조무', '祖茂', 'sunquan', null, 'faction', 1, 1, 68, 71, 71, 86, 0, '손견의 심복 창병장'],
+    ['kanze', '감택', '闞沢', 'sunquan', null, 'faction', 8, 1, 44, 79, 62, 84, 0, '오의 학자·모사'],
+    ['zhuju', '주거', '朱拠', 'sunquan', null, 'faction', 1, 1, 71, 72, 73, 84, 0, '오의 창병 명장'],
+    ['chenwu', '진무', '陳武', 'sunquan', null, 'faction', 2, 1, 74, 59, 62, 86, 0, '강동의 방패장수'],
+    ['heqi', '하제', '賀斉', 'sunquan', null, 'faction', 4, 1, 73, 64, 74, 82, 0, '산월을 토벌한 오의 기병장'],
+    ['jiangqin', '장흠', '蔣欽', 'sunquan', null, 'faction', 6, 1, 66, 67, 64, 84, 0, '오의 궁기병장'],
+    ['lingcao', '능조', '凌操', 'sunquan', null, 'faction', 0, 1, 80, 44, 67, 82, 0, '능통의 아버지. 강동의 보병장'],
+    ['jushou', '저수', '沮授', 'yuanshao', null, 'faction', 8, 1, 54, 88, 82, 88, 0, '원소를 보좌한 책사. 관도에서 사로잡혔다'],
+    ['xinping', '신평', '辛評', 'yuanshao', null, 'faction', 8, 1, 51, 75, 68, 76, 0, '원소의 모사. 신비의 형'],
+    ['yuanxi', '원희', '袁煕', 'yuanshao', null, 'faction', 3, 1, 57, 72, 69, 82, 0, '원소의 아들'],
+    ['chunyuqiong', '순우경', '淳于瓊', 'yuanshao', null, 'faction', 1, 1, 67, 60, 72, 78, 0, '오소를 지킨 원소군 장수'],
+    ['fengji', '봉기', '逢紀', 'yuanshao', null, 'faction', 8, 1, 52, 80, 68, 76, 0, '원소의 모사'],
+    ['yuantan', '원담', '袁譚', 'yuanshao', null, 'faction', 1, 1, 59, 55, 67, 76, 0, '원소의 장남. 청주를 다스렸다'],
+    ['huangfusong', '황보숭', '皇甫嵩', 'free', null, 'wanderer', 4, 1, 63, 73, 83, 70, 900, '황건의 난을 평정한 후한의 명장'],
+    ['zhujun', '주준', '朱儁', 'free', null, 'wanderer', 4, 1, 75, 65, 82, 70, 900, '황건의 난을 평정한 후한의 명장'],
+    ['luzhi', '노식', '盧植', 'free', null, 'wanderer', 8, 1, 54, 80, 91, 70, 1000, '유비·공손찬의 스승인 후한의 대학자'],
+    ['wangyun', '왕윤', '王允', 'free', null, 'wanderer', 8, 1, 18, 77, 16, 60, 700, '동탁을 주살한 후한의 사도'],
+    ['kongrong', '공융', '孔融', 'free', null, 'wanderer', 8, 1, 48, 85, 63, 70, 800, '북해상. 문장가로 이름높다'],
+    ['panfeng', '반봉', '潘鳳', 'free', null, 'wanderer', 4, 1, 75, 17, 61, 60, 500, '하북의 무장. 관도에서 용맹을 떨치려 했다'],
+    ['liuyao', '유요', '劉繇', 'free', null, 'wanderer', 8, 1, 22, 48, 23, 70, 600, '양주의 자사. 손책에게 패했다'],
+    ['zhangying', '장영', '張英', 'free', null, 'wanderer', 1, 1, 65, 40, 55, 66, 500, '유요군의 창병장'],
   ];
   YG.OFF = {};
   YG.OFFICER_ROWS.forEach(function (r) {
@@ -835,7 +934,7 @@
       assign: { caocao: { xuchang: ['caocao', 'xiahoudun', 'xuzhu', 'guojia', 'xunyu', 'jiaxu', 'zhangliao', 'zhanghe', 'gaolan'] } }
     },
     {
-      id: '208', year: 208, month: 10, name: '적벽대전', sub: '208년 겨울 · 장강의 불바람',
+      id: '208', year: 208, month: 10, name: '적벽대전', sub: '208년 10월 가을 · 장강의 불바람',
       desc: '하북을 평정한 조조가 팔십만 대군으로 남하한다. 유비는 형주에서, 손권은 강동에서, 조조는 북방 이십여 성을 거느리고 장강 너머 천하를 다툰다.',
       gold: 1600, gearTier: 2,
       playable: ['caocao', 'sunquan', 'liubei'],
@@ -896,4 +995,19 @@
   });
   YG.castleGenName = ['수비대장', '수비부대장', '수비창병', '수비궁수', '수비기병', '수비방패병'];
   YG.sizeLv = { '소도시': 2, '중소도시': 4, '중도시': 6, '대도시': 8 };
+  // ------------------------------------------------------------
+  //  v3.5 — 삼국지6 DB 추가 장수 98명의 시나리오 등장 규칙(생몰·활약 시기)과 세력 이동
+  // ------------------------------------------------------------
+  const V35_PRESENT = {"zhangyun": ["194", "200", "208"], "liuqi": ["194", "200"], "sufei": ["194", "200"], "wangwei": ["194", "200"], "caixun": ["194", "200"], "xingdaorong": ["194", "200"], "baolong": ["194", "200"], "liuxian": ["194", "200"], "yangfeng": ["194"], "yuanyin": ["194"], "leibo": ["194"], "hanxian2": ["194"], "hansui": ["184", "190", "194", "200", "208"], "matie": ["194", "200", "208"], "maxiu": ["194", "200", "208"], "liangxing": ["194", "200", "208"], "chengyin": ["194", "200", "208"], "chengyi": ["194", "200", "208"], "zhangheng": ["194", "200", "208"], "mawan": ["194", "200", "208"], "liuyan": ["190"], "wanglu": ["194", "200", "208"], "zhangsong": ["194", "200", "208"], "yanghuai": ["194", "200", "208"], "gaopei": ["194", "200", "208"], "liru": ["184", "190", "194"], "caiyong": ["184", "190", "194"], "xurong": ["184", "190", "194"], "dongmin": ["184", "190", "194"], "zhangji": ["184", "190", "194"], "fanchou": ["184", "190", "194"], "danjing": ["184", "190", "194"], "gongsunxu": ["184", "190", "194"], "tiankai": ["184", "190", "194"], "gongsunkang": ["200", "208", "214"], "gongsunyeon": ["220"], "gongsundu": ["190", "194"], "jiafan": ["220"], "caoxing": ["194"], "yangbo": ["194", "200", "208", "214"], "haozhao": ["208", "214", "220"], "simashi": ["220"], "simazhao": ["220"], "zhonghui": ["220"], "yanghu": ["220"], "duyu": ["220"], "guohuai": ["208", "214", "220"], "chentai": ["214", "220"], "caozhang": ["194", "200", "208", "214", "220"], "zhangxiu": ["184", "190", "194"], "xiahoushang": ["200", "208", "214", "220"], "caochun": ["184", "190", "194", "200", "208"], "caoang": ["184", "190", "194"], "jiachong": ["220"], "dongzhao": ["194", "200", "208", "214", "220"], "liuye": ["200", "208", "214", "220"], "guanping": ["200", "208", "214"], "guansuo": ["214", "220"], "maliang": ["200", "208", "214", "220"], "chendeng": ["184", "190", "194", "200"], "huangquan": ["208", "214", "220"], "lihui": ["214", "220"], "zhangyi": ["220"], "huojun": ["208", "214"], "xiangchong": ["214", "220"], "liaoli": ["214", "220"], "liufeng": ["208", "214"], "mengda": ["208", "214"], "zhugezhan": ["220"], "dengzhi": ["214", "220"], "sunjian": ["184", "190"], "sunce": ["190", "194", "200"], "lusu": ["200", "208", "214"], "lukang": ["220"], "zhugeke": ["220"], "sunshao": ["200", "208", "214", "220"], "sunhuan": ["220"], "zumao": ["184", "190"], "kanze": ["194", "200", "208", "214", "220"], "zhuju": ["200", "208", "214", "220"], "chenwu": ["194", "200", "208", "214"], "heqi": ["200", "208", "214", "220"], "jiangqin": ["194", "200", "208", "214"], "lingcao": ["194", "200"], "jushou": ["184", "190", "194", "200"], "xinping": ["184", "190", "194", "200"], "yuanxi": ["190", "194", "200"], "chunyuqiong": ["184", "190", "194", "200"], "fengji": ["184", "190", "194", "200"], "yuantan": ["190", "194", "200"], "huangfusong": ["184", "190"], "zhujun": ["184", "190"], "luzhi": ["184", "190"], "wangyun": ["184", "190", "194"], "kongrong": ["184", "190", "194", "200"], "panfeng": ["184", "190"], "liuyao": ["194"], "zhangying": ["194"]};
+  const V35_MOVES = {"208": {"mengda": "liuzhang", "zhangyun": "caocao", "gongsunkang": "caocao"}, "214": {"mengda": "liubei", "gongsunkang": "caocao"}, "220": {"mengda": "caocao", "gongsunyeon": "caocao", "jiafan": "caocao"}, "200": {"gongsunkang": "caocao"}};
+  YG.SCENARIOS.forEach(function (s) {
+    YG.OFFICER_IDS.forEach(function (id) {
+      if (!V35_PRESENT[id]) return;
+      if (V35_PRESENT[id].indexOf(s.id) < 0 && s.absent.indexOf(id) < 0) s.absent.push(id);
+    });
+    const mv = V35_MOVES[s.id];
+    if (mv) Object.keys(mv).forEach(function (id) { s.moves[id] = mv[id]; });
+  });
+  YG.V35_ADDED = ["zhangyun", "liuqi", "sufei", "wangwei", "caixun", "xingdaorong", "baolong", "liuxian", "yangfeng", "yuanyin", "leibo", "hanxian2", "hansui", "matie", "maxiu", "liangxing", "chengyin", "chengyi", "zhangheng", "mawan", "liuyan", "wanglu", "zhangsong", "yanghuai", "gaopei", "liru", "caiyong", "xurong", "dongmin", "zhangji", "fanchou", "danjing", "gongsunxu", "tiankai", "gongsunkang", "gongsunyeon", "gongsundu", "jiafan", "caoxing", "yangbo", "haozhao", "simashi", "simazhao", "zhonghui", "yanghu", "duyu", "guohuai", "chentai", "caozhang", "zhangxiu", "xiahoushang", "caochun", "caoang", "jiachong", "dongzhao", "liuye", "guanping", "guansuo", "maliang", "chendeng", "huangquan", "lihui", "zhangyi", "huojun", "xiangchong", "liaoli", "liufeng", "mengda", "zhugezhan", "dengzhi", "sunjian", "sunce", "lusu", "lukang", "zhugeke", "sunshao", "sunhuan", "zumao", "kanze", "zhuju", "chenwu", "heqi", "jiangqin", "lingcao", "jushou", "xinping", "yuanxi", "chunyuqiong", "fengji", "yuantan", "huangfusong", "zhujun", "luzhi", "wangyun", "kongrong", "panfeng", "liuyao", "zhangying"];
+  YG.V35_PRESENT = V35_PRESENT;
 })(window);

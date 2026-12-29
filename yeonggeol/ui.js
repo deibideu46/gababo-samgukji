@@ -47,6 +47,8 @@
     body.onclick = null;
     const ov = $('#ov-modal'); ov.classList.add('on');
     ov.onclick = function (ev) { if (ev.target === ov && opts.dismiss !== false) UI.closeModal(); };
+    // v3.5 — 어떤 모달이든 [data-close] 버튼(알겠습니다·닫기·취소)은 항상 닫힌다 (게임 방법 창이 안 닫히던 버그 수정)
+    body.onclick = function (ev) { const cl = ev.target.closest ? ev.target.closest('[data-close]') : null; if (cl) UI.closeModal(); };
     return body;
   };
   UI.closeModal = function () { $('#ov-modal').classList.remove('on'); const b = $('#modal-body'); if (b) b.onclick = null; };
@@ -193,7 +195,7 @@
     $('#sc-title').textContent = '세력(군주) 선택';
     $('#sc-chosen').innerHTML = '<div class="sc-chosen-year"><b>' + sc.year + '</b><small>년 ' + sc.month + '월</small></div>' +
       '<div><h3>' + sc.name + ' <small>' + sc.sub + '</small></h3><p>' + sc.desc + '</p>' +
-      '<div class="sc-meta">시작 금화 ' + comma(sc.gold) + ' · 시작 장비 ' + ['', '1등급', '2등급', '3등급', '4등급'][sc.gearTier] + ' · <b>모든 장수 Lv.1 출발</b> · <b>이 시나리오의 모든 세력 ' + sc.playable.length + '곳 군주 선택 가능</b></div></div>';
+      '<div class="sc-meta">시작 금화 ' + comma(sc.gold) + ' · 시작 장비 ' + ['', '1등급', '2등급', '3등급', '4등급'][sc.gearTier] + ' · <b>모든 장수 Lv.1 출발</b> · <b>장수 도감 ' + YG.OFFICER_IDS.length + '명</b>(삼국지6 DB 추가) · <b>이 시나리오의 모든 세력 ' + sc.playable.length + '곳 군주 선택 가능</b></div></div>';
     $('#fac-grid').innerHTML = sc.playable.map(function (fid) {
       const F = YG.FACTIONS[fid];
       const pcs = YG.CASTLES.filter(function (c) { return sc.owner[c.id] === fid; });
@@ -1176,6 +1178,7 @@
     '<li>전장 <b>양끝에 아군 본진(푸른 깃발)</b>과 <b>적군 본진(붉은 깃발)</b>이 있고, 전투 시작 시 <b>전장 전체가 한눈에 들어오는 맞춤 배율</b>로 열립니다 (＋/－·핀치로 확대).</li>' +
     '<li><b>승리</b>: 적 대장(★) 격파 또는 적 본진 점령 · <b>패배</b>: 아군 대장(★) 격파 또는 아군 본진 점령.</li>' +
     '<li>성 공략전은 1단계 야전장에서 적 대장을 격파하거나 <b>적 본진을 점령</b>하면 적이 성으로 후퇴 → <b>2단계 공성전</b>(성문·성벽·내성)으로 이어집니다.</li>' +
+    '<li><b>취소·행동 철회</b>: 공격·책략·일기토·아이템 대상을 고르는 중에는 <b>✖ 취소</b> 버튼(또는 우클릭·ESC)으로 턴을 쓰지 않고 행동 메뉴로 돌아옵니다. 이동한 뒤 아직 행동을 확정하지 않았다면 <b>↩ 행동 철회</b>로 원래 자리로 돌아갈 수 있습니다.</li>' +
     '<li><b>v3.2 리마스터 전장 30종(24×15 정사각 탑다운 타일)</b>: 손그림 타일 11종(풀·흙길·물·기슭·숲·성벽·계단·절벽·다리·천막·민가)으로 그린 유기적 지형 위에 캐릭터가 서는 정사각 전술 그리드입니다. 평상시 격자선 없이, 장수를 선택하면 <b>이동(파랑)·사거리(빨강)·위험(주황)</b> 칸과 <b>경로 점선 화살표</b>가 표시됩니다. <b>미니맵</b>(클릭·탭으로 그곳으로 이동)과 <b>지형 정보(평지 · 방어 0%)</b>가 좌상단, <b>장수 카드</b>(초상화·Lv·병종·병력/MP/사기·금색 경험치 게이지·공격/방어/이동·책략 칩)가 우상단에 있습니다. 적을 누르면 <b>공격 예측 창</b>(예상 피해·잔여 병력·반격·지형 보정·획득 경험치 → 레벨업 예고)이 먼저 뜹니다. <b>연출 3단계</b>(지도만/단순/전체), <b>날씨</b>(4턴마다 흐림·비·맑음 — 비엔 화계 약화·수계 강화, 맑음엔 반대), <b>줌(＋/－/전체·휠·핀치)+드래그 팬</b>을 지원합니다.</li>' +
     '<li><b>전장 양끝에 아군·적군 본진</b>이 있고, 공격측은 본진 근처에서, 수비측은 성문·다리 앞·길목·고지 등 방어에 유리한 거점에서 시작합니다(수비전은 아군이 수비측).</li>' +
     '<li>병종은 11계열×3단계(33종) 각각 대기(0~1)·이동(2~3)·공격(4~7) 프레임 스프라이트로 표시되며, 승급하면 외형이 바뀝니다.</li></ul>' +
@@ -1186,7 +1189,7 @@
     '<li>포로 등용에 실패하면 <b>🔒 감옥</b>에 수감됩니다. 달이 지날수록 등용 확률이 <b>매월 +5.5%</b> 오르고, <b>1년(12개월)</b>이 지나면 반드시 <b>해방</b> 또는 <b>처형</b>을 정해야 합니다. 주점·장수관리의 🔒 감옥 탭에서 관리합니다.</li></ul>' +
     '<h4>승급 · 병종 전환 · 장비</h4><ul><li><b>2차 승급</b>: 중도시 이상 + Lv.10 + 병종별 고유 2차 재료 · <b>3차 승급</b>: 대도시 + Lv.22 + 고급 재료</li><li><b>병종 전환서</b>: 중도시 이상에서 구매, 계열을 바꿉니다(등급 유지 · 책략 트리도 새 계열로).</li>' +
     '<li>전투용 도구는 <b>장수마다 3칸의 개별 도구 슬롯</b>에 들어가고 그 장수만 씁니다.</li></ul>' +
-    '<h4>경험치 · 이달의 의뢰 · 일기토 · BGM</h4><p>일반 타격 +10 EXP, 레벨 차이로 격파 경험치가 달라집니다. 의뢰 두목을 토벌하면 주점에 등장해 금화로 등용합니다. 계절별 지도 BGM 4곡과 마을·전투·일기토·오프닝·엔딩 음악이 WebAudio로 흐르며, 42성을 모두 점령하면 엔딩이 재생됩니다.</p>' +
+    '<h4>경험치 · 이달의 의뢰 · 일기토 · BGM</h4><p>일반 타격 +10 EXP, 레벨 차이로 격파 경험치가 달라집니다. 의뢰 두목을 토벌하면 주점에 등장해 금화로 등용합니다. 계절별 지도 BGM 4곡과 마을·전투·일기토·오프닝·엔딩 음악(총 9곡 · MP3 루핑 재생)이 흐르며, 42성을 모두 점령하면 엔딩이 재생됩니다.</p>' +
     '</div><div class="m-btns"><button class="btn gold" data-close="1">알겠습니다</button></div>';
   UI.showBattleHelp = function () { UI.modal(HELP_HTML, { cls: 'help-modal' }); };
   function showHelp() { UI.modal(HELP_HTML, { cls: 'help-modal' }); }
@@ -1315,6 +1318,11 @@
     // 첫 화면
     syncSoundButtons();
     UI.showScreen('title'); renderTitle();
+    // v3.5 — ESC로 열린 모달 닫기 (게임 방법 등)
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      const ov = $('#ov-modal'); if (ov && ov.classList.contains('on')) UI.closeModal();
+    });
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', UI.init); else UI.init();

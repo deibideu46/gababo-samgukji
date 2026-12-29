@@ -1,5 +1,5 @@
 // 가바보영걸삼국 — Service Worker (오프라인 · 버전 캐시 · ./ 기준 상대경로)
-const CACHE = 'gababo-yeonggeol-v3-4';
+const CACHE = 'gababo-yeonggeol-v3-5';
 const CORE = [
   './',
   './index.html',
@@ -9,6 +9,15 @@ const CORE = [
   './art-overrides.js',
   './art.js',
   './assets/battle-bg.jpg',
+  './assets/bgm/spring.mp3',
+  './assets/bgm/summer.mp3',
+  './assets/bgm/autumn.mp3',
+  './assets/bgm/winter.mp3',
+  './assets/bgm/town.mp3',
+  './assets/bgm/battle.mp3',
+  './assets/bgm/duel.mp3',
+  './assets/bgm/opening.mp3',
+  './assets/bgm/ending.mp3',
   './assets/duel-bg.jpg',
   './assets/map-bg-wide.jpg',
   './assets/map-bg.jpg',
@@ -86,7 +95,9 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
   const isDoc = url.pathname.endsWith('.html') || url.pathname.endsWith('/') || url.pathname.endsWith('manifest.json') || url.pathname.endsWith('sw.js');
-  if (isDoc) {
+  // v3.5: 스크립트·스타일도 네트워크 우선(최신 코드 즉시 반영) — 오프라인일 때만 캐시 폴백
+  const isCode = isDoc || url.pathname.endsWith('.js') || url.pathname.endsWith('.css');
+  if (isCode) {
     e.respondWith(
       fetch(e.request)
         .then((res) => {
