@@ -2532,10 +2532,12 @@
         });
         const last = s.rounds[s.rounds.length - 1];
         if (s.hpA !== pa || s.hpB !== pb || s.maxHp !== 100) simBad.push('final');
+        const tieR = last.hpA > 0 && last.hpB > 0 && s.hpA === s.hpB;   // 7합 동률 → 무력 보정 확률로 결착
         if (last.hpA <= 0 || last.hpB <= 0) simKo++;
-        else if (s.winner === 'ally' ? s.hpA > s.hpB : s.hpB > s.hpA) simGi++;
+        else if (tieR || (s.winner === 'ally' ? s.hpA > s.hpB : s.hpB > s.hpA)) simGi++;
         else simBad.push('winner');
-        if (s.winner === 'ally' && !(last.hpB <= 0 || s.hpA > s.hpB)) simBad.push('winA');
+        if (s.winner === 'ally' && !(last.hpB <= 0 || tieR || s.hpA > s.hpB)) simBad.push('winA');
+        if (s.winner === 'enemy' && !(last.hpA <= 0 || tieR || s.hpB > s.hpA)) simBad.push('winB');
         if (s.rounds.length > simMaxR) simMaxR = s.rounds.length;
       }
       ok(simBad.length === 0, 'v4.0 ⑤ HP 일기토 300회 — 합마다 HP 단조 감소(0 미만 없음)·0이 되는 합에서 즉시 종결·최대 7합·승자=남은 HP 규칙', simBad.slice(0, 6).join(','));
