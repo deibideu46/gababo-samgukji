@@ -318,11 +318,64 @@
       `</svg>`;
   }
 
+  // v3.9 — 무명·적 병사·의뢰 장수 회화풍 초상화 (제미나이 생성 · 네임드 아틀라스와 같은 유화풍 흉상 · 300×360)
+  //   · 적 병사: 병종(보병·창병·방패·기병·궁병)/이름(수비대장·…)/유형(산적·수적·이민족)으로 매핑
+  //   · 마을 의뢰 무명 장수: 도적 유형(bandit/pirate/tribal) → 두목 초상
+  //   · v3.5 엠블럼 카드로만 남아 있던 네임드 장수도 병종 계열(line)에 맞는 회화풍 초상화로 보여 준다
+  const GENERIC_PORTRAITS = {
+    infantry: 'assets/portraits/generic_infantry.webp',
+    spear: 'assets/portraits/generic_spear.webp',
+    archer: 'assets/portraits/generic_archer.webp',
+    cavalry: 'assets/portraits/generic_cavalry.webp',
+    shield: 'assets/portraits/generic_shield.webp',
+    commander: 'assets/portraits/generic_commander.webp',
+    bandit: 'assets/portraits/generic_bandit.webp',
+    pirate: 'assets/portraits/generic_pirate.webp',
+    tribal: 'assets/portraits/generic_tribal.webp',
+    strategist: 'assets/portraits/generic_strategist.webp'
+  };
+  const GENERIC_BY_LINE = ['infantry', 'spear', 'shield', 'cavalry', 'cavalry', 'archer', 'archer', 'infantry', 'strategist', 'infantry', 'infantry'];
+  function genericPortraitKey(id, off) {
+    const o = off || {};
+    if (o.generic) {   // 마을 의뢰 무명 장수 — 유형별 두목 초상
+      if (o.type === 'pirate') return 'pirate';
+      if (o.type === 'tribal') return 'tribal';
+      if (o.type === 'bandit') return 'bandit';
+    }
+    const nm = String(o.name || '');
+    if (nm) {
+      if (/대장/.test(nm) && !/부대장/.test(nm)) return 'commander';   // 수비대장·성문 수비대장·침공대장 (수비부대장은 병종 계열 초상)
+      if (/괴수/.test(nm)) return /수적|해적/.test(nm) ? 'pirate' : 'bandit';
+      if (/방패/.test(nm)) return 'shield';
+      if (/궁수|궁기병/.test(nm)) return 'archer';
+      if (/창병/.test(nm)) return 'spear';
+      if (/기병|돌격병/.test(nm)) return 'cavalry';
+      if (/졸개/.test(nm)) { const l0 = (o.line != null) ? o.line : 0; return GENERIC_BY_LINE[l0] || 'infantry'; }
+      if (/해적|수적/.test(nm)) return 'pirate';
+      if (/산적/.test(nm)) return 'bandit';
+      if (/오환|선비|흉노|강족|이민족/.test(nm)) return 'tribal';
+      if (/책사|모사|군사/.test(nm)) return 'strategist';
+    }
+    const ln = (o.line != null) ? o.line : null;
+    if (ln != null && GENERIC_BY_LINE[ln]) return GENERIC_BY_LINE[ln];
+    return null;
+  }
+  function genericPortraitHTML(id, off) {
+    const k = genericPortraitKey(id, off);
+    if (!k || !GENERIC_PORTRAITS[k]) return null;
+    const nm = off && off.name ? off.name : '';
+    return `<div class="pt-over pt-generic"><img src="${GENERIC_PORTRAITS[k]}" alt="${nm} 초상화"></div>`;
+  }
+  // (v3.9 회화풍 무명 초상화 매핑은 아래 root.YGArt로 내보낸다)
+
   // 외부 override(제미나이 초상화 등) 지원 — v2.1: 개별 이미지(문자열) + 스프라이트 아틀라스([atlas, col, row])
   function portraitSVG(id, off) {
     const art = root.YG_ART || {};
     const ov = (art.portraits && art.portraits[id]) || null;
     if (typeof ov === 'string' && ov.indexOf('emblem:') === 0) {
+      // v3.9 — 예전 엠블럼 카드 장수도 회화풍 무명 초상화가 있으면 그것을 보여 준다 (없으면 엠블럼 폴백)
+      const gh = genericPortraitHTML(id, off);
+      if (gh) return gh;
       return emblemPortraitSVG(id, off, ov.slice(7));
     }
     if (typeof ov === 'string') {
@@ -339,6 +392,9 @@
           `<image href="${file}" x="0" y="0" width="${aw}" height="${ah}" preserveAspectRatio="none"/></svg>`;
       }
     }
+    // v3.9 — 아틀라스에 없는 무명 장수·적 병사 → 회화풍 초상화 (매핑이 없으면 기존 절차형 SVG 폴백)
+    const gh2 = genericPortraitHTML(id, off);
+    if (gh2) return gh2;
     const L = getLook(id, off);
     const p = portraitParts(id, off);
     return `<svg class="pt-svg" viewBox="0 0 200 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${off ? off.name : id} 초상화">${p.defs}</svg>`;
@@ -534,5 +590,5 @@
     return `<svg class="cls-emb" viewBox="0 0 32 32" aria-hidden="true">${map[lineId] || map.inf}</svg>`;
   }
 
-  root.YGArt = { hash, mulberry, shade, LOOK_BASE, LOOK_OVERRIDE, getLook, portraitSVG, emblemPortraitSVG, unitSpriteSVG, castleSVG, villagerSVG, classSVG };
+  root.YGArt = { hash, mulberry, shade, LOOK_BASE, LOOK_OVERRIDE, getLook, portraitSVG, emblemPortraitSVG, unitSpriteSVG, castleSVG, villagerSVG, classSVG, GENERIC_PORTRAITS, GENERIC_BY_LINE, genericPortraitKey };
 })(window);

@@ -324,6 +324,22 @@
     return { ok: true };
   };
 
+  // ---------- v3.9 상점 방문 세션 ----------
+  //   · 구입창을 열어 닫기 전까지(여러 명·여러 개를 사도) 행동은 처음 1회만 소모한다.
+  //   · 아무것도 사지 않고 닫으면 0 소모. 행동이 0이면 첫 구매 자체가 차단된다.
+  //   · 세션 밖의 buyItem(기존 API)은 예전처럼 1건당 1행동을 소모한다.
+  Core.shopSession = null;
+  Core.beginShopSession = function (castleId, kind) {
+    Core.shopSession = { open: true, castleId: castleId || null, kind: kind || null, bought: false, count: 0 };
+    return Core.shopSession;
+  };
+  Core.endShopSession = function () {
+    const s = Core.shopSession;
+    Core.shopSession = null;
+    return s ? { bought: !!s.bought, count: s.count || 0, charged: s.bought ? 1 : 0 } : { bought: false, count: 0, charged: 0 };
+  };
+  Core.shopSessionActive = function () { return !!(Core.shopSession && Core.shopSession.open); };
+
   // ---------- 수식 ----------
   Core.equipBonus = function (rt, key) {
     let v = 0;
@@ -708,7 +724,8 @@
     return out;
   };
 
-  // 구매: 전투 도구는 지정 장수의 도구 슬롯으로, 그 외는 창고로 들어간다. 행동 횟수 1 소모.
+  // 구매: 전투 도구는 지정 장수의 도구 슬롯으로, 그 외는 창고로 들어간다.
+  // v3.9 — 상점 방문 세션(Core.shopSession) 안에서는 한 방문에 행동 1회만 소모(첫 구매 때 차감), 세션 밖이면 1건당 1 소모.
   Core.buyItem = function (itemId, castleId, officerId) {
     const it = ITEMS[itemId]; if (!it) return { ok: false, why: '없는 아이템' };
     if (!Core.isSoldAt(itemId, castleId)) return { ok: false, why: '이 성에서는 판매하지 않는다' };
@@ -721,12 +738,19 @@
       const fits = rt.tools.some(function (t) { return !t || (t.id === itemId); });
       if (!fits) return { ok: false, why: OFF[officerId].name + '의 도구 슬롯(3칸)이 가득 찼다' };
     }
-    const sp = Core.spendAction();
-    if (!sp.ok) return sp;
+    const sess = Core.shopSessionActive() ? Core.shopSession : null;
+    const free = !!(sess && sess.bought);   // 이번 방문에서 이미 1회 소모했으면 추가 소모 없음
+    let charged = false;
+    if (!free) {
+      const sp = Core.spendAction(); if (!sp.ok) return sp;
+      charged = true;
+      if (sess) sess.bought = true;
+    }
+    if (sess) sess.count = (sess.count || 0) + 1;
     S.gold -= it.price;
-    if (Core.isBattleTool(itemId)) { Core.addTool(officerId, itemId, 1); return { ok: true, toTool: officerId }; }
+    if (Core.isBattleTool(itemId)) { Core.addTool(officerId, itemId, 1); return { ok: true, toTool: officerId, charged: charged, free: !charged }; }
     Core.addItem(itemId, 1);
-    return { ok: true, toInventory: true };
+    return { ok: true, toInventory: true, charged: charged, free: !charged };
   };
   Core.sellPrice = function (itemId) { const it = ITEMS[itemId]; return it ? Math.max(1, Math.round(it.price * 0.5)) : 0; };
   Core.sellItem = function (itemId, castleId) {
@@ -981,8 +1005,51 @@
       return o.type === type && Core.isOfficerAvailable(id);
     });
   };
+  // v3.9 — 의뢰 무명 장수에게 삼국지풍 고유 성명(성+이름, 한자 병기)을 붙인다.
+  //   기존 네임드 223명 · 이미 등록/등장한 무명 장수 이름(한자 포함)과 절대 겹치지 않게 뽑는다.
+  Core.usedOfficerNames = function (extra) {
+    const used = {};
+    YG.OFFICER_IDS.forEach(function (id) { const o = OFF[id]; if (o) { if (o.name) used[o.name] = 1; if (o.han) used[o.han] = 1; } });
+    if (S) {
+      Object.keys(S.genericOfficers || {}).forEach(function (gid) { const o = S.genericOfficers[gid]; if (o) { if (o.name) used[o.name] = 1; if (o.han) used[o.han] = 1; } });
+      (S.genericIds || []).forEach(function (gid) { const o = OFF[gid]; if (o) { if (o.name) used[o.name] = 1; if (o.han) used[o.han] = 1; } });
+    }
+    if (extra) { if (extra.name) used[extra.name] = 1; if (extra.han) used[extra.han] = 1; }
+    return used;
+  };
+  Core.generateGenericName = function (extra) {
+    const P = YG.GENERIC_NAMES || { surnames: [['장', '張']], given: [['호', '虎']], twoA: [], twoB: [] };
+    const used = Core.usedOfficerNames(extra);
+    const rnd = function (n) { return Math.floor(Math.random() * n); };
+    for (let attempt = 0; attempt < 600; attempt++) {
+      const sn = P.surnames[rnd(P.surnames.length)];
+      let gn = '', gh = '';
+      if (P.twoA.length && P.twoB.length && Math.random() < 0.42) {
+        for (let k = 0; k < 8; k++) {
+          const a = P.twoA[rnd(P.twoA.length)], b = P.twoB[rnd(P.twoB.length)];
+          if (a[0] === b[0]) continue;
+          gn = a[0] + b[0]; gh = a[1] + b[1]; break;
+        }
+      }
+      if (!gn) { const g = P.given[rnd(P.given.length)]; gn = g[0]; gh = g[1]; }
+      if (sn[0] === gn.charAt(0)) continue;   // 성과 이름 첫 글자가 같으면 어색해 제외 (조조·호호 등)
+      const name = sn[0] + gn, han = sn[1] + gh;
+      if (used[name] || used[han]) continue;
+      return { name: name, han: han, surname: sn[0], given: gn };
+    }
+    // 최후 폴백: 풀 전체를 차례로 훑어 빈 이름 하나를 결정적으로 고른다
+    for (let i = 0; i < P.surnames.length; i++) {
+      for (let j = 0; j < P.given.length; j++) {
+        const name = P.surnames[i][0] + P.given[j][0], han = P.surnames[i][1] + P.given[j][1];
+        if (name.charAt(0) === name.charAt(1)) continue;
+        if (!used[name] && !used[han]) return { name: name, han: han, surname: P.surnames[i][0], given: P.given[j][0] };
+      }
+    }
+    return { name: '무명 장수 ' + ((S && S.genericSeq) || 0), han: '', surname: '', given: '' };
+  };
   // v3.6 — 무명 장수(일반 초상화·병종·적정 능력치) 생성: 고유 임시 ID 'gen_<type>_<seq>_<rnd>'
   //   기본 장수 목록(YG.OFFICER_IDS)은 건드리지 않고 S.genericIds / S.genericOfficers에 저장해 세이브에도 실린다.
+  //   v3.9 — 이름은 의뢰를 만드는 이 시점에 고유 성명으로 고정된다 (의뢰→전투→등용→장수 목록 내내 같은 이름).
   Core.registerGenericLeader = function (type) {
     const T = YG.REQUEST_TYPES[type] || YG.REQUEST_TYPES.bandit;
     S.genericIds = S.genericIds || []; S.genericOfficers = S.genericOfficers || {};
@@ -992,8 +1059,9 @@
     const base = { bandit: { war: 64, int: 42, lead: 60 }, pirate: { war: 66, int: 46, lead: 58 }, tribal: { war: 72, int: 34, lead: 62 } }[type] || { war: 64, int: 42, lead: 60 };
     const rnd = function (n) { return Math.floor(Math.random() * n); };
     const war = Core.clamp(base.war + rnd(11), 40, 90), int = Core.clamp(base.int + rnd(9), 20, 70), lead = Core.clamp(base.lead + rnd(11), 40, 85);
-    const def = { id: id, name: T.genericName || '무명 두목', han: '', faction: 'free', castle: null, type: type, line: T.leaderLine || 0,
-      lv: 1, war: war, int: int, lead: lead, loy: 30, hire: 0, desc: T.genericDesc || '이름 없는 두목', generic: true, homeCities: [], homeLabel: '', homeNote: '' };
+    const nm = Core.generateGenericName();
+    const def = { id: id, name: nm.name, han: nm.han, faction: 'free', castle: null, type: type, line: T.leaderLine || 0,
+      lv: 1, war: war, int: int, lead: lead, loy: 30, hire: 0, desc: T.genericDesc || '무명 출신의 두목 — 토벌하면 주점에서 금화로 등용할 수 있다', generic: true, homeCities: [], homeLabel: '', homeNote: '' };
     OFF[id] = def; S.genericOfficers[id] = def; S.genericIds.push(id);
     S.officers[id] = { id: id, lv: 1, exp: 0, line: def.line, tier: 1, equip: { weapon: null, armor: null, acc: null }, tools: [null, null, null], status: 'free', lord: null, castle: null, cityId: null, triedMonth: -1, capturedBy: null, intBonus: 0, jailMonths: 0, jailStart: -1 };
     return id;
@@ -1019,7 +1087,7 @@
     }
     const gold = 260 + leaderLv * 110 + stars * 70 + (named ? 60 : 0);
     const exp = 50 + stars * 18;
-    const title = place + '에 ' + T.verb + (named ? ' ' + leader.name : '') + ' 일당이 출몰!';
+    const title = place + '에 ' + T.verb + ' ' + leader.name + ' 일당이 출몰!';
     const homeNote = named ? ((YG.REQUEST_HOME[lid] && YG.REQUEST_HOME[lid].note) || '') : '';
     return {
       id: 'rq_' + m + '_' + Math.floor(Math.random() * 1e6), type: type, typeName: T.name, map: T.map,
@@ -1201,12 +1269,32 @@
       });
       Core.migrateGarrisons(st);   // v3.2: cityId 없는 구 세이브 자동 마이그레이션
       S = st;
+      Core.migrateGenericNames(st);   // v3.9: 구 세이브의 임시 이름('무명 …')을 고유 성명으로 교체
       // v3.6 — v3.5 이전 의뢰(마을·연고지 구분 없음)는 새 규칙으로 다시 생성한다
       if (st.requests && st.requests.some(function (r) { return r.named === undefined || r.castleId === undefined; })) Core.generateRequests();
       return true;
     } catch (e) { return false; }
   };
   Core.deleteSave = function () { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } };
+  // v3.9 — v3.8 이하 세이브에 남은 임시 이름('무명 산적 두목' 등)을 고유 성명으로 바꾼다 (이미 실명이면 그대로).
+  Core.migrateGenericNames = function (st) {
+    if (!st || !st.genericIds || !st.genericIds.length) return 0;
+    const placeholder = /^무명/;
+    let renamed = 0;
+    st.genericIds.forEach(function (gid) {
+      const def = st.genericOfficers && st.genericOfficers[gid]; if (!def) return;
+      if (def.name && !placeholder.test(def.name)) return;
+      const nm = Core.generateGenericName();
+      const T = YG.REQUEST_TYPES[def.type];
+      def.name = nm.name; def.han = nm.han; def.desc = (T && T.genericDesc) || def.desc;
+      if (OFF[gid] && OFF[gid] !== def) { OFF[gid].name = nm.name; OFF[gid].han = nm.han; OFF[gid].desc = def.desc; }
+      (st.requests || []).forEach(function (r) {
+        if (r.leaderId === gid) { r.leaderName = nm.name; if (r.enemies && r.enemies[0]) r.enemies[0].name = nm.name; }
+      });
+      renamed++;
+    });
+    return renamed;
+  };
 
   Core.selfTest = function () {
     const out = []; let fails = 0;
@@ -2045,7 +2133,7 @@
       ok(detourMaps.length >= 3, 'v3.5 굽이진 우회로: 대각선 최단경로보다 더 돌아가는 전장 ' + detourMaps.length + '곳 (' + detourMaps.join(',') + ')');
       const midBad = diag.filter(function (k) { const a = V3.audit(k); return a.mid_obs < 4; });
       ok(midBad.length === 0, 'v3.5 대각선 20개 전장 모두 중앙(열 8~15·행 5~9)에 장애물 4칸 이상 (우회 강제)');
-      ok(V3.version === '3.8' && YG.VERSION === 'v3.8', 'v3.8 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
+      ok(V3.version === '3.9' && YG.VERSION === 'v3.9', 'v3.9 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
     }
     {
       const added = YG.V35_ADDED || [];
@@ -2060,8 +2148,8 @@
       const port2 = root.YG_ART && root.YG_ART.portraits;
       const emb = added.filter(function (id) { return port2 && typeof port2[id] === 'string' && port2[id].indexOf('emblem:') === 0; });
       ok(emb.length === added.length, 'v3.5 신규 장수 전원 전용 엠블럼 초상화 매핑 (세력색+한자+이름 카드, 빈 칸 0)', emb.length + '/' + added.length);
-      const sansPortrait = added.filter(function (id) { const o = OFF[id]; const html = root.YGArt ? root.YGArt.portraitSVG(id, o) : ''; return !(html.indexOf('<svg') >= 0 && html.indexOf('pt-emblem') >= 0 && html.indexOf(o.name) >= 0); });
-      ok(sansPortrait.length === 0, 'v3.5 신규 장수 전원 엠블럼 초상화 SVG 렌더 (세력색·한자·이름 포함)', sansPortrait.slice(0, 4).join(','));
+      const sansPortrait = added.filter(function (id) { const o = OFF[id]; const html = root.YGArt ? root.YGArt.portraitSVG(id, o) : ''; return !((html.indexOf('<svg') >= 0 && html.indexOf('pt-emblem') >= 0 && html.indexOf(o.name) >= 0) || /<img[^>]+generic_[a-z]+\.webp/.test(html)); });
+      ok(sansPortrait.length === 0, 'v3.5 신규 장수 전원 초상화 렌더 (v3.9: 엠블럼 카드 대신 병종별 회화풍 초상화로 표시)', sansPortrait.slice(0, 4).join(','));
       // 세력별 인원 보강 (약세 세력 포함)
       const cnt = {};
       YG.OFFICER_IDS.forEach(function (id) { const o = OFF[id]; if (o.type === 'faction') cnt[o.faction] = (cnt[o.faction] || 0) + 1; });
@@ -2170,9 +2258,9 @@
       Core.generateRequests();
       ok(S.requests.length === 3 && S.requests.every(function (r) { return r.castleId === 'nanpi' && r.generic && /^gen_/.test(r.leaderId); }), 'v3.6 ④ 네임드 없는 남피 — 의뢰 3건 모두 무명 장수');
       const gid = S.requests[0].leaderId, go = OFF[gid];
-      ok(!!go && go.generic && go.name.indexOf('무명') >= 0 && (go.type === 'bandit' || go.type === 'pirate' || go.type === 'tribal') && go.line >= 0 && go.line <= 10 && go.war >= 40 && go.war <= 90 && go.int >= 20 && go.int <= 70 && go.lead >= 40 && go.lead <= 85 && YG.OFFICER_IDS.indexOf(gid) < 0 && S.genericIds.indexOf(gid) >= 0,
-        'v3.6 무명 장수 고유 임시 ID(' + gid + ') · 일반 병종·적정 능력치 (무력 ' + go.war + '·지력 ' + go.int + '·통솔 ' + go.lead + ') · 기본 장수 목록과 분리');
-      ok(/<svg/.test(root.YGArt.portraitSVG(gid, go)), 'v3.6 무명 장수 일반 초상화 SVG 렌더');
+      ok(!!go && go.generic && go.name.length >= 2 && go.name.indexOf('무명') < 0 && !!go.han && go.han.length === go.name.length && go.desc.indexOf('무명 출신') >= 0 && (go.type === 'bandit' || go.type === 'pirate' || go.type === 'tribal') && go.line >= 0 && go.line <= 10 && go.war >= 40 && go.war <= 90 && go.int >= 20 && go.int <= 70 && go.lead >= 40 && go.lead <= 85 && YG.OFFICER_IDS.indexOf(gid) < 0 && S.genericIds.indexOf(gid) >= 0,
+        'v3.6 무명 장수 고유 임시 ID(' + gid + ') · 고유 성명(' + go.name + ' ' + go.han + ')· 일반 병종·적정 능력치 (무력 ' + go.war + '·지력 ' + go.int + '·통솔 ' + go.lead + ') · 기본 장수 목록과 분리');
+      ok(/<img[^>]+generic_(bandit|pirate|tribal)\.webp/.test(root.YGArt.portraitSVG(gid, go)), 'v3.6 무명 장수 회화풍 초상화 렌더 (v3.9: 문장·절차형 SVG → 네임드와 같은 유화풍 초상화)');
       const sjg = Core.subjugateLeader(gid);
       ok(sjg.ok && S.officers[gid].status === 'tavern' && Core.tavernGuests().some(function (r) { return r.id === gid; }), 'v3.6 무명 장수 토벌 → 주점 등장');
       const thg = Core.hireTavern(gid);
@@ -2275,6 +2363,105 @@
       const scThree = BT.aiTargetScore(euArch, tgtCav, 8, 5, ctxZ);
       ok(scTwo > scAdj && scTwo > scThree, 'v3.7 AI 사거리 반영: 궁병(minRng 2)은 2칸 사격(' + scTwo + ')을 인접 1칸 사각지대(' + scAdj + ')·최대 밖 3칸(' + scThree + ')보다 선호');
       ok(BT.inAttackRange(mk({ side: 'enemy', role: 'siege', range: 4, minRng: 2, x: 1, y: 1 }), mk({ x: 2, y: 1 })) === false && BT.inAttackRange(mk({ side: 'enemy', role: 'siege', range: 4, minRng: 2, x: 1, y: 1 }), mk({ x: 3, y: 1 })) === true, 'v3.7 inAttackRange: 발석차는 인접 1칸 적을 공격하지 못하고 2칸부터 포격');
+    }
+    // ================= v3.9: 무명 장수 고유 성명 · 상점 1턴 세션 · 전투 상·하단 바 접기 =================
+    {
+      const BT = YG.Battle;
+      // (1) 의뢰 무명 장수 고유 이름 생성 · 비중복
+      Core.newGame('190', 'liubei'); S.gold = 999999; S.actions.left = YG.ACTIONS_PER_MONTH;
+      YG.CASTLES.forEach(function (c) { S.castles[c.id].owner = (c.id === 'nanpi') ? S.playerFaction : 'yuanshao'; });
+      Core.generateRequests();
+      const gid1 = S.requests[0].leaderId, g1 = OFF[gid1];
+      const named223 = {}; YG.OFFICER_IDS.forEach(function (id) { named223[OFF[id].name] = 1; });
+      ok(!!g1 && g1.generic && g1.name.indexOf('무명') < 0 && g1.name.length >= 2 && g1.name.length <= 3 && !named223[g1.name] && !!g1.han && g1.han.length === g1.name.length,
+        'v3.9 ① 의뢰 무명 장수 고유 성명(' + (g1 && g1.name) + ' · ' + (g1 && g1.han) + ') — 기존 네임드 223명과 중복 없음·한자 병기');
+      ok(g1.desc.indexOf('무명 출신') >= 0 && S.requests[0].leaderName === g1.name && S.requests[0].title.indexOf(g1.name) >= 0 && S.requests[0].enemies[0].name === g1.name && S.requests[0].leaderTag.indexOf('(무명 장수)') >= 0,
+        'v3.9 ① 의뢰 제목·두목·적 대장·태그가 모두 같은 이름 · 설명/태그에 무명 출신 표시');
+      // 80명 연속 생성 — 서로 겹치지 않고 223명 이름과도 겹치지 않는다
+      const gNames = {}, gHans = {}, gDups = [], gBad = [];
+      for (let i = 0; i < 80; i++) {
+        const gid = Core.registerGenericLeader(['bandit', 'pirate', 'tribal'][i % 3]);
+        const o = OFF[gid];
+        if (gNames[o.name] || gHans[o.han] || named223[o.name]) gDups.push(o.name);
+        if (!o.han || o.han.length !== o.name.length) gBad.push(o.name);
+        gNames[o.name] = 1; gHans[o.han] = 1;
+      }
+      ok(gDups.length === 0 && Object.keys(gNames).length === 80 && gBad.length === 0, 'v3.9 ① 무명 장수 80명 연속 생성 — 전원 서로 다른 고유 성명 · 기존 223명과 중복 0', gDups.slice(0, 5).join(','));
+      ok(Object.keys(gNames).every(function (n) { return n.length >= 2 && n.length <= 3 && YG.GENERIC_NAMES.surnames.some(function (s) { return n.charAt(0) === s[0]; }); }), 'v3.9 ① 성명 형식 = 삼국지풍 성씨 + 외자/두자 이름 (2~3글자)');
+      // 의뢰 생성 시점부터 이름 고정: 등용 후에도 같은 이름 · 세이브/로드 후에도 유지
+      const fixedName = g1.name;
+      const sjg1 = Core.subjugateLeader(gid1), thg1 = Core.hireTavern(gid1);
+      ok(sjg1.ok && thg1.ok && S.officers[gid1].status === 'player' && OFF[gid1].name === fixedName && Core.playerOfficers().some(function (rt) { return rt.id === gid1 && OFF[rt.id].name === fixedName; }),
+        'v3.9 ① 의뢰 → 토벌 → 주점 → 등용 → 아군 장수 목록까지 같은 이름(' + fixedName + ') 고정');
+      const rawG = JSON.stringify(S);
+      S = JSON.parse(rawG); S.genericIds.forEach(function (x) { if (S.genericOfficers[x]) OFF[x] = S.genericOfficers[x]; });
+      ok(OFF[gid1].name === fixedName && S.officers[gid1] && S.officers[gid1].status === 'player', 'v3.9 ① 세이브/불러오기 후에도 무명 장수 이름 고정 유지');
+      // 구세이브 마이그레이션: 임시 이름('무명 …')은 고유 성명으로 교체
+      const gidX = S.genericIds[S.genericIds.length - 1], oX = S.genericOfficers[gidX];
+      oX.name = '무명 산적 두목'; oX.han = '';
+      const renX = Core.migrateGenericNames(S);
+      ok(renX >= 1 && oX.name !== '무명 산적 두목' && oX.name.indexOf('무명') < 0 && !!oX.han && oX.han.length === oX.name.length, 'v3.9 ① 구세이브의 임시 이름(무명 …) → 고유 성명 자동 교체 (' + oX.name + ' · ' + oX.han + ')');
+
+      // (1b) 적 병사·무명 장수 회화풍 초상화 매핑 (v3.9 — 1D 문장/절차형 SVG → 네임드와 같은 유화풍)
+      const GA = root.YGArt;
+      const gp = GA.GENERIC_PORTRAITS || {};
+      ok(Object.keys(gp).length === 10 && Object.keys(gp).every(function (k) { return /^assets\/portraits\/generic_[a-z]+\.webp$/.test(gp[k]); }), 'v3.9 ①b 회화풍 무명 초상화 10종 매핑 (보병·창병·궁병·기병·방패·수비대장·산적·해적·이민족·모사)');
+      const gk = GA.genericPortraitKey;
+      ok(gk('gen_a', { name: '수비대장', line: 1 }) === 'commander' && gk('gen_b', { name: '성문 수비대장', line: 1 }) === 'commander' && gk('gen_c', { name: '침공대장', line: 1 }) === 'commander', 'v3.9 ①b 적 수비대장·성문 수비대장·침공대장 → 수비대장 초상');
+      ok(gk('gen_d', { name: '수비창병', line: 0 }) === 'spear' && gk('gen_e', { name: '수비궁수', line: 2 }) === 'archer' && gk('gen_f', { name: '수비기병', line: 3 }) === 'cavalry' && gk('gen_g', { name: '수비방패병', line: 6 }) === 'shield', 'v3.9 ①b 수비 병사(창·궁·기·방패) → 이름/병종에 맞는 회화풍 초상');
+      ok(gk('gen_h', { name: '산적 졸개', line: 0 }) === 'infantry' && gk('gen_i', { name: '산적 창병', line: 1 }) === 'spear' && gk('gen_j', { name: '산적 궁수', line: 5 }) === 'archer' && gk('gen_k', { name: '산적 괴수', line: 0 }) === 'bandit' && gk('gen_l', { name: '수적 괴수', line: 1 }) === 'pirate' && gk('gen_m', { name: '선비 궁기병', line: 6 }) === 'archer' && gk('gen_n', { name: '흉노 돌격병', line: 4 }) === 'cavalry' && gk('gen_o', { name: '강족 창병', line: 1 }) === 'spear', 'v3.9 ①b 산적·수적·이민족 병사 → 병종/유형 초상 (졸개는 병종 계열)');
+      ok(gk('gen_p', { name: '오익', generic: true, type: 'pirate', line: 1 }) === 'pirate' && gk('gen_q', { name: '장호', generic: true, type: 'bandit', line: 0 }) === 'bandit' && gk('gen_r', { name: '맹웅', generic: true, type: 'tribal', line: 3 }) === 'tribal', 'v3.9 ①b 마을 의뢰 무명 장수 → 유형별 두목 회화풍 초상');
+      const genEnemyHTML = GA.portraitSVG('gen_수비대장_1', { name: '수비대장', line: 1, faction: 'free', type: 'bandit' });
+      ok(/<img[^>]+generic_commander\.webp/.test(genEnemyHTML) && !/<svg/.test(genEnemyHTML), 'v3.9 ①b 적 병사 초상이 1D SVG가 아닌 회화풍 이미지로 렌더');
+      const emblemHTML = GA.portraitSVG('zhangyun', OFF.zhangyun);
+      ok(/<img[^>]+generic_[a-z]+\.webp/.test(emblemHTML) && emblemHTML.indexOf('pt-emblem') < 0, 'v3.9 ①b v3.5 엠블럼 장수도 회화풍 초상으로 표시 (장윤)');
+      ok(/pt-atlas/.test(GA.portraitSVG('guanyu', OFF.guanyu)) && /pt-over/.test(GA.portraitSVG('liubei', OFF.liubei)), 'v3.9 ①b 기존 네임드 초상(아틀라스·개별 이미지)은 그대로 유지');
+
+      // (2) 상점 구입창 1턴 세션 — 0개 퇴장 0턴 · 연속 구매 1턴 · 행동 0 구매 불가
+      Core.newGame('190', 'liubei'); S.gold = 99999; S.actions.left = YG.ACTIONS_PER_MONTH;
+      Core.beginShopSession('xuzhou', 'weapon');
+      const z0 = Core.endShopSession();
+      ok(z0.charged === 0 && z0.bought === false && S.actions.left === YG.ACTIONS_PER_MONTH, 'v3.9 ② 구입창에 들어왔다가 아무것도 안 사고 나가면 행동 소모 0 (' + S.actions.left + '/' + S.actions.max + ')');
+      Core.beginShopSession('xuzhou', 'weapon');
+      const b1 = Core.buyItem('u_heal', 'xuzhou', 'guanyu'), b2 = Core.buyItem('u_heal', 'xuzhou', 'zhangfei'), b3 = Core.buyItem('u_heal', 'xuzhou', 'zhaoyun');
+      ok(b1.ok && b2.ok && b3.ok && b1.charged === true && b2.charged === false && b3.charged === false && S.actions.left === YG.ACTIONS_PER_MONTH - 1,
+        'v3.9 ② 한 구입창에서 3명에게 3건 연속 구매 → 행동 1회만 소모 (' + b1.charged + '/' + b2.charged + '/' + b3.charged + ' · 남은 행동 ' + S.actions.left + ')');
+      const sEnd = Core.endShopSession();
+      ok(sEnd.bought === true && sEnd.count === 3 && sEnd.charged === 1, 'v3.9 ② 상점 세션 종료 요약: 구매 3건 · 청구 1턴');
+      // 행동 1 남았을 때: 첫 구매로 0이 되어도 같은 창 안의 추가 구매는 가능
+      S.actions.left = 1; Core.beginShopSession('xuzhou', 'weapon');
+      const c1 = Core.buyItem('u_heal', 'xuzhou', 'guanyu'), c2 = Core.buyItem('u_heal', 'xuzhou', 'liubei');
+      ok(c1.ok && c1.charged === true && S.actions.left === 0 && c2.ok && c2.charged === false && S.actions.left === 0,
+        'v3.9 ② 남은 행동 1 → 첫 구매로 0이 되어도 같은 구입창의 추가 구매는 행동 소모 없이 가능');
+      Core.endShopSession();
+      // 행동 0에서 새 구입창을 열면 구매 차단 + 안내
+      Core.beginShopSession('xuzhou', 'weapon');
+      const c3 = Core.buyItem('u_heal', 'xuzhou', 'guanyu');
+      ok(!c3.ok && c3.why.indexOf('행동') >= 0 && S.actions.left === 0, 'v3.9 ② 행동 0이면 구매 차단 + 안내 메시지 (' + (c3.why || '') + ')');
+      Core.endShopSession();
+      // 창을 닫고 다시 열면 새 방문 — 다시 1턴 소모
+      S.actions.left = 2; Core.beginShopSession('xuzhou', 'weapon'); Core.buyItem('u_heal', 'xuzhou', 'guanyu'); Core.endShopSession();
+      Core.beginShopSession('xuzhou', 'weapon'); const c4 = Core.buyItem('u_heal', 'xuzhou', 'zhangfei'); Core.endShopSession();
+      ok(c4.ok && c4.charged === true && S.actions.left === 0, 'v3.9 ② 구입창을 닫고 새로 열면 새 방문으로 다시 1턴 소모 (' + S.actions.left + ')');
+
+      // (3) 전투 상·하단 바 접기/펼치기 토글 — DOM·상태
+      const hasDom = typeof document !== 'undefined' && !!document.getElementById('bt-top');
+      ok(typeof BT.setBarCollapsed === 'function' && typeof BT.barState === 'function' && (!hasDom || (!!document.getElementById('bt-top-collapse') && !!document.getElementById('bt-top-unfold') && !!document.getElementById('bt-bottom-unfold') && !!document.getElementById('bt-botdock'))),
+        'v3.9 ③ 전투 상·하단 바 접기 버튼 · 펼치기 칩(▼ 상단 / ▲ 하단) DOM 존재');
+      if (hasDom) {
+        const prevBars = BT.barState();
+        const topEl = document.getElementById('bt-top'), dockEl = document.getElementById('bt-botdock'), actEl = document.getElementById('bt-actions');
+        const topChip = document.getElementById('bt-top-unfold');
+        BT.setBarCollapsed('top', true); BT.setBarCollapsed('bottom', true);
+        const stC = BT.barState();
+        ok(stC.top === true && stC.bottom === true && topEl.classList.contains('collapsed') && getComputedStyle(topChip).display !== 'none' && dockEl.hidden === false && actEl.style.display === 'none' && getComputedStyle(document.getElementById('bt-bottom-unfold')).display !== 'none',
+          'v3.9 ③ 상·하단 바 접힘: 상단 헤더 접힘 · ▼ 상단 칩 표시 · 하단 액션 바 숨김 · ▲ 하단 칩 표시');
+        BT.setBarCollapsed('top', false); BT.setBarCollapsed('bottom', false);
+        const stO = BT.barState();
+        ok(stO.top === false && stO.bottom === false && !topEl.classList.contains('collapsed') && getComputedStyle(topChip).display === 'none' && dockEl.hidden === true && actEl.style.display !== 'none',
+          'v3.9 ③ 상·하단 바 펼침: 접힘 해제 · 하단 액션 바 복귀 · 펼치기 칩 숨김');
+        BT.setBarCollapsed('top', prevBars.top); BT.setBarCollapsed('bottom', prevBars.bottom);
+      }
     }
     if (backup) {
       (S && S.genericIds ? S.genericIds : []).forEach(function (gid) { if (backupGen.indexOf(gid) < 0) delete OFF[gid]; });

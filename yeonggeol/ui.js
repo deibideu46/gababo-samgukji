@@ -40,8 +40,12 @@
   };
   C.toast = UI.toast;
 
+  let modalOnClose = null;
   UI.modal = function (html, opts) {
     opts = opts || {};
+    // v3.9 — 다른 모달이 앞 모달을 대신 열면(같은 onClose를 쓰는 상점 플로우 전환 제외) 앞 모달의 onClose를 실행해 정리한다
+    if (modalOnClose && modalOnClose !== opts.onClose) { const prev = modalOnClose; modalOnClose = null; try { prev(); } catch (e) { } }
+    modalOnClose = typeof opts.onClose === 'function' ? opts.onClose : null;
     const frame = $('#modal-frame'); frame.className = 'modal-frame' + (opts.cls ? ' ' + opts.cls : '');
     const body = $('#modal-body'); body.innerHTML = C.josaFix(html); body.scrollTop = 0;
     body.onclick = null;
@@ -51,7 +55,11 @@
     body.onclick = function (ev) { const cl = ev.target.closest ? ev.target.closest('[data-close]') : null; if (cl) UI.closeModal(); };
     return body;
   };
-  UI.closeModal = function () { $('#ov-modal').classList.remove('on'); const b = $('#modal-body'); if (b) b.onclick = null; };
+  UI.closeModal = function () {
+    const cb = modalOnClose; modalOnClose = null;
+    $('#ov-modal').classList.remove('on'); const b = $('#modal-body'); if (b) b.onclick = null;
+    if (cb) { try { cb(); } catch (e) { } }
+  };
   UI.bindModal = function (fn) {
     const body = $('#modal-body');
     body.onclick = function (ev) {
@@ -476,12 +484,25 @@
     $('#town-msg').innerHTML = (cs.dev >= 100
       ? '⚜ 개발도 100 달성! 전설 아이템 <b>' + leg.name + '</b>' + C.josa(leg.name, '이/가').slice(leg.name.length) + ' 무기상점에 해금되었다!'
       : '마을 시설을 눌러 이용하세요 · 개발도 ' + cs.dev + '/100 — 100 달성 시 「' + leg.name + '」 해금') +
-      ' <span class="town-act-note">행동 횟수 ' + S.actions.left + '/' + S.actions.max + ' — 마을 입장만으로는 차감되지 않고, 구입·판매·투자·승급·등용 같은 실제 행동에만 1씩 차감됩니다.</span>' +
+      ' <span class="town-act-note">행동 횟수 ' + S.actions.left + '/' + S.actions.max + ' — 마을 입장만으로는 차감되지 않고, 구입·판매·투자·승급·등용 같은 실제 행동에만 1씩 차감됩니다. 상점 구입은 구입창을 닫기 전까지 몇 명·몇 개를 사도 1회만 차감(안 사고 나가면 0회)됩니다.</span>' +
       ' <span class="town-sea sea-' + sea.id + '">' + sea.icon + ' ' + sea.name + ' · ' + S.year + '년 ' + S.month + '월</span>';
     $('#town-devbar').style.width = cs.dev + '%';
   }
 
-  // ---------- 상점 ----------
+  // ---------- 상점 (v3.9: 구입창을 닫기 전까지 몇 명·몇 개를 사도 행동 1회만 소모) ----------
+  function shopSessionNow() { return C.shopSessionActive() ? C.shopSession : null; }
+  function endShopSession() {
+    const r = C.endShopSession();
+    if (r && r.bought && r.count > 0) UI.toast('상점 구매 완료 — ' + r.count + '건 구매 · 행동 ' + r.charged + '회 소모');
+    renderTown();
+  }
+  function actionNote(r) { return (r && r.charged) ? '행동 -1 · 이제 이 상점을 나가기 전까지 계속 사도 추가 턴 소모 없음' : '추가 구매 — 행동 소모 없음'; }
+  function shopBannerHTML(S, sess) {
+    if (!sess) return '';
+    if (sess.bought) return '<p class="shop-sess free">✅ 구매 완료 · 지금부터 계속 사도 추가 턴 소모 없음 — 이번 방문 ' + sess.count + '건 구매 · 행동 1회만 소모 (「나가기」로 방문 종료)</p>';
+    if (S.actions.left <= 0) return '<p class="shop-sess warn">⛔ 이번 달 행동을 모두 사용했습니다 — 다음 달로 넘어가야 구매할 수 있습니다. (아무것도 사지 않고 나가면 소모 0)</p>';
+    return '<p class="shop-sess">💡 이번 방문 중 추가 구매는 턴 소모 없음 — 몇 명·몇 개를 사도 <b>행동 1회</b>만 소모합니다. 아무것도 안 사고 나가면 <b>0회</b>.</p>';
+  }
   function shopTag(it) {
     if (it.legendOf) return '<span class="sr-tag leg">전설</span>';
     if (it.cat === 'convert') return '<span class="sr-tag conv">전환</span>';
@@ -491,7 +512,8 @@
   }
   function shopRow(id, castleId) {
     const S = C.state(), it = ITEMS[id];
-    const can = S.gold >= it.price && S.actions.left > 0;
+    const sess = shopSessionNow();
+    const can = S.gold >= it.price && ((sess && sess.bought) || S.actions.left > 0);
     return '<div class="shop-row' + (it.legendOf ? ' legend' : '') + '">' +
       '<div class="sr-main"><div class="sr-nm"><b>' + it.name + '</b>' + shopTag(it) + '</div><small>' + esc(it.desc) + (it.cat !== 'use' && it.cat !== 'convert' && it.cat !== 'promo' && YG.ITEM_STAT_KEYS.some(function (k) { return it[k]; }) ? ' · ' + C.esc(C.itemStatText(it)) : '') + '</small></div>' +
       '<div class="sr-buy"><span class="price">' + comma(it.price) + '</span><button class="btn sm ' + (can ? 'gold' : '') + '" data-buy="' + id + '"' + (can ? '' : ' disabled') + '>구매</button></div></div>';
@@ -505,11 +527,15 @@
   function openShop(kind) {
     const S = C.state(), cd = YG.castleById[townCastle], cs = S.castles[townCastle], rank = C.shopTier(townCastle);
     const list = C.shopItems(townCastle, kind);
+    // v3.9 — 구입창을 여는 순간 세션 시작. 같은 상점을 다시 여는 경우(구매 후 재렌더·장수 선택에서 돌아오기) 세션 유지.
+    let sess = shopSessionNow();
+    if (!sess || sess.castleId !== townCastle || sess.kind !== kind) sess = C.beginShopSession(townCastle, kind);
     const legId = YG.LEGEND_BY_CASTLE[townCastle];
     let html = '<div class="shop-head"><h2 class="m-title">' + (kind === 'weapon' ? '⚒ 무기상점' : '🧪 도구·승급상점') + '</h2>' +
       '<span class="shop-gold">금화 <b id="shop-gold">' + comma(S.gold) + '</b> · 행동 <b>' + S.actions.left + '/' + S.actions.max + '</b></span></div>' +
       '<p class="m-sub">' + cd.name + ' (<span class="size-tag size-' + rank + '">' + cd.size + '</span>) · 상점 등급 ' + rank + '/4 — ' +
-      (rank >= 4 ? '대도시: 4등급 장비 · 3차 고급 승급재료 · 병종 전환서' : rank === 3 ? '중도시: 3등급 장비 · 2차 승급재료 · 병종 전환서' : rank === 2 ? '중소도시: 2등급까지 · 2차 승급재료·전환서 없음' : '소도시: 1등급만 · 승급재료·전환서 없음') + '</p>';
+      (rank >= 4 ? '대도시: 4등급 장비 · 3차 고급 승급재료 · 병종 전환서' : rank === 3 ? '중도시: 3등급 장비 · 2차 승급재료 · 병종 전환서' : rank === 2 ? '중소도시: 2등급까지 · 2차 승급재료·전환서 없음' : '소도시: 1등급만 · 승급재료·전환서 없음') + '</p>' +
+      shopBannerHTML(S, sess);
     if (kind === 'weapon') {
       const secs = [['weapon', '무기'], ['armor', '방어구'], ['acc', '보구']];
       secs.forEach(function (sec) {
@@ -532,7 +558,7 @@
     const invIds = Object.keys(S.inventory).filter(function (k) { return S.inventory[k] > 0 && ITEMS[k]; });
     html += '<div class="shop-sec sell-sec"><h4>창고 아이템 판매 <small>가격의 50%</small></h4>' + (invIds.length ? invIds.map(shopSellRow).join('') : '<div class="empty small">판매할 보관 아이템이 없습니다. (장수별 도구는 각 장수가 들고 있어 판매되지 않습니다)</div>') + '</div>';
     html += '<div class="m-btns"><button class="btn" data-close="1">나가기</button></div>';
-    UI.modal(html, { cls: 'shop-modal' });
+    UI.modal(html, { cls: 'shop-modal', onClose: endShopSession });
     UI.bindModal(function (ev) {
       const b = ev.target.closest('[data-buy]');
       if (b) { buyFlow(b.dataset.buy, kind); return; }
@@ -548,19 +574,21 @@
   function buyFlow(itemId, kind) {
     const it = ITEMS[itemId], S = C.state();
     if (S.gold < it.price) { UI.toast('금화가 부족합니다'); return; }
-    if (S.actions.left <= 0) { UI.toast('이번 달 행동 횟수를 모두 사용했습니다. 다음 달로 넘어가면 회복됩니다.'); return; }
+    const sess = shopSessionNow();
+    const freeBuy = !!(sess && sess.bought);
+    if (!freeBuy && S.actions.left <= 0) { UI.toast('이번 달 행동 횟수를 모두 사용했습니다. 다음 달로 넘어가면 회복됩니다.'); return; }
     if (C.isBattleTool(itemId)) { openToolTargetPicker(itemId, kind); return; }
     if (it.cat === 'weapon' || it.cat === 'armor' || it.cat === 'acc') { openGearTargetPicker(itemId, kind); return; }
     const r = C.buyItem(itemId, townCastle, null);
     if (!r.ok) { UI.toast(r.why); return; }
     C.sfx('coin');
-    UI.toast(it.name + '을(를) 구매했습니다. (창고 보유 ' + C.invCount(itemId) + '개 · 행동 -1)');
+    UI.toast(it.name + '을(를) 구매했습니다. (창고 보유 ' + C.invCount(itemId) + '개 · ' + actionNote(r) + ')');
     renderTown(); openShop(kind);
   }
   function openToolTargetPicker(itemId, kind) {
     const it = ITEMS[itemId], S = C.state();
     let html = '<h2 class="m-title">' + it.name + ' — 도구를 들 장수 선택</h2>' +
-      '<p class="m-sub">전투용 도구는 공용 창고가 아니라 <b>장수마다 개별 도구 슬롯(3칸)</b>에 들어가고, 전투에서 <b>그 장수만</b> 사용할 수 있습니다. 구매 시 행동 1 차감.</p><div class="pick-list">';
+      '<p class="m-sub">전투용 도구는 공용 창고가 아니라 <b>장수마다 개별 도구 슬롯(3칸)</b>에 들어가고, 전투에서 <b>그 장수만</b> 사용할 수 있습니다. <b>이번 방문 첫 구매일 때만</b> 행동 1 차감 — 구입창을 나가기 전까지 추가 구매는 턴 소모 없음.</p><div class="pick-list">';
     const offs = C.playerOfficers();
     offs.forEach(function (rt) {
       const o = OFF[rt.id];
@@ -572,14 +600,14 @@
         '<span class="pr-act">' + (fits ? '이 장수에게' : '슬롯 가득') + '</span></button>';
     });
     html += '</div><div class="m-btns"><button class="btn" data-back-shop="' + kind + '">◀ 상점으로</button></div>';
-    UI.modal(html, { cls: 'pick-modal' });
+    UI.modal(html, { cls: 'pick-modal', onClose: endShopSession });
     UI.bindModal(function (ev) {
       const back = ev.target.closest('[data-back-shop]'); if (back) { openShop(back.dataset.backShop); return; }
       const p = ev.target.closest('[data-tool-to]'); if (!p) return;
       const r = C.buyItem(itemId, townCastle, p.dataset.toolTo);
       if (!r.ok) { UI.toast(r.why); return; }
       C.sfx('coin');
-      UI.toast(OFF[p.dataset.toolTo].name + '에게 ' + it.name + '을(를) 들렸습니다. (행동 -1)');
+      UI.toast(OFF[p.dataset.toolTo].name + '에게 ' + it.name + '을(를) 들렸습니다. (' + actionNote(r) + ')');
       renderTown(); openShop(kind);
     });
   }
@@ -588,7 +616,7 @@
     const slot = it.cat;
     const slotName = { weapon: '무기', armor: '방어구', acc: '보구' }[slot];
     let html = '<h2 class="m-title">' + it.name + ' — 장착할 장수 선택</h2>' +
-      '<p class="m-sub">장수에게 바로 장착하거나 창고에 보관할 수 있습니다. 구매 시 행동 1 차감.</p><div class="pick-list">';
+      '<p class="m-sub">장수에게 바로 장착하거나 창고에 보관할 수 있습니다. <b>이번 방문 첫 구매일 때만</b> 행동 1 차감 — 구입창을 나가기 전까지 추가 구매는 턴 소모 없음.</p><div class="pick-list">';
     C.playerOfficers().forEach(function (rt) {
       const o = OFF[rt.id], cur = rt.equip[slot] ? ITEMS[rt.equip[slot]].name : '없음';
       html += '<button class="pick-row" data-gear-to="' + rt.id + '"><span class="pr-port">' + YGArt.portraitSVG(rt.id, o) + '</span>' +
@@ -596,20 +624,20 @@
     });
     html += '<button class="pick-row store" data-gear-store="1"><span class="pr-port store-ic">📦</span><span class="pr-main"><b>창고에 보관</b><small>나중에 장수 상세 화면에서 장착</small></span><span class="pr-act">보관</span></button>';
     html += '</div><div class="m-btns"><button class="btn" data-back-shop="' + kind + '">◀ 상점으로</button></div>';
-    UI.modal(html, { cls: 'pick-modal' });
+    UI.modal(html, { cls: 'pick-modal', onClose: endShopSession });
     UI.bindModal(function (ev) {
       const back = ev.target.closest('[data-back-shop]'); if (back) { openShop(back.dataset.backShop); return; }
       const store = ev.target.closest('[data-gear-store]');
       if (store) {
         const r = C.buyItem(itemId, townCastle, null);
         if (!r.ok) { UI.toast(r.why); return; }
-        C.sfx('coin'); UI.toast(it.name + '을(를) 창고에 보관했습니다. (행동 -1)'); renderTown(); openShop(kind); return;
+        C.sfx('coin'); UI.toast(it.name + '을(를) 창고에 보관했습니다. (' + actionNote(r) + ')'); renderTown(); openShop(kind); return;
       }
       const g = ev.target.closest('[data-gear-to]'); if (!g) return;
       const r = C.buyItem(itemId, townCastle, null);
       if (!r.ok) { UI.toast(r.why); return; }
       C.equipItem(g.dataset.gearTo, slot, itemId);
-      C.sfx('coin'); UI.toast(OFF[g.dataset.gearTo].name + '에게 ' + it.name + '을(를) 장착했습니다. (행동 -1)'); renderTown(); openShop(kind);
+      C.sfx('coin'); UI.toast(OFF[g.dataset.gearTo].name + '에게 ' + it.name + '을(를) 장착했습니다. (' + actionNote(r) + ')'); renderTown(); openShop(kind);
     });
   }
 
@@ -1159,12 +1187,12 @@
   }
   function S_yearMonth() { const S = C.state(); return S.year + '년 ' + S.month + '월'; }
 
-  const HELP_HTML = '<h2 class="m-title">📖 가바보영걸삼국 v3.8 — 게임 방법</h2>' +
+  const HELP_HTML = '<h2 class="m-title">📖 가바보영걸삼국 v3.9 — 게임 방법</h2>' +
     '<div class="help">' +
     '<h4>흐름 (한 턴 = 한 달)</h4><ol><li>타이틀 <b>새로 시작</b> → 오프닝 → <b>시나리오 7종</b>(184 황건의 난 · 190 반동탁 연합 · 194 군웅할거 · 200 관도대전 · 208 적벽대전 · 214 익주 평정 · 220 삼국정립) → <b>세력(군주) 선택</b> → 중국지도(42성).</li>' +
     '<li><b>v2.8 모든 군주 선택 해금</b>: 시나리오마다 성을 가진 <b>모든 세력의 군주</b>를 고를 수 있습니다 — 184·190·194년은 12~13세력 전부(유비·조조·원소·공손찬·동탁·유표·손권·원술·마등·장로·유장·사섭, 194년은 여포·이각군 포함), 200년 9세력, 208년 7세력, 214년 5세력, 220년 위·촉·오 3세력. 세력이 작으면 성·장수가 적어 난도가 높습니다(예: 사섭군 1성 1명, 동탁군 194년은 이각이 군주 승계).</li>' +
     '<li>모든 장수는 <b>Lv.1</b>에서 출발. <b>다음 달 ▶</b>을 누르면 정확히 <b>1개월</b>이 지나고(계절: 봄·여름·가을·겨울), 성 수입과 함께 <b>행동 횟수 ' + YG.ACTIONS_PER_MONTH + '회</b>가 회복됩니다.</li>' +
-    '<li>행동 횟수는 <b>실제 행동(구입·판매·투자·승급·등용·병종변경) 1회에 1</b>씩만 차감되고, <b>마을 입장만으로는 차감되지 않습니다.</b></li></ol>' +
+    '<li>행동 횟수는 <b>실제 행동(구입·판매·투자·승급·등용·병종변경) 1회에 1</b>씩만 차감되고, <b>마을 입장만으로는 차감되지 않습니다.</b> <b>상점 구입은 구입창을 닫기 전까지 몇 명·몇 개를 사도 1턴만</b> 소모합니다(아무것도 안 사고 나가면 0턴 · 행동이 0이면 구매 불가).</li></ol>' +
     '<h4>중국 전역 42성 · 4단계</h4><p><b>대도시 8 · 중도시 12 · 중소도시 12 · 소도시 10</b> — <b>소도시</b>(상점 1등급) · <b>중소도시</b>(2등급) · <b>중도시</b>(3등급 · 2차 승급재료 · 병종 전환서) · <b>대도시</b>(4등급 · 3차 고급 승급재료). 지도는 <b>＋/－/전체</b> 버튼이나 핀치·드래그로 확대해서 볼 수 있습니다.</p>' +
     '<h4>병종 33종 (11계열 × 3단계)</h4><p>보병 · 창병 · 방패병 · 경기병 · 돌격기병 · 궁병 · 궁기병 · 공성병(투석차→발석거→벽력거) · 책사 · 무도가 · 수송병(수송병→보급대→군수대).</p>' +
     '<h4>병종 상성 (v2.2 재설계)</h4><table class="aff-table"><tr><th>공격 병종</th><th>▲ 우위</th><th>▼ 불리</th></tr>' +
@@ -1202,6 +1230,7 @@
     '<li>성 공략전은 1단계 야전장에서 <b>적 대장(★)을 격파하면 곧바로 성을 점령</b>하고, <b>적 본진을 점령</b>하면 적이 성으로 후퇴 → <b>2단계 공성전</b>(성문·성벽·내성)으로 이어집니다. 공성전에서는 적 대장 격파 또는 적 본진 점령 시 성을 점령합니다.</li>' +
     '<li><b>적 AI</b>: 적 대장(★)은 본진 주변 방어 지형에서 병사들의 방어 스크린 뒤에 안전하게 머물며 HP가 낮으면 후퇴·회복합니다. 나머지 적 병사는 킬각 → HP 낮은 아군 → 상성 우위 순으로 점사하고, 원거리·책사는 반격 없는 사거리에서 갉아먹으며, 근접병은 대장을 노리는 아군을 먼저 가로막습니다.</li>' +
     '<li><b>취소·행동 철회</b>: 공격·책략·일기토·아이템 대상을 고르는 중에는 <b>✖ 취소</b> 버튼(또는 우클릭·ESC)으로 턴을 쓰지 않고 행동 메뉴로 돌아옵니다. 이동한 뒤 아직 행동을 확정하지 않았다면 <b>↩ 행동 철회</b>로 원래 자리로 돌아갈 수 있습니다.</li>' +
+    '<li><b>상·하단 바 접기/펼치기 (v3.9)</b>: 전투 화면 위쪽 머리말의 <b>▲ 접기</b>(또는 T)를 누르면 상단 바가 한 줄 칩(<b>▼ 상단</b>)만 남는 얇은 띠로 접히고, 아래 행동 바의 <b>▼ 접기</b>(또는 B)를 누르면 <b>▲ 하단</b> 칩(아군 턴이면 <b>턴 종료 ▶</b> 칩까지)만 남아 전장이 넓어집니다. 칩을 누르면 언제든 다시 펼쳐지며, 접은 상태에서 이동을 마쳐 행동 메뉴가 필요하면 하단 바가 자시 자동으로 펼쳐집니다. 접힘 상태는 기억됩니다.</li>' +
     '<li><b>v3.2 리마스터 전장 30종(24×15 정사각 탑다운 타일)</b>: 손그림 타일 11종(풀·흙길·물·기슭·숲·성벽·계단·절벽·다리·천막·민가)으로 그린 유기적 지형 위에 캐릭터가 서는 정사각 전술 그리드입니다. 평상시 격자선 없이, 장수를 선택하면 <b>이동(파랑)·사거리(빨강)·위험(주황)</b> 칸과 <b>경로 점선 화살표</b>가 표시됩니다. <b>미니맵</b>(클릭·탭으로 그곳으로 이동)과 <b>지형 정보(평지 · 방어 0%)</b>가 좌상단, <b>장수 카드</b>(초상화·Lv·병종·병력/MP/사기·금색 경험치 게이지·공격/방어/이동·책략 칩)가 우상단에 있습니다. 적을 누르면 <b>공격 예측 창</b>(예상 피해·잔여 병력·반격·지형 보정·획득 경험치 → 레벨업 예고)이 먼저 뜹니다. <b>연출 3단계</b>(지도만/단순/전체), <b>날씨</b>(4턴마다 흐림·비·맑음 — 비엔 화계 약화·수계 강화, 맑음엔 반대), <b>줌(＋/－/전체·휠·핀치)+드래그 팬</b>을 지원합니다.</li>' +
     '<li><b>전장 양끝에 아군·적군 본진</b>이 있고, 공격측은 본진 근처에서, 수비측은 성문·다리 앞·길목·고지 등 방어에 유리한 거점에서 시작합니다(수비전은 아군이 수비측).</li>' +
     '<li>병종은 11계열×3단계(33종) 각각 대기(0~1)·이동(2~3)·공격(4~7) 프레임 스프라이트로 표시되며, 승급하면 외형이 바뀝니다.</li></ul>' +
@@ -1212,7 +1241,7 @@
     '<li>포로 등용에 실패하면 <b>🔒 감옥</b>에 수감됩니다. 달이 지날수록 등용 확률이 <b>매월 +5.5%</b> 오르고, <b>1년(12개월)</b>이 지나면 반드시 <b>해방</b> 또는 <b>처형</b>을 정해야 합니다. 주점·장수관리의 🔒 감옥 탭에서 관리합니다.</li></ul>' +
     '<h4>승급 · 병종 전환 · 장비</h4><ul><li><b>2차 승급</b>: 중도시 이상 + Lv.10 + 병종별 고유 2차 재료 · <b>3차 승급</b>: 대도시 + Lv.22 + 고급 재료</li><li><b>병종 전환서</b>: 중도시 이상에서 구매, 계열을 바꿉니다(등급 유지 · 책략 트리도 새 계열로).</li>' +
     '<li>전투용 도구는 <b>장수마다 3칸의 개별 도구 슬롯</b>에 들어가고 그 장수만 씁니다.</li></ul>' +
-    '<h4>경험치 · 이달의 의뢰 · 일기토 · BGM</h4><p>일반 타격 +10 EXP, 레벨 차이로 격파 경험치가 달라집니다. 의뢰 두목을 토벌하면 주점에 등장해 금화로 등용합니다. 계절별 지도 BGM 4곡과 마을·전투·일기토·오프닝·엔딩 음악(총 9곡 · MP3 루핑 재생)이 흐르며, 42성을 모두 점령하면 엔딩이 재생됩니다.</p>' +
+    '<h4>경험치 · 이달의 의뢰 · 일기토 · BGM</h4><p>일반 타격 +10 EXP, 레벨 차이로 격파 경험치가 달라집니다. 의뢰 두목을 토벌하면 주점에 등장해 금화로 등용합니다. 연고지 네임드가 없는 마을의 의뢰에는 <b>고유 성명을 가진 무명 장수</b>(예: 장호 · 이웅)가 대신 나타납니다. 계절별 지도 BGM 4곡과 마을·전투·일기토·오프닝·엔딩 음악(총 9곡 · MP3 루핑 재생)이 흐르며, 42성을 모두 점령하면 엔딩이 재생됩니다.</p>' +
     '</div><div class="m-btns"><button class="btn gold" data-close="1">알겠습니다</button></div>';
   UI.showBattleHelp = function () { UI.modal(HELP_HTML, { cls: 'help-modal' }); };
   function showHelp() { UI.modal(HELP_HTML, { cls: 'help-modal' }); }

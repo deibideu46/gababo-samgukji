@@ -1114,6 +1114,73 @@
     clampCam(); snapView();
     renderMinimap();
   }
+
+  // ============================================================
+  //  v3.9 — 전투 상·하단 바 접기/펼치기 (localStorage에 기억)
+  //   · 상단 바(#bt-top)를 접으면 머리말이 한 줄 칩(▼ 상단)만 남는 얇은 띠가 되어 전장이 넓어진다.
+  //   · 하단 바(#bt-actions)를 접으면 화면 아래에 ▲ 하단 칩(아군 턴이면 턴 종료 칩까지)만 남는다.
+  //   · 접은 상태에서 이동을 마쳐 행동 메뉴(공격·책략·대기…)가 필요해지면 하단 바를 잠시 자동으로 펼치고,
+  //     행동이 끝나면 다시 접어 둔다. (그 상태에서 닫기 버튼을 직접 누르면 그 행동 동안은 억제)
+  // ============================================================
+  const BAR_KEY = 'yg_bt_bars_v1';
+  let barPref = null;
+  let autoSuppress = false;
+  function loadBarPref() {
+    if (barPref) return barPref;
+    barPref = { top: false, bottom: false };
+    try { const raw = root.localStorage && root.localStorage.getItem(BAR_KEY); if (raw) { const j = JSON.parse(raw); barPref.top = !!j.top; barPref.bottom = !!j.bottom; } } catch (e) { }
+    return barPref;
+  }
+  function saveBarPref() { try { root.localStorage && root.localStorage.setItem(BAR_KEY, JSON.stringify(barPref)); } catch (e) { } }
+  function bottomNeedsMenu() {
+    if (!B || B.ended || B.busy || B.phase !== 'ally') return false;
+    return B.mode === 'moved' || B.mode === 'attack' || B.mode === 'duel' || B.mode === 'strategy' || B.mode === 'strategyTarget' || B.mode === 'item';
+  }
+  function applyBars() {
+    const pref = loadBarPref();
+    const screen = el('screen-battle'), topEl = el('bt-top'), actEl = el('bt-actions'), dock = el('bt-botdock');
+    if (!topEl) return;
+    const need = bottomNeedsMenu();
+    if (!need) autoSuppress = false;
+    const autoBottom = pref.bottom && need && !autoSuppress;
+    const bottomCollapsed = pref.bottom && !autoBottom;
+    topEl.classList.toggle('collapsed', pref.top);
+    const tc = el('bt-top-collapse'); if (tc) tc.setAttribute('aria-expanded', pref.top ? 'false' : 'true');
+    const tu = el('bt-top-unfold'); if (tu) tu.setAttribute('aria-expanded', pref.top ? 'false' : 'true');
+    if (screen) { screen.classList.toggle('bar-top-collapsed', pref.top); screen.classList.toggle('bar-bottom-collapsed', bottomCollapsed); }
+    if (actEl) actEl.style.display = bottomCollapsed ? 'none' : '';
+    if (dock) dock.hidden = !bottomCollapsed;
+    const et = el('bt-bottom-endturn');
+    if (et) et.hidden = !(bottomCollapsed && B && B.phase === 'ally' && !B.busy && !B.ended);
+  }
+  function setBarCollapsed(which, collapsed) {
+    const pref = loadBarPref();
+    const c = !!collapsed;
+    let changed = false;
+    if (which === 'top' && pref.top !== c) { pref.top = c; changed = true; }
+    if (which === 'bottom') {
+      if (c && bottomNeedsMenu()) autoSuppress = true;   // 액션 메뉴가 필요한 순간에 직접 접은 경우, 이번 행동 동안은 자동 펼침을 막는다
+      if (pref.bottom !== c) { pref.bottom = c; changed = true; }
+    }
+    if (changed) { saveBarPref(); try { C.sfx('click'); } catch (e) { } }
+    applyBars();
+    if (B && B.cw && YG.UI && YG.UI.currentScreen && YG.UI.currentScreen() === 'battle') resizeStage();
+    return pref;
+  }
+  function barStateNow() {
+    const pref = loadBarPref();
+    const topEl = el('bt-top'), dock = el('bt-botdock'), actEl = el('bt-actions');
+    const need = bottomNeedsMenu();
+    const autoBottom = pref.bottom && need && !autoSuppress;
+    return {
+      top: pref.top, bottom: pref.bottom, needMenu: need, autoBottom: autoBottom, autoSuppress: autoSuppress,
+      topCollapsed: !!(topEl && topEl.classList.contains('collapsed')),
+      bottomCollapsed: !!(actEl && actEl.style.display === 'none'),
+      dockHidden: !!(dock && dock.hidden)
+    };
+  }
+  Battle.setBarCollapsed = function (which, collapsed) { return setBarCollapsed(which, collapsed); };
+  Battle.barState = function () { return barStateNow(); };
   function worldToScreen(wx, wy) { const v = B.view; return [(wx - v.cx) * v.zoom + B.cw / 2, (wy - v.cy) * v.zoom + B.ch / 2]; }
   function screenToWorld(sx, sy) { const v = B.view; return [(sx - B.cw / 2) / v.zoom + v.cx, (sy - B.ch / 2) / v.zoom + v.cy]; }
   function screenToTile(sx, sy) { const w = screenToWorld(sx, sy); return { x: Math.floor(w[0] / TILE), y: Math.floor(w[1] / TILE) }; }
@@ -1635,7 +1702,7 @@
         return '<button class="btn" data-item="' + t.id + '">' + YG.ITEMS[t.id].name + ' <small>×' + t.n + '</small></button>';
       }).join('') + '</div><button class="btn red cancel-btn" data-act="back">✖ 취소</button>';
     }
-    box.innerHTML = html;
+    box.innerHTML = html + (html ? '<button class="bt3-btn bt3-fold" data-act="fold-bottom" title="하단 바 접기 (B)">▼ 접기</button>' : '');
     renderCancelWrap();
   }
   // v3.5 — 행동 모드와 무관하게 항상 보이는 취소·행동 철회 버튼 (모바일·데스크톱 공통)
@@ -1687,6 +1754,7 @@
     if (hv) updateTileInfo(hv.x, hv.y); else updateTileInfo(null, null);
     renderMinimap();
     renderActions();
+    applyBars();
   }
 
   // ---------- 공격 예측 창 ----------
@@ -2016,7 +2084,9 @@
     if (ab && !ab._bound) {
       ab._bound = true;
       ab.addEventListener('click', function (ev) {
-        const b = ev.target.closest ? ev.target.closest('button') : null; if (!b || !B || B.busy || B.ended) return;
+        const b = ev.target.closest ? ev.target.closest('button') : null; if (!b) return;
+        if (b.dataset.act === 'fold-bottom') { setBarCollapsed('bottom', true); return; }
+        if (!B || B.busy || B.ended) return;
         const sel = selUnit();
         if (b.dataset.act) {
           const act = b.dataset.act;
@@ -2074,6 +2144,10 @@
       });
     }
     bind('bt-help', function () { YG.UI.showBattleHelp(); });
+    bind('bt-top-collapse', function () { setBarCollapsed('top', true); });
+    bind('bt-top-unfold', function () { setBarCollapsed('top', false); });
+    bind('bt-bottom-unfold', function () { setBarCollapsed('bottom', false); });
+    bind('bt-bottom-endturn', function () { if (B && B.phase === 'ally' && !B.busy && !B.ended) endAllyPhase(); });
     bind('bt-endturn', function () { if (B && B.phase === 'ally' && !B.busy && !B.ended) endAllyPhase(); });
     bind('bt-retreat', function () { if (!B || B.ended || B.busy) return; YG.UI.confirm('전투에서 퇴각하시겠습니까?<br><small>이번 출진은 실패로 처리됩니다.</small>', function () { finishBattle('retreat'); }); });
     bind('bt-zoom-in', function () { if (B) zoomAt(B.cw / 2, B.ch / 2, B.cam.zoom * 1.25); });
@@ -2089,6 +2163,8 @@
         if (e.key === 'Escape') { cancelStep(); return; }
         if (kk === 'd') { B.dangerOn = !B.dangerOn; refreshDanger(); renderBattle(); }
         else if (kk === 'e') { if (B.phase === 'ally' && !B.busy && !B.ended) endAllyPhase(); }
+        else if (kk === 'b') { const p = loadBarPref(); setBarCollapsed('bottom', !p.bottom); }
+        else if (kk === 't') { const p = loadBarPref(); setBarCollapsed('top', !p.top); }
       });
       window.addEventListener('resize', function () { if (B && YG.UI.currentScreen() === 'battle') { resizeStage(); } });
       if (root.ResizeObserver) {
@@ -2895,6 +2971,10 @@
     targetScore: targetScore, commanderTileScore: commanderTileScore, attackOptions: attackOptions, threat: allyThreatMap, aiLog: function () { return B ? (B.aiLog || []) : []; },
     previewData: previewData, confirmAttack: confirmPendingAttack, moveUnitAnimated: moveUnitAnimated, finishUnitTurn2: finishUnitTurn,
     setFx: function (n) { if (B) { B.fx = Number(n); renderBattle(); } },
+    toggleBar: function (which) { const p = loadBarPref(); return setBarCollapsed(which, which === 'top' ? !p.top : !p.bottom); },
+    setBar: function (which, collapsed) { return setBarCollapsed(which, collapsed); },
+    barState: function () { return barStateNow(); },
+    applyBars: applyBars,
     setWeather: function (w) { if (B && V3.weather[w]) { B.weather = w; renderBattle(); } },
     toggleDanger: function () { if (B) { B.dangerOn = !B.dangerOn; refreshDanger(); renderBattle(); } },
     setTroops: function (uid, hp) { const u = unitByUid(uid); if (u) { u.hp = clamp(hp, 1, u.maxHp); renderBattle(); } },
