@@ -2045,7 +2045,7 @@
       ok(detourMaps.length >= 3, 'v3.5 굽이진 우회로: 대각선 최단경로보다 더 돌아가는 전장 ' + detourMaps.length + '곳 (' + detourMaps.join(',') + ')');
       const midBad = diag.filter(function (k) { const a = V3.audit(k); return a.mid_obs < 4; });
       ok(midBad.length === 0, 'v3.5 대각선 20개 전장 모두 중앙(열 8~15·행 5~9)에 장애물 4칸 이상 (우회 강제)');
-      ok(V3.version === '3.7' && YG.VERSION === 'v3.7', 'v3.7 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
+      ok(V3.version === '3.8' && YG.VERSION === 'v3.8', 'v3.8 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
     }
     {
       const added = YG.V35_ADDED || [];
@@ -2225,16 +2225,18 @@
     {
       const BT = YG.Battle;
       const L = {}; YG.CLASS_LINES.forEach(function (x) { L[x.id] = x; });
-      // (1) 이동력: 기병 4·3 · 보병/창병/궁병/책사/수송 2 · 단병/무도가 3 · 방패 중장·발석차 1
-      const expMove = { inf: [3, 2, 2], spear: [2, 2, 2], shield: [2, 1, 1], cav: [4, 3, 3], cav2: [4, 3, 3], bow: [2, 2, 2], bowc: [4, 4, 4], siege: [1, 1, 1], strat: [2, 2, 2], martial: [3, 3, 3], supply: [2, 2, 2] };
+      // (1) 이동력(v3.8): 기병 4·3 · 보병/창병/궁병/책사/방패 2 · 단병/무도가 3 · 수송병(보급대·군수대)·발석차 1
+      const expMove = { inf: [3, 2, 2], spear: [2, 2, 2], shield: [2, 2, 2], cav: [4, 3, 3], cav2: [4, 3, 3], bow: [2, 2, 2], bowc: [4, 4, 4], siege: [1, 1, 1], strat: [2, 2, 2], martial: [3, 3, 3], supply: [1, 1, 1] };
       const mvBad = Object.keys(expMove).filter(function (k) { return !L[k] || L[k].move.join(',') !== expMove[k].join(','); });
-      ok(mvBad.length === 0, 'v3.7 병종별 이동력 11계열×3단계 재배치 (기병 4→3 · 단병/무도가 3 · 보병·창병·궁병·책사·수송 2 · 철벽병·호위대·발석차 1)', mvBad.join(','));
+      ok(mvBad.length === 0, 'v3.8 이동력 교체: 방패병(철벽병·호위대) 2칸 · 수송병(보급대·군수대) 1칸 (기병 4→3 · 단병/무도가 3 · 보병·창병·궁병·책사 2 · 발석차 1)', mvBad.join(','));
+      ok(L.shield.move.join(',') === '2,2,2' && L.supply.move.join(',') === '1,1,1' && YG.CLASSES.filter(function (c) { return c.role === 'shield'; }).every(function (c) { return c.move === 2; }) && YG.CLASSES.filter(function (c) { return c.role === 'supply'; }).every(function (c) { return c.move === 1; }), 'v3.8 CLASSES 반영: 방패병·철벽병·호위대 모두 2칸 · 수송병·보급대·군수대 모두 1칸');
       ok(YG.CLASS_LINES.every(function (x) { return x.move.every(function (m, i) { return m >= 1 && m <= 4 && (i === 0 || m <= x.move[i - 1]); }); }), 'v3.7 모든 병종 이동력 1~4칸 범위 · 승급해도 이동력이 늘지 않음(같거나 감소)');
-      ok(Math.max.apply(null, YG.CLASSES.map(function (c) { return c.move; })) === 4 && YG.CLASSES.some(function (c) { return c.move === 1; }), 'v3.7 전체 최대 이동력 4칸(경기병·돌격기병·궁기병) · 1칸 병종 존재(발석차·철벽병·호위대)');
+      ok(Math.max.apply(null, YG.CLASSES.map(function (c) { return c.move; })) === 4 && YG.CLASSES.some(function (c) { return c.move === 1; }), 'v3.8 전체 최대 이동력 4칸(경기병·돌격기병·궁기병) · 1칸 병종 존재(발석차·수송병·보급대·군수대)');
       ok(YG.MAX_TURNS === 60, 'v3.7 최대 턴 60턴으로 상향 (이동력 감소로 대각선 29~35칸 돌파 여유)', 'MAX_TURNS=' + YG.MAX_TURNS);
       // (2) mv=1 병종도 숲(비용 2~3)·계단(비용 2)에 갇히지 않는다 — 한 걸음 비용은 maxMove로 상한
       const stepC = BT.moveStepCost;
       ok(typeof stepC === 'function' && stepC(3, 1) === 1 && stepC(2, 1) === 1 && stepC(3, 3) === 3 && stepC(2, 2) === 2 && stepC(1, 2) === 1 && stepC(9, 1) === 9, 'v3.7 mv=1 병종 안전장치: 숲(3)·계단(2) 비용을 maxMove로 상한 → 1칸 진입 가능 · 강·절벽(9)은 통행 불가 유지');
+      ok(stepC(3, L.supply.move[0]) === 1 && stepC(2, L.supply.move[0]) === 1 && stepC(1, L.supply.move[0]) === 1 && stepC(9, L.supply.move[0]) === 9 && stepC(3, L.shield.move[0]) === 2 && stepC(2, L.shield.move[0]) === 2 && stepC(1, L.shield.move[0]) === 1 && stepC(9, L.shield.move[0]) === 9, 'v3.8 수송병(mv=1) 안전장치: 숲(3)·계단(2) 1칸 진입 허용 · 강·절벽(9) 불가 · 방패병(mv=2)은 숲·계단 모두 2칸 비용(이동 2칸으로는 숲 1칸 진입)');
       ok(YG.V3.terr('f').cost.siege === 3 && YG.V3.terr('s').cost.siege === 2 && YG.V3.terr('p').cost.foot === 1, 'v3.7 지형 비용 확인 (평지 1 · 숲 발석차 3 · 계단 발석차 2)');
       // (3) 공격 사거리: 창병 1~2 · 방패(중장) 1~2 · 궁병 2~3(최소 2 사각지대) · 궁기병 1~2 · 발석차 2~4 · 책사 1~2 · 수송 1
       const expRange = { inf: [1, 1, 1], spear: [2, 2, 2], shield: [1, 2, 2], cav: [1, 1, 1], cav2: [1, 1, 1], bow: [2, 3, 3], bowc: [2, 2, 2], siege: [4, 4, 5], strat: [1, 2, 2], martial: [1, 1, 1], supply: [1, 1, 1] };

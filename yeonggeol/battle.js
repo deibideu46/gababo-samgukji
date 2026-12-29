@@ -54,7 +54,7 @@
   function attackDistOk(u, d) { return d >= effMinRange(u) && d <= effRange(u); }
   function inAttackRange(att, target) { return attackDistOk(att, mdist(att.x, att.y, target.x, target.y)); }
   function canCounterFrom(def, dd) { return attackDistOk(def, dd) && def.role !== 'strategist' && def.role !== 'siege' && def.role !== 'supply' && !(def.confuse > 0); }
-  // v3.7 — mv=1 병종(발석차·철벽병·호위대)도 숲(3)·계단(2)에 최소 1칸은 진입하도록 한 걸음 비용을 maxMove로 상한
+  // v3.7 + v3.8 — mv=1 병종(발석차·수송병·보급대·군수대)도 숲·계단에 최소 1칸은 진입하도록 한 걸음 비용을 maxMove로 상한
   function moveStepCost(tc, maxMove) { return tc >= 9 ? 9 : Math.min(tc, maxMove); }
   function rangeText(u) { return C.rangeLabel(effMinRange(u), effRange(u)); }
   function stratRangeText(u, s) { return (s.target === 'self' || !s.range) ? '자신' : ('사거리 ' + (s.range + stratRangeAdd(u))); }
