@@ -766,13 +766,14 @@
     const cityName = townCastle ? YG.castleById[townCastle].name + '(' + YG.castleById[townCastle].size + ')' : '';
     const needCity = rt.tier === 1 ? '중도시 이상' : '대도시';
     const promoBox = rt.tier >= 3 ? '<div class="promo-box done">최종 병종 — ' + c.name + '</div>' :
-      '<div class="promo-box' + (chk.ok ? ' ready' : '') + '"><div class="pb-info"><span>' + (rt.tier === 1 ? '2차' : '3차') + ' 승급 → <b>' + nextCls.name + '</b></span>' +
+      '<div class="promo-box' + (chk.ok ? ' ready' : '') + '"><div class="pb-info"><span>' + (rt.tier === 1 ? '2차' : '3차') + ' 승급 → <b>' + nextCls.name + '</b> <small class="pb-mv">이동 ' + nextCls.move + '칸 · 사거리 ' + C.rangeLabel(nextCls.minRng, nextCls.range) + '</small></span>' +
       '<small>조건: ' + needCity + ' (' + cityName + ') + Lv.' + c.reqLv + ' + ' + ITEMS[c.promoTo].name + ' (보유 ' + C.invCount(c.promoTo) + ') · 행동 1' + (chk.ok ? ' — 조건 충족!' : ' — ' + chk.why) + '</small></div>' +
       '<button class="btn sm ' + (chk.ok ? 'gold' : '') + '" id="btn-promote"' + (chk.ok ? '' : ' disabled') + '>승급</button></div>';
     const tree = line.titles.map(function (t, i) { return '<span class="' + (i + 1 === rt.tier ? 'cur' : (i + 1 < rt.tier ? 'past' : '')) + '">' + t + '</span>'; }).join('<i>→</i>');
     const treeInfo = C.strategyTreeFor(rt);
-    const skills = treeInfo.unlocked.map(function (e) { const s = e.def; return '<span class="sk-chip t' + s.tier + '" title="' + esc(s.desc) + '">' + s.name + ' <small>MP ' + s.mp + ' · Lv.' + e.lv + (s.tier >= 2 ? ' · T' + s.tier : '') + '</small></span>'; }).join('');
-    const nextHtml = treeInfo.next.slice(0, 6).map(function (e) { const s = e.def; return '<span class="sk-next">Lv.' + e.lv + ' <b>' + s.name + '</b>' + (e.evolveOf ? ' <i>진화</i>' : '') + ' <small>MP ' + s.mp + '</small></span>'; }).join('') || '<span class="sk-next done">전체 책략 해금 완료</span>';
+    const stratRT = function (s) { return (s.target === 'self' || !s.range) ? '자신' : ('사거리 ' + (s.range + (rt.tier >= 3 ? 1 : 0))); };
+    const skills = treeInfo.unlocked.map(function (e) { const s = e.def; return '<span class="sk-chip t' + s.tier + '" title="' + esc(s.desc) + '">' + s.name + ' <small>' + stratRT(s) + ' · MP ' + s.mp + ' · Lv.' + e.lv + (s.tier >= 2 ? ' · T' + s.tier : '') + '</small></span>'; }).join('');
+    const nextHtml = treeInfo.next.slice(0, 6).map(function (e) { const s = e.def; return '<span class="sk-next">Lv.' + e.lv + ' <b>' + s.name + '</b>' + (e.evolveOf ? ' <i>진화</i>' : '') + ' <small>' + (s.target === 'self' ? '자신' : ('사거리 ' + s.range)) + ' · MP ' + s.mp + '</small></span>'; }).join('') || '<span class="sk-next done">전체 책략 해금 완료</span>';
     const convOK = C.castleRank(townCastle) >= 3;
     const convBox = '<div class="conv-box"><div class="pb-info"><span>병종 전환서 사용</span><small>원하는 계열로 전환 (등급 유지) · 보유 ' + C.invCount('c_convert') + '장 · ' + (convOK ? '중도시 이상 OK' : '중도시 이상에서만 가능') + ' · 행동 1</small></div>' +
       '<button class="btn sm' + (convOK && C.invCount('c_convert') > 0 ? ' gold' : '') + '" id="btn-convert"' + (convOK && C.invCount('c_convert') > 0 ? '' : ' disabled') + '>병종 전환</button></div>';
@@ -782,7 +783,7 @@
       '<p class="od-desc">' + esc(o.desc) + '</p></div></div>' +
       '<div class="od-grid"><div><span>무력</span><b>' + st.war + '</b></div><div><span>지력</span><b>' + st.int + '</b></div><div><span>통솔</span><b>' + st.lead + '</b></div>' +
       '<div><span>공격</span><b>' + st.atk + '</b></div><div><span>방어</span><b>' + st.def + '</b></div><div><span>최대병력</span><b>' + st.maxHp + '</b></div>' +
-      '<div><span>MP</span><b>' + st.maxMp + '</b><small class="od-mp-note">' + (treeInfo.unlocked.length ? '지력 ' + st.int + ' 기반' : '') + '</small></div><div><span>이동</span><b>' + st.move + '</b></div><div><span>사거리</span><b>' + st.range + '</b></div>' +
+      '<div><span>MP</span><b>' + st.maxMp + '</b><small class="od-mp-note">' + (treeInfo.unlocked.length ? '지력 ' + st.int + ' 기반' : '') + '</small></div><div><span>이동</span><b>' + st.move + '칸</b></div><div><span>사거리</span><b>' + C.rangeLabel(st.minRng, st.range) + '칸</b></div>' +
       '<div><span>회심</span><b>' + st.crit + '%</b></div><div><span>책략 위력</span><b>' + st.strat + '%</b></div></div>' +
       '<h4 class="od-h">병종 책략 <small>' + line.name + ' 계열 · Lv.' + rt.lv + ' 해금 ' + treeInfo.unlocked.length + '개 · 레벨이 오르면 새 책략 해금·진화</small></h4><div class="sk-list">' + skills + '</div>' +
       '<div class="sk-next-list"><span class="sk-next-label">다음 해금 예고</span>' + nextHtml + '</div>' +
@@ -845,7 +846,7 @@
       const c = YG.classOf(li, rt.tier);
       html += '<button class="pick-row' + (cur ? ' dis' : '') + '" data-conv-line="' + li + '"' + (cur ? ' disabled' : '') + '>' +
         '<span class="pr-port conv-ic">' + YGArt.classSVG(L.id) + '</span>' +
-        '<span class="pr-main"><b>' + L.name + ' 계열' + (cur ? ' (현재)' : '') + '</b><small>' + L.titles.join(' → ') + ' · 전환 후 ' + c.name + ' · Lv.1 책략: ' + L.skillTree.filter(function (e) { return e.lv <= 1; }).map(function (e) { return YG.STRATEGIES[e.id].name; }).join(', ') + '</small></span>' +
+        '<span class="pr-main"><b>' + L.name + ' 계열' + (cur ? ' (현재)' : '') + '</b><small>' + L.titles.join(' → ') + ' · 전환 후 ' + c.name + ' (이동 ' + c.move + '칸 · 사거리 ' + C.rangeLabel(c.minRng, c.range) + ') · Lv.1 책략: ' + L.skillTree.filter(function (e) { return e.lv <= 1; }).map(function (e) { return YG.STRATEGIES[e.id].name; }).join(', ') + '</small></span>' +
         '<span class="pr-act">' + (cur ? '현재' : '전환') + '</span></button>';
     });
     html += '</div><div class="m-btns"><button class="btn" data-back-od="1">◀ 돌아가기</button></div>';
@@ -1158,7 +1159,7 @@
   }
   function S_yearMonth() { const S = C.state(); return S.year + '년 ' + S.month + '월'; }
 
-  const HELP_HTML = '<h2 class="m-title">📖 가바보영걸삼국 v3.4 — 게임 방법</h2>' +
+  const HELP_HTML = '<h2 class="m-title">📖 가바보영걸삼국 v3.7 — 게임 방법</h2>' +
     '<div class="help">' +
     '<h4>흐름 (한 턴 = 한 달)</h4><ol><li>타이틀 <b>새로 시작</b> → 오프닝 → <b>시나리오 7종</b>(184 황건의 난 · 190 반동탁 연합 · 194 군웅할거 · 200 관도대전 · 208 적벽대전 · 214 익주 평정 · 220 삼국정립) → <b>세력(군주) 선택</b> → 중국지도(42성).</li>' +
     '<li><b>v2.8 모든 군주 선택 해금</b>: 시나리오마다 성을 가진 <b>모든 세력의 군주</b>를 고를 수 있습니다 — 184·190·194년은 12~13세력 전부(유비·조조·원소·공손찬·동탁·유표·손권·원술·마등·장로·유장·사섭, 194년은 여포·이각군 포함), 200년 9세력, 208년 7세력, 214년 5세력, 220년 위·촉·오 3세력. 세력이 작으면 성·장수가 적어 난도가 높습니다(예: 사섭군 1성 1명, 동탁군 194년은 이각이 군주 승계).</li>' +
@@ -1169,13 +1170,27 @@
     '<h4>병종 상성 (v2.2 재설계)</h4><table class="aff-table"><tr><th>공격 병종</th><th>▲ 우위</th><th>▼ 불리</th></tr>' +
     YG.AFFINITY_ROWS.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>'; }).join('') + '</table>' +
     '<p>발석차(공성)는 <b>원거리 포격(거리 2 이상)</b>에서는 전 병종에 +25%(방패 +35%)로 강하지만, <b>근접전(거리 1)</b>에서는 주는 피해 -45%, 받는 피해 +45%로 매우 약합니다.</p>' +
+    '<h4>병종별 이동력 · 공격 사거리 · 책략 사거리 (v3.7 재밸런싱)</h4>' +
+    '<table class="aff-table cl-bal-table"><tr><th>계열 (1→2→3차)</th><th>이동</th><th>공격 사거리</th><th>책략 사거리 (적 / 지원 / 자신)</th></tr>' +
+    YG.CLASS_LINES.map(function (L) {
+      const rg = L.range.map(function (r, i) { return C.rangeLabel(L.minRng[i], r); }).join(' / ');
+      const mv = L.move.join(' / ');
+      const en = [], sup = [], slf = [];
+      L.skillTree.forEach(function (e) { const s = YG.STRATEGIES[e.id]; if (s.target === 'enemy') en.push(s.range); else if (s.target === 'ally') sup.push(s.range); else slf.push(s.range); });
+      const band = function (a) { if (!a.length) return ''; const lo = Math.min.apply(null, a), hi = Math.max.apply(null, a); return lo === hi ? (lo + '칸') : (lo + '~' + hi + '칸'); };
+      const parts = []; if (en.length) parts.push('적 ' + band(en)); if (sup.length) parts.push('지원 ' + band(sup)); if (slf.length) parts.push('자신 0');
+      return '<tr><td>' + L.name + ' (' + L.titles.join('→') + ')</td><td>' + mv + '칸</td><td>' + rg + '칸</td><td>' + (parts.join(' · ') || '—') + '</td></tr>';
+    }).join('') + '</table>' +
+    '<p><b>이동력</b>은 기병(경기병·돌격기병·궁기병) 4→3칸이 가장 빠르고, 보병·창병·궁병·책사·수송 2칸, 단병·무도가 3칸, <b>철벽병·호위대·발석차(공성) 1칸</b>이 가장 느립니다. 전장 최대 턴은 <b>60턴</b>입니다.</p>' +
+    '<p><b>공격 사거리</b>는 <b>최소~최대</b>로 표시합니다. 궁병(2~3칸)과 발석차(2~4칸)는 <b>인접 1칸이 사각지대</b>라서 공격도 반격도 못 합니다. 창병(1~2칸)과 중장 방패병(철벽병·호위대, 1~2칸)은 한 칸 떨어진 적을 찔러 반격합니다. 책사·수송대·공성병은 기본 공격이 1칸이고 반격하지 않습니다(주력은 책략). 궁기병은 1~2칸 기동 사격으로 반격에 강합니다.</p>' +
+    '<p><b>책략 사거리</b>: 책사 3~4칸(화계 3 → 중화계·대화계 4, 번개는 4칸) · 궁병/궁기병 화살·견제 2~3칸 · 수송 보급·치유 1~2칸 · 무장 계열은 자가 강화 <b>0칸(자신)</b>·인접 지원 1칸 · 공성 포격 4칸. <b>3차 병종</b>은 책략 사거리 +1칸.</p>' +
     '<h4>지력·병종 기반 MP 와 레벨별 책략 해금·진화</h4><ul>' +
     '<li>최대 MP는 <b>지력과 병종 계열</b>로 정해집니다. Lv.1 기준 — 책사 45~60 · 수송대 40~50 · 보병/창/방패/궁병/공성 15~25 · 무력형 기병/무도가 8~16. 지력이 낮은 장비(Lv.1 MP 11)는 제갈량(Lv.1 MP 58)의 40%도 안 됩니다.</li>' +
     '<li><b>Lv.1에는 기본 책략 1~2개만</b> 보유하고, 레벨이 오르면 새 책략이 해금되며 기존 책략이 <b>상위 티어로 진화</b>합니다 (위력·사거리·MP 상승).</li>' +
     '<li><b>책사</b>: Lv.1 화계·수계 → Lv.5 낙석·혼란 → Lv.8 <b>중화계·중수계</b> → Lv.12 허위·번개 → Lv.16 <b>대화계·대수계</b>·중낙석 → Lv.22 대낙석·천벌·대혼란·대허위</li>' +
     '<li><b>수송대</b>: Lv.1 보급 치유·사기 회복 → Lv.6 강행군·방어 정비 → Lv.10 중보급 치유·중사기 회복 → Lv.16 광역 치유·대정비</li>' +
     '<li><b>보병/창/방패</b>: Lv.1 공격 강화 → Lv.5 방어 태세 → Lv.10 강공 → Lv.16 철벽 진형</li>' +
-    '<li><b>기병</b>: Lv.1 이동 강화 → Lv.6 돌격 질주 → Lv.12 신속 기동 → Lv.18 폭풍 돌격 (돌격기병은 순서가 달라 Lv.1 돌격 질주부터)</li>' +
+    '<li><b>기병</b>: Lv.1 이동 강화 → Lv.6 돌격 질주 → Lv.12 신속 기동 → Lv.18 폭풍 돌격 (돌격기병은 순서가 달라 Lv.1 돌격 질주부터 · 이동 강화 +1칸 · 신속 기동 +2칸)</li>' +
     '<li><b>궁병</b>: Lv.1 정밀 사격 → Lv.5 견제 사격 → Lv.11 관통 시위 → Lv.17 연사 폭우 · <b>궁기병</b>: Lv.1 이동 강화 → Lv.5 견제 사격 → Lv.12 신속 기동 → Lv.18 관통 시위</li>' +
     '<li><b>공성병</b>: Lv.1 화약 증강 → Lv.7 파성 포격 → Lv.14 맹화 포격 · <b>무도가</b>: Lv.1 투기 집중 → Lv.5 기합 회복 → Lv.12 금강 투기</li>' +
     '<li>장수 상세 화면에서 <b>현재 책략 + 다음 해금 예고(Lv.8 중화계 등)</b>를 확인할 수 있고, 레벨업하면 새 책략을 알려 줍니다.</li></ul>' +

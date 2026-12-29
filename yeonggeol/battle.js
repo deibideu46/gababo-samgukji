@@ -49,6 +49,15 @@
   }
   function effMove(u) { const b = u.buff || {}; return Math.max(1, u.move + ((b.turns > 0) ? ((b.move || 0) - (b.slow || 0)) : 0)); }
   function effRange(u) { return u.range + ((u.buff && u.buff.turns > 0 && u.buff.powder) ? 1 : 0); }
+  // v3.7 — 최소 사거리(사각지대): 궁병·발석차는 인접 1칸을 공격하지 못한다
+  function effMinRange(u) { return Math.max(1, (u.minRng || 1)); }
+  function attackDistOk(u, d) { return d >= effMinRange(u) && d <= effRange(u); }
+  function inAttackRange(att, target) { return attackDistOk(att, mdist(att.x, att.y, target.x, target.y)); }
+  function canCounterFrom(def, dd) { return attackDistOk(def, dd) && def.role !== 'strategist' && def.role !== 'siege' && def.role !== 'supply' && !(def.confuse > 0); }
+  // v3.7 — mv=1 병종(발석차·철벽병·호위대)도 숲(3)·계단(2)에 최소 1칸은 진입하도록 한 걸음 비용을 maxMove로 상한
+  function moveStepCost(tc, maxMove) { return tc >= 9 ? 9 : Math.min(tc, maxMove); }
+  function rangeText(u) { return C.rangeLabel(effMinRange(u), effRange(u)); }
+  function stratRangeText(u, s) { return (s.target === 'self' || !s.range) ? '자신' : ('사거리 ' + (s.range + stratRangeAdd(u))); }
   function stratRangeAdd(u) { return u.tier >= 3 ? 1 : 0; }
   function weatherNow() { return V3.weather[B.weather] || V3.weather.cloud; }
   function blog(msg) {
@@ -155,7 +164,7 @@
     return {
       uid: 'u' + (++uidSeq), side: 'ally', officerId: rt.id, name: o.name, han: o.han, faction: pf, palette: pf,
       line: rt.line, tier: rt.tier, lv: rt.lv, war: st.war, int: st.int, lead: st.lead, atk: st.atk, def: st.def,
-      maxHp: st.maxHp, hp: st.maxHp, maxMp: st.maxMp, mp: st.maxMp, move: st.move, range: st.range, crit: st.crit,
+      maxHp: st.maxHp, hp: st.maxHp, maxMp: st.maxMp, mp: st.maxMp, move: st.move, range: st.range, minRng: st.minRng, crit: st.crit,
       stratMul: st.strat / 100, role: st.role, cls: c, mounted: c.mounted, morale: 90, skills: C.skillsFor(rt.line, rt.lv),
       x: 0, y: 0, px: 0, py: 0, anim: null, offX: 0, offY: 0, acted: false, alive: true, commander: !!commanderFlag, buff: {}, confuse: 0, rt: rt
     };
@@ -170,7 +179,7 @@
     return {
       uid: 'u' + (++uidSeq), side: 'enemy', officerId: id, name: o.name, han: o.han, faction: fac, palette: fac, lordFac: lordFac, type: (o.type !== 'faction' ? o.type : null),
       line: rt.line, tier: rt.tier, lv: lv, war: st.war, int: st.int, lead: st.lead, atk: st.atk, def: st.def,
-      maxHp: st.maxHp, hp: st.maxHp, maxMp: st.maxMp, mp: st.maxMp, move: st.move, range: st.range, crit: st.crit,
+      maxHp: st.maxHp, hp: st.maxHp, maxMp: st.maxMp, mp: st.maxMp, move: st.move, range: st.range, minRng: st.minRng, crit: st.crit,
       stratMul: st.strat / 100, role: st.role, cls: c, mounted: c.mounted, morale: 86, skills: C.skillsFor(rt.line, lv),
       x: 0, y: 0, px: 0, py: 0, anim: null, offX: 0, offY: 0, acted: false, alive: true, commander: !!commanderFlag, buff: {}, confuse: 0, rt: null
     };
@@ -188,7 +197,7 @@
     return {
       uid: 'u' + (++uidSeq), side: 'enemy', officerId: null, name: sp.name, han: '', faction: typeKey, palette: typeKey, type: typeKey,
       line: line, tier: tier, lv: lv, war: war, int: int, lead: lead, atk: atk, def: def, maxHp: maxHp, hp: maxHp, maxMp: maxMp, mp: maxMp,
-      move: c.move, range: c.range, crit: 5 + (c.role === 'martial' ? 10 : 0), stratMul: 1, role: c.role, cls: c, mounted: c.mounted, skills: C.skillsFor(line, lv),
+      move: c.move, range: c.range, minRng: c.minRng || 1, crit: 5 + (c.role === 'martial' ? 10 : 0), stratMul: 1, role: c.role, cls: c, mounted: c.mounted, skills: C.skillsFor(line, lv),
       morale: 82, x: 0, y: 0, px: 0, py: 0, anim: null, offX: 0, offY: 0, acted: false, alive: true, commander: !!commanderFlag, buff: {}, confuse: 0, rt: null
     };
   }
@@ -197,7 +206,7 @@
     const dHp = st.maxHp - u.maxHp, dMp = st.maxMp - u.maxMp;
     u.lv = u.rt.lv; u.tier = u.rt.tier; u.line = u.rt.line;
     u.war = st.war; u.int = st.int; u.lead = st.lead; u.atk = st.atk; u.def = st.def;
-    u.maxHp = st.maxHp; u.maxMp = st.maxMp; u.move = st.move; u.range = st.range; u.crit = st.crit; u.stratMul = st.strat / 100; u.role = st.role; u.cls = c; u.mounted = c.mounted;
+    u.maxHp = st.maxHp; u.maxMp = st.maxMp; u.move = st.move; u.range = st.range; u.minRng = st.minRng; u.crit = st.crit; u.stratMul = st.strat / 100; u.role = st.role; u.cls = c; u.mounted = c.mounted;
     u.skills = C.skillsFor(u.rt.line, u.rt.lv);
     if (dHp > 0) u.hp = Math.min(u.maxHp, u.hp + dHp);
     if (dMp > 0) u.mp = Math.min(u.maxMp, u.mp + dMp);
@@ -367,7 +376,7 @@
         const nx = dirs[k][0], ny = dirs[k][1];
         const occ = unitAt(nx, ny);
         if (occ && occ.side !== u.side) continue;
-        const tc = terrAt(nx, ny).cost[mt]; if (tc >= 9) continue;
+        const tc = moveStepCost(terrAt(nx, ny).cost[mt], maxMove); if (tc >= 9) continue;
         const nc = cst + tc; if (nc > maxMove) continue;
         const kk = nx + ',' + ny;
         if (dmap[kk] == null || nc < dmap[kk]) { dmap[kk] = nc; prev[kk] = [x, y]; frontier.push([nx, ny, nc]); }
@@ -396,12 +405,13 @@
   }
   function computeAttackMap(u, reach) {
     const map = {};
-    const rng = effRange(u);
+    const rng = effRange(u), minR = effMinRange(u);
     reach.stand.forEach(function (t) {
       const tx = t[0], ty = t[1], cost = t[2];
       B.units.forEach(function (e) {
         if (!e.alive || e.side === u.side) return;
-        if (mdist(e.x, e.y, tx, ty) <= rng) {
+        const d = mdist(e.x, e.y, tx, ty);
+        if (d >= minR && d <= rng) {
           const score = cost - terrAt(tx, ty).def * 0.03;
           if (!map[e.uid] || score < map[e.uid].score) map[e.uid] = { tx: tx, ty: ty, cost: cost, score: score };
         }
@@ -425,7 +435,7 @@
     return tiles;
   }
   function attackTargetsFrom(u) {
-    return B.units.filter(function (e) { return e.alive && e.side !== u.side && mdist(e.x, e.y, u.x, u.y) <= effRange(u); });
+    return B.units.filter(function (e) { return e.alive && e.side !== u.side && inAttackRange(u, e); });
   }
   // 위험 범위: 적 전원이 (이동 후) 공격할 수 있는 칸
   function computeDanger() {
@@ -433,12 +443,12 @@
     if (!B) return set;
     alive('enemy').forEach(function (e) {
       const reach = computeReach(e);
-      const rng = effRange(e);
+      const rng = effRange(e), minR = effMinRange(e);
       reach.stand.forEach(function (t) {
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
           if (!V3.walkable(B.grid[y][x])) continue;
           const d = mdist(x, y, t[0], t[1]);
-          if (d >= 1 && d <= rng) set[x + ',' + y] = 1;
+          if (d >= minR && d <= rng) set[x + ',' + y] = 1;
         }
       });
     });
@@ -589,7 +599,7 @@
     const tdef = terrAt(def.x, def.y).def;
     const atkDist = dist(att, def);
     const info = calcDamage(att, def, tdef, { dist: atkDist });
-    const canCounter = (function () { const dd = dist(att, def); return dd <= effRange(def) && def.role !== 'strategist' && def.role !== 'siege' && def.role !== 'supply' && def.confuse <= 0; })();
+    const canCounter = canCounterFrom(def, dist(att, def));
     if (cut) {
       el('cs-att').innerHTML = spriteOfUnit(att, 'ally', false, 0, def.x < att.x);
       el('cs-def').innerHTML = spriteOfUnit(def, 'enemy', false, 0, att.x < def.x);
@@ -833,9 +843,9 @@
       });
       numText = '방어 +' + pct + '%' + (st.tier >= 3 ? ' · 피해 -15%' : ''); cls = 'heal'; note = st.tier >= 3 ? '대상과 인접 아군 2턴' : '자신과 인접 아군 2턴';
     } else if (base === 'moveUp') {
-      target.buff = target.buff || {}; target.buff.move = st.tier >= 2 ? 4 : 3; target.buff.turns = Math.max(target.buff.turns || 0, 2);
+      target.buff = target.buff || {}; target.buff.move = st.tier >= 2 ? 2 : 1; target.buff.turns = Math.max(target.buff.turns || 0, 2);
       if (st.tier >= 2) target.morale = Math.min(100, target.morale + 10);
-      numText = '이동 +' + (st.tier >= 2 ? 4 : 3) + (st.tier >= 2 ? ' 사기 +10' : ''); cls = 'heal'; note = st.name + ' · 2턴';
+      numText = '이동 +' + (st.tier >= 2 ? 2 : 1) + (st.tier >= 2 ? ' 사기 +10' : ''); cls = 'heal'; note = st.name + ' · 2턴';
     } else if (base === 'charge') {
       caster.buff = caster.buff || {}; caster.buff.charge = st.tier >= 2 ? 2 : 1;
       if (st.tier >= 2) { caster.buff.rage = 1; caster.buff.focus = Math.max(caster.buff.focus || 0, 1); caster.buff.turns = Math.max(caster.buff.turns || 0, 2); }
@@ -861,8 +871,8 @@
       [caster].concat(alive(caster.side).filter(function (a) { return a.uid !== caster.uid && dist(a, caster) <= rng; })).forEach(function (a) { a.morale = Math.min(100, a.morale + add); });
       numText = '사기 +' + add; cls = 'heal'; note = st.tier >= 2 ? '자신과 3칸 안 아군' : '자신과 인접 아군';
     } else if (base === 'forcedMarch') {
-      target.acted = false; target.buff = target.buff || {}; target.buff.move = 3; target.buff.turns = Math.max(target.buff.turns || 0, 2);
-      numText = '재행동!'; cls = 'heal'; note = '강행군 — 이미 행동한 아군이 다시 움직인다 (이동 +3)';
+      target.acted = false; target.buff = target.buff || {}; target.buff.move = 1; target.buff.turns = Math.max(target.buff.turns || 0, 2);
+      numText = '재행동!'; cls = 'heal'; note = '강행군 — 이미 행동한 아군이 다시 움직인다 (이동 +1)';
     } else if (base === 'defRepair') {
       const big = st.tier >= 3;
       const targets = big ? [target].concat(alive(caster.side).filter(function (a) { return a.uid !== target.uid && dist(a, target) <= 1; })) : [target];
@@ -1545,7 +1555,7 @@
     if (u.morale < 40) cond.push('사기 저하');
     const chips = (u.skills || []).map(function (sid) {
       const s = YG.STRATEGIES[sid]; if (!s) return '';
-      return '<span class="bt3-chip-sk' + (u.mp < s.mp ? ' dis' : '') + '" title="' + C.esc(s.desc) + '">' + C.esc(s.name) + ' <small>MP ' + s.mp + '</small></span>';
+      return '<span class="bt3-chip-sk' + (u.mp < s.mp ? ' dis' : '') + '" title="' + C.esc(s.desc) + '">' + C.esc(s.name) + ' <small>' + C.esc(stratRangeText(u, s)) + ' · MP ' + s.mp + '</small></span>';
     }).join('');
     let toolsHtml = '';
     if (u.side === 'ally' && u.rt) {
@@ -1559,7 +1569,7 @@
       '<div class="bt3-gauge"><span class="gl">MP</span>' + barHTML(mpPct, 'mp') + '<b>' + u.mp + '/' + u.maxMp + '</b></div>' +
       '<div class="bt3-gauge"><span class="gl">사기</span>' + barHTML(u.morale, 'mor') + '<b>' + u.morale + '</b></div>' +
       '<div class="bt3-gauge exp"><span class="gl">경험치</span>' + barHTML(expPct, 'exp') + '<b>' + (u.rt ? exp + '/' + need : '—') + '</b></div>' +
-      '<div class="bt3-stats"><div><span>공격</span><b>' + u.atk + '</b></div><div><span>방어</span><b>' + u.def + '</b></div><div><span>이동</span><b>' + effMove(u) + '</b></div><div><span>사거리</span><b>' + effRange(u) + '</b></div></div>' +
+      '<div class="bt3-stats"><div><span>공격</span><b>' + u.atk + '</b></div><div><span>방어</span><b>' + u.def + '</b></div><div><span>이동</span><b>' + effMove(u) + '칸</b></div><div><span>사거리</span><b>' + rangeText(u) + '</b></div></div>' +
       (chips ? '<div class="bt3-strats"><span class="bs-l">책략</span>' + chips + '</div>' : '') +
       toolsHtml +
       (cond.length ? '<div class="bt3-cond">' + cond.join(' · ') + '</div>' : '') +
@@ -1614,7 +1624,7 @@
     } else if (B.mode === 'strategy') {
       html = '<div class="strat-list">' + (sel.skills || []).map(function (sid) {
         const s = YG.STRATEGIES[sid]; const dis = sel.mp < s.mp;
-        return '<button class="btn strat' + (dis ? ' dis' : '') + '" data-strat="' + sid + '"' + (dis ? ' disabled' : '') + ' title="' + C.esc(s.desc) + '">' + C.esc(s.name) + ' <small>MP ' + s.mp + '</small></button>';
+        return '<button class="btn strat' + (dis ? ' dis' : '') + '" data-strat="' + sid + '"' + (dis ? ' disabled' : '') + ' title="' + C.esc(s.desc) + '">' + C.esc(s.name) + ' <small>' + C.esc(stratRangeText(sel, s)) + ' · MP ' + s.mp + '</small></button>';
       }).join('') + '</div><button class="btn red cancel-btn" data-act="back">✖ 취소</button>';
     } else if (B.mode === 'strategyTarget') {
       const s = YG.STRATEGIES[B.stratId];
@@ -1687,7 +1697,7 @@
     const info = calcDamage(att, def, tdef.def, { dist: atkDist, forceCrit: false });
     const defLeft = Math.max(0, def.hp - info.dmg);
     const willKill = defLeft <= 0;
-    const canCounter = !willKill && atkDist <= effRange(def) && def.role !== 'strategist' && def.role !== 'siege' && def.role !== 'supply' && def.confuse <= 0;
+    const canCounter = !willKill && canCounterFrom(def, atkDist);
     let counter = null;
     if (canCounter) {
       const c0 = calcDamage(def, att, terrAt(ax, ay).def, { dist: atkDist, forceCrit: false });
@@ -1768,8 +1778,8 @@
   // ---------- 선택/이동/입력 ----------
   function clearSel() { B.sel = null; B.mode = 'idle'; B.reach = null; B.moveSet = {}; B.atkMap = {}; B.atkTiles = {}; B.stratTiles = {}; B.stratId = null; B.stratTargets = []; B.hoverTarget = null; B.pathPreview = null; B.hoverRangeTiles = null; B.targetTiles = null; }
   function attackTileSetOf(u) {
-    const set = {}; const rng = effRange(u);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = mdist(x, y, u.x, u.y); if (d >= 1 && d <= rng) set[x + ',' + y] = 1; }
+    const set = {}; const rng = effRange(u), minR = effMinRange(u);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = mdist(x, y, u.x, u.y); if (d >= minR && d <= rng) set[x + ',' + y] = 1; }
     return set;
   }
   function refreshTiles(u) {
@@ -1840,12 +1850,12 @@
       return;
     }
     if (B.mode === 'moved') {
-      if (u && u.side === 'enemy' && mdist(u.x, u.y, sel.x, sel.y) <= effRange(sel)) { openAttackPreview(sel, u, null); return; }
+      if (u && u.side === 'enemy' && inAttackRange(sel, u)) { openAttackPreview(sel, u, null); return; }
       if (u && u.side === 'ally' && u.uid !== sel.uid) { selectUnit(u); return; }
       return;
     }
     if (B.mode === 'attack') {
-      if (u && u.side === 'enemy' && mdist(u.x, u.y, sel.x, sel.y) <= effRange(sel)) openAttackPreview(sel, u, null);
+      if (u && u.side === 'enemy' && inAttackRange(sel, u)) openAttackPreview(sel, u, null);
       return;
     }
     if (B.mode === 'duel') {
@@ -1910,13 +1920,13 @@
     if (inb && su && B.phase === 'ally' && !B.ended) {
       if (B.mode === 'select' && B.moveSet[kk] && !(tx === su.x && ty === su.y)) {
         B.pathPreview = computePath(B.reach, su, tx, ty);
-        B.hoverRangeTiles = (function () { const set = {}; const rng = effRange(su); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = mdist(x, y, tx, ty); if (d >= 1 && d <= rng) set[x + ',' + y] = 1; } return set; })();
+        B.hoverRangeTiles = (function () { const set = {}; const rng = effRange(su), minR = effMinRange(su); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = mdist(x, y, tx, ty); if (d >= minR && d <= rng) set[x + ',' + y] = 1; } return set; })();
       }
       const u = unitAt(tx, ty);
       if (u && u.side === 'enemy' && (B.mode === 'select' || B.mode === 'moved' || B.mode === 'attack')) {
         const fromX = (B.mode === 'select' && B.atkMap[u.uid]) ? B.atkMap[u.uid].tx : su.x;
         const fromY = (B.mode === 'select' && B.atkMap[u.uid]) ? B.atkMap[u.uid].ty : su.y;
-        if (mdist(u.x, u.y, fromX, fromY) <= effRange(su)) {
+        if (mdist(u.x, u.y, fromX, fromY) >= effMinRange(su) && mdist(u.x, u.y, fromX, fromY) <= effRange(su)) {
           const pv = previewData(su, u, B.mode === 'select' && B.atkMap[u.uid] ? { tx: fromX, ty: fromY } : null);
           B.hoverTarget = { uid: u.uid, dmg: pv.info.dmg, counter: pv.counter };
         }
@@ -2231,16 +2241,16 @@
   function aiLog(rec) { if (!B) return; B.aiLog = B.aiLog || []; B.aiLog.push(rec); if (B.aiLog.length > 300) B.aiLog.shift(); }
   const RANGED_ROLES = { archer: 1, strategist: 1, siege: 1, supply: 1 };
   function allyThreatMap() {
-    const sig = alive('ally').map(function (a) { return a.uid + ':' + a.x + ',' + a.y + ':' + effRange(a); }).join('|');
+    const sig = alive('ally').map(function (a) { return a.uid + ':' + a.x + ',' + a.y + ':' + effMinRange(a) + '-' + effRange(a); }).join('|');
     if (B._allyThreat && B._threatSig === sig) return B._allyThreat;
     const set = {};
     alive('ally').forEach(function (a) {
-      const reach = computeReach(a); const rng = effRange(a);
+      const reach = computeReach(a); const rng = effRange(a), minR = effMinRange(a);
       reach.stand.forEach(function (t) {
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
           if (!V3.walkable(B.grid[y][x])) continue;
           const d = mdist(x, y, t[0], t[1]);
-          if (d >= 1 && d <= rng) set[x + ',' + y] = 1;
+          if (d >= minR && d <= rng) set[x + ',' + y] = 1;
         }
       });
     });
@@ -2282,8 +2292,8 @@
     if (aff >= 1.19) sc += Math.round((aff - 1) * 600);
     else if (aff < 1) sc -= Math.round((1 - aff) * 500);
     if (aff >= 1.19 && ratio <= 0.6) sc += 120;
-    // ④ 반격 위험 (실제 반격 가능 여부·피해)
-    const canCounter = (dist <= effRange(t)) && t.role !== 'strategist' && t.role !== 'siege' && t.role !== 'supply' && !(t.confuse > 0);
+    // ④ 반격 위험 (실제 반격 가능 여부·피해) — v3.7 최소 사거리 사각지대 반영
+    const canCounter = canCounterFrom(t, dist);
     if (canCounter) {
       const cd = Math.round(estimateDamage(t, eu, adef, { dist: dist }) * 0.7);
       sc -= cd * 1.1;
@@ -2321,13 +2331,13 @@
     return Math.round(s);
   }
   function attackOptions(eu, reach) {
-    const rng = effRange(eu); const out = []; const bestByTarget = {};
+    const out = []; const bestByTarget = {};
     const allies = alive('ally'); if (!allies.length) return out;
     reach.stand.forEach(function (t) {
       const tx = t[0], ty = t[1];
       allies.forEach(function (a) {
         const dist = mdist(tx, ty, a.x, a.y);
-        if (dist > rng) return;
+        if (!attackDistOk(eu, dist)) return;
         const sc = targetScore(eu, a, tx, ty) - t[2] * 0.3;
         const cur = bestByTarget[a.uid];
         if (!cur || sc > cur.score) bestByTarget[a.uid] = { t: a, tx: tx, ty: ty, score: sc, cost: t[2] };
@@ -2358,7 +2368,7 @@
     return { sid: healSkill, tg: tg, spot: spot };
   }
   function pickSoldierMoveTile(eu, reach, cmd) {
-    const rng = effRange(eu); const ranged = !!RANGED_ROLES[eu.role];
+    const rng = effRange(eu), minR = effMinRange(eu); const ranged = !!RANGED_ROLES[eu.role];
     const allies = alive('ally'); if (!allies.length) return null;
     let best = null;
     if (ranged && eu.role !== 'supply') {
@@ -2372,8 +2382,8 @@
       reach.stand.forEach(function (t) {
         const x = t[0], y = t[1]; const dT = mdist(x, y, bestT.x, bestT.y);
         let sc = 0;
-        if (dT <= rng && dT >= 2) sc += 190;              // 반격 없는 사거리
-        else if (dT === 1) sc -= 60;
+        if (dT >= minR && dT <= rng) sc += 190;              // 반격 없는 사거리 (최소~최대)
+        else if (dT < minR) sc -= 60 + (minR - dT) * 70;     // 최소 사거리 사각지대(궁병·발석차 인접) 회피
         else sc -= (dT - rng) * 18;
         if (threatenedByAlly(x, y)) sc -= 260;            // 아군 위협 사거리 회피
         if (isHqAlly(x, y)) sc += 500;
@@ -2495,7 +2505,7 @@
       const base = commanderTileScore(eu, t[0], t[1]) - t[2] * 0.25;
       if (!best || base > best.total) best = { x: t[0], y: t[1], total: base, base: base, atk: null };
       alive('ally').forEach(function (a) {
-        if (mdist(t[0], t[1], a.x, a.y) > effRange(eu)) return;
+        if (!attackDistOk(eu, mdist(t[0], t[1], a.x, a.y))) return;
         const sc = targetScore(eu, a, t[0], t[1]);
         const total = base + sc;
         if (total > best.total) best = { x: t[0], y: t[1], total: total, base: base, atk: a, atkScore: sc };
@@ -2860,6 +2870,13 @@
   Battle.aiTargetScore = targetScore;
   Battle.aiCommanderTileScore = commanderTileScore;
   Battle.aiAttackOptions = attackOptions;
+  // v3.7 — 이동·사거리 밸런스 헬퍼(테스트/검증용)
+  Battle.effRange = effRange;
+  Battle.effMinRange = effMinRange;
+  Battle.attackDistOk = attackDistOk;
+  Battle.inAttackRange = inAttackRange;
+  Battle.canCounterFrom = canCounterFrom;
+  Battle.moveStepCost = moveStepCost;
 
   // ---------- 테스트/디버그 훅 ----------
   Battle.debug = {
@@ -2873,6 +2890,7 @@
     attack: doAttack, strategy: doStrategy, duel: startDuel, endAllyPhase: endAllyPhase, selectUnit: selectUnit, computeReach: computeReach,
     tileClick: handleClickTile, render: renderBattle, finishUnitTurn: finishUnitTurn, fitField: resizeStage, duelWinProb: duelWinProb,
     calcDamage: calcDamage, computeStratTiles: computeStratTiles, stratTargetsFromSelect: stratTargetsFromSelect, beginSiegeStage: beginSiegeStage,
+    computeAttackMap: computeAttackMap, attackTargetsFrom: attackTargetsFrom, stratTargets: stratCanTarget,
     captureHQ: Battle.captureHQ, finishBattle: finishBattle, showResultModal: showResultModal, prisonerButtons: prisonerButtons,
     targetScore: targetScore, commanderTileScore: commanderTileScore, attackOptions: attackOptions, threat: allyThreatMap, aiLog: function () { return B ? (B.aiLog || []) : []; },
     previewData: previewData, confirmAttack: confirmPendingAttack, moveUnitAnimated: moveUnitAnimated, finishUnitTurn2: finishUnitTurn,

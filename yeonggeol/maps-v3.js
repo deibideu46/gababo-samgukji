@@ -271,7 +271,7 @@
   }
 
   YG.V3 = {
-    version: '3.6', cols: COLS, rows: ROWS, tile: 64, tsTerr: 128,
+    version: '3.7', cols: COLS, rows: ROWS, tile: 64, tsTerr: 128,
     terrain: TERRAIN, maps: MAPS, mapOrder: Object.keys(MAPS),
     castleField: CASTLE_FIELD, castleSiege: CASTLE_SIEGE, requestMapTable: REQUEST_MAP,
     weather: WEATHER, weatherOrder: WORDER,

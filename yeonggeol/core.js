@@ -395,7 +395,12 @@
     const move = c.move + Core.equipBonus(rt, 'move');
     const crit = 5 + (c.role === 'martial' ? 10 : 0) + Core.equipBonus(rt, 'crit');
     const strat = 100 + Core.equipBonus(rt, 'strat');
-    return { war: war, int: int, lead: lead, maxHp: maxHp, maxMp: maxMp, atk: atk, def: def, move: move, range: c.range, crit: crit, strat: strat, role: c.role, cls: c, skills: Core.skillsFor(rt.line, rt.lv) };
+    return { war: war, int: int, lead: lead, maxHp: maxHp, maxMp: maxMp, atk: atk, def: def, move: move, range: c.range, minRng: c.minRng || 1, crit: crit, strat: strat, role: c.role, cls: c, skills: Core.skillsFor(rt.line, rt.lv) };
+  };
+  // v3.7 — 사거리 표기: 최소~최대 (예: 1 / 1~2 / 2~3 / 2~4)
+  Core.rangeLabel = function (minR, maxR) {
+    const lo = Math.max(1, Number(minR) || 1), hi = Math.max(lo, Number(maxR) || 1);
+    return (lo === hi) ? String(hi) : (lo + '~' + hi);
   };
   Core.strategiesOf = function (rt) {
     return Core.skillsFor(rt.line, rt.lv);
@@ -1827,10 +1832,10 @@
       bfsOk++;
     });
     ok(bfsOk === 30, '30/30 전장 BFS 검증: 좌우 반쪽 본진 · 이동 가능 칸 전체 연결 · 공격측 본진근처 10칸 · 수비측 거점 10칸 → 본진 경로', bfsBad.slice(0, 4).join(','));
-    // v2.6: 플랫탑 21×12 밀도에 맞춘 이동력·사거리 밸런스
+    // v3.7 병종별 이동력·공격 사거리·책략 사거리 재밸런싱 (구 v2.6 21×12 수치 대체)
     const _inf = YG.CLASS_LINES[0], _cav = YG.CLASS_LINES[3], _bow = YG.CLASS_LINES[5], _siege = YG.CLASS_LINES[7];
-    ok(_inf.move[0] === 6 && _cav.move[0] === 8 && _bow.range[0] === 3 && _siege.move[0] === 4 && _siege.range[0] === 4, '21×12 밀도 밸런스: 보병 이동 6 · 기병 8 · 궁병 사거리 3 · 발석차 이동 4/사거리 4');
-    ok(YG.STRATEGIES.fire.range === 4 && YG.STRATEGIES.fire3.range === 7 && YG.STRATEGIES.snipe2.range === 7 && YG.STRATEGIES.siegeShot2.range === 7, '21×12 책략 사거리 조정 (화계 4 → 대화계 7 · 관통 시위 7 · 맹화 포격 7)');
+    ok(_inf.move[0] === 3 && _cav.move[0] === 4 && _bow.range[0] === 2 && _bow.minRng[0] === 2 && _siege.move[0] === 1 && _siege.range[0] === 4 && _siege.minRng[0] === 2, 'v3.7 이동·사거리 밸런스: 보병 3 · 경기병 4 · 궁병 2(최소 2) · 발석차 이동 1/사거리 2~4');
+    ok(YG.STRATEGIES.fire.range === 3 && YG.STRATEGIES.fire2.range === 4 && YG.STRATEGIES.fire3.range === 4 && YG.STRATEGIES.snipe.range === 3 && YG.STRATEGIES.suppress.range === 2 && YG.STRATEGIES.siegeShot.range === 4 && YG.STRATEGIES.atkUp.range === 0, 'v3.7 책략 사거리 차등화: 화계 3 → 중화계·대화계 4 · 정밀 사격 3 · 견제 사격 2 · 파성 포격 4 · 자가 강화 0');
     // 이동 경로 추적(prev) + 이동 범위 외곽선 하이라이트 함수 존재
     ok(typeof YG.V25.cellAt === 'function' && YG.V25.cellAt('farmland', 0, 5).ch === 'A' && YG.V25.cellAt('farmland', 21, 5) === null, 'V25.cellAt 경계 검사(0,5)=A · 21열 밖 null');
     // 42성 → 30전장 매핑
@@ -2040,7 +2045,7 @@
       ok(detourMaps.length >= 3, 'v3.5 굽이진 우회로: 대각선 최단경로보다 더 돌아가는 전장 ' + detourMaps.length + '곳 (' + detourMaps.join(',') + ')');
       const midBad = diag.filter(function (k) { const a = V3.audit(k); return a.mid_obs < 4; });
       ok(midBad.length === 0, 'v3.5 대각선 20개 전장 모두 중앙(열 8~15·행 5~9)에 장애물 4칸 이상 (우회 강제)');
-      ok(V3.version === '3.6' && YG.VERSION === 'v3.6', 'v3.6 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
+      ok(V3.version === '3.7' && YG.VERSION === 'v3.7', 'v3.7 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
     }
     {
       const added = YG.V35_ADDED || [];
@@ -2215,6 +2220,59 @@
       const scLowFar = BT.aiCommanderTileScore(cmdLow, 17, 8, { hq: hqC, def: 0, threatened: false, nearestAllyDist: 9, ownD: 6, screen: 0, low: true });
       const scLowNear = BT.aiCommanderTileScore(cmdLow, 20, 4, { hq: hqC, def: 0, threatened: true, nearestAllyDist: 2, ownD: 1, screen: 1, low: true });
       ok(scLowFar > scLowNear + 800, 'v3.6 대장 HP 20% 저체력: 위험 근접 타일(' + scLowNear + ')보다 안전 후퇴 타일(' + scLowFar + ') 최우선');
+    }
+    // ================= v3.7: 병종별 이동력·책략 사거리·공격 사거리 재밸런싱 =================
+    {
+      const BT = YG.Battle;
+      const L = {}; YG.CLASS_LINES.forEach(function (x) { L[x.id] = x; });
+      // (1) 이동력: 기병 4·3 · 보병/창병/궁병/책사/수송 2 · 단병/무도가 3 · 방패 중장·발석차 1
+      const expMove = { inf: [3, 2, 2], spear: [2, 2, 2], shield: [2, 1, 1], cav: [4, 3, 3], cav2: [4, 3, 3], bow: [2, 2, 2], bowc: [4, 4, 4], siege: [1, 1, 1], strat: [2, 2, 2], martial: [3, 3, 3], supply: [2, 2, 2] };
+      const mvBad = Object.keys(expMove).filter(function (k) { return !L[k] || L[k].move.join(',') !== expMove[k].join(','); });
+      ok(mvBad.length === 0, 'v3.7 병종별 이동력 11계열×3단계 재배치 (기병 4→3 · 단병/무도가 3 · 보병·창병·궁병·책사·수송 2 · 철벽병·호위대·발석차 1)', mvBad.join(','));
+      ok(YG.CLASS_LINES.every(function (x) { return x.move.every(function (m, i) { return m >= 1 && m <= 4 && (i === 0 || m <= x.move[i - 1]); }); }), 'v3.7 모든 병종 이동력 1~4칸 범위 · 승급해도 이동력이 늘지 않음(같거나 감소)');
+      ok(Math.max.apply(null, YG.CLASSES.map(function (c) { return c.move; })) === 4 && YG.CLASSES.some(function (c) { return c.move === 1; }), 'v3.7 전체 최대 이동력 4칸(경기병·돌격기병·궁기병) · 1칸 병종 존재(발석차·철벽병·호위대)');
+      ok(YG.MAX_TURNS === 60, 'v3.7 최대 턴 60턴으로 상향 (이동력 감소로 대각선 29~35칸 돌파 여유)', 'MAX_TURNS=' + YG.MAX_TURNS);
+      // (2) mv=1 병종도 숲(비용 2~3)·계단(비용 2)에 갇히지 않는다 — 한 걸음 비용은 maxMove로 상한
+      const stepC = BT.moveStepCost;
+      ok(typeof stepC === 'function' && stepC(3, 1) === 1 && stepC(2, 1) === 1 && stepC(3, 3) === 3 && stepC(2, 2) === 2 && stepC(1, 2) === 1 && stepC(9, 1) === 9, 'v3.7 mv=1 병종 안전장치: 숲(3)·계단(2) 비용을 maxMove로 상한 → 1칸 진입 가능 · 강·절벽(9)은 통행 불가 유지');
+      ok(YG.V3.terr('f').cost.siege === 3 && YG.V3.terr('s').cost.siege === 2 && YG.V3.terr('p').cost.foot === 1, 'v3.7 지형 비용 확인 (평지 1 · 숲 발석차 3 · 계단 발석차 2)');
+      // (3) 공격 사거리: 창병 1~2 · 방패(중장) 1~2 · 궁병 2~3(최소 2 사각지대) · 궁기병 1~2 · 발석차 2~4 · 책사 1~2 · 수송 1
+      const expRange = { inf: [1, 1, 1], spear: [2, 2, 2], shield: [1, 2, 2], cav: [1, 1, 1], cav2: [1, 1, 1], bow: [2, 3, 3], bowc: [2, 2, 2], siege: [4, 4, 5], strat: [1, 2, 2], martial: [1, 1, 1], supply: [1, 1, 1] };
+      const rBad = Object.keys(expRange).filter(function (k) { return !L[k] || L[k].range.join(',') !== expRange[k].join(','); });
+      ok(rBad.length === 0, 'v3.7 병종별 공격 사거리 재배치 (근접 1 · 창병 1~2 · 방패 2차 1~2 · 궁병 2~3 · 궁기병 1~2 · 발석차 2~4 · 책사 1~2)', rBad.join(','));
+      const expMin = { inf: 1, spear: 1, shield: 1, cav: 1, cav2: 1, bow: 2, bowc: 1, siege: 2, strat: 1, martial: 1, supply: 1 };
+      const mBad = Object.keys(expMin).filter(function (k) { return !L[k] || L[k].minRng.join(',') !== [expMin[k], expMin[k], expMin[k]].join(','); });
+      ok(mBad.length === 0, 'v3.7 최소 사거리(minRng): 궁병 2칸 · 발석차 2칸(근접 1칸 사각지대) · 나머지 1칸', mBad.join(','));
+      ok(BT.attackDistOk({ x: 0, y: 0, range: 3, minRng: 2 }, 1) === false && BT.attackDistOk({ x: 0, y: 0, range: 3, minRng: 2 }, 2) === true && BT.attackDistOk({ x: 0, y: 0, range: 3, minRng: 2 }, 3) === true && BT.attackDistOk({ x: 0, y: 0, range: 3, minRng: 2 }, 4) === false && BT.attackDistOk({ x: 0, y: 0, range: 4, minRng: 2 }, 1) === false,
+        'v3.7 공격 사거리 판정: 궁병(최소 2·최대 3)은 인접 1칸 공격 불가 · 2~3칸만 공격 · 발석차(최소 2)도 근접 1칸 사각지대');
+      ok(BT.canCounterFrom({ range: 3, minRng: 2, role: 'archer', confuse: 0 }, 1) === false && BT.canCounterFrom({ range: 3, minRng: 2, role: 'archer', confuse: 0 }, 2) === true && BT.canCounterFrom({ range: 2, minRng: 1, role: 'spear', confuse: 0 }, 2) === true && BT.canCounterFrom({ range: 4, minRng: 2, role: 'siege', confuse: 0 }, 3) === false && BT.canCounterFrom({ range: 2, minRng: 1, role: 'strategist', confuse: 0 }, 2) === false,
+        'v3.7 반격 판정: 궁병은 인접 1칸 공격엔 반격 불가 · 2칸에선 반격 · 창병은 2칸 반격 · 발석차·책사는 반격 없음');
+      // (4) 책략 사거리 계열별 차등화
+      const SS = YG.STRATEGIES;
+      const stratOf = function (lineId) { return L[lineId].skillTree.map(function (e) { return SS[e.id]; }); };
+      const outOfBand = function (id, lo, hi) { return stratOf(id).filter(function (s) { return s.target === 'enemy' && (s.range < lo || s.range > hi); }).map(function (s) { return s.id + ':' + s.range; }); };
+      const allyBand = stratOf('supply').concat(stratOf('strat'), stratOf('siege'), stratOf('bow'), stratOf('bowc')).filter(function (s) { return s.target === 'ally'; }).every(function (s) { return s.range >= 1 && s.range <= 2; });
+      ok(outOfBand('strat', 3, 4).length === 0 && outOfBand('bow', 2, 3).length === 0 && outOfBand('bowc', 2, 3).length === 0 && outOfBand('siege', 4, 4).length === 0 && allyBand, 'v3.7 책략 사거리 계열 대역: 책사 3~4칸 · 궁병/궁기병 2~3칸 · 수송·아군 지원 1~2칸 · 공성 포격 4칸');
+      const self0 = function (s) { return s.target !== 'self' || s.range === 0; };
+      const meleeOk = ['inf', 'spear', 'shield', 'martial'].every(function (id) { return stratOf(id).every(function (s) { return self0(s) && s.range <= 1; }); });
+      ok(meleeOk && ['cav', 'cav2'].every(function (id) { return stratOf(id).every(function (s) { return self0(s) && s.range <= (s.base === 'moveUp' ? 2 : 1); }); }) && SS.defUp2.target === 'ally' && SS.defUp2.range === 1 && SS.moveUp.range === 1 && SS.moveUp2.range === 2,
+        'v3.7 무장 계열 책략은 0~2칸 (자가 강화 0칸 · 인접 아군 1칸 · 기병 이동 강화 1·신속 기동 2칸)');
+      ok(SS.fire.range === 3 && SS.water.range === 3 && SS.rockfall.range === 3 && SS.confuse.range === 3 && SS.feint.range === 3 && SS.lightning.range === 4 && SS.fire2.range === 4 && SS.water3.range === 4 && SS.snipe.range === 3 && SS.suppress.range === 2 && SS.snipe2.range === 3 && SS.rain.range === 3 && SS.siegeShot.range === 4 && SS.siegeShot2.range === 4 && SS.resupply.range === 1 && SS.resupply2.range === 2 && SS.heal.range === 2 && SS.forcedMarch.range === 1 && SS.moraleUp.range === 0 && SS.atkUp.range === 0 && SS.charge.range === 0 && SS.focus.range === 0,
+        'v3.7 책략별 사거리: 화계 3·중화계 4·번개 4 · 정밀 사격 3·견제 2·연사 폭우 3 · 파성/맹화 포격 4 · 보급 치유 1→중보급·광역 치유 2 · 자가 강화 0');
+      ok(YG.CLASS_LINES.every(function (x) { return x.skillTree.every(function (e) { const s = SS[e.id]; return s.target === 'self' ? s.range === 0 : (s.range >= 1 && s.range <= 4); }); }), 'v3.7 모든 책략 사거리 0~4칸 (자신 대상 0칸 · 그 외 1~4칸)');
+      // (5) 이동 버프 스케일 (이동 +1/+2)
+      ok(SS.moveUp.desc.indexOf('+1') >= 0 && SS.moveUp2.desc.indexOf('+2') >= 0 && SS.forcedMarch.desc.indexOf('+1') >= 0, 'v3.7 이동 버프 스케일: 이동 강화 +1 · 신속 기동 +2 · 강행군 +1 (기존 +3/+4/+3 → 이동력 2~4에 맞춤)');
+      ok(YG.CLASSES.every(function (c) { return c.minRng >= 1 && c.minRng <= c.range; }), 'v3.7 모든 병종 최소 사거리 ≤ 최대 사거리');
+      // (6) 스마트 AI: 최소 사거리 사각지대를 피해 사격 — 궁병(minRng 2)은 인접(1칸)보다 2칸 사격을 선호
+      const mk = function (o) { return Object.assign({ side: 'ally', role: 'infantry', atk: 200, def: 120, lv: 5, hp: 500, maxHp: 500, range: 1, minRng: 1, morale: 90, buff: {}, confuse: 0, x: 5, y: 5, commander: false, war: 70, int: 50, lead: 70, move: 2, crit: 5, stratMul: 1, skills: [] }, o); };
+      const euArch = mk({ side: 'enemy', role: 'archer', atk: 240, def: 90, lv: 5, range: 3, minRng: 2, x: 5, y: 5 });
+      const tgtCav = mk({ role: 'cavalry', hp: 500, maxHp: 500, def: 120, atk: 300, x: 5, y: 5 });
+      const ctxZ = { tdef: 0, adef: 0, threatened: false };
+      const scAdj = BT.aiTargetScore(euArch, tgtCav, 4, 5, ctxZ);
+      const scTwo = BT.aiTargetScore(euArch, tgtCav, 7, 5, ctxZ);
+      const scThree = BT.aiTargetScore(euArch, tgtCav, 8, 5, ctxZ);
+      ok(scTwo > scAdj && scTwo > scThree, 'v3.7 AI 사거리 반영: 궁병(minRng 2)은 2칸 사격(' + scTwo + ')을 인접 1칸 사각지대(' + scAdj + ')·최대 밖 3칸(' + scThree + ')보다 선호');
+      ok(BT.inAttackRange(mk({ side: 'enemy', role: 'siege', range: 4, minRng: 2, x: 1, y: 1 }), mk({ x: 2, y: 1 })) === false && BT.inAttackRange(mk({ side: 'enemy', role: 'siege', range: 4, minRng: 2, x: 1, y: 1 }), mk({ x: 3, y: 1 })) === true, 'v3.7 inAttackRange: 발석차는 인접 1칸 적을 공격하지 못하고 2칸부터 포격');
     }
     if (backup) {
       (S && S.genericIds ? S.genericIds : []).forEach(function (gid) { if (backupGen.indexOf(gid) < 0) delete OFF[gid]; });
