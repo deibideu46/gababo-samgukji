@@ -7,7 +7,7 @@
 (function (root) {
   'use strict';
   const YG = root.YG = root.YG || {};
-  YG.VERSION = 'v2.6';
+  YG.VERSION = 'v2.7';
   YG.GAME_TITLE = '가바보영걸삼국';
   YG.START = { year: 194, month: 1, gold: 1200 };
   YG.MAX_TURNS = 30;

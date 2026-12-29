@@ -1544,7 +1544,11 @@
       const A = cells.filter(function (c) { return c.ch === 'A'; })[0];
       const E = cells.filter(function (c) { return c.ch === 'E'; })[0];
       if (!A || !E) { bfsBad.push(k + ':noHQ'); return; }
-      if (!(A.c < 10 && E.c > 10) || !A.walkable || !E.walkable) { bfsBad.push(k + ':hqSide'); return; }
+      // v2.7: 기본은 좌우 반쪽 본진(A 왼쪽·E 오른쪽). 단, 산적 산채처럼 그림상 적 산채가 좌상단 목책 안에 있어
+      //       아군이 하단 흙길에서 출발하는 전장은 두 본진의 헥스 거리 8 이상으로 대신한다.
+      const hqLR = A.c < 10 && E.c > 10;
+      const hqCamp = (k === 'bandit_camp') && V24.dist(A.c, A.r, E.c, E.r) >= 8;
+      if ((!hqLR && !hqCamp) || !A.walkable || !E.walkable) { bfsBad.push(k + ':hqSide'); return; }
       // BFS (이동 가능 칸 + 비용는 foot 기준)
       const dist = {}; dist[A.c + ',' + A.r] = 0; const q = [[A.c, A.r]];
       while (q.length) {
