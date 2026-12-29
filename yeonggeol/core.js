@@ -1773,6 +1773,36 @@
       if (m.rows[m.hqA[1]][m.hqA[0]] !== 'A' || m.rows[m.hqE[1]][m.hqE[0]] !== 'E') spawnBad3++;
     });
     ok(spawnBad3 === 0 && spawnN3 === 600, '전장 30종 스폰 ' + spawnN3 + '칸 + 본진 60곳 전원 평지·흙길·숲·계단·다리 위 (강·절벽·성벽·민가 0건)', 'bad=' + spawnBad3);
+    // v3.4: 전장 중앙 장애물 — 중앙 열(8~15)·행(5~9)에 절벽·성벽·강·민가·천막(또는 밀집 숲)이 실제로 자리하고, 직선 21칸 돌진로가 막혀 우회로를 강제한다
+    const c34bad = [], c34paths = []; let c34obsMin = 999;
+    mIds3.forEach(function (k) {
+      const m = V3.maps[k]; let obs = 0, fr = 0;
+      for (let y = 5; y <= 9; y++) for (let x = 8; x <= 15; x++) {
+        const ch = m.rows[y][x];
+        if ('mw~vt'.indexOf(ch) >= 0) obs++; else if (ch === 'f') fr++;
+      }
+      const a = V3.audit(k);
+      if (a.path > 0) c34paths.push(a.path);
+      if (obs < 4) c34bad.push(k + ':obs' + obs + '/f' + fr);
+      if (obs < c34obsMin) c34obsMin = obs;
+    });
+    ok(c34bad.length === 0 && c34obsMin >= 4, 'v3.4 전장 30종 중앙(열 8~15 · 행 5~9)에 절벽·성벽·강·민가·천막 장애물 4칸 이상 배치 (최소 ' + c34obsMin + '칸)', c34bad.slice(0, 4).join(','));
+    ok(c34paths.length === 30 && c34paths.every(function (p) { return p > 21; }), 'v3.4 중앙 장애물로 30/30 전장 A→E 최단 경로가 직선 21칸을 벗어나 우회 (' + Math.min.apply(null, c34paths) + '~' + Math.max.apply(null, c34paths) + '칸)', c34paths.join(','));
+    let sw34bad = 0;
+    mIds3.forEach(function (k) {
+      const m = V3.maps[k], r = V3.swapAE(m.rows);
+      if (r[m.hqE[1]][m.hqE[0]] !== 'A' || r[m.hqA[1]][m.hqA[0]] !== 'E') sw34bad++;
+      const seen = {}; seen[m.hqE[0] + ',' + m.hqE[1]] = 1; const q = [[m.hqE[0], m.hqE[1]]];
+      while (q.length) {
+        const p = q.shift();
+        V3.neighbors(p[0], p[1]).forEach(function (nb) { const kk = nb[0] + ',' + nb[1]; if (!seen[kk] && V3.walkable(r[nb[1]][nb[0]])) { seen[kk] = 1; q.push(nb); } });
+      }
+      if (!seen[m.hqA[0] + ',' + m.hqA[1]]) sw34bad++;
+      m.atk.concat(m.def).forEach(function (p) { if ('prfsb'.indexOf(r[p[1]][p[0]]) < 0 || !seen[p[0] + ',' + p[1]]) sw34bad++; });
+      let wt = 0; for (let y = 0; y < 15; y++) for (let x = 0; x < 24; x++) if (V3.walkable(r[y][x])) wt++;
+      if (wt !== Object.keys(seen).length) sw34bad++;
+    });
+    ok(sw34bad === 0, 'v3.4 수비전 A↔E 반전(swapAE) 30/30 맵에서도 본진·스폰 600칸 통행 가능 · 전 통행 칸 연결 유지', 'bad=' + sw34bad);
     ok(V3.fieldMapForCastle('nanpi') === 'tea_field' && V3.siegeMapForCastle('nanpi') === 'inner_barracks' && V3.requestMap('pirate') === 'pirate_cove' && V3.mapName('gate_siege') === '성문 공방전' && V3.mapName('bandit_camp') === '산적 산채', '42성→24×15 전장 매핑(야전·공성·의뢰) 유지');
     const f3 = YG.CASTLES.map(function (c) { return V3.fieldMapForCastle(c.id); });
     const s3 = YG.CASTLES.map(function (c) { return V3.siegeMapForCastle(c.id); });
