@@ -973,40 +973,166 @@
   }
   Battle.useItemInBattle = useItemInBattle;
 
-  // ---------- 일기토 ----------
+  // ---------- 일기토 (v4.0: 실시간 HP 체력바 엔진 + 명대사·라이벌 컷인) ----------
   function roundP(diff) { return C.clamp(0.5 + diff * 0.009, 0.22, 0.78); }
   function duelWinProb(ua, ub) { const p = roundP(ua.war - ub.war); return p * p * (3 - 2 * p); }
   Battle.duelWinProb = duelWinProb;
-  function simulateDuel(ua, ub) {
-    const p = roundP(ua.war - ub.war);
-    const pA = p * p * (3 - 2 * p);
-    const linesA = ['{A}의 기습! {B}가 미처 막지 못한다!', '{A}의 일격이 {B}의 어깨를 스친다!', '{B}의 발걸이가 흔들린다! {A}가 몰아친다!', '{A}의 창끝이 번뜩이며 {B}를 몰아붙인다!'];
-    const linesB = ['{B}의 기습! {A}가 뒤로 밀린다!', '{B}의 일격이 {A}의 갑옷을 쪼갠다!', '{A}의 말이 놀라 멈칫한다! {B}가 파고든다!', '{B}의 일격이 스치고, {A}의 컨디션이 흔들린다!'];
-    let a = 0, b = 0; const rounds = [];
-    while (a < 2 && b < 2) {
-      const win = Math.random() < p;
-      if (win) a++; else b++;
-      const pool = win ? linesA : linesB;
-      let t = pool[Math.min(rounds.length, pool.length - 1)];
-      t = t.split('{A}').join(ua.name).split('{B}').join(ub.name);
-      rounds.push({ winner: win ? 'ally' : 'enemy', text: t });
+  const DUEL_HP = 100;          // 일기토 체력 기준값 (양측 100/100에서 시작)
+  const DUEL_MAX_ROUNDS = 7;    // 7합 안에 반드시 결착
+  Battle.DUEL_HP = DUEL_HP;
+  Battle.DUEL_MAX_ROUNDS = DUEL_MAX_ROUNDS;
+
+  // 합마다 벌어지는 전개별 서술 텍스트 ( {att} = 치는 쪽, {def} = 맞는 쪽 )
+  const DUEL_ROUND_TEXT = {
+    hit: ['{att}의 일격이 {def}의 어깨를 스친다!', '{att}의 칼날이 {def}의 갑옷을 긁고 지나간다!', '{att}, 파고들어 {def}를 몰아붙인다!', '{att}의 창끝이 번뜩이며 {def}의 품을 파고든다!'],
+    heavy: ['{att}의 강타! {def}의 자세가 크게 무너진다!', '묵직한 일격! {def}의 말이 비틀거린다!', '{att}의 강타가 {def}의 방패를 박살 낸다!', '무거운 칼끝이 {def}를 정통으로 내리친다!'],
+    crit: ['회심의 일격! {att}의 칼날이 {def}의 급소를 꿰뚫는다!', '{att}, 빛보다 빠른 회심의 한 방! {def}가 비명을 지른다!', '한 점의 빈틈을 놓치지 않았다! {att}의 회심일격!', '{att}의 일격이 {def}의 갑옷째 갈라 버린다!'],
+    dodge: ['{def}, {att}의 일격을 가볍게 흘려보낸다!', '{def}가 몸을 낮춰 {att}의 칼을 피한다!', '{def}, 말고삐를 당겨 {att}의 창을 막아 낸다!', '{att}의 일격이 허공을 가른다 — {def}의 빗나간 회피!'],
+    clash: ['두 무기가 정면으로 맞부딪혀 불꽃이 튄다! 팽팽한 교착!', '칼과 창이 맞물려 서로 밀어낸다! 양쪽 모두 상처를 입는다!', '합을 주고받다 무기가 부딪힌다! 교착 상태!'],
+    finish: ['{att}의 일격에 {def}가 말에서 굴러떨어진다!', '{def}가 무기를 놓친다! {att}의 승리다!', '{att}의 칼이 {def}의 목전에서 멈춘다 — 승부는 났다!']
+  };
+
+  function duelPick(arr, rng) { if (!arr || !arr.length) return ''; return arr[Math.floor((rng || Math.random)() * arr.length)]; }
+  function duelRandInt(a, b, rng) { const r = (rng || Math.random)(); return a + Math.floor(r * (b - a + 1)); }
+
+  // 유닛이 쓰는 대사 풀 분류 — named: 전용 대사 보유 / generic: bandit · pirate · tribal · soldier · captain · officer
+  function duelVoiceOf(u) {
+    const L = YG.DUEL_LINES || { named: {}, generic: {} };
+    if (u && u.officerId) {
+      if (L.named && L.named[u.officerId]) return { kind: 'named', id: u.officerId };
+      const o = OFF[u.officerId];
+      if (o && o.generic) {
+        const t = o.type;
+        return { kind: 'generic', cat: (t === 'pirate' || t === 'tribal' || t === 'bandit') ? t : 'officer' };
+      }
+      return { kind: 'generic', cat: 'officer' };
     }
-    return { winner: a >= 2 ? 'ally' : 'enemy', rounds: rounds, prob: pA, roundP: p };
+    const t = u && u.type;
+    if (t === 'bandit' || t === 'pirate' || t === 'tribal') return { kind: 'generic', cat: t };
+    if (u && u.name && u.name.indexOf('대장') >= 0) return { kind: 'generic', cat: 'captain' };
+    return { kind: 'generic', cat: 'soldier' };
   }
+  Battle.duelVoiceOf = duelVoiceOf;
+
+  function duelRivalPair(ua, ub) {
+    if (!ua || !ub || !ua.officerId || !ub.officerId) return null;
+    const R = YG.DUEL_RIVALS || [];
+    for (let i = 0; i < R.length; i++) {
+      const p = R[i].pair;
+      if ((p[0] === ua.officerId && p[1] === ub.officerId) || (p[0] === ub.officerId && p[1] === ua.officerId)) return R[i];
+    }
+    return null;
+  }
+  Battle.duelRivalPair = duelRivalPair;
+
+  // 상황별 대사 한 마디: sit = open | crit | win | lose | clash
+  function duelQuote(u, sit, rival, rng) {
+    const L = YG.DUEL_LINES || { named: {}, generic: {} };
+    const v = duelVoiceOf(u);
+    const id = u && u.officerId;
+    if (rival && v.kind === 'named') {
+      if (sit === 'open' && rival.open && rival.open[id]) return rival.open[id];
+      if (sit === 'clash' && rival.clash && rival.clash[id] && rival.clash[id].length) return duelPick(rival.clash[id], rng);
+    }
+    let pool = null;
+    if (v.kind === 'named') pool = L.named[v.id] && L.named[v.id][sit];
+    if (!pool) pool = L.generic[v.cat] && L.generic[v.cat][sit];
+    if (!pool) pool = L.generic.officer && L.generic.officer[sit];
+    return duelPick(pool || [], rng);
+  }
+  Battle.duelQuote = duelQuote;
+
+  // 개전 두 마디(도전자 → 상대 응수) — 연출·테스트 공용
+  function duelOpeningLines(ua, ub, challengerSide, rng) {
+    const rival = duelRivalPair(ua, ub);
+    const first = challengerSide === 'ally' ? ua : ub;
+    const second = challengerSide === 'ally' ? ub : ua;
+    return {
+      rival: !!rival,
+      first: { side: challengerSide, text: duelQuote(first, 'open', rival, rng) },
+      second: { side: challengerSide === 'ally' ? 'enemy' : 'ally', text: duelQuote(second, 'open', rival, rng) }
+    };
+  }
+  Battle.duelOpeningLines = duelOpeningLines;
+
+  // 실시간 HP 일기토 시뮬레이션 — 합마다 HP가 깎이고 0이 되면 즉시 결착, 7합이 지나면 남은 HP가 많은 쪽 승리
+  function simulateDuel(ua, ub, rng) {
+    rng = rng || Math.random;
+    const p = roundP(ua.war - ub.war);
+    const prob = p * p * (3 - 2 * p);
+    const rival = duelRivalPair(ua, ub);
+    const nameOf = { ally: ua.name, enemy: ub.name };
+    let hpA = DUEL_HP, hpB = DUEL_HP;
+    const rounds = [];
+    let ended = false;
+    for (let i = 0; i < DUEL_MAX_ROUNDS; i++) {
+      let kind = 'hit', actor = null, toA = 0, toB = 0;
+      const roll = rng();
+      if (roll < 0.06) {
+        kind = 'clash'; actor = 'both';
+        toA = duelRandInt(6, 12, rng); toB = duelRandInt(6, 12, rng);
+      } else {
+        const allyAttacks = rng() < p;
+        actor = allyAttacks ? 'ally' : 'enemy';
+        const warAtt = allyAttacks ? ua.war : ub.war, warDef = allyAttacks ? ub.war : ua.war;
+        // 약자가 회심을 터뜨릴 확률 +8% — 회심 한 방으로 역전할 여지를 남긴다
+        const underdog = warAtt < warDef;
+        const critP = 0.11 + (underdog ? 0.08 : 0);
+        const x = rng();
+        let dmg = 0;
+        if (x < 0.07) kind = 'dodge';
+        else if (x < 0.07 + critP) { kind = 'crit'; dmg = Math.round(duelRandInt(55, 70, rng) * (underdog ? 1.1 : 1)); }
+        else if (x < 0.07 + critP + 0.22) { kind = 'heavy'; dmg = duelRandInt(40, 52, rng); }
+        else { kind = 'hit'; dmg = duelRandInt(24, 38, rng); }
+        if (allyAttacks) toB = dmg; else toA = dmg;
+      }
+      hpA = Math.max(0, hpA - toA); hpB = Math.max(0, hpB - toB);
+      const att = actor === 'ally' ? 'ally' : (actor === 'enemy' ? 'enemy' : null);
+      const other = att === 'ally' ? 'enemy' : 'ally';
+      const ko = hpA <= 0 || hpB <= 0;
+      let text;
+      if (kind === 'clash') text = duelPick(DUEL_ROUND_TEXT.clash, rng);
+      else if (ko) text = duelPick(DUEL_ROUND_TEXT.finish, rng).split('{att}').join(nameOf[att]).split('{def}').join(nameOf[other]);
+      else {
+        let q = '';
+        if (rival && rng() < 0.5) {
+          const sp = (kind === 'dodge') ? other : att;
+          q = duelQuote(sp === 'ally' ? ua : ub, 'clash', rival, rng);
+        }
+        text = q || duelPick(DUEL_ROUND_TEXT[kind], rng).split('{att}').join(nameOf[att]).split('{def}').join(nameOf[other]);
+      }
+      rounds.push({ no: i + 1, actor: actor, kind: kind, toA: toA, toB: toB, hpA: hpA, hpB: hpB, ko: ko, text: text });
+      if (ko) { ended = true; break; }
+    }
+    let winner;
+    if (hpA <= 0 && hpB <= 0) winner = hpA >= hpB ? 'ally' : 'enemy';
+    else if (hpB <= 0) winner = 'ally';
+    else if (hpA <= 0) winner = 'enemy';
+    else if (hpA !== hpB) winner = hpA > hpB ? 'ally' : 'enemy';
+    else winner = rng() < p ? 'ally' : 'enemy';
+    return { winner: winner, rounds: rounds, prob: prob, roundP: p, hpA: hpA, hpB: hpB, maxHp: DUEL_HP, ko: ended, rival: rival };
+  }
+  Battle.simulateDuel = simulateDuel;
+
   let duelCloseResolve = null, duelAutoTimer = null;
   function openDuel() { el('ov-duel').classList.add('on'); }
-  function closeDuel() { if (duelAutoTimer) { clearTimeout(duelAutoTimer); duelAutoTimer = null; } el('ov-duel').classList.remove('on'); }
+  function closeDuel() {
+    if (duelAutoTimer) { clearTimeout(duelAutoTimer); duelAutoTimer = null; }
+    hideDuelCutin();
+    el('ov-duel').classList.remove('on');
+  }
   function waitDuelClose(autoMs) {
     return new Promise(function (resolve) {
       duelCloseResolve = resolve;
       el('ov-duel').onclick = function () { if (duelCloseResolve) { const r = duelCloseResolve; duelCloseResolve = null; r(); } };
-      if (duelAutoTimer) clearTimeout(duelAutoTimer);
+      if (duelAutoTimer) { clearTimeout(duelAutoTimer); duelAutoTimer = null; }
       if (autoMs) duelAutoTimer = setTimeout(function () { if (duelCloseResolve) { const r = duelCloseResolve; duelCloseResolve = null; r(); } }, autoMs);
     });
   }
-  function sparks() {
+  function sparks(n) {
     const box = el('duel-sparks'); if (!box) return; box.innerHTML = '';
-    for (let i = 0; i < 14; i++) {
+    const cnt = n || 14;
+    for (let i = 0; i < cnt; i++) {
       const s = document.createElement('i');
       const ang = Math.random() * Math.PI * 2, len = 26 + Math.random() * 60;
       s.style.setProperty('--dx', Math.cos(ang) * len + 'px');
@@ -1017,39 +1143,154 @@
     setTimeout(function () { box.innerHTML = ''; }, 650);
   }
 
-  async function startDuel(ally, enemy, challengerSide) {
-    const sim = simulateDuel(ally, enemy);
+  // v4.0 — 체력바·컷인·데미지 팝업 DOM
+  function duelPlateHTML(u, side) {
+    const k = side === 'ally' ? 'a' : 'b';
+    const cls = side === 'ally' ? 'ally' : 'enemy';
+    return '<div class="dp-port">' + portraitOfUnit(u) + '</div>' +
+      '<div class="dp-main">' +
+        '<div class="dp-name"><b>' + C.esc(u.name) + '</b><span>무력 ' + u.war + ' · Lv ' + u.lv + ' ' + C.esc(u.cls.name) + '</span></div>' +
+        '<div class="dp-hp ' + cls + ' hp-hi" id="duel-hp-' + k + '">' +
+          '<i class="dp-hp-trail" id="duel-hp-' + k + '-trail"></i>' +
+          '<i class="dp-hp-fill" id="duel-hp-' + k + '-fill"></i>' +
+          '<span class="dp-hp-num" id="duel-hp-' + k + '-num">' + DUEL_HP + '<small>/' + DUEL_HP + '</small></span>' +
+        '</div>' +
+      '</div>';
+  }
+  function setDuelHp(side, hp) {
+    const k = side === 'ally' ? 'a' : 'b';
+    const fill = el('duel-hp-' + k + '-fill'), trail = el('duel-hp-' + k + '-trail'), num = el('duel-hp-' + k + '-num'), bar = el('duel-hp-' + k);
+    if (!fill) return;
+    const pct = C.clamp(hp / DUEL_HP * 100, 0, 100);
+    fill.style.width = pct + '%';
+    if (trail) trail.style.width = pct + '%';
+    if (num) num.innerHTML = hp + '<small>/' + DUEL_HP + '</small>';
+    if (bar) { bar.classList.remove('hp-hi', 'hp-mid', 'hp-low'); bar.classList.add(pct > 55 ? 'hp-hi' : pct > 25 ? 'hp-mid' : 'hp-low'); }
+  }
+  function duelPop(side, text, kind) {
+    const box = el('duel-dmgs'); if (!box) return;
+    const s = document.createElement('span');
+    s.className = 'dmg-pop ' + (side === 'ally' ? 'p-a' : 'p-b') + (kind ? ' ' + kind : '');
+    s.textContent = text;
+    box.appendChild(s);
+    setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 1150);
+  }
+  function showDuelCutin(side, u, tag, text, kind) {
+    const box = el('duel-cutin'), port = el('dc-port'), tg = el('dc-tag'), ln = el('dc-line');
+    if (!box) return;
+    box.className = 'duel-cutin ' + (side === 'ally' ? 'from-left' : 'from-right') + (kind ? ' ' + kind : '');
+    if (port) port.innerHTML = u ? portraitOfUnit(u) : '';
+    if (tg) tg.textContent = tag;
+    if (ln) ln.textContent = text;
+    void box.offsetWidth;
+    box.classList.add('on');
+  }
+  function hideDuelCutin() { const box = el('duel-cutin'); if (box) box.classList.remove('on'); }
+  function duelFlash(kind) {
+    const f = el('duel-flash'); if (!f) return;
+    f.className = 'duel-flash ' + kind + ' on';
+    void f.offsetWidth;
+    setTimeout(function () { f.classList.remove('on'); }, 460);
+  }
+
+  async function startDuel(ally, enemy, challengerSide, simOverride) {
+    const sim = simOverride || simulateDuel(ally, enemy);
     const S = C.state();
     if (YG.BGM) YG.BGM.play('duel');
-    el('duel-left-plate').innerHTML = '<div class="dp-port">' + portraitOfUnit(ally) + '</div><div class="dp-name"><b>' + C.esc(ally.name) + '</b><span>무력 ' + ally.war + ' · Lv ' + ally.lv + ' ' + ally.cls.name + '</span></div>';
-    el('duel-right-plate').innerHTML = '<div class="dp-port">' + portraitOfUnit(enemy) + '</div><div class="dp-name"><b>' + C.esc(enemy.name) + '</b><span>무력 ' + enemy.war + ' · Lv ' + enemy.lv + ' ' + enemy.cls.name + '</span></div>';
+    const fast = (B.fx <= 0);
+    el('duel-left-plate').innerHTML = duelPlateHTML(ally, 'ally');
+    el('duel-right-plate').innerHTML = duelPlateHTML(enemy, 'enemy');
     el('duel-rider-a').innerHTML = spriteOfUnit(ally, 'ally', true);
     el('duel-rider-b').innerHTML = spriteOfUnit(enemy, 'enemy', true);
     el('duel-round').textContent = '';
-    el('duel-text').textContent = (challengerSide === 'ally' ? ally.name : enemy.name) + '의 일기토 신청! 「' + enemy.name + '! 정면으로 승부하라!」';
-    el('duel-pips').innerHTML = '<span class="pip a"></span><span class="pip a"></span><span class="ven">VS</span><span class="pip b"></span><span class="pip b"></span>';
-    el('duel-result').className = 'duel-result'; el('duel-result').textContent = '';
+    el('duel-text').textContent = '';
+    el('duel-text').style.visibility = 'hidden';
+    const dmgs = el('duel-dmgs'); if (dmgs) dmgs.innerHTML = '';
+    el('duel-result').className = 'duel-result'; el('duel-result').innerHTML = '';
     el('duel-frame').className = 'duel-frame';
+    el('duel-vs').className = 'duel-vs';
+    hideDuelCutin();
     openDuel();
     C.sfx('duel');
-    const fast = (B.fx <= 0);
-    if (!fast) await wait(900);
-    let aw = 0, ew = 0;
+    setDuelHp('ally', DUEL_HP); setDuelHp('enemy', DUEL_HP);
+    const opening = duelOpeningLines(ally, enemy, challengerSide);
+    const unitOfSide = { ally: ally, enemy: enemy };
+    if (!fast) {
+      await wait(420);
+      el('duel-vs').classList.add('gone');
+      showDuelCutin(opening.first.side, unitOfSide[opening.first.side], unitOfSide[opening.first.side].name + ' · 개전', opening.first.text, 'open');
+      C.sfx('duel');
+      await wait(1150);
+      hideDuelCutin();
+      await wait(220);
+      showDuelCutin(opening.second.side, unitOfSide[opening.second.side], unitOfSide[opening.second.side].name + ' · 응수', opening.second.text, 'open');
+      await wait(1150);
+      hideDuelCutin();
+      await wait(200);
+    } else {
+      el('duel-vs').classList.add('gone');
+      el('duel-text').style.visibility = 'visible';
+      el('duel-text').textContent = opening.first.text + '  /  ' + opening.second.text;
+      await wait(30);
+    }
+    let hpA = DUEL_HP, hpB = DUEL_HP;
     for (let i = 0; i < sim.rounds.length; i++) {
       const r = sim.rounds[i];
+      const att = r.actor === 'ally' ? ally : (r.actor === 'enemy' ? enemy : null);
       el('duel-round').textContent = '제 ' + (i + 1) + '합';
       el('duel-text').textContent = r.text;
-      el('duel-rider-a').classList.add('clash-l'); el('duel-rider-b').classList.add('clash-r');
-      el('duel-frame').classList.remove('shake'); void el('duel-frame').offsetWidth; el('duel-frame').classList.add('shake');
-      if (!fast) { sparks(); C.sfx('duel'); await wait(560); }
-      el('duel-rider-a').classList.remove('clash-l'); el('duel-rider-b').classList.remove('clash-r');
-      if (r.winner === 'ally') aw++; else ew++;
-      const pips = $$('#duel-pips .pip');
-      if (r.winner === 'ally') pips[aw - 1].classList.add('on'); else pips[1 + ew].classList.add('on');
-      if (!fast) await wait(560);
+      el('duel-text').style.visibility = 'visible';
+      const fa = el('duel-rider-a'), fb = el('duel-rider-b');
+      if (r.kind === 'dodge') {
+        if (r.actor === 'ally') { fa.classList.add('lunge-l'); fb.classList.add('evade-r'); }
+        else { fb.classList.add('lunge-r'); fa.classList.add('evade-l'); }
+      } else if (r.actor === 'both') {
+        fa.classList.add('clash-l'); fb.classList.add('clash-r');
+      } else if (r.actor === 'ally') {
+        fa.classList.add('lunge-l'); fb.classList.add('hit-r');
+      } else {
+        fb.classList.add('lunge-r'); fa.classList.add('hit-l');
+      }
+      el('duel-frame').classList.remove('shake', 'shake-big'); void el('duel-frame').offsetWidth;
+      el('duel-frame').classList.add(r.kind === 'crit' ? 'shake-big' : 'shake');
+      // 타격 순간 — 체력바·데미지 팝업·스파크·플래시·회심 컷인을 동시에 반영한다
+      if (r.kind === 'crit') {
+        if (!fast) { sparks(22); duelFlash(r.actor === 'ally' ? 'white' : 'red'); }
+        C.sfx('duel');
+        if (!fast && att) showDuelCutin(r.actor, att, att.name + ' · 회심의 일격', duelQuote(att, 'crit', sim.rival), 'crit');
+      } else if (r.kind !== 'dodge') {
+        if (!fast) sparks(r.kind === 'heavy' ? 16 : 10);
+        C.sfx('duel');
+      }
+      if (r.toA > 0) { hpA = r.hpA; setDuelHp('ally', hpA); }
+      if (r.toB > 0) { hpB = r.hpB; setDuelHp('enemy', hpB); }
+      if (!fast) {
+        if (r.kind === 'dodge') duelPop(r.actor === 'ally' ? 'enemy' : 'ally', '막아냄!', 'dodge');
+        else if (r.kind === 'clash') { if (r.toA) duelPop('ally', '-' + r.toA, 'small'); if (r.toB) duelPop('enemy', '-' + r.toB, 'small'); }
+        else if (r.kind === 'crit') duelPop(r.actor === 'ally' ? 'enemy' : 'ally', '회심 -' + (r.actor === 'ally' ? r.toB : r.toA) + '!', 'crit');
+        else if (r.kind === 'heavy') duelPop(r.actor === 'ally' ? 'enemy' : 'ally', '-' + (r.actor === 'ally' ? r.toB : r.toA) + ' 강타!', 'heavy');
+        else duelPop(r.actor === 'ally' ? 'enemy' : 'ally', '-' + (r.actor === 'ally' ? r.toB : r.toA), 'hit');
+      }
+      if (!fast) {
+        await wait(r.kind === 'crit' ? 1150 : 620);
+        if (r.kind === 'crit') hideDuelCutin();
+        await wait(r.kind === 'crit' ? 280 : 220);
+      } else {
+        await wait(40);
+      }
+      fa.className = 'duel-rider left'; fb.className = 'duel-rider right';
     }
+    hpA = sim.hpA; hpB = sim.hpB;
+    setDuelHp('ally', hpA); setDuelHp('enemy', hpB);
     const allyWon = sim.winner === 'ally';
-    el('duel-result').textContent = C.josaFix(allyWon ? (ally.name + ' 승리!  ' + enemy.name + '을(를) 사로잡았다!') : (enemy.name + ' 승리!  ' + ally.name + '이(가) 사로잡혔다…'));
+    const winUnit = allyWon ? ally : enemy, loseUnit = allyWon ? enemy : ally;
+    const winQuote = duelQuote(winUnit, 'win', sim.rival);
+    const loseQuote = duelQuote(loseUnit, 'lose', sim.rival);
+    const head = allyWon ? (ally.name + ' 승리!  ' + enemy.name + '을(를) 사로잡았다!') : (enemy.name + ' 승리!  ' + ally.name + '이(가) 사로잡혔다…');
+    el('duel-result').innerHTML = '<div class="dr-head">' + C.esc(C.josaFix(head)) + '</div>' +
+      '<div class="dr-hp">최종 HP — ' + C.esc(ally.name) + ' ' + hpA + '/' + DUEL_HP + ' · ' + C.esc(enemy.name) + ' ' + hpB + '/' + DUEL_HP + '</div>' +
+      '<div class="dr-quote">「' + C.esc(winQuote) + '」</div>' +
+      '<div class="dr-quote lose">' + C.esc(loseQuote) + '</div>';
     el('duel-result').classList.add('show', allyWon ? 'win' : 'lose');
     C.sfx(allyWon ? 'duelwin' : 'defeat');
     if (!fast) await waitDuelClose(0); else await wait(60);
@@ -2965,6 +3206,8 @@
     state: function () { return B; },
     attack: doAttack, strategy: doStrategy, duel: startDuel, endAllyPhase: endAllyPhase, selectUnit: selectUnit, computeReach: computeReach,
     tileClick: handleClickTile, render: renderBattle, finishUnitTurn: finishUnitTurn, fitField: resizeStage, duelWinProb: duelWinProb,
+    simulateDuel: simulateDuel, duelQuote: duelQuote, duelVoiceOf: duelVoiceOf, duelRivalPair: duelRivalPair, duelOpeningLines: duelOpeningLines,
+    duelCustom: function (allyUid, enemyUid, challengerSide, sim) { const a = unitByUid(allyUid), e = unitByUid(enemyUid); if (!a || !e) return Promise.resolve(null); return startDuel(a, e, challengerSide || 'ally', sim || null); },
     calcDamage: calcDamage, computeStratTiles: computeStratTiles, stratTargetsFromSelect: stratTargetsFromSelect, beginSiegeStage: beginSiegeStage,
     computeAttackMap: computeAttackMap, attackTargetsFrom: attackTargetsFrom, stratTargets: stratCanTarget,
     captureHQ: Battle.captureHQ, finishBattle: finishBattle, showResultModal: showResultModal, prisonerButtons: prisonerButtons,

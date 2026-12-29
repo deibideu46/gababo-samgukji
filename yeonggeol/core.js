@@ -2133,7 +2133,7 @@
       ok(detourMaps.length >= 3, 'v3.5 굽이진 우회로: 대각선 최단경로보다 더 돌아가는 전장 ' + detourMaps.length + '곳 (' + detourMaps.join(',') + ')');
       const midBad = diag.filter(function (k) { const a = V3.audit(k); return a.mid_obs < 4; });
       ok(midBad.length === 0, 'v3.5 대각선 20개 전장 모두 중앙(열 8~15·행 5~9)에 장애물 4칸 이상 (우회 강제)');
-      ok(V3.version === '3.9' && YG.VERSION === 'v3.9', 'v3.9 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
+      ok(V3.version === '4.0' && YG.VERSION === 'v4.0', 'v4.0 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
     }
     {
       const added = YG.V35_ADDED || [];
@@ -2462,6 +2462,108 @@
           'v3.9 ③ 상·하단 바 펼침: 접힘 해제 · 하단 액션 바 복귀 · 펼치기 칩 숨김');
         BT.setBarCollapsed('top', prevBars.top); BT.setBarCollapsed('bottom', prevBars.bottom);
       }
+    }
+    // ================= v4.0: 일기토 실시간 HP 체력바 · 명대사 · 라이벌 컷인 =================
+    {
+      const BT = YG.Battle;
+      const DL = YG.DUEL_LINES || { named: {}, generic: {} };
+      const DR = YG.DUEL_RIVALS || [];
+      const NAMED = DL.named || {}, GEN = DL.generic || {};
+      // (1) 명대사 데이터 — 네임드 30명 이상, 각자 개전/회심/승리/패배
+      const nIds = Object.keys(NAMED);
+      ok(nIds.length >= 30, 'v4.0 ① 네임드 전용 명대사 ' + nIds.length + '명 (≥30명)');
+      const needIds = ['liubei','guanyu','zhangfei','zhaoyun','machao','huangzhong','weiyan','caocao','xiahoudun','xiahouyuan','zhangliao','xuhuang','yujin','yuejin','xuzhu','dianwei','sunjian','sunce','sunquan','taishici','zhouyu','ganning','zhoutai','huanggai','lvbu','dongzhuo','huaxiong','yuanshao','yanliang','wenchou','gongsunzan'];
+      const missNeed = needIds.filter(function (id) { return !NAMED[id]; });
+      ok(missNeed.length === 0, 'v4.0 ① 요청된 네임드 31명 전원 포함 (누락 ' + missNeed.length + ')', missNeed.join(','));
+      const badSit = [];
+      nIds.forEach(function (id) {
+        ['open', 'crit', 'win', 'lose'].forEach(function (k) {
+          const a = NAMED[id][k];
+          if (!Array.isArray(a) || !a.length || a.some(function (s) { return typeof s !== 'string' || !s.length || s.length > 60; })) badSit.push(id + '.' + k);
+        });
+      });
+      ok(badSit.length === 0, 'v4.0 ① 네임드 전원 개전·회심·승리·패배 대사 보유 (1~60자 문자열)', badSit.slice(0, 5).join(','));
+      ok(nIds.every(function (id) { return !!OFF[id]; }), 'v4.0 ① 네임드 대사 키 전원 실제 장수 ID');
+      // (2) 라이벌 전용 대사 — 최소 6쌍, 요청 8쌍 포함, 양쪽 open/clash 보유
+      ok(DR.length >= 6, 'v4.0 ② 라이벌 전용 대사 ' + DR.length + '쌍 (≥6쌍)');
+      const pairKey = function (a, b) { return [a, b].sort().join('|'); };
+      const rmap = {}; DR.forEach(function (r) { rmap[pairKey(r.pair[0], r.pair[1])] = r; });
+      const needPairs = [['guanyu', 'huaxiong'], ['zhangfei', 'lvbu'], ['guanyu', 'yanliang'], ['guanyu', 'wenchou'], ['zhaoyun', 'wenchou'], ['zhaoyun', 'zhangliao'], ['xuzhu', 'machao'], ['sunce', 'taishici']];
+      ok(needPairs.every(function (p) { return !!rmap[pairKey(p[0], p[1])]; }), 'v4.0 ② 요청 라이벌 8쌍(관우·화웅 / 장비·여포 / 관우·안량 / 관우·문추 / 조운·문추 / 조운·장료 / 허저·마초 / 손책·태사자) 전원 존재');
+      const badR = DR.filter(function (r) { return r.pair.length !== 2 || !NAMED[r.pair[0]] || !NAMED[r.pair[1]] || !r.open || !r.open[r.pair[0]] || !r.open[r.pair[1]] || !r.clash || !Array.isArray(r.clash[r.pair[0]]) || !r.clash[r.pair[0]].length || !Array.isArray(r.clash[r.pair[1]]) || !r.clash[r.pair[1]].length; });
+      ok(badR.length === 0, 'v4.0 ② 라이벌 쌍마다 양쪽 개전(open)·격돌(clash) 대사 보유', badR.map(function (r) { return r.pair.join('·'); }).join(','));
+      ok(rmap[pairKey('guanyu', 'huaxiong')].open.guanyu.indexOf('술이 식기 전에') >= 0 && rmap[pairKey('zhangfei', 'lvbu')].open.zhangfei.indexOf('삼성의 가노야') >= 0 && rmap[pairKey('zhangfei', 'lvbu')].open.zhangfei.indexOf('장팔사모') >= 0, 'v4.0 ② 관우→화웅 「술이 식기 전에…」 · 장비→여포 「삼성의 가노야! 장팔사모…」 명대사 반영');
+      // (3) 무명/역할별 대사 풀 — 5종류 이상 × 상황별 2문장 이상
+      const gCats = Object.keys(GEN);
+      ok(gCats.length >= 5, 'v4.0 ③ 무명·역할별 대사 풀 ' + gCats.length + '종 (≥5종: ' + gCats.join('·') + ')');
+      const badG = [];
+      gCats.forEach(function (c) { ['open', 'crit', 'win', 'lose'].forEach(function (k) { const a = GEN[c][k]; if (!Array.isArray(a) || a.length < 2 || a.some(function (s) { return typeof s !== 'string' || !s; })) badG.push(c + '.' + k); }); });
+      ok(badG.length === 0 && ['bandit', 'pirate', 'tribal', 'soldier', 'captain'].every(function (c) { return !!GEN[c]; }), 'v4.0 ③ 산적·해적·이민족·병사·수비대장(+일반 장수) 풀에 상황별 2문장 이상', badG.join(','));
+      // (4) 대사 분류·조회 — 네임드/무명 두목/병사/수비대장/일반 장수 폴백
+      const mkQ = function (id, name, type, war) { return { officerId: id, name: name || (id && OFF[id] ? OFF[id].name : ''), type: type || null, war: war || 70, lv: 1 }; };
+      ok(BT.duelVoiceOf(mkQ('guanyu')).kind === 'named' && BT.duelVoiceOf(mkQ('guanyu')).id === 'guanyu', 'v4.0 ④ 관우 → 네임드 전용 대사');
+      ok(NAMED.guanyu.open.indexOf(BT.duelQuote(mkQ('guanyu'), 'open')) >= 0 && NAMED.guanyu.crit.indexOf(BT.duelQuote(mkQ('guanyu'), 'crit')) >= 0 && NAMED.guanyu.lose.indexOf(BT.duelQuote(mkQ('guanyu'), 'lose')) >= 0, 'v4.0 ④ 네임드 조회가 해당 장수 풀에서만 뽑힘 (개전·회심·패배)');
+      const ggid = Core.registerGenericLeader('bandit'); const gOff = OFF[ggid];
+      ok(BT.duelVoiceOf(mkQ(ggid)).kind === 'generic' && BT.duelVoiceOf(mkQ(ggid)).cat === 'bandit' && GEN.bandit.open.indexOf(BT.duelQuote(mkQ(ggid), 'open')) >= 0, 'v4.0 ④ 무명 산적 두목(' + gOff.name + ') → 산적 대사 풀');
+      ok(BT.duelVoiceOf(mkQ(null, '수비대장', 'dongzhuo')).cat === 'captain' && BT.duelVoiceOf(mkQ(null, '수비창병', 'dongzhuo')).cat === 'soldier' && BT.duelVoiceOf(mkQ(null, '수적 괴수', 'pirate')).cat === 'pirate' && BT.duelVoiceOf(mkQ(null, '오환 기병', 'tribal')).cat === 'tribal', 'v4.0 ④ 무명 병사 분류 — 수비대장→captain · 수비창병→soldier · 수적→pirate · 오환→tribal');
+      ok(BT.duelVoiceOf(mkQ('chendeng')).kind === 'generic' && BT.duelVoiceOf(mkQ('chendeng')).cat === 'officer' && GEN.officer.open.indexOf(BT.duelQuote(mkQ('chendeng'), 'open')) >= 0, 'v4.0 ④ 전용 대사 없는 일반 장수(진등) → officer 풀 폴백');
+      // 라이벌 조회(방향 무관) + 개전 두 마디
+      const gU = mkQ('guanyu'), hU = mkQ('huaxiong');
+      ok(!!BT.duelRivalPair(gU, hU) && BT.duelRivalPair(gU, hU) === BT.duelRivalPair(hU, gU) && BT.duelRivalPair(mkQ('guanyu'), mkQ('liubei')) === null, 'v4.0 ④ 라이벌 쌍 조회는 순서 무관, 일반 조합은 null');
+      const opA = BT.duelOpeningLines(gU, hU, 'ally'), opB = BT.duelOpeningLines(gU, hU, 'enemy');
+      ok(opA.rival === true && opA.first.text === rmap[pairKey('guanyu', 'huaxiong')].open.guanyu && opA.second.text === rmap[pairKey('guanyu', 'huaxiong')].open.huaxiong && opB.first.side === 'enemy' && opB.first.text === rmap[pairKey('guanyu', 'huaxiong')].open.huaxiong, 'v4.0 ④ 관우 vs 화웅 개전 대사 — 도전자 순서대로 양쪽 라이벌 전용 대사');
+      // (5) HP 일기토 시뮬레이션 — 체력 감소·0 이하 결착·최대 7합
+      const A0 = mkQ('guanyu'), E0 = mkQ('huaxiong');
+      let simBad = [], simCrit = 0, simHeavy = 0, simHit = 0, simDodge = 0, simClash = 0, simGi = 0, simKo = 0, simMaxR = 0;
+      const sims = [];
+      for (let k = 0; k < 300; k++) {
+        const s = BT.simulateDuel(A0, E0);
+        sims.push(s);
+        if (!(s.rounds.length >= 1 && s.rounds.length <= 7)) simBad.push('len' + s.rounds.length);
+        let pa = 100, pb = 100;
+        s.rounds.forEach(function (r, idx) {
+          if (r.hpA > pa || r.hpB > pb || r.hpA < 0 || r.hpB < 0) simBad.push('hp');
+          if (r.hpA !== Math.max(0, pa - r.toA) || r.hpB !== Math.max(0, pb - r.toB)) simBad.push('calc');
+          if (r.kind === 'crit') simCrit++; else if (r.kind === 'heavy') simHeavy++; else if (r.kind === 'hit') simHit++; else if (r.kind === 'dodge') simDodge++; else if (r.kind === 'clash') simClash++;
+          if (typeof r.text !== 'string' || !r.text.length || /\{(att|def)\}/.test(r.text)) simBad.push('text');
+          // 결착 합 이후에는 합이 이어지지 않는다
+          if ((r.hpA <= 0 || r.hpB <= 0) && idx !== s.rounds.length - 1) simBad.push('after-ko');
+          pa = r.hpA; pb = r.hpB;
+        });
+        const last = s.rounds[s.rounds.length - 1];
+        if (s.hpA !== pa || s.hpB !== pb || s.maxHp !== 100) simBad.push('final');
+        if (last.hpA <= 0 || last.hpB <= 0) simKo++;
+        else if (s.winner === 'ally' ? s.hpA > s.hpB : s.hpB > s.hpA) simGi++;
+        else simBad.push('winner');
+        if (s.winner === 'ally' && !(last.hpB <= 0 || s.hpA > s.hpB)) simBad.push('winA');
+        if (s.rounds.length > simMaxR) simMaxR = s.rounds.length;
+      }
+      ok(simBad.length === 0, 'v4.0 ⑤ HP 일기토 300회 — 합마다 HP 단조 감소(0 미만 없음)·0이 되는 합에서 즉시 종결·최대 7합·승자=남은 HP 규칙', simBad.slice(0, 6).join(','));
+      ok(simKo > sims.length * 0.5, 'v4.0 ⑤ 대부분 HP 0으로 결착 (' + simKo + '/300, 7합 판정 ' + simGi + '회)');
+      ok(simCrit > 0 && simHeavy > 0 && simHit > 0 && simDodge > 0 && simClash > 0, 'v4.0 ⑤ 일반 일격·강타·회심·회피·교착 5종 전개 모두 출현 (일격 ' + simHit + ' · 강타 ' + simHeavy + ' · 회심 ' + simCrit + ' · 회피 ' + simDodge + ' · 교착 ' + simClash + ')');
+      // 라이벌 격돌 대사가 실제 합 텍스트로 섞여 나온다
+      const rc = rmap[pairKey('guanyu', 'huaxiong')];
+      const rClashAll = rc.clash.guanyu.concat(rc.clash.huaxiong);
+      const rivalHits = sims.reduce(function (n, s) { return n + s.rounds.filter(function (r) { return rClashAll.indexOf(r.text) >= 0; }).length; }, 0);
+      ok(rivalHits > 0 && sims.every(function (s) { return s.rival === rc; }), 'v4.0 ⑤ 관우 vs 화웅 일기토 — 라이벌 격돌 대사가 합 텍스트로 출현 (' + rivalHits + '회/300전)');
+      // (6) 무력 차이 밸런스 — 강자 우세, 약자 회심 역전 여지
+      const rate = function (wa, wb, n) { let w = 0; for (let k = 0; k < n; k++) { if (BT.simulateDuel({ name: 'A', war: wa }, { name: 'B', war: wb }).winner === 'ally') w++; } return w / n; };
+      const rEven = rate(80, 80, 1200), rAdv = rate(90, 70, 1200), rDis = rate(70, 90, 1200), rMax = rate(120, 40, 1200);
+      ok(rEven > 0.43 && rEven < 0.57, 'v4.0 ⑥ 무력 동률 승률 50% 부근 (' + rEven.toFixed(3) + ')');
+      ok(rAdv > 0.68 && rDis < 0.32 && Math.abs(rAdv + rDis - 1) < 0.08, 'v4.0 ⑥ 무력 +20 우세 승률 ' + rAdv.toFixed(3) + ' · -20 열세 ' + rDis.toFixed(3));
+      ok(rMax > 0.78 && rMax < 0.95, 'v4.0 ⑥ 무력 +80 압도적 우위에도 이변 여지 ' + Math.round((1 - rMax) * 100) + '% (' + rMax.toFixed(3) + ')');
+      // (7) 컷인·체력바 DOM·CSS
+      const hasDom = typeof document !== 'undefined' && !!document.getElementById('ov-duel');
+      if (hasDom) {
+        const staticIds = ['duel-left-plate', 'duel-right-plate', 'duel-cutin', 'dc-port', 'dc-tag', 'dc-line', 'duel-dmgs', 'duel-flash', 'duel-result', 'duel-frame', 'duel-text', 'duel-round', 'duel-vs'];
+        ok(staticIds.every(function (id) { return !!document.getElementById(id); }), 'v4.0 ⑦ 일기토 오버레이 DOM — 플레이트·컷인·데미지 팝업·플래시·결과창 컨테이너');
+        let cssText = '';
+        try { for (let i = 0; i < document.styleSheets.length; i++) { const ss = document.styleSheets[i]; for (let j = 0; j < ss.cssRules.length; j++) cssText += ss.cssRules[j].cssText; } } catch (e) { cssText = ''; }
+        const cssNeed = ['.dp-hp', '.dp-hp-trail', '.dp-hp-fill', '.dp-hp-num', 'hp-hi', 'hp-mid', 'hp-low', '.duel-cutin', '.dc-port', '.dc-line', '.dmg-pop', '.duel-flash', '@keyframes dmgRise', '@keyframes duelFlash', '@keyframes shakeBig'];
+        ok(cssNeed.every(function (k) { return cssText.indexOf(k) >= 0; }), 'v4.0 ⑦ 체력바(잔상·수치·색 단계)·컷인·데미지 팝업·백광/적광 플래시·강한 흔들림 CSS 정의');
+      }
+      // (8) 시뮬레이션/디버그 훅
+      ok(typeof BT.simulateDuel === 'function' && typeof BT.debug.simulateDuel === 'function' && typeof BT.debug.duelCustom === 'function' && typeof BT.duelQuote === 'function', 'v4.0 ⑧ 일기토 시뮬레이션·디버그 훅 노출 (simulateDuel · duelCustom · duelQuote)');
     }
     if (backup) {
       (S && S.genericIds ? S.genericIds : []).forEach(function (gid) { if (backupGen.indexOf(gid) < 0) delete OFF[gid]; });
