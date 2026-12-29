@@ -7,9 +7,14 @@
   'use strict';
   const YG = root.YG, C = YG.Core, $ = C.$, $$ = C.$$;
   const OFF = YG.OFF;
-  // v2.5 — 육각(헥스) 전장 18×14 (maps-data.js) · 좌표계 viewBox 1000×(1000·265/396)
+  // v2.6 — 플랫탑(flat-top) 육각(헥스) 전장 21×12 (maps-data.js) · 좌표계 viewBox 1000×(1000·265/396)
   const W = YG.V25.cols, H = YG.V25.rows;
-  const VW = 1000, HW = VW / (W + 0.5), HH = HW * 2 / Math.sqrt(3), VH = HH * (0.75 * H + 0.25);
+  const VW = 1000, VH = VW * 265 / 396;
+  const RX = VW / (1.5 * W + 0.5);          // 가로 꼭짓점 반지름 (위·아래 변이 평평)
+  const ROWSTEP = VH / (H + 0.5);           // 한 줄 높이
+  const HY = ROWSTEP / 2;                   // 세로 반높이
+  const RY = HY / (Math.sqrt(3) / 2);       // 세로 꼭짓점 반지름
+  const HS = RX * Math.sqrt(3);             // 참고 길이 (강조선·화살표 크기 기준)
   let B = null, uidSeq = 0, battleSeq = 0;
   const Battle = YG.Battle = {};
   const wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
@@ -27,33 +32,33 @@
   // 육각 거리 (odd-r → axial)
   function mdist(ax, ay, bx, by) { return YG.V24.dist(ax, ay, bx, by); }
   function dist(a, b) { return YG.V24.dist(a.x, a.y, b.x, b.y); }
-  // 헥스 중심 (viewBox 단위 · 비율 좌표)
-  function hxCX(c, r) { return (c + 0.5 + 0.5 * (r & 1)) * HW; }
-  function hxCY(c, r) { return HH * 0.5 + r * 0.75 * HH; }
+  // 헥스 중심 (viewBox 단위 · 비율 좌표) — odd-q 오프셋(홀수 열이 아래로 반 칸)
+  function hxCX(c, r) { return RX * (1 + 1.5 * c); }
+  function hxCY(c, r) { return HY * (1 + 2 * r + (c & 1)); }
   function hxNX(c, r) { return hxCX(c, r) / VW; }
   function hxNY(c, r) { return hxCY(c, r) / VH; }
   function hexVerts(c, r, sc) {
     const cx = hxCX(c, r), cy = hxCY(c, r); const out = [];
     const k = sc || 0.985;
     for (let i = 0; i < 6; i++) {
-      const a = Math.PI / 180 * (60 * i - 30);
-      out.push([cx + HW * 0.5 * k * Math.cos(a), cy + HH * 0.5 * k * Math.sin(a)]);
+      const a = Math.PI / 180 * (60 * i);
+      out.push([cx + RX * k * Math.cos(a), cy + RY * k * Math.sin(a)]);
     }
     return out;
   }
   function hexPoints(c, r, sc) {
     return hexVerts(c, r, sc).map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
   }
-  // 변 k(0=오른쪽,1=오른아래,2=왼아래,3=왼쪽,4=왼위,5=오른위) 건너편 이웃 좌표
+  // 변 k(0=오른아래,1=아래,2=왼아래,3=왼위,4=위,5=오른위) 건너편 이웃 좌표
   function edgeNeighbor(c, r, e) {
-    const odd = (r & 1);
+    const odd = (c & 1);
     let x, y;
-    if (e === 0) { x = c + 1; y = r; }
-    else if (e === 3) { x = c - 1; y = r; }
-    else if (e === 1) { x = c + (odd ? 1 : 0); y = r + 1; }
-    else if (e === 2) { x = c - (odd ? 0 : 1); y = r + 1; }
-    else if (e === 5) { x = c + (odd ? 1 : 0); y = r - 1; }
-    else { x = c - (odd ? 0 : 1); y = r - 1; }
+    if (e === 0) { x = c + 1; y = r + odd; }
+    else if (e === 1) { x = c; y = r + 1; }
+    else if (e === 2) { x = c - 1; y = r + odd; }
+    else if (e === 3) { x = c - 1; y = r - 1 + odd; }
+    else if (e === 4) { x = c; y = r - 1; }
+    else { x = c + 1; y = r - 1 + odd; }
     if (x < 0 || y < 0 || x >= W || y >= H) return null;
     return [x, y];
   }
@@ -936,12 +941,12 @@
             const a = path[path.length - 2], b = path[path.length - 1];
             const ax = hxCX(a[0], a[1]), ay = hxCY(a[0], a[1]), bx = hxCX(b[0], b[1]), by = hxCY(b[0], b[1]);
             const ang = Math.atan2(by - ay, bx - ax);
-            const ex = bx - Math.cos(ang) * HW * 0.10, ey = by - Math.sin(ang) * HW * 0.10;
-            const r = HW * 0.26, spread = 0.55;
+            const ex = bx - Math.cos(ang) * HS * 0.10, ey = by - Math.sin(ang) * HS * 0.10;
+            const r = HS * 0.26, spread = 0.55;
             const p1 = [(ex - r * Math.cos(ang - spread)).toFixed(1), (ey - r * Math.sin(ang - spread)).toFixed(1)];
             const p2 = [(ex - r * Math.cos(ang + spread)).toFixed(1), (ey - r * Math.sin(ang + spread)).toFixed(1)];
             s += '<polygon class="hl-arrow" points="' + ex.toFixed(1) + ',' + ey.toFixed(1) + ' ' + p1.join(',') + ' ' + p2.join(',') + '"/>';
-            s += '<circle class="hl-dest" cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="' + (HW * 0.36).toFixed(1) + '"/>';
+            s += '<circle class="hl-dest" cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="' + (HS * 0.36).toFixed(1) + '"/>';
           }
         }
       }
@@ -1071,8 +1076,8 @@
     function poly(c, r) {
       ctx.beginPath();
       for (let k = 0; k < 6; k++) {
-        const a = Math.PI / 180 * (60 * k - 30);
-        const x = (hxCX(c, r) + HW * 0.5 * 1.0 * Math.cos(a)) * sx, y = (hxCY(c, r) + HH * 0.5 * 1.0 * Math.sin(a)) * sy;
+        const a = Math.PI / 180 * (60 * k);
+        const x = (hxCX(c, r) + RX * 1.0 * Math.cos(a)) * sx, y = (hxCY(c, r) + RY * 1.0 * Math.sin(a)) * sy;
         if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.closePath();
