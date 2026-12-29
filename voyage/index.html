@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>가바보대항해</title>
+<!-- 가바보대항해 v88 — 자동무역·전투 함대 완전 분리(자동무역 장수·선박은 어떤 경로로도 전투 출전 불가) -->
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#2b6378">
 <meta name="claude:search" content="항구를 오가며 교역하고 해적과 가위바위보로 싸우는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -1138,10 +1139,12 @@ function step(){
       const graceOk=!o.custom||o.recruitedDay==null||(S.day-o.recruitedDay)<30;
       if(!graceOk&&o.loyalty<60){
         if(o.ship!=null){S.fleetShips=S.fleetShips||[];S.fleetShips.push(o.ship);}
+        tradeRemove(o);
         say(`💔 ${offName(o)} 선장이 충성도 부족(${Math.floor(o.loyalty)})으로 함대를 떠났습니다!`);
         S.off.splice(idx,1);
       }else if(!o.custom&&o.loyalty<60){
         if(o.ship!=null){S.fleetShips=S.fleetShips||[];S.fleetShips.push(o.ship);}
+        tradeRemove(o);
         say(`💔 ${offName(o)} 항해사가 충성도 부족(${Math.floor(o.loyalty)})으로 떠났습니다!`);
         S.off.splice(idx,1);
       }
@@ -1242,44 +1245,58 @@ function floatDmg(gx,gy,text,col){
   },60);
   B.fxTimer=id;
 }
-// === v87: 함대 편성 정리 — 전투 함대 기함 포함 최대 5척(호위 4척) · 자동무역 최대 3척 ===
+// === v88: 자동무역·전투 함대 완전 분리 — 자동무역 장수·선박은 어떤 로드 경로에서도 전투 출전 100% 제외 ===
 const FLEET_ESCORT_MAX=4,FLEET_TRADE_MAX=3;
+// v88 자동무역 명단(tradeRoster): 자동무역 중인 장수의 영구 uid. 플래그가 어긋나도 명단에 있으면 전투에 못 들어간다.
+function tradeRoster(){if(!S)return [];if(!Array.isArray(S.tradeRoster))S.tradeRoster=[];return S.tradeRoster;}
+function tradeAdd(o){if(!o)return;if(!o.uid){let b=(o.id!=null&&+o.id>=0)?('t'+o.id):('c'+String(o.name||'x').replace(/\s+/g,''));let k=b,n=1;while(Array.isArray(S&&S.off)&&S.off.some(x=>x&&x!==o&&x.uid==='o_'+k)){n++;k=b+'_'+n;}o.uid='o_'+k;}const r=tradeRoster();if(r.indexOf(o.uid)<0)r.push(o.uid);}
+function tradeRemove(o){if(!o||!o.uid||!S||!Array.isArray(S.tradeRoster))return;S.tradeRoster=S.tradeRoster.filter(u=>u!==o.uid);}
+function isOnTrade(o){if(!o)return false;if(o.trade)return true;return !!(o.uid&&typeof S!=='undefined'&&S&&Array.isArray(S.tradeRoster)&&S.tradeRoster.indexOf(o.uid)>=0);}
 function normalizeFleetFlags(o){
   if(!o||!Array.isArray(o.off))return 0;
   o.fleetShips=Array.isArray(o.fleetShips)?o.fleetShips:[];
+  const prevRoster=Array.isArray(o.tradeRoster)?o.tradeRoster.filter(u=>typeof u==='string'):[];
+  const nextRoster=[];
   let esc=0,trade=0,reserved=0;
   const toReserve=of=>{o.fleetShips.push(+of.ship);of.ship=null;of.fleet=false;of.trade=false;reserved++;};
   o.off.forEach(of=>{
     if(!of||typeof of!=='object')return;
+    // v88: 모든 장수에 영구 uid 부여 — 자동무역 명단(tradeRoster)의 열쇠
+    if(!of.uid){const b=(of.id!=null&&+of.id>=0)?('t'+of.id):('c'+String(of.name||'x').replace(/\s+/g,''));let k=b,n=1;while(o.off.some(x=>x&&x!==of&&x.uid==='o_'+k)){n++;k=b+'_'+n;}of.uid='o_'+k;}
     if(of.ship!=null&&!(Number.isFinite(+of.ship)&&+of.ship>=0&&+of.ship<SHIPS.length)){of.ship=null;of.fleet=false;of.trade=false;return;}
-    if(of.ship==null){of.fleet=false;if(of.trade)of.trade=false;return;}
-    if((+of.lv||0)<10){toReserve(of);return;}
-    const hasFleet=Object.prototype.hasOwnProperty.call(of,'fleet'),hasTrade=Object.prototype.hasOwnProperty.call(of,'trade');
-    if(of.trade){of.trade=true;of.fleet=false;}
-    else if(of.fleet){of.fleet=true;of.trade=false;}
-    else if(hasFleet&&!hasTrade&&of.fleet===false){of.trade=true;of.fleet=false;} // v84 이전 아주 옛 세이브: ship!=null && fleet=false = 자동무역
-    else if(esc<FLEET_ESCORT_MAX){of.fleet=true;of.trade=false;} // 편성 정보가 없는 구 세이브: 선두부터 호위 4척(기함 포함 5척)
-    else{toReserve(of);return;}
-    if(of.trade){
+    if(of.ship==null){of.fleet=false;of.trade=false;return;}
+    // ① 자동무역 — trade 플래그가 켜져 있거나 v88 자동무역 명단에 있으면 무조건 자동무역(전투 출전 불가). 레벨과 무관하게 배정 유지.
+    if(of.trade||prevRoster.indexOf(of.uid)>=0){
       if(trade>=FLEET_TRADE_MAX){toReserve(of);return;}
-      trade++;
+      of.trade=true;of.fleet=false;if(of.tradeReg==null)of.tradeReg=0;
       of.tradeReg=Math.max(0,Math.min(12,+of.tradeReg||0));
-    }else{
-      if(esc>=FLEET_ESCORT_MAX){toReserve(of);return;}
-      esc++;
+      trade++;nextRoster.push(of.uid);return;
     }
+    // ② 전투 호위 — fleet===true로 명시된 장수만. Lv.10 미만·한도 초과는 예비선으로.
+    if(of.fleet===true){
+      if((+of.lv||0)<10||esc>=FLEET_ESCORT_MAX){toReserve(of);return;}
+      of.trade=false;esc++;return;
+    }
+    // ③ fleet이 true가 아닌데 배가 있는 장수(fleet:false/trade:false/편성 정보 없음) → 절대 호위로 승격하지 않는다.
+    //    옛 세이브에서 ship!=null·fleet=false = 자동무역 장수였으므로 자동무역으로 복원(한도 초과는 예비선).
+    if(trade<FLEET_TRADE_MAX){
+      of.trade=true;of.fleet=false;if(of.tradeReg==null)of.tradeReg=0;
+      of.tradeReg=Math.max(0,Math.min(12,+of.tradeReg||0));
+      trade++;nextRoster.push(of.uid);
+    }else toReserve(of);
   });
+  o.tradeRoster=nextRoster;
   return reserved;
 }
-// v87: 전투 출전 호위함 — 기함 포함 최대 5척(호위 4척만). 자동무역·예비선·Lv.10 미만 제외
+// v88: 전투 출전 호위함 — fleet===true 명시 + 자동무역(trade 또는 tradeRoster) 절대 제외. 기함 포함 최대 5척(호위 4척만).
 function battleFleet(){
   if(!S||!Array.isArray(S.off))return [];
-  return S.off.filter(o=>o&&o.ship!=null&&+o.ship>=0&&+o.ship<SHIPS.length&&(+o.lv||0)>=10&&o.fleet===true&&!o.trade).slice(0,FLEET_ESCORT_MAX);
+  return S.off.filter(o=>o&&o.ship!=null&&+o.ship>=0&&+o.ship<SHIPS.length&&(+o.lv||0)>=10&&o.fleet===true&&!o.trade&&!isOnTrade(o)).slice(0,FLEET_ESCORT_MAX);
 }
 function battle(n, storyOpts){
   stop();busy=true;
   const cLv=n.lv||1;
-  normalizeFleetFlags(S); // v87: 로드된 구 세이브가 편성 한도를 넘겨도 전투엔 절대 5척 초과 출전 금지
+  normalizeFleetFlags(S); // v88: 전투 직전에도 편성 재정리 — 자동무역 장수(trade/tradeRoster)는 절대 출전 목록에 못 들어온다
   const fleet=battleFleet();
   const aPos=[[2,6],[1,5],[3,7],[0,7],[4,7]];
   const fLoad=myGunLoad();
@@ -1401,7 +1418,9 @@ function bpanel(){
   const hasBall=S.ball>0;
   const escPct=Math.min(85,Math.round(35+stat(0)*2+(S.ship||0)*1.2+(has('dodge')?15:0)));
   const tline=tgt?`🎯 타겟: <b>${tgt.isLeader?'★대장선':'호위선'} Lv.${tgt.lv}</b> · 선체 ${Math.max(0,Math.round(tgt.hp))}/${tgt.max} · 선원 ${Math.max(0,Math.round(tgt.crew||0))} · 🔥${gunLoadLabel(tgt.gunLoad||{})} 화력 ${tgt.gunPower||0} 사거리 ${tgt.gunRange||1} · ${inRng?'✅ 범위 안':`❌ 범위 밖 (${dist}칸 / 사거리 ${rng}칸)`}`:'적 없음';
-  const escNames=B.allies.slice(1).map(a=>a.name||(a.o?offName(a.o):'호위함'));
+  const escNames=B.allies.slice(1).map(a=>{const nm=a.name||(a.o?offName(a.o):'호위함');return (a.o&&a.o.ship!=null&&SHIPS[a.o.ship])?`${nm}(${SHIPS[a.o.ship][0]})`:nm;});
+  const tradeOff=S.off.filter(o=>o&&isOnTrade(o)&&o.ship!=null&&SHIPS[o.ship]);
+  const tradeNote=tradeOff.length?`<br>💰 자동무역 중 — <b>출전 제외</b>: ${tradeOff.map(o=>`${offName(o)}(${SHIPS[o.ship][0]})`).join(', ')}`:'';
   const fleetLine=`⛵ 출전 ${B.allies.length}/5척 · 기함 ${ship()[0]}${escNames.length?` + 호위 ${escNames.join(', ')}`:''}${B.phase==='player'&&!B.acted&&B.moves>0&&tgt&&!inRng?` · 적선을 탭하거나 발포를 누르면 남은 이동 ${B.moves}칸으로 접근!`:''}`;
   let fireLabel;
   if(!hasGuns())fireLabel='💥 대포 없음 (조선소 → 포 구입·장착)';
@@ -1410,7 +1429,7 @@ function bpanel(){
   else if(!inRng)fireLabel=`💥 발포 — 사거리 밖 ${dist}칸 / 사거리 ${rng}칸${B.moves>0?` · 누르면 ${B.moves}칸 접근`:''}`;
   else fireLabel=`💥 발포 (화력 ${gunLoadPower(S.gunLoad)} · 포탄 ${S.ball})`;
   const fireEnabled=!B.acted&&hasGuns()&&hasBall; // v87: 사거리 밖이어도 누르면 남은 이동력으로 접근 시도
-  panel(`${battleCompareHtml()}<h2>⚔ ${B.turn}턴 · ${B.wind} · 이동 ${B.moves}/2 · 아군 ${B.allies.length}/5척</h2><div class="bmsg">${B.msg}</div><div class="btarget">${tline}<br><small>${fleetLine}</small></div>`,
+  panel(`${battleCompareHtml()}<h2>⚔ ${B.turn}턴 · ${B.wind} · 이동 ${B.moves}/2 · 아군 ${B.allies.length}/5척</h2><div class="bmsg">${B.msg}</div><div class="btarget">${tline}<br><small>${fleetLine}${tradeNote}</small></div>`,
     ['🎯 타겟 전환',cycleTarget,B.foes.length<2],
     [fireLabel,fire,!fireEnabled],
     ['⚔ 일기토',()=>board(()=>duel(100,100,'손을 내세요')),!canBoard],
@@ -1780,7 +1799,7 @@ function giveCapturedShip(t,caught){
     const okFleet=meet&&!fleetFull;
     btns.push([`⛵ ${offName(o)}(Lv.${o.lv}) → 함대 선장 (${fleetFull?'함대 5척 만점':meet?'배정 가능':`Lv.${reqLv}·${shipReqLabel(t)} 필요`})`,()=>{
       if(!okFleet)return;
-      o.ship=t;o.fleet=true;o.trade=false;fitOfficerGuns(o);
+      o.ship=t;o.fleet=true;o.trade=false;tradeRemove(o);fitOfficerGuns(o);
       S.fleetShips=S.fleetShips||[];caught.slice(1).forEach(ct=>S.fleetShips.push(ct));
       save();say(`${offName(o)}에게 ${SHIPS[t][0]}을(를) 함대 선장으로 바로 배정했습니다!`);
       finish(`${offName(o)}에게 나포선 ${SHIPS[t][0]}을(를) 바로 넘겼습니다! (함대 편성 ${S.off.filter(x=>x.fleet&&x.ship!=null&&!x.trade).length+1}/5척)`);
@@ -1788,7 +1807,7 @@ function giveCapturedShip(t,caught){
     const canTrade=traders<3&&meet;
     btns.push([`💰 ${offName(o)}(Lv.${o.lv}) → 자동무역 (${traders>=3?'선단 3척 만점':meet?'가능':'조건 미달'})`,()=>{
       if(!canTrade)return;
-      o.ship=t;o.trade=true;o.fleet=false;o.tradeReg=0;fitOfficerGuns(o);
+      o.ship=t;o.trade=true;o.fleet=false;o.tradeReg=0;tradeAdd(o);fitOfficerGuns(o);
       S.fleetShips=S.fleetShips||[];caught.slice(1).forEach(ct=>S.fleetShips.push(ct));
       save();say(`${offName(o)}에게 ${SHIPS[t][0]}을(를) 자동무역 배로 바로 맡겼습니다!`);
       finish(`${offName(o)}에게 나포선 ${SHIPS[t][0]}을(를) 자동무역으로 바로 맡겼습니다! (${REG_NAMES[o.tradeReg]} · 선단 ${traders+1}/3척)`);
@@ -1932,7 +1951,7 @@ function pickCaptainShip(o,back,isSwap,forTrade){
   const hereDock=dockMap[S.port]||(dockMap[S.port]=[]);
   const res=S.fleetShips||(S.fleetShips=[]);
   const btns=[];
-  const done=()=>{if(forTrade){o.trade=true;o.fleet=false;if(o.tradeReg==null)o.tradeReg=0;fitOfficerGuns(o);save();tradeManageView(back);}else{o.fleet=true;o.trade=false;fitOfficerGuns(o);save();info(back,'fleet');}};
+  const done=()=>{if(forTrade){o.trade=true;o.fleet=false;if(o.tradeReg==null)o.tradeReg=0;tradeAdd(o);fitOfficerGuns(o);save();tradeManageView(back);}else{o.fleet=true;o.trade=false;tradeRemove(o);fitOfficerGuns(o);save();info(back,'fleet');}};
   // 0) v84: 나포 직후/보관 중인 예비선(도크에 맡기지 않아도 바로 배정 가능!)
   res.forEach((si,ri)=>{
     const okSt=officerMeetsShip(o,si);
@@ -1995,7 +2014,7 @@ function tradeManageView(back){
   traders.forEach(o=>{
     btns.push([`🗺️ ${offName(o)} 지역 변경`,()=>pickTradeRegion(o,back)]);
     btns.push([`🔄 ${offName(o)} 배 교체`,()=>pickCaptainShip(o,back,true,true)]);
-    btns.push([`⏏️ ${offName(o)} 해임`,()=>{res.push(o.ship);o.ship=null;o.trade=false;save();tradeManageView(back);}]);
+    btns.push([`⏏️ ${offName(o)} 해임`,()=>{res.push(o.ship);o.ship=null;o.trade=false;tradeRemove(o);save();tradeManageView(back);}]);
   });
   idleOff.forEach(o=>{
     btns.push([full?`🔒 ${offName(o)}(Lv.${o.lv}) 자동무역 — 선단 3척 만점`: `💰 ${offName(o)}(Lv.${o.lv}) 자동무역 선장 임명`,()=>pickCaptainShip(o,back,false,true),full]);
@@ -2031,7 +2050,7 @@ function info(back, tab){
   }else if(T==='fleet'){
     const escortLines=escorts.length?escorts.map(o=>`<div class="esc-line">${officerPortraitHtml(o,'mini')}<span>⛵ <b>${offName(o)}</b> Lv.${o.lv} · ${SHIPS[o.ship][0]} · 내구 ${SHIPS[o.ship][2]} · 🔥 ${gunLoadLabel(o.gunLoad||{})} ${gunLoadTotal(o.gunLoad||{})}/${maxGunsOf(o.ship)}문 (화력 ${gunLoadPower(o.gunLoad||{})})</span></div>`).join(''):'배정된 호위함 없음';
     html=`<div class="icard"><h3>🚢 기함 · ${ship()[0]}</h3><small>${ship()[5]||'기본'}</small><br><div class="istat"><span>내구 <b>${S.hp}/${S.max}</b></span><span>적재 <b>${cargoParts().total}/${S.cap}</b></span><span>선원 <b>${S.crew}</b> (최소 ${MIN[S.ship]||0}·최대 ${MAX[S.ship]||0})</span></div>${cargoLine()}<br><div class="icard" style="margin:4px 0 0;background:rgba(0,0,0,.22)"><h3>🔥 대포 — ${gunLoadLabel(gl)}</h3><div class="istat"><span>장착 <b>${gunLoadTotal(gl)}/${maxGunsOf(S.ship)}문</b></span><span>화력 <b>${gunLoadPower(gl)}</b></span><span>사거리 <b>${gunLoadRange(gl)}칸</b></span><span>치명 <b>${Math.round(gunLoadCrit(gl)*100)}%</b></span><span>포탄 <b>${S.ball}</b></span></div><small>배마다 최대 포 수가 다릅니다. (포 종류 위력 × 설치 개수 = 화력)</small></div><br><div class="istat"><span>선수상 <b>${HEADS[S.head][0]}</b> ${HEADS[S.head][3]}</span><span>탐험력 <b>+${Math.round(exploreBonus()*100)}%</b></span>${saveCut()>0?`<span>보급 절약 <b>${Math.round(saveCut()*100)}%</b></span>`:''}<span>속도 <b>×${_sd.mult.toFixed(2)}</b></span><span>하루 <b>${sailSpeedNow().toFixed(1)}칸</b></span></div><small>속도 구성: 선체 ×${_sd.base.toFixed(2)} · 쾌속 +${Math.round(_sd.fast*100)}% · 탐험 +${Math.round(_sd.explore*100)}% · 항해술 +${Math.round(_sd.nav*100)}%${_sd.jobB?` · 지도제작 +${Math.round(_sd.jobB*100)}%`:''}${_sd.shipPen<1?' · ⚠ 요구 레벨 미달 -30%':''}</small></div>
-    <div class="icard"><h3>⚓ 함대 편성 — 출전 ${Math.min(FLEET_ESCORT_MAX,activeEscorts)+1}/5척 (기함 + 호위 ${Math.min(FLEET_ESCORT_MAX,activeEscorts)}척)</h3><small>기함 + 호위함 최대 4척(총 5척)만 전투에 출전합니다. 자동무역 선단(최대 3척)은 <b>별도</b> 한도!</small><br>${escortLines}<br>보유/나포 예비선: <b>${res.length?res.map(si=>SHIPS[si][0]).join(', '):'없음'}</b></div>`;
+    <div class="icard"><h3>⚓ 함대 편성 — 출전 ${Math.min(FLEET_ESCORT_MAX,activeEscorts)+1}/5척 (기함 + 호위 ${Math.min(FLEET_ESCORT_MAX,activeEscorts)}척)</h3><small>기함 + 호위함 최대 4척(총 5척)만 전투에 출전합니다. 자동무역 선단(최대 3척)은 <b>별도</b> 한도 · <b>전투 출전 제외</b>!</small><br>${escortLines}${traders.length?`<br><small style="color:#a4e8bd">💰 자동무역 중(전투 출전 제외 ${traders.length}척): <b>${traders.map(o=>`${offName(o)}(${SHIPS[o.ship][0]})`).join(', ')}</b></small>`:''}<br>보유/나포 예비선: <b>${res.length?res.map(si=>SHIPS[si][0]).join(', '):'없음'}</b></div>`;
     btns.push([`💰 자동무역 관리 (${traders.length}/3척 · 별도 한도)`,()=>tradeManageView(back)]);
     if(typeof atPortNow==='function'&&atPortNow())btns.push(['🔥 포 구입·장착 (조선소)',()=>gunManage('flag')]);
     S.off.filter(o=>o.lv>=10&&!o.trade).forEach(o=>{
@@ -2039,7 +2058,7 @@ function info(back, tab){
         btns.push([`⭐ ${offName(o)} 함대 선장 임명${fleetFull?' (5척 만점)':''}`,()=>pickCaptainShip(o,back,false,false),fleetFull]);
       }else{
         btns.push([`🔄 ${offName(o)} 교체 (${SHIPS[o.ship][0]})`,()=>pickCaptainShip(o,back,true,false)]);
-        btns.push([`⏏️ ${offName(o)} 해임`,()=>{res.push(o.ship);o.ship=null;o.fleet=false;save();info(back,'fleet')}]);
+        btns.push([`⏏️ ${offName(o)} 해임`,()=>{res.push(o.ship);o.ship=null;o.fleet=false;tradeRemove(o);save();info(back,'fleet')}]);
       }
     });
   }else if(T==='officers'){
@@ -3566,7 +3585,7 @@ function loadSlot(data,fromTitle){
   me.path=[];me.dest=null;me.chase=null;
   save();market();cam=null;draw();
   const sum=slotSummary(S);
-  const _fn=S._fleetTrimmed?` (함대 한도 초과 ${S._fleetTrimmed}척은 예비선으로 정리)`:'';delete S._fleetTrimmed;
+  const _fn=S._fleetTrimmed?` (함대·자동무역 한도 초과 ${S._fleetTrimmed}척은 예비선으로 정리)`:'';delete S._fleetTrimmed;
   say(`${sum.jobName} · ${sum.portName} · Lv.${sum.lvN} — 저장된 항해를 불러왔습니다!${_fn}`);
   far(me.pos,P(S.port))<=1?town():atSea();
   syncMusic(true);
