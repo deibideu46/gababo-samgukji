@@ -1,5 +1,5 @@
 // 가바보영걸삼국 — Service Worker (오프라인 · 버전 캐시 · ./ 기준 상대경로)
-const CACHE = 'gababo-yeonggeol-v2-7';
+const CACHE = 'gababo-yeonggeol-v2-8';
 const CORE = [
   './',
   './index.html',

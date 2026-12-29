@@ -146,6 +146,19 @@
     return { weapon: weapon, armor: armor };
   };
 
+  // 시나리오별 세력 군주 해석 — v2.8: 성 보유 세력을 모두 선택할 수 있으므로 화면·게임 시작이 같은 규칙을 쓴다.
+  //   ① 세력 기본 군주가 그 시나리오에 그 세력으로 등장하면 그 군주
+  //   ② 아니면 시나리오에 남아 있는 그 세력 장수 중 통솔·무력 최고 책임자
+  //   ③ 장수가 하나도 없으면 null
+  Core.scenarioLord = function (sc, fid) {
+    const F = YG.FACTIONS[fid]; if (!F || !sc) return null;
+    const inF = function (id) { return !!id && Core.scenarioFactionOf(sc, id) === fid; };
+    if (inF(F.lord)) return F.lord;
+    const pool = YG.OFFICER_IDS.filter(inF);
+    pool.sort(function (a, b) { return (YG.OFF[b].lead + YG.OFF[b].war * 0.5) - (YG.OFF[a].lead + YG.OFF[a].war * 0.5); });
+    return pool[0] || null;
+  };
+
   Core.newGame = function (scenarioId, factionId) {
     const sc = YG.scenarioById[scenarioId] || YG.SCENARIOS[1];
     const pf = (factionId && YG.FACTIONS[factionId] && sc.playable.indexOf(factionId) >= 0) ? factionId : sc.playable[0];
@@ -172,15 +185,11 @@
         if (cnt < need) { castleOf[id] = o.castle; return; }
       }
     });
-    // 군주 확정 (시나리오에 없으면 세력 잔류 장수 중 최고 책임자)
+    // 군주 확정 (시나리오에 없으면 세력 잔류 장수 중 최고 책임자) — v2.8: 선택 화면과 같은 규칙(Core.scenarioLord) 사용
     st.lords = {};
     Object.keys(YG.FACTIONS).forEach(function (f) {
       if (!Core.castlesOf(f).length) return;
-      const baseLord = YG.FACTIONS[f].lord;
-      if (baseLord && rf[baseLord] === f) { st.lords[f] = baseLord; return; }
-      const pool = YG.OFFICER_IDS.filter(function (id) { return rf[id] === f; });
-      pool.sort(function (a, b) { return (b === baseLord ? 100 : 0) + YG.OFF[b].lead + YG.OFF[b].war * 0.5 - ((a === baseLord ? 100 : 0) + YG.OFF[a].lead + YG.OFF[a].war * 0.5); });
-      st.lords[f] = pool[0] || null;
+      st.lords[f] = Core.scenarioLord(sc, f);
     });
     const rest = {};
     YG.OFFICER_IDS.forEach(function (id) { const f = rf[id]; if (f && !castleOf[id] && Core.castlesOf(f).length) { (rest[f] = rest[f] || []).push(id); } });
@@ -1425,15 +1434,29 @@
     const scIds = YG.SCENARIOS.map(function (s) { return s.id; }).join(',');
     ok(scIds === '184,190,194,200,208,214,220', '시나리오 연도 구성 184·190·194·200·208·214·220', scIds);
     ok(YG.SCENARIOS.every(function (s) { return s.name && s.sub && s.desc && s.year && s.month; }), '시나리오 모든 항목 이름·연/월·설명 존재');
+    // v2.8: 모든 군주 선택 해금 — 시나리오에 성을 가진 세력은 하나도 빠짐없이 플레이 가능
+    const allSelectable = {};
     YG.SCENARIOS.forEach(function (sc) {
       const ownOk = YG.CASTLES.every(function (c) { const o = sc.owner[c.id]; return o && YG.FACTIONS[o]; });
       ok(ownOk, '[' + sc.year + ' ' + sc.name + '] 42성 소유 세력 모두 지정');
-      ok(sc.playable.length >= 3 && sc.playable.every(function (f) { return YG.FACTIONS[f] && YG.CASTLES.some(function (c) { return sc.owner[c.id] === f; }); }), '[' + sc.year + ' ' + sc.name + '] 플레이 가능 세력 ' + sc.playable.length + '곳 모두 성 보유');
+      const owners = [];
+      YG.CASTLES.forEach(function (c) { const f = sc.owner[c.id]; if (owners.indexOf(f) < 0) owners.push(f); });
+      const missingOwners = owners.filter(function (f) { return sc.playable.indexOf(f) < 0; });
+      const extraPlayable = sc.playable.filter(function (f) { return owners.indexOf(f) < 0; });
+      ok(sc.playable.length >= 3 && missingOwners.length === 0 && extraPlayable.length === 0 && sc.playable.every(function (f) { return YG.FACTIONS[f] && YG.CASTLES.some(function (c) { return sc.owner[c.id] === f; }); }),
+        '[' + sc.year + ' ' + sc.name + '] 시나리오의 모든 세력 ' + owners.length + '곳 군주 선택 가능 (빠짐 ' + missingOwners.length + ' · 성 없는 세력 ' + extraPlayable.length + ')',
+        'owners=' + owners.join(',') + ' / playable=' + sc.playable.join(','));
+      ok(sc.majors.length >= 3 && sc.majors.every(function (f) { return sc.playable.indexOf(f) >= 0; }), '[' + sc.year + ' ' + sc.name + '] 기존 대세력 ' + sc.majors.length + '곳 유지');
+      sc.playable.forEach(function (fid) { allSelectable[fid] = 1; });
       sc.playable.forEach(function (fid) {
         Core.newGame(sc.id, fid);
         const pcs = Core.playerCastles(), pos = Core.playerOfficers();
-        ok(pcs.length >= 1 && pos.length >= 6, '[' + sc.year + ' ' + sc.name + ' ' + YG.FACTIONS[fid].name + '] 시작 성 ' + pcs.length + '곳 · 장수 ' + pos.length + '명 (6명 이상) · 금화 ' + S.gold);
-        ok(S.lords[fid] && S.officers[S.lords[fid]].status === 'player', '[' + sc.year + ' ' + YG.FACTIONS[fid].name + '] 플레이어 세력 군주가 아군으로 시작');
+        const isMajor = sc.majors.indexOf(fid) >= 0;
+        const need = isMajor ? 6 : 1;
+        const lordId = Core.scenarioLord(sc, fid);
+        ok(pcs.length >= 1 && pos.length >= need && !!lordId && pos.some(function (r) { return r.id === lordId; }),
+          '[' + sc.year + ' ' + sc.name + ' ' + YG.FACTIONS[fid].name + '] 시작 성 ' + pcs.length + '곳 · 장수 ' + pos.length + '명 (' + (isMajor ? '대세력 6명 이상' : '소세력 군주 포함 1명 이상') + ') · 금화 ' + S.gold);
+        ok(S.lords[fid] && S.lords[fid] === lordId && S.officers[S.lords[fid]].status === 'player', '[' + sc.year + ' ' + YG.FACTIONS[fid].name + '] 플레이어 세력 군주(' + (lordId ? YG.OFF[lordId].name : '없음') + ')가 아군으로 시작');
         ok(S.year === sc.year && S.month === sc.month && S.playerFaction === fid, '[' + sc.year + ' ' + YG.FACTIONS[fid].name + '] 연/월·플레이어 세력 적용');
         ok(YG.OFFICER_IDS.every(function (id) { const r = S.officers[id]; return r.lv === 1 && r.tier === 1; }), '[' + sc.year + ' ' + YG.FACTIONS[fid].name + '] 전원 Lv.1·1차 병종 (군주 포함 예외 없음)');
         ok(YG.OFFICER_IDS.every(function (id) { const r = S.officers[id]; if (r.status !== 'faction') return true; return S.castles[r.castle] && S.castles[r.castle].owner === r.lord; }), '[' + sc.year + ' ' + YG.FACTIONS[fid].name + '] 주둔 성·소유 세력 일치');
@@ -1447,6 +1470,21 @@
         }
       });
     });
+    const rulerFactions = Object.keys(YG.FACTIONS).filter(function (f) { return f !== 'free' && YG.FACTIONS[f].lord; });
+    ok(rulerFactions.every(function (f) { return allSelectable[f]; }), rulerFactions.length + '개 세력 군주 모두 하나 이상의 시나리오에서 선택 가능', rulerFactions.filter(function (f) { return !allSelectable[f]; }).join(','));
+    // v2.8: 새로 개방한 소세력 — 군주 확정·소속 장수·시작 성·승계
+    Core.newGame('208', 'mateng');
+    ok(S.playerFaction === 'mateng' && S.lords.mateng === 'mateng' && Core.playerOfficers().length === 3 && Core.playerCastles().length === 3, '208년 적벽대전 마등군 선택 가능 (군주 마등 · 장수 ' + Core.playerOfficers().length + '명 · 성 ' + Core.playerCastles().length + '곳)');
+    Core.newGame('184', 'jiaozhi');
+    ok(S.playerFaction === 'jiaozhi' && S.lords.jiaozhi === 'shixie' && S.officers.shixie.status === 'player' && Core.playerCastles().length === 1, '184년 황건의 난 사섭군 선택 가능 (군주 사섭 · 남해 1성)');
+    Core.newGame('194', 'dongzhuo');
+    ok(S.playerFaction === 'dongzhuo' && S.lords.dongzhuo === 'lijue' && S.officers.lijue.status === 'player' && S.officers.guosi.status === 'player', '194년 군웅할거 동탁군 선택 가능 — 잔존 장수 이각이 군주로 승계');
+    Core.newGame('184', 'liuzhang');
+    ok(S.lords.liuzhang === 'liuzhang' && S.officers.yanan.status === 'player' && S.officers.zhangren.status === 'player' && Core.playerOfficers().length === 5, '184년 황건의 난 유장군 선택 가능 (유장·장임·엄안·냉포·이엄 5명)');
+    Core.newGame('194', 'yuanshu');
+    ok(S.lords.yuanshu === 'yuanshu' && Core.playerOfficers().length === 3 && Core.playerCastles().length === 4, '194년 군웅할거 원술군 선택 가능 (4성 · 3명)');
+    Core.newGame('184', 'lvbu');
+    ok(S.playerFaction === 'liubei', '184년 미등장 세력(여포)은 기존처럼 기본 세력으로 안전 폴백');
     // 220년 삼국정립 세력별 인원
     Core.newGame('220', 'sunquan');
     const c220 = { liubei: 0, caocao: 0, sunquan: 0 };

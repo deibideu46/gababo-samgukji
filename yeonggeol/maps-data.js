@@ -1,5 +1,5 @@
 /* ============================================================
-   가바보영걸삼국 v2.7 — 전장 30종 · 21×12 플랫탑(flat-top) 육각(헥스) 이동 칸 데이터 · 병종 11×3 스프라이트 아틀라스
+   가바보영걸삼국 v2.8 — 전장 30종 · 21×12 플랫탑(flat-top) 육각(헥스) 이동 칸 데이터 · 병종 11×3 스프라이트 아틀라스
    · 모든 전투 판정(이동·공격·책략·본진·지형)은 그림이 아니라 이 데이터를 기준으로 한다.
    · 헥스: 21열×12행, odd-q 오프셋(홀수 열이 아래로 반 칸) 플랫탑 — 위아래가 평평한 가로형 육각, 좌표는 (열 c, 행 r).
    · rows: 12줄×21글자. 글자→지형: r=길 p=평지 f=숲 h=고지 b=다리 g=성문 s=계단 d=도하 c=성내 i=내성 v=마을 A=아군 본진 E=적군 본진 ~=깊은 물 m=절벽·바위 w=성벽 x=건물·바위
@@ -126,7 +126,7 @@
   const SPRITES = {"inf_1": {"atlas": 0, "row": 0, "line": 0, "tier": 1}, "inf_2": {"atlas": 0, "row": 2, "line": 0, "tier": 2}, "inf_3": {"atlas": 0, "row": 4, "line": 0, "tier": 3}, "spear_1": {"atlas": 0, "row": 6, "line": 1, "tier": 1}, "spear_2": {"atlas": 0, "row": 8, "line": 1, "tier": 2}, "spear_3": {"atlas": 0, "row": 10, "line": 1, "tier": 3}, "shield_1": {"atlas": 1, "row": 0, "line": 2, "tier": 1}, "shield_2": {"atlas": 1, "row": 2, "line": 2, "tier": 2}, "shield_3": {"atlas": 1, "row": 4, "line": 2, "tier": 3}, "cav_1": {"atlas": 1, "row": 6, "line": 3, "tier": 1}, "cav_2": {"atlas": 1, "row": 8, "line": 3, "tier": 2}, "cav_3": {"atlas": 1, "row": 10, "line": 3, "tier": 3}, "cav2_1": {"atlas": 2, "row": 0, "line": 4, "tier": 1}, "cav2_2": {"atlas": 2, "row": 2, "line": 4, "tier": 2}, "cav2_3": {"atlas": 2, "row": 4, "line": 4, "tier": 3}, "bow_1": {"atlas": 2, "row": 6, "line": 5, "tier": 1}, "bow_2": {"atlas": 2, "row": 8, "line": 5, "tier": 2}, "bow_3": {"atlas": 2, "row": 10, "line": 5, "tier": 3}, "bowc_1": {"atlas": 3, "row": 0, "line": 6, "tier": 1}, "bowc_2": {"atlas": 3, "row": 2, "line": 6, "tier": 2}, "bowc_3": {"atlas": 3, "row": 4, "line": 6, "tier": 3}, "strat_1": {"atlas": 3, "row": 6, "line": 7, "tier": 1}, "strat_2": {"atlas": 3, "row": 8, "line": 7, "tier": 2}, "strat_3": {"atlas": 3, "row": 10, "line": 7, "tier": 3}, "supply_1": {"atlas": 4, "row": 0, "line": 8, "tier": 1}, "supply_2": {"atlas": 4, "row": 2, "line": 8, "tier": 2}, "supply_3": {"atlas": 4, "row": 4, "line": 8, "tier": 3}, "siege_1": {"atlas": 4, "row": 6, "line": 9, "tier": 1}, "siege_2": {"atlas": 4, "row": 8, "line": 9, "tier": 2}, "siege_3": {"atlas": 4, "row": 10, "line": 9, "tier": 3}, "martial_1": {"atlas": 5, "row": 0, "line": 10, "tier": 1}, "martial_2": {"atlas": 5, "row": 2, "line": 10, "tier": 2}, "martial_3": {"atlas": 5, "row": 4, "line": 10, "tier": 3}};
 
   YG.V25 = {
-    version: '2.7',
+    version: '2.8',
     cols: 21, rows: 12,
     terrain: TERRAIN,
     maps: MAPS,

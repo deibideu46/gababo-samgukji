@@ -173,12 +173,14 @@
       YG.CASTLES.forEach(function (c) { const f = sc.owner[c.id]; (facs[f] = facs[f] || []).push(c.name); });
       const chips = Object.keys(facs).map(function (f) {
         const F = YG.FACTIONS[f], play = sc.playable.indexOf(f) >= 0;
-        return '<span class="fac-chip' + (play ? ' play' : '') + '" style="--fc:' + F.color + '"><i></i>' + F.name.replace('군', '') + ' <small>' + facs[f].join('·') + '</small></span>';
+        const names = facs[f];
+        const shown = names.slice(0, 4).join('·') + (names.length > 4 ? ' 외 ' + (names.length - 4) + '성' : '');
+        return '<span class="fac-chip' + (play ? ' play' : '') + '" style="--fc:' + F.color + '"><i></i>' + F.name.replace('군', '') + ' <small>' + shown + '</small></span>';
       }).join('');
       const sea = C.seasonOf(sc.month);
       return '<button class="sc-card" data-sc="' + sc.id + '">' +
         '<div class="sc-year"><b>' + sc.year + '</b><small>년 ' + sc.month + '월</small><span class="sc-sea sea-' + sea.id + '">' + sea.icon + ' ' + sea.name + '</span></div>' +
-        '<div class="sc-info"><h3>' + sc.name + '</h3><div class="sc-sub">' + sc.sub + ' · 플레이 세력 ' + sc.playable.length + '곳</div>' +
+        '<div class="sc-info"><h3>' + sc.name + '</h3><div class="sc-sub">' + sc.sub + ' · 플레이 세력 ' + sc.playable.length + '곳 (모든 군주 선택 가능)</div>' +
         '<p>' + sc.desc + '</p><div class="sc-facs">' + chips + '</div></div>' +
         '<span class="sc-go">선택 ▶</span></button>';
     }).join('');
@@ -191,17 +193,18 @@
     $('#sc-title').textContent = '세력(군주) 선택';
     $('#sc-chosen').innerHTML = '<div class="sc-chosen-year"><b>' + sc.year + '</b><small>년 ' + sc.month + '월</small></div>' +
       '<div><h3>' + sc.name + ' <small>' + sc.sub + '</small></h3><p>' + sc.desc + '</p>' +
-      '<div class="sc-meta">시작 금화 ' + comma(sc.gold) + ' · 시작 장비 ' + ['', '1등급', '2등급', '3등급', '4등급'][sc.gearTier] + ' · <b>모든 장수 Lv.1 출발</b></div></div>';
+      '<div class="sc-meta">시작 금화 ' + comma(sc.gold) + ' · 시작 장비 ' + ['', '1등급', '2등급', '3등급', '4등급'][sc.gearTier] + ' · <b>모든 장수 Lv.1 출발</b> · <b>이 시나리오의 모든 세력 ' + sc.playable.length + '곳 군주 선택 가능</b></div></div>';
     $('#fac-grid').innerHTML = sc.playable.map(function (fid) {
       const F = YG.FACTIONS[fid];
       const pcs = YG.CASTLES.filter(function (c) { return sc.owner[c.id] === fid; });
       const offs = YG.OFFICER_IDS.filter(function (id) { return C.scenarioFactionOf(sc, id) === fid; }).sort(function (a, b) { return (OFF[b].war + OFF[b].int) - (OFF[a].war + OFF[a].int); });
-      const lord = OFF[F.lord] || OFF[offs[0]];
+      const lordId = C.scenarioLord(sc, fid);
+      const lord = lordId ? OFF[lordId] : (OFF[F.lord] || OFF[offs[0]]);
       const stars = pcs.length <= 1 ? 1 : pcs.length === 2 ? 2 : pcs.length <= 4 ? 3 : pcs.length <= 7 ? 4 : 5;
       const diffTxt = ['', '도전', '보통', '만만치 않음', '대세력', '천하통일 직전'][stars];
       return '<button class="fac-card" data-fac="' + fid + '" style="--fc:' + F.color + ';--fd:' + F.dark + '">' +
         '<div class="fc-head"><span class="fc-swatch"></span><b>' + F.name + '</b><span class="fc-lord">군주 ' + (lord ? lord.name : '-') + '</span></div>' +
-        '<div class="fc-port">' + YGArt.portraitSVG(lord.id, lord) + '</div>' +
+        '<div class="fc-port">' + (lord ? YGArt.portraitSVG(lord.id, lord) : '') + '</div>' +
         '<div class="fc-castles">' + pcs.map(function (c) { return '<span class="fc-city size-' + YG.SIZES[c.size].rank + '">' + c.name + '<small>' + c.size + '</small></span>'; }).join('') + '</div>' +
         '<div class="fc-off"><span class="fc-lab">장수 ' + offs.length + '명 · 전원 Lv.1</span>' + offs.slice(0, 8).map(function (id) { return OFF[id].name; }).join(' · ') + (offs.length > 8 ? ' 외 ' + (offs.length - 8) + '명' : '') + '</div>' +
         '<div class="fc-foot"><span class="fc-stars">' + '★'.repeat(stars) + '☆'.repeat(5 - stars) + ' ' + diffTxt + '</span><span class="fc-go">선택하기 ▶</span></div>' +
@@ -1025,9 +1028,10 @@
   }
   function S_yearMonth() { const S = C.state(); return S.year + '년 ' + S.month + '월'; }
 
-  const HELP_HTML = '<h2 class="m-title">📖 가바보영걸삼국 v2.7 — 게임 방법</h2>' +
+  const HELP_HTML = '<h2 class="m-title">📖 가바보영걸삼국 v2.8 — 게임 방법</h2>' +
     '<div class="help">' +
     '<h4>흐름 (한 턴 = 한 달)</h4><ol><li>타이틀 <b>새로 시작</b> → 오프닝 → <b>시나리오 7종</b>(184 황건의 난 · 190 반동탁 연합 · 194 군웅할거 · 200 관도대전 · 208 적벽대전 · 214 익주 평정 · 220 삼국정립) → <b>세력(군주) 선택</b> → 중국지도(42성).</li>' +
+    '<li><b>v2.8 모든 군주 선택 해금</b>: 시나리오마다 성을 가진 <b>모든 세력의 군주</b>를 고를 수 있습니다 — 184·190·194년은 12~13세력 전부(유비·조조·원소·공손찬·동탁·유표·손권·원술·마등·장로·유장·사섭, 194년은 여포·이각군 포함), 200년 9세력, 208년 7세력, 214년 5세력, 220년 위·촉·오 3세력. 세력이 작으면 성·장수가 적어 난도가 높습니다(예: 사섭군 1성 1명, 동탁군 194년은 이각이 군주 승계).</li>' +
     '<li>모든 장수는 <b>Lv.1</b>에서 출발. <b>다음 달 ▶</b>을 누르면 정확히 <b>1개월</b>이 지나고(계절: 봄·여름·가을·겨울), 성 수입과 함께 <b>행동 횟수 ' + YG.ACTIONS_PER_MONTH + '회</b>가 회복됩니다.</li>' +
     '<li>행동 횟수는 <b>실제 행동(구입·판매·투자·승급·등용·병종변경) 1회에 1</b>씩만 차감되고, <b>마을 입장만으로는 차감되지 않습니다.</b></li></ol>' +
     '<h4>중국 전역 42성 · 4단계</h4><p><b>대도시 8 · 중도시 12 · 중소도시 12 · 소도시 10</b> — <b>소도시</b>(상점 1등급) · <b>중소도시</b>(2등급) · <b>중도시</b>(3등급 · 2차 승급재료 · 병종 전환서) · <b>대도시</b>(4등급 · 3차 고급 승급재료). 지도는 <b>＋/－/전체</b> 버튼이나 핀치·드래그로 확대해서 볼 수 있습니다.</p>' +

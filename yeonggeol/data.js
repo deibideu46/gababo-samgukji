@@ -7,7 +7,7 @@
 (function (root) {
   'use strict';
   const YG = root.YG = root.YG || {};
-  YG.VERSION = 'v2.7';
+  YG.VERSION = 'v2.8';
   YG.GAME_TITLE = '가바보영걸삼국';
   YG.START = { year: 194, month: 1, gold: 1200 };
   YG.MAX_TURNS = 30;
@@ -799,7 +799,7 @@
       owner: OWN_184,
       dev: { xuzhou: 14, xiabi: 18, xuchang: 14, jinliu: 16, luoyang: 12, changan: 8, up: 10, jianye: 10 },
       moves: {},
-      absent: ['lvbu', 'xuzhu', 'guojia', 'zhanghe', 'gaolan', 'simayi', 'xuhuang', 'yujin', 'caoren', 'caopi', 'caozhen', 'manchong', 'xunyu', 'xunyou', 'jiaxu', 'chengyu', 'dengai', 'dianwei', 'wanglang', 'luxun', 'panzhang', 'zhanghong', 'guoyong', 'zhugejin', 'buzhi', 'dingfeng', 'quancong', 'zhuran', 'zhuheng', 'liuzhang', 'zhangren', 'lengbao', 'liyan', 'machao', 'pangde', 'weixu', 'yangsong'].concat(LATE_SHU).filter(function (x) { return !!YG.OFF[x]; }),
+      absent: ['lvbu', 'xuzhu', 'guojia', 'zhanghe', 'gaolan', 'simayi', 'xuhuang', 'yujin', 'caoren', 'caopi', 'caozhen', 'manchong', 'xunyu', 'xunyou', 'jiaxu', 'chengyu', 'dengai', 'dianwei', 'wanglang', 'luxun', 'panzhang', 'zhanghong', 'guoyong', 'zhugejin', 'buzhi', 'dingfeng', 'quancong', 'zhuran', 'zhuheng', 'weixu'].concat(LATE_SHU).filter(function (x) { return !!YG.OFF[x]; }),
       assign: {}
     },
     {
@@ -809,7 +809,7 @@
       playable: ['liubei', 'caocao', 'yuanshao', 'dongzhuo', 'sunquan', 'gongsun', 'liubiao'],
       owner: OWN_190,
       dev: {}, moves: {},
-      absent: ['lvbu', 'xuzhu', 'guojia', 'zhanghe', 'gaolan', 'simayi', 'xuhuang', 'yujin', 'caoren', 'caopi', 'caozhen', 'manchong', 'xunyou', 'jiaxu', 'chengyu', 'dengai', 'dianwei', 'wanglang', 'panzhang', 'zhanghong', 'guoyong', 'zhugejin', 'buzhi', 'dingfeng', 'quancong', 'zhuran', 'zhuheng', 'luxun', 'liuzhang', 'zhangren', 'lengbao', 'liyan', 'machao', 'pangde', 'weixu', 'yangsong'].concat(LATE_SHU).filter(function (x) { return !!YG.OFF[x]; }),
+      absent: ['lvbu', 'xuzhu', 'guojia', 'zhanghe', 'gaolan', 'simayi', 'xuhuang', 'yujin', 'caoren', 'caopi', 'caozhen', 'manchong', 'xunyou', 'jiaxu', 'chengyu', 'dengai', 'dianwei', 'wanglang', 'panzhang', 'zhanghong', 'guoyong', 'zhugejin', 'buzhi', 'dingfeng', 'quancong', 'zhuran', 'zhuheng', 'luxun', 'weixu'].concat(LATE_SHU).filter(function (x) { return !!YG.OFF[x]; }),
       assign: {}
     },
     {
@@ -820,7 +820,7 @@
       owner: OWN_194,
       dev: { xuzhou: 20, xiabi: 22, xuchang: 20, jinliu: 20 },
       moves: { lvbu: 'lvbu', chengong: 'lvbu', gaoshun: 'lvbu', zhangliao: 'lvbu', huaxiong: 'lvbu', weixu: 'lvbu' },
-      absent: ['dongzhuo', 'houjin', 'guojia', 'simayi', 'xuhuang', 'caopi', 'caozhen', 'xunyou', 'jiaxu', 'dengai', 'wanglang', 'luxun', 'panzhang', 'zhanghong', 'guoyong', 'zhugejin', 'buzhi', 'dingfeng', 'quancong', 'zhuran', 'zhuheng', 'liuzhang', 'zhangren', 'lengbao', 'liyan', 'machao'].concat(LATE_SHU).filter(function (x) { return !!YG.OFF[x]; }),
+      absent: ['dongzhuo', 'houjin', 'guojia', 'simayi', 'xuhuang', 'caopi', 'caozhen', 'xunyou', 'jiaxu', 'dengai', 'wanglang', 'luxun', 'panzhang', 'zhanghong', 'guoyong', 'zhugejin', 'buzhi', 'dingfeng', 'quancong', 'zhuran', 'zhuheng'].concat(LATE_SHU).filter(function (x) { return !!YG.OFF[x]; }),
       assign: { lvbu: { xiabi: ['lvbu', 'chengong', 'gaoshun', 'zhangliao', 'huaxiong', 'weixu'] }, liubei: { xuzhou: ['liubei', 'guanyu', 'zhangfei', 'zhaoyun'] } }
     },
     {
@@ -831,7 +831,7 @@
       owner: OWN_200,
       dev: { xuchang: 30, jinliu: 26, luoyang: 22, xuzhou: 18, up: 30, nanpi: 22 },
       moves: { zhangliao: 'caocao', zhanghe: 'caocao', gaolan: 'caocao' },
-      absent: DEAD_GONG.concat(DEAD_DONG, ['lvbu', 'dianwei', 'simayi', 'caopi', 'caozhen', 'wanglang'], ['luxun', 'guoyong', 'buzhi', 'dingfeng', 'quancong', 'zhuran', 'zhuheng', 'zhugejin', 'panzhang0'], ['liuzhang', 'lengbao', 'liyan'], LATE_SHU).filter(function (x) { return !!YG.OFF[x]; }),
+      absent: DEAD_GONG.concat(DEAD_DONG, ['lvbu', 'dianwei', 'simayi', 'caopi', 'caozhen', 'wanglang'], ['luxun', 'guoyong', 'buzhi', 'dingfeng', 'quancong', 'zhuran', 'zhuheng', 'zhugejin', 'panzhang0'], LATE_SHU).filter(function (x) { return !!YG.OFF[x]; }),
       assign: { caocao: { xuchang: ['caocao', 'xiahoudun', 'xuzhu', 'guojia', 'xunyu', 'jiaxu', 'zhangliao', 'zhanghe', 'gaolan'] } }
     },
     {
@@ -842,7 +842,7 @@
       owner: OWN_208,
       dev: { xuchang: 44, luoyang: 38, xuzhou: 30, changan: 34, jianye: 30, xiangyang: 24, jiangling: 22 },
       moves: { zhangliao: 'caocao', zhanghe: 'caocao', gaolan: 'caocao', wenpin: 'caocao', caimao: 'caocao', kuaiyue: 'caocao', kuailiang: 'liubei', zhugeliang: 'liubei', zhouchang: 'liubei', liaohua: 'liubei', ganning: 'sunquan', xushu: 'liubei' },
-      absent: DEAD_YUAN.concat(DEAD_GONG, DEAD_DONG, ['lvbu', 'dianwei', 'guojia', 'dongqian', 'liubiao', 'huangzu', 'hanxian', 'taishici', 'liuzhang', 'zhangren', 'lengbao', 'liyan', 'dengai', 'machao', 'pangde', 'mateng'], ['guoyong', 'buzhi', 'dingfeng', 'quancong', 'zhuran', 'zhuheng'], LATE_SHU, ['jiangwei']).filter(function (x) { return !!YG.OFF[x]; }),
+      absent: DEAD_YUAN.concat(DEAD_GONG, DEAD_DONG, ['lvbu', 'dianwei', 'guojia', 'dongqian', 'liubiao', 'huangzu', 'hanxian', 'taishici', 'dengai'], ['guoyong', 'buzhi', 'dingfeng', 'quancong', 'zhuran', 'zhuheng'], LATE_SHU, ['jiangwei']).filter(function (x) { return !!YG.OFF[x]; }),
       assign: { caocao: { xuzhou: ['caocao', 'zhangliao', 'yuejin', 'lidian'], xiabi: ['xiahoudun', 'zhanghe', 'wenpin', 'gaolan'], xuchang: ['xiahouyuan', 'xuzhu', 'xunyou', 'jiaxu'], luoyang: ['xuhuang', 'yujin', 'chengyu'], xiangyang: ['caoren', 'simayi', 'manchong', 'caopi'] }, liubei: { jiangling: ['liubei', 'guanyu', 'zhangfei', 'zhaoyun', 'zhugeliang', 'xushu'] } }
     },
     {
@@ -880,6 +880,20 @@
   });
   YG.scenarioById = {};
   YG.SCENARIOS.forEach(function (s) { YG.scenarioById[s.id] = s; });
+  // ------------------------------------------------------------
+  //  v2.8 — 모든 군주 선택 해금
+  //  시나리오에 성을 가진 세력은 빠짐없이 플레이 가능.
+  //  기존 대세력(sc.majors) 순서를 앞에 두고, 나머지 세력은 FACTIONS 선언 순으로 뒤에 붙인다.
+  // ------------------------------------------------------------
+  YG.SCENARIOS.forEach(function (s) {
+    s.majors = s.playable.slice();
+    const owners = [];
+    YG.CASTLES.forEach(function (c) { const f = s.owner[c.id]; if (owners.indexOf(f) < 0) owners.push(f); });
+    const fOrder = Object.keys(YG.FACTIONS);
+    owners.filter(function (f) { return s.playable.indexOf(f) < 0; })
+      .sort(function (a, b) { return fOrder.indexOf(a) - fOrder.indexOf(b); })
+      .forEach(function (f) { s.playable.push(f); });
+  });
   YG.castleGenName = ['수비대장', '수비부대장', '수비창병', '수비궁수', '수비기병', '수비방패병'];
   YG.sizeLv = { '소도시': 2, '중소도시': 4, '중도시': 6, '대도시': 8 };
 })(window);

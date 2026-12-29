@@ -57,7 +57,7 @@ svg.pt-svg{display:block;width:100%;height:100%}
 .sc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px 8px;border-bottom:1px solid rgba(226,189,107,.3);flex:0 0 auto}
 .sc-head h2{margin:0;font-size:20px;color:#ffe9b5;letter-spacing:.04em}
 .sc-body{flex:1;min-height:0;overflow-y:auto;padding:10px 2px 24px}
-.sc-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:1060px;margin:0 auto}
+.sc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:1060px;margin:0 auto}
 .sc-card{position:relative;display:flex;gap:12px;text-align:left;padding:14px 14px 26px;background:linear-gradient(160deg,#152840,#0a1424);border:2px solid var(--gold-d);border-radius:12px;color:var(--ink);cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.05)}
 .sc-card:hover,.sc-card:focus-visible{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset, 0 8px 22px rgba(0,0,0,.55);outline:none}
 .sc-year{flex:0 0 auto;width:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#3d2c10,#1a1206);border:1px solid var(--gold-d);border-radius:10px;color:#ffe4a3}
@@ -68,7 +68,7 @@ svg.pt-svg{display:block;width:100%;height:100%}
 .sc-sub{font-size:11.5px;color:#d3b676}
 .sc-info p{font-size:12.5px;color:#c5cdbf;margin:6px 0 8px;line-height:1.5}
 .sc-facs{display:flex;flex-wrap:wrap;gap:4px}
-.fac-chip{font-size:10.5px;padding:2px 6px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.28);color:#c6cfc0;white-space:nowrap}
+.fac-chip{font-size:10.5px;padding:2px 6px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.28);color:#c6cfc0;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .fac-chip i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--fc);margin-right:3px}
 .fac-chip small{opacity:.7;font-size:9.5px}
 .fac-chip.play{border-color:var(--fc);color:#fff}
