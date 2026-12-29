@@ -342,7 +342,7 @@
       '<div><h3>' + cd.name + ' <small>' + cd.han + '</small></h3><div class="ci-sub" style="color:' + F.light + '">' + F.name + ' · <span class="size-tag size-' + sz.rank + '">' + cd.size + '</span></div></div></div>' +
       '<p class="ci-note">' + cd.note + '</p>' +
       kv('도시 규모', cd.size + ' (상점 등급 ' + sz.rank + '/4 · 수입 ' + sz.income + ' + 개발×' + sz.incomeDev + ')') +
-      kv('야전장', YG.V3.mapName(YG.V3.fieldMapForCastle(id)) + ' → 적 본진 점령 시 공성전 2단계(' + YG.V3.mapName(YG.V3.siegeMapForCastle(id)) + ')') +
+      kv('야전장', YG.V3.mapName(YG.V3.fieldMapForCastle(id)) + ' → 적 대장(★) 격파 시 즉시 점령 · 적 본진 점령 시 공성전 2단계(' + YG.V3.mapName(YG.V3.siegeMapForCastle(id)) + ')') +
       kv('개발도', cs.dev + ' / 100') + kv('전설 아이템', cs.dev >= 100 ? '「' + ITEMS[legId].name + '」 해금!' : '「' + ITEMS[legId].name + '」 (개발도 100 해금)') +
       kv('주둔 장수', garrTxt) + kv('연결 도로', adjTxt) + hintTxt +
       '<p class="ci-note">출격·수비는 <b>그 성에 주둔한 장수만</b> 참전합니다. 장수는 「🔀 장수 이동」으로 <b>인접한 아군 성</b>으로 옮길 수 있고, 이동 1회에 <b>행동 1</b>을 씁니다.</p>' +
@@ -863,14 +863,18 @@
   function openRequests() {
     const S = C.state();
     const cards = S.requests.length ? S.requests.map(function (r) {
-      return '<div class="req-card type-' + r.type + '">' +
-        '<div class="rq-top"><span class="rq-type">' + r.typeName + '</span><span class="rq-stars">' + '★'.repeat(r.stars) + '☆'.repeat(5 - r.stars) + '</span></div>' +
+      const tag = r.named
+        ? '<span class="rq-named">네임드 출현: ' + esc(r.leaderName) + '</span>' + (r.homeLabel ? '<span class="rq-home">연고지 ' + esc(r.homeLabel) + (r.castleName ? ' · ' + esc(r.castleName) + ' 차지 중' : '') + '</span>' : '')
+        : '<span class="rq-generic">' + esc(r.leaderTag || '일반 두목 (무명 장수)') + '</span>';
+      return '<div class="req-card type-' + r.type + (r.named ? ' named' : ' generic') + '">' +
+        '<div class="rq-top"><span class="rq-type">' + r.typeName + '</span>' + (r.castleName ? '<span class="rq-castle">🏯 ' + esc(r.castleName) + ' 의뢰</span>' : '') + '<span class="rq-stars">' + '★'.repeat(r.stars) + '☆'.repeat(5 - r.stars) + '</span></div>' +
         '<div class="rq-title">' + esc(r.title) + '</div>' +
-        '<div class="rq-info">두목 <b>' + r.leaderName + '</b> (Lv ' + r.leaderLv + ') · 적 ' + r.enemies.length + '명 · 지형 ' + YG.V3.mapName(YG.V3.requestMap(r.type)) + '</div>' +
-        '<div class="rq-reward">보상: 금화 +' + comma(r.gold) + ' · 경험 +' + r.exp + (r.leaderId ? ' · <span class="rq-cap">🏮 토벌 시 주점에 등장!</span>' : '') + '</div>' +
+        '<div class="rq-tagline">' + tag + '</div>' +
+        '<div class="rq-info">두목 <b>' + esc(r.leaderName) + '</b> (Lv ' + r.leaderLv + ') · 적 ' + r.enemies.length + '명 · 지형 ' + YG.V3.mapName(YG.V3.requestMap(r.type)) + '</div>' +
+        '<div class="rq-reward">보상: 금화 +' + comma(r.gold) + ' · 경험 +' + r.exp + ' · <span class="rq-cap">🏮 토벌 시 주점에 등장!</span></div>' +
         '<button class="btn gold" data-req="' + r.id + '">출진 ▶</button></div>';
     }).join('') : '<div class="empty">이번 달 의뢰는 모두 마쳤습니다. 「다음 달 ▶」로 새 의뢰를 받으세요.</div>';
-    UI.modal('<h2 class="m-title">📜 이달의 의뢰</h2><p class="m-sub">' + S.year + '년 ' + S.month + '월 (' + C.season().name + ') — 매달 산적·해적·이민족 의뢰가 새로 들어온다. 두목을 토벌하면 <b>주점에 나타나 금화로 등용</b>할 수 있다.</p><div class="req-list">' + cards + '</div><div class="m-btns"><button class="btn" data-close="1">닫기</button></div>', { cls: 'req-modal' });
+    UI.modal('<h2 class="m-title">📜 이달의 의뢰</h2><p class="m-sub">' + S.year + '년 ' + S.month + '월 (' + C.season().name + ') — 매달 내 마을(성)에 산적·해적·이민족 의뢰가 새로 들어온다. <b>그 마을에 연고를 둔 네임드 장수</b>가 아직 없으면 <b>무명 장수</b>가 대신 나타난다. 두목을 토벌하면 <b>주점에 나타나 금화로 등용</b>할 수 있다.</p><div class="req-list">' + cards + '</div><div class="m-btns"><button class="btn" data-close="1">닫기</button></div>', { cls: 'req-modal' });
     UI.bindModal(function (ev) {
       const b = ev.target.closest('[data-req]'); if (!b) return;
       UI.closeModal(); openDeploy({ kind: 'request', requestId: b.dataset.req });
@@ -889,7 +893,7 @@
       });
     });
     const keys = Object.keys(byTo);
-    let html = '<h2 class="m-title">⚔️ 타 지역 공격</h2><p class="m-sub"><b>출격 성</b>을 고르면 <b>그 성에 주둔한 장수만</b> 출격할 수 있고, 적성에는 <b>그 성에 주둔한 장수만</b> 수비로 나옵니다. 성 공략은 <b>야전장(적 대장 격파 또는 적 본진 점령) → 공성전 2단계</b>로 이어진다.</p>';
+    let html = '<h2 class="m-title">⚔️ 타 지역 공격</h2><p class="m-sub"><b>출격 성</b>을 고르면 <b>그 성에 주둔한 장수만</b> 출격할 수 있고, 적성에는 <b>그 성에 주둔한 장수만</b> 수비로 나옵니다. 성 공략은 <b>야전장(적 대장(★) 격파 시 즉시 점령 · 적 본진 점령 시 공성전 2단계)</b>로 이어진다.</p>';
     if (!keys.length) html += '<div class="empty">지금은 공격할 수 있는 인접 적성이 없습니다.</div>';
     else html += '<div class="atk-list">' + keys.map(function (kid) {
       const b = byTo[kid], cd = b.to, cs = S.castles[kid], F = YG.FACTIONS[cs.owner];
@@ -977,7 +981,10 @@
     }
     const req = S.requests.filter(function (r) { return r.id === deploySel.requestId; })[0];
     if (!req) return '';
-    return '<div class="dp-target" style="--fc:#b0712f"><div><b>' + esc(req.title) + '</b><small>' + req.typeName + ' · 적 ' + req.enemies.length + '명 · 두목 ' + req.leaderName + ' Lv' + req.leaderLv + ' · 지형 ' + YG.V3.mapName(YG.V3.requestMap(req.type)) + '</small><div class="dt-list">보상: 금화 +' + comma(req.gold) + ' · 경험 +' + req.exp + (req.leaderId ? ' · 토벌하면 주점에 등장!' : '') + '</div></div></div>';
+    const reqTag = req.named
+      ? '네임드 출현: <b>' + esc(req.leaderName) + '</b>' + (req.homeLabel ? ' (연고지 ' + esc(req.homeLabel) + ')' : '')
+      : esc(req.leaderTag || '일반 두목 (무명 장수)');
+    return '<div class="dp-target" style="--fc:#b0712f"><div><b>' + esc(req.title) + '</b><small>' + req.typeName + ' · 적 ' + req.enemies.length + '명 · 두목 ' + esc(req.leaderName) + ' Lv' + req.leaderLv + ' · 지형 ' + YG.V3.mapName(YG.V3.requestMap(req.type)) + '</small><div class="dt-list rq-tagline ' + (req.named ? 'named' : 'generic') + '">' + reqTag + ' · 토벌하면 주점에 등장!</div><div class="dt-list">보상: 금화 +' + comma(req.gold) + ' · 경험 +' + req.exp + '</div></div></div>';
   }
   function renderDeploy() {
     const S = C.state();
@@ -1017,7 +1024,7 @@
       '<div class="dp-scope">' + scopeTxt + '</div>' +
       (eligible.length ? '' : '<div class="dp-warn">이 성에 주둔한 아군 장수가 없습니다. 월드맵 「🔀 장수 이동」으로 장수를 배치하거나, 다른 인접 아군 성에서 출진하세요.</div>') +
       '<p class="m-sub">주둔 장수를 눌러 <b>체크/해제</b> (최대 <b>' + max + '명</b>' + (deploySel.kind === 'defense' ? ' · 수비 최대 10명' : '') + '). <b>★ 대장</b>은 카드의 「★ 대장 지정」을 눌러 직접 바꿀 수 있습니다. 다른 성 주둔 장수는 선택할 수 없습니다. ' +
-      '<br>승리: 적 대장(★) 격파 또는 <b>적 본진</b> 점령 · 패배: 아군 대장(★) 격파 또는 <b>아군 본진</b> 점령.</p>' +
+      '<br>승리: 적 대장(★) 격파 시 즉시 점령 · 적 본진 점령 시 공성전 진입 · 패배: 아군 대장(★) 격파 또는 <b>아군 본진</b> 점령.</p>' +
       '<div class="dp-cmd-bar">' + (cmdOff ? '현재 대장: <b>★ ' + cmdOff.name + '</b>' : '장수를 선택하면 첫 번째 장수가 대장이 됩니다') + '</div>' +
       '<div class="dp-grid">' + cards + '</div>' +
       '<div class="m-btns"><span class="dp-count">출진 ' + sel.length + ' / ' + max + '</span><button class="btn gold big" id="btn-sortie"' + (sel.length ? '' : ' disabled') + '>' + (deploySel.kind === 'defense' ? '수비 개시 🛡' : '전투 개시 ⚔') + '</button><button class="btn" data-close="1">취소</button></div>';
@@ -1176,8 +1183,9 @@
     '<li><b>성(땅)별 주둔 장수</b>: 모든 장수는 한 성에 주둔합니다. <b>출격 성에 주둔한 장수만</b> 출격하고, 적성에는 <b>그 성에 주둔한 적 장수만</b> 수비로 나옵니다. 적이 침공하면 <b>침공당한 성의 주둔 장수만</b> 수비합니다. 월드맵 「🔀 장수 이동」으로 <b>도로로 이어진 인접한 아군 성</b>끼리만 장수를 옮길 수 있고(이동 1회에 <b>행동 1</b> 소모, 인접 아군 성이 없는 고립 성은 이동 불가), 점령에 성공하면 살아남은 출격 장수가 새 점령 성으로 들어갑니다.</li>' +
     '<li>출진 화면에서 <b>출격 성 주둔 장수</b>를 골라 <b>★ 대장</b>을 지정합니다(다른 성 주둔 장수는 선택 불가로 표시). <b>공격·의뢰 출진은 최대 6명</b>, <b>수비전(적 침공 방어)은 최대 10명</b> — 수비 측은 <b>방어 +15%</b> 보너스를 받습니다.</li>' +
     '<li>전장 <b>양끝에 아군 본진(푸른 깃발)</b>과 <b>적군 본진(붉은 깃발)</b>이 있고, 전투 시작 시 <b>전장 전체가 한눈에 들어오는 맞춤 배율</b>로 열립니다 (＋/－·핀치로 확대).</li>' +
-    '<li><b>승리</b>: 적 대장(★) 격파 또는 적 본진 점령 · <b>패배</b>: 아군 대장(★) 격파 또는 아군 본진 점령.</li>' +
-    '<li>성 공략전은 1단계 야전장에서 적 대장을 격파하거나 <b>적 본진을 점령</b>하면 적이 성으로 후퇴 → <b>2단계 공성전</b>(성문·성벽·내성)으로 이어집니다.</li>' +
+    '<li><b>승리</b>: 적 대장(★) 격파 시 즉시 점령 · 적 본진 점령 시 공성전 진입 · <b>패배</b>: 아군 대장(★) 격파 또는 아군 본진 점령.</li>' +
+    '<li>성 공략전은 1단계 야전장에서 <b>적 대장(★)을 격파하면 곧바로 성을 점령</b>하고, <b>적 본진을 점령</b>하면 적이 성으로 후퇴 → <b>2단계 공성전</b>(성문·성벽·내성)으로 이어집니다. 공성전에서는 적 대장 격파 또는 적 본진 점령 시 성을 점령합니다.</li>' +
+    '<li><b>적 AI</b>: 적 대장(★)은 본진 주변 방어 지형에서 병사들의 방어 스크린 뒤에 안전하게 머물며 HP가 낮으면 후퇴·회복합니다. 나머지 적 병사는 킬각 → HP 낮은 아군 → 상성 우위 순으로 점사하고, 원거리·책사는 반격 없는 사거리에서 갉아먹으며, 근접병은 대장을 노리는 아군을 먼저 가로막습니다.</li>' +
     '<li><b>취소·행동 철회</b>: 공격·책략·일기토·아이템 대상을 고르는 중에는 <b>✖ 취소</b> 버튼(또는 우클릭·ESC)으로 턴을 쓰지 않고 행동 메뉴로 돌아옵니다. 이동한 뒤 아직 행동을 확정하지 않았다면 <b>↩ 행동 철회</b>로 원래 자리로 돌아갈 수 있습니다.</li>' +
     '<li><b>v3.2 리마스터 전장 30종(24×15 정사각 탑다운 타일)</b>: 손그림 타일 11종(풀·흙길·물·기슭·숲·성벽·계단·절벽·다리·천막·민가)으로 그린 유기적 지형 위에 캐릭터가 서는 정사각 전술 그리드입니다. 평상시 격자선 없이, 장수를 선택하면 <b>이동(파랑)·사거리(빨강)·위험(주황)</b> 칸과 <b>경로 점선 화살표</b>가 표시됩니다. <b>미니맵</b>(클릭·탭으로 그곳으로 이동)과 <b>지형 정보(평지 · 방어 0%)</b>가 좌상단, <b>장수 카드</b>(초상화·Lv·병종·병력/MP/사기·금색 경험치 게이지·공격/방어/이동·책략 칩)가 우상단에 있습니다. 적을 누르면 <b>공격 예측 창</b>(예상 피해·잔여 병력·반격·지형 보정·획득 경험치 → 레벨업 예고)이 먼저 뜹니다. <b>연출 3단계</b>(지도만/단순/전체), <b>날씨</b>(4턴마다 흐림·비·맑음 — 비엔 화계 약화·수계 강화, 맑음엔 반대), <b>줌(＋/－/전체·휠·핀치)+드래그 팬</b>을 지원합니다.</li>' +
     '<li><b>전장 양끝에 아군·적군 본진</b>이 있고, 공격측은 본진 근처에서, 수비측은 성문·다리 앞·길목·고지 등 방어에 유리한 거점에서 시작합니다(수비전은 아군이 수비측).</li>' +

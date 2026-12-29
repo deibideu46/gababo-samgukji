@@ -40,11 +40,12 @@
   function alive(side) { return B.units.filter(function (u) { return u.alive && (!side || u.side === side); }); }
   function unitByUid(uid) { for (let i = 0; i < B.units.length; i++) if (B.units[i].uid === uid) return B.units[i]; return null; }
   function commander(side) { for (let i = 0; i < B.units.length; i++) if (B.units[i].side === side && B.units[i].commander && B.units[i].alive) return B.units[i]; return null; }
-  // v3.5 적 수비 성향 배정: 대장 ★=hold, 원거리·책사·공성·수송=skirmish, 그 외 근접=guard
+  // v3.6 적 AI 성향: 대장 ★=hold(철벽 보호 — 본진 주변 방어 지형·아군 사거리 회피·병사 스크린 뒤),
+  //   원거리·책사·공성·수송=skirmish(반격 없는 사거리에서 적극 견제), 근접=assault(공격적 돌격 + 대장 앞 가로막기·요격)
   function stanceForEnemy(u) {
     if (u.commander) return 'hold';
     if (u.role === 'archer' || u.role === 'strategist' || u.role === 'siege' || u.role === 'supply') return 'skirmish';
-    return 'guard';
+    return 'assault';
   }
   function effMove(u) { const b = u.buff || {}; return Math.max(1, u.move + ((b.turns > 0) ? ((b.move || 0) - (b.slow || 0)) : 0)); }
   function effRange(u) { return u.range + ((u.buff && u.buff.turns > 0 && u.buff.powder) ? 1 : 0); }
@@ -272,6 +273,9 @@
     } else {
       request = S.requests.filter(function (r) { return r.id === cfg.requestId; })[0];
       if (!request) { toast('의뢰를 찾을 수 없습니다'); return; }
+      // v3.6 — 전투 진입 시 전역 중복 재검사: 의뢰 두목(네임드)이 이미 아군·타 세력·포로·다른 의뢰에 있으면 무명 장수로 교체
+      C.validateRequestLeader(request, request.id);
+      if (request.enemies && request.enemies[0]) request.enemies[0].officerId = request.leaderId;
       mapKey = V3.requestMap(request.type); enemyFaction = request.type;
       request.enemies.forEach(function (sp, i) {
         if (sp.officerId) enemyUnits.push(enemyFromOfficer(sp.officerId, i === 0, sp.lv));
@@ -307,12 +311,12 @@
       const p = enemySpots[i % enemySpots.length]; u.x = p[0]; u.y = p[1]; syncPx(u);
       units.push(u);
     });
-    // v3.5 — 적 수비 성향: 성 공략전(야전)은 대장=hold(본진 고수) · 근접=guard(방어선) · 원거리/책사=skirmish(사거리 견제).
-    //        의뢰·수비전(적이 침공측)은 assault(기존 돌진).
+    // v3.6 — 적 AI 성향: 성 공략전·의뢰(적이 수비측)는 대장=hold(철벽)·근접=assault(공격적 요격)·원거리/책사=skirmish.
+    //        수비전(적이 침공측)은 전원 assault(적극 돌격 — 대장도 저체력이면 후퇴).
     units.forEach(function (u) {
       if (u.side !== 'enemy') return;
       u.homeX = u.x; u.homeY = u.y;
-      u.stance = (kind === 'castle') ? stanceForEnemy(u) : 'assault';
+      u.stance = (kind === 'defense') ? 'assault' : stanceForEnemy(u);
     });
     const fx0 = (C.settings().fx != null) ? C.settings().fx : 1;
     B = {
@@ -324,7 +328,7 @@
       sel: null, inspect: null, mode: 'idle', reach: null, moveSet: {}, atkMap: {}, atkTiles: {}, stratTiles: {}, stratTargets: [], cameFromSelect: false,
       stratId: null, hover: null, hoverTarget: null, pathPreview: null, hoverRangeTiles: null, targetTiles: null,
       capturedOfficers: [], freedAllies: [], result: null, retreat: false,
-      weather: V3.weatherOfTurn(1), fx: fx0, dangerOn: false, dangerSet: {}, enemyActiveId: null,
+      weather: V3.weatherOfTurn(1), fx: fx0, dangerOn: false, dangerSet: {}, enemyActiveId: null, aiLog: [], _allyThreat: null, _threatSig: '',
       floats: [], particles: [], rings: [], slashes: [], shake: null,
       anims: null, fieldSeq: (++battleSeq), ready: false, terrainCanvas: null, waterTiles: [],
       cam: { cx: W * TILE / 2, cy: H * TILE / 2, zoom: 1, fit: 1, minZoom: 1, maxZoom: 1 },
@@ -332,7 +336,7 @@
     };
     B.hover = { x: units[0].x, y: units[0].y };
     blog('전투 개시 — ' + title);
-    if (kind === 'castle' && stage === 'field') blog('적 대장(★)을 격파하거나 적 본진(붉은 깃발)을 점령하면 공성전으로 이어진다! 아군 대장이나 아군 본진(푸른 깃발)을 빼앗기면 패배!');
+    if (kind === 'castle' && stage === 'field') blog('적 대장(★)을 격파하면 곧바로 성을 점령한다! 적 본진(붉은 깃발)을 점령하면 2단계 공성전으로 이어진다. 아군 대장이나 아군 본진(푸른 깃발)을 빼앗기면 패배!');
     else if (kind === 'defense') blog('아군 본진(푸른 깃발)과 대장을 지켜라! 적 대장을 격파하거나 적 본진을 점령하면 승리한다.');
     else blog('적 대장(★)을 격파하거나 적 본진(붉은 깃발)을 점령하라! 아군 대장·본진을 빼앗기면 패배!');
     YG.UI.showScreen('battle');
@@ -1529,7 +1533,7 @@
   function unitCardHTML(u) {
     if (!u) {
       return '<div class="bt3-card-empty"><div class="bce-t">' + C.esc(B.title) + '</div><div class="bce-s">' + C.esc(B.sub || '') + '</div>' +
-        '<div class="bce-h">아군 장수를 누르면 능력치·경험치가 여기 표시됩니다<br>승리: 적 대장(★) 격파 또는 적 본진 점령</div></div>';
+        '<div class="bce-h">아군 장수를 누르면 능력치·경험치가 여기 표시됩니다<br>승리: 적 대장(★) 격파 시 즉시 점령 · 적 본진 점령 시 공성전 진입</div></div>';
     }
     const hpPct = u.hp / u.maxHp * 100, mpPct = u.mp / Math.max(1, u.maxMp) * 100;
     const need = C.expNeed(u.lv), exp = u.rt ? (u.rt.exp || 0) : 0, expPct = u.rt ? exp / need * 100 : 0;
@@ -1574,7 +1578,7 @@
     if (B.mode === 'strategy') return '사용할 책략을 선택하세요';
     if (B.mode === 'strategyTarget') return '책략 대상을 선택하세요';
     if (B.mode === 'item') return '사용할 도구를 선택하세요';
-    return mob ? '아군 장수를 눌러 선택 · 승리: 적 대장 격파 / 적 본진 점령' : '아군 장수를 눌러 선택하세요 · 승리: 적 대장(★) 격파 또는 적 본진(붉은 깃발) 점령';
+    return mob ? '아군 장수를 눌러 선택 · 승리: 적 대장(★) 격파 시 즉시 점령 · 적 본진 점령 시 공성전' : '아군 장수를 눌러 선택하세요 · 승리: 적 대장(★) 격파 시 즉시 점령 · 적 본진(붉은 깃발) 점령 시 공성전 진입';
   }
   function renderActions() {
     const box = el('bt-actions'); if (!box) return;
@@ -2129,7 +2133,7 @@
     alive('enemy').forEach(function (u) { u.homeX = u.x; u.homeY = u.y; u.acted = false; u._provoked = false; u.stance = u.commander ? 'hold' : stanceForEnemy(u); });
     B.title = B.baseTitle + ' · 공성전';
     B.sub = '2단계 공성전 — ' + V3.mapName(B.mapId) + ' · 적 본진 점령! 적이 성으로 후퇴했다';
-    B.fieldSeq = (B.fieldSeq || 0) + 1;
+    B.fieldSeq = (B.fieldSeq || 0) + 1; B._fieldCommanderKill = false; B._allyThreat = null; B.aiLog = B.aiLog || [];
     B.turn = 1; B.maxTurns = YG.MAX_TURNS; B.phase = 'ally'; B.busy = false; B.mode = 'idle'; B.weather = V3.weatherOfTurn(1);
     B.ready = false;
     clearSel();
@@ -2149,32 +2153,27 @@
     else B.hqTaken.ally = true;
     return checkEnd();
   };
+  // v3.6 — 승패 판정 순수 함수 (야전에서 적 대장 ★격파 = 즉시 승리 · 적 본진 점령은 captureHQ에서 공성전 전환)
+  function resolveEnd(kind, stage, st) {
+    if (!st.allyAlive) return 'lose';
+    if (st.hqAllyTaken) return 'lose';
+    if (!st.allyCmdAlive) return 'lose';
+    if (st.hqEnemyTaken) return 'win';
+    if (!st.enemyAlive) return 'win';
+    if (!st.enemyCmdAlive) return 'win';
+    return null;
+  }
+  Battle.resolveEnd = resolveEnd;
   function checkEnd() {
     if (!B) return null;
     const en = alive('enemy'), al = alive('ally');
-    if (!al.length) return 'lose';
-    if (B.hqTaken.ally) return 'lose';
-    const ac = commander('ally');
-    if (!ac || !ac.alive) return 'lose';
-    if (B.hqTaken.enemy) return 'win';
-    if (!en.length) return 'win';
-    const ec = commander('enemy');
-    if (!ec || !ec.alive) {
-      // v3.5 — 성 공략전 1단계(야전)에서 적 대장을 격파해도 바로 성 점령이 아니라 2단계 공성전으로 전환한다!
-      if (B.kind === 'castle' && B.stage === 'field') {
-        if (!B._siegeQueued) {
-          B._siegeQueued = true; B.busy = true; B.mode = 'busy';
-          const cap = B._lastAttacker || alive('ally')[0];
-          blog('적 대장을 격파했다! 적군이 성으로 후퇴한다 — 2단계 공성전으로 이어진다!');
-          toast('적 대장 격파! 2단계 공성전으로 이어진다');
-          renderBattle();
-          setTimeout(function () { if (B && !B.ended && B.stage === 'field') beginSiegeStage(cap); }, B.fx >= 1 ? 650 : 120);
-        }
-        return null;
-      }
-      return 'win';
-    }
-    return null;
+    const ac = commander('ally'); const ec = commander('enemy');
+    const r = resolveEnd(B.kind, B.stage, { allyAlive: al.length, allyCmdAlive: !!(ac && ac.alive), enemyAlive: en.length, enemyCmdAlive: !!(ec && ec.alive), hqAllyTaken: !!B.hqTaken.ally, hqEnemyTaken: !!B.hqTaken.enemy });
+    // v3.6 (David님 규칙) — 야전(1단계)에서 적 대장(★)을 격파하면 공성전까지 가지 않고 곧바로 성 점령(최종 승리)!
+    //   적 본진(깃발 E)을 점령했을 때만 2단계 공성전으로 넘어간다 (captureHQ · doMoveTo에서 전환).
+    //   공성전(2단계)에서는 적 대장 격파 또는 적 본진 점령 모두 최종 승리.
+    if (r === 'win' && B.kind === 'castle' && B.stage === 'field' && !(ec && ec.alive)) B._fieldCommanderKill = true;
+    return r;
   }
   Battle.checkEnd = checkEnd;
 
@@ -2222,119 +2221,359 @@
     });
     return best;
   }
-  // v3.5 — 수비 성향 판정·대기 위치·방어선 유지
-  function nearestAllyDistTo(x, y) { let m = 999; alive('ally').forEach(function (a) { const d = mdist(a.x, a.y, x, y); if (d < m) m = d; }); return m; }
+  // ============================================================
+  //  v3.6 — 적 AI 전면 개편
+  //   ① 적 대장 ★(hold): 본진 주변 방어 지형 점유 · 아군 위협 사거리 회피 · 내 병사 스크린 뒤 · HP 낮으면 최우선 후퇴/회복/방어
+  //   ② 일반 병사: 킬각 → HP 비율 낮은 아군(≤50% 점사) → 상성 우위(+20% 이상) 약한 상대 순 스마트 타겟팅
+  //      · 원거리·책사·공성은 반격 없는 사거리(2~3칸)에서 안전하게 갉아먹기 · 근접병은 대장을 노리는 아군을 먼저 가로막고 요격
+  // ============================================================
+  function estimateDamage(att, def, terrDef, opts) { return C.estimateDamage(att, def, terrDef, opts); }
+  function aiLog(rec) { if (!B) return; B.aiLog = B.aiLog || []; B.aiLog.push(rec); if (B.aiLog.length > 300) B.aiLog.shift(); }
+  const RANGED_ROLES = { archer: 1, strategist: 1, siege: 1, supply: 1 };
+  function allyThreatMap() {
+    const sig = alive('ally').map(function (a) { return a.uid + ':' + a.x + ',' + a.y + ':' + effRange(a); }).join('|');
+    if (B._allyThreat && B._threatSig === sig) return B._allyThreat;
+    const set = {};
+    alive('ally').forEach(function (a) {
+      const reach = computeReach(a); const rng = effRange(a);
+      reach.stand.forEach(function (t) {
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          if (!V3.walkable(B.grid[y][x])) continue;
+          const d = mdist(x, y, t[0], t[1]);
+          if (d >= 1 && d <= rng) set[x + ',' + y] = 1;
+        }
+      });
+    });
+    B._threatSig = sig; B._allyThreat = set; return set;
+  }
+  function threatenedByAlly(x, y) { return !!allyThreatMap()[x + ',' + y]; }
+  function nearestAllyTo(x, y) { let best = null, m = 999; alive('ally').forEach(function (a) { const d = mdist(a.x, a.y, x, y); if (d < m) { m = d; best = a; } }); return best ? { u: best, d: m } : null; }
+  function nearestAllyDistTo(x, y) { const n = nearestAllyTo(x, y); return n ? n.d : 999; }
+  function ownSoldierDist(eu, x, y) { let m = 999; alive('enemy').forEach(function (s) { if (s === eu) return; const d = mdist(s.x, s.y, x, y); if (d < m) m = d; }); return m; }
+  // 대장과 가장 가까운 아군 사이를 내 병사가 막고 있는 수(스크린)
+  function screenCount(eu, x, y) {
+    const na = nearestAllyTo(x, y); if (!na) return 0;
+    const dAll = mdist(na.u.x, na.u.y, x, y); let n = 0;
+    alive('enemy').forEach(function (s) { if (s === eu) return; if (mdist(s.x, s.y, na.u.x, na.u.y) < dAll) n++; });
+    return n;
+  }
   function stanceTriggered(eu) {
-    const st = eu.stance || 'assault';
-    if (st === 'assault') return true;
-    if (eu._provoked || eu.hp < eu.maxHp) return true;
-    const hq = B.hqEnemy;
-    if (st === 'hold') return nearestAllyDistTo(eu.x, eu.y) <= 4 || (!!hq && nearestAllyDistTo(hq.x, hq.y) <= 4);
-    if (st === 'guard') return nearestAllyDistTo(eu.x, eu.y) <= 6 || (!!hq && nearestAllyDistTo(hq.x, hq.y) <= 5);
-    if (st === 'skirmish') return nearestAllyDistTo(eu.x, eu.y) <= 8 || (!!hq && nearestAllyDistTo(hq.x, hq.y) <= 7);
+    // v3.6 — 수동 대기(트리거 거리 5~6칸) 폐지: 모든 적이 매 턴 적극적으로 판단·이동한다
     return true;
   }
-  function postScore(st, x, y) {
-    const hq = B.hqEnemy; if (!hq) return -999;
-    const dh = mdist(x, y, hq.x, hq.y); const t = terrAt(x, y);
-    let sc = t.def * 0.6 + (t.def >= 15 ? 18 : 0);
-    if (st === 'hold') { if (dh > 2) return -999; sc += (2 - dh) * 14; }
-    else if (st === 'guard') { if (dh < 2 || dh > 6) sc -= 60; sc -= Math.abs(dh - 4) * 5; }
-    else if (st === 'skirmish') { if (dh < 2 || dh > 7) sc -= 60; sc -= Math.abs(dh - 4) * 4; }
-    return sc;
-  }
-  // 위협이 없을 때: 대장은 본진 2칸 안, 보병 수비대는 본진 앞 3~5칸 방어선, 원거리는 엄폐 지점에서 대기
-  async function defensiveHold(eu, reach) {
-    const st = eu.stance || 'guard';
-    const cur = postScore(st, eu.x, eu.y);
-    let best = null;
-    reach.stand.forEach(function (t) {
-      let s = postScore(st, t[0], t[1]);
-      if (s <= -900) return;
-      s -= t[2] * 0.4;
-      if (!best || s > best.sc) best = { x: t[0], y: t[1], sc: s };
-    });
-    if (best && cur < 0 && (best.x !== eu.x || best.y !== eu.y)) {
-      await moveUnitAnimated(eu, best.x, best.y); renderBattle(); if (B.fx >= 1) await wait(90);
+  // 스마트 타겟 점수 (높을수록 우선 공격) — 킬각 ① → HP 낮은 아군·점사 ② → 상성 우위 약한 상대 ③ → 반격 위험 ④ → 원거리 안전 사거리 ⑤ → 설 자리 ⑥
+  function targetScore(eu, t, tx, ty, ctx) {
+    ctx = ctx || {};
+    const dist = mdist(tx, ty, t.x, t.y);
+    const tdef = (ctx.tdef != null) ? ctx.tdef : terrAt(t.x, t.y).def;
+    const adef = (ctx.adef != null) ? ctx.adef : (((B && B.grid && inBounds(tx, ty)) ? terrAt(tx, ty).def : 0));
+    const threat = (ctx.threatened != null) ? ctx.threatened : (B ? threatenedByAlly(tx, ty) : false);
+    const ratio = t.hp / t.maxHp;
+    const dmg = estimateDamage(eu, t, tdef, { dist: dist });
+    const aff = YG.affinityMul(eu.role, t.role, dist);
+    let sc = 0;
+    // ① 즉시 격파(킬각) 최우선
+    if (dmg >= t.hp) sc += 1000 + Math.round(ratio * 100);
+    else sc += Math.round(dmg * 1.4);
+    // ② HP 비율 낮은 아군 우선 · 잔여 HP 50% 이하 점사
+    sc += Math.round((1 - ratio) * 320);
+    if (ratio <= 0.5) sc += 220;
+    // ③ 상성 우위(+20% 이상)인 약한 상대 우선
+    if (aff >= 1.19) sc += Math.round((aff - 1) * 600);
+    else if (aff < 1) sc -= Math.round((1 - aff) * 500);
+    if (aff >= 1.19 && ratio <= 0.6) sc += 120;
+    // ④ 반격 위험 (실제 반격 가능 여부·피해)
+    const canCounter = (dist <= effRange(t)) && t.role !== 'strategist' && t.role !== 'siege' && t.role !== 'supply' && !(t.confuse > 0);
+    if (canCounter) {
+      const cd = Math.round(estimateDamage(t, eu, adef, { dist: dist }) * 0.7);
+      sc -= cd * 1.1;
+      if (cd >= eu.hp) sc -= eu.commander ? 3000 : 800;   // 반격에 격파될 공격은 대장은 절대 금지
+    } else if (RANGED_ROLES[eu.role]) {
+      sc += 90;   // ⑤ 반격 안 받는 사거리(원거리·책사)
     }
-    return false;
+    if (t.commander) sc += 140;
+    // ⑥ 공격 후 설 자리 안전도·방어 지형
+    if (eu.commander) { if (threat) sc -= 900; sc += adef * 2.2; }
+    else { if (threat) sc -= 70; sc += adef * 1.2; }
+    sc -= dist * 2;
+    return Math.round(sc);
+  }
+  // 대장 ★ 타일 점수: 방어 지형 우선 · 아군 위협 사거리 회피 · 아군과 거리 · 본진 반경 · 내 병사 스크린
+  function commanderTileScore(eu, x, y, ctx) {
+    ctx = ctx || {};
+    const hq = ctx.hq || (B ? B.hqEnemy : null);
+    const def = (ctx.def != null) ? ctx.def : terrAt(x, y).def;
+    const threat = (ctx.threatened != null) ? ctx.threatened : (B ? threatenedByAlly(x, y) : false);
+    const dA = (ctx.nearestAllyDist != null) ? ctx.nearestAllyDist : nearestAllyDistTo(x, y);
+    const low = (ctx.low != null) ? ctx.low : (eu.hp / eu.maxHp <= 0.35);
+    const ownD = (ctx.ownD != null) ? ctx.ownD : ownSoldierDist(eu, x, y);
+    const scr = (ctx.screen != null) ? ctx.screen : screenCount(eu, x, y);
+    const dHq = hq ? mdist(x, y, hq.x, hq.y) : 0;
+    let s = 0;
+    s += def * 3.0;                                 // 성벽·숲·계단·성내·본진 등 방어 보정 높은 칸 우선
+    if (threat) s -= low ? 2200 : 900;              // 아군 위험 사거리에서 최대한 벗어난다
+    s += Math.min(dA, 9) * (low ? 60 : 34);         // 아군과 거리 유지 (HP 낮으면 후퇴 최우선)
+    if (!low) s -= Math.max(0, dHq - 2) * 90;       // 평시: 본진 2칸 안 고수
+    else s -= dHq * 6;                              // 저체력: 안전한 곳으로 후퇴(본진 집착 완화)
+    s -= Math.max(0, ownD - 2) * 26;                // 내 병사들이 곁(2칸 내)에 남도록
+    s += Math.min(scr, 3) * 34;                     // 병사가 대장과 가장 가까운 아군 사이를 막는 스크린
+    if (hq && x === hq.x && y === hq.y) s += 25;    // 본진 타일 자체(깃발) 방어 보너스
+    return Math.round(s);
+  }
+  function attackOptions(eu, reach) {
+    const rng = effRange(eu); const out = []; const bestByTarget = {};
+    const allies = alive('ally'); if (!allies.length) return out;
+    reach.stand.forEach(function (t) {
+      const tx = t[0], ty = t[1];
+      allies.forEach(function (a) {
+        const dist = mdist(tx, ty, a.x, a.y);
+        if (dist > rng) return;
+        const sc = targetScore(eu, a, tx, ty) - t[2] * 0.3;
+        const cur = bestByTarget[a.uid];
+        if (!cur || sc > cur.score) bestByTarget[a.uid] = { t: a, tx: tx, ty: ty, score: sc, cost: t[2] };
+      });
+    });
+    Object.keys(bestByTarget).forEach(function (k) { out.push(bestByTarget[k]); });
+    out.sort(function (a, b) { return b.score - a.score; });
+    return out;
+  }
+  async function aiMoveTo(eu, tx, ty) {
+    if (eu.x === tx && eu.y === ty) return false;
+    await moveUnitAnimated(eu, tx, ty); renderBattle(); if (B.fx >= 1) await wait(70);
+    return true;
+  }
+  function checkAllyHqTaken(eu) {
+    if (isHqAlly(eu.x, eu.y) && !B.hqTaken.ally) { B.hqTaken.ally = true; blog(eu.name + '이(가) 아군 본진을 점령했다!'); }
+  }
+  function bestHealAction(eu, reach) {
+    if (!eu.skills || !eu.skills.length) return null;
+    const healSkill = eu.skills.filter(function (s) { const d = YG.STRATEGIES[s]; return d && d.base === 'resupply' && d.target === 'ally' && eu.mp >= d.mp; }).sort(function (a, b) { return YG.STRATEGIES[b].pow - YG.STRATEGIES[a].pow; })[0];
+    if (!healSkill) return null;
+    const hurt = alive('enemy').filter(function (a) { return a.hp < a.maxHp * (a.commander ? 0.75 : 0.55); });
+    if (!hurt.length) return null;
+    hurt.sort(function (a, b) { return (b.commander ? 1 : 0) - (a.commander ? 1 : 0) || (a.hp / a.maxHp) - (b.hp / b.maxHp); });
+    const tg = hurt[0];
+    const spot = findStratSpot(eu, reach, tg, YG.STRATEGIES[healSkill].range + stratRangeAdd(eu));
+    if (!spot) return null;
+    return { sid: healSkill, tg: tg, spot: spot };
+  }
+  function pickSoldierMoveTile(eu, reach, cmd) {
+    const rng = effRange(eu); const ranged = !!RANGED_ROLES[eu.role];
+    const allies = alive('ally'); if (!allies.length) return null;
+    let best = null;
+    if (ranged && eu.role !== 'supply') {
+      // 원거리·책사·공성: 우선 타겟을 향해 반격 없는 사거리(2~rng) 유지, 아군 위협 범위 회피
+      let bestT = null, bestTS = -1e9;
+      allies.forEach(function (a) {
+        const ratio = a.hp / a.maxHp, aff = YG.affinityMul(eu.role, a.role, 1);
+        const sc = (1 - ratio) * 200 + (ratio <= 0.5 ? 100 : 0) + (aff >= 1.19 ? 150 : 0) + (a.commander ? 60 : 0) - mdist(eu.x, eu.y, a.x, a.y) * 5;
+        if (sc > bestTS) { bestTS = sc; bestT = a; }
+      });
+      reach.stand.forEach(function (t) {
+        const x = t[0], y = t[1]; const dT = mdist(x, y, bestT.x, bestT.y);
+        let sc = 0;
+        if (dT <= rng && dT >= 2) sc += 190;              // 반격 없는 사거리
+        else if (dT === 1) sc -= 60;
+        else sc -= (dT - rng) * 18;
+        if (threatenedByAlly(x, y)) sc -= 260;            // 아군 위협 사거리 회피
+        if (isHqAlly(x, y)) sc += 500;
+        sc += terrAt(x, y).def * 1.0 - t[2] * 0.3;
+        if (cmd && cmd.uid !== eu.uid) sc -= Math.max(0, mdist(x, y, cmd.x, cmd.y) - 6) * 3;
+        if (!best || sc > best.sc) best = { x: x, y: y, sc: sc, mode: 'skirmish-move', targetName: bestT.name };
+      });
+      return best;
+    }
+    if (eu.role === 'supply') {
+      // 수송대: 대장 곁(2칸)에서 안전하게 대기·치유
+      reach.stand.forEach(function (t) {
+        const x = t[0], y = t[1];
+        let sc = (cmd ? -Math.abs(mdist(x, y, cmd.x, cmd.y) - 2) * 26 : 0) - t[2] * 0.3 + terrAt(x, y).def * 1.1;
+        if (threatenedByAlly(x, y)) sc -= 300;
+        if (!best || sc > best.sc) best = { x: x, y: y, sc: sc, mode: 'escort' };
+      });
+      return best;
+    }
+    // 근접(assault): 대장을 노리는 아군이 가까우면 → 그 아군과 대장 사이로 끼어들어 가로막는다. 아니면 → 우선 타겟으로 돌격.
+    const nearCmd = cmd ? allies.filter(function (a) { return mdist(a.x, a.y, cmd.x, cmd.y) <= 7; }) : [];
+    reach.stand.forEach(function (t) {
+      const x = t[0], y = t[1];
+      let sc = terrAt(x, y).def * 0.7 - t[2] * 0.35;
+      if (threatenedByAlly(x, y)) sc -= 40;
+      if (isHqAlly(x, y)) sc += 600;                       // 아군 본진 점령 기회
+      if (nearCmd.length) {
+        let dA = 999, na = null;
+        nearCmd.forEach(function (a) { const d = mdist(x, y, a.x, a.y); if (d < dA) { dA = d; na = a; } });
+        sc -= dA * 16;
+        if (cmd) {
+          const dC = mdist(x, y, cmd.x, cmd.y);
+          const aToC = mdist(na.x, na.y, cmd.x, cmd.y);
+          if (dA < aToC) sc += 45;                         // 대장보다 아군 쪽(앞)에 선다
+          if (dC <= 1) sc -= 24;                           // 대장 바로 옆은 비우고 앞으로 나가 막는다
+          sc -= Math.max(0, dC - 5) * 4;
+        }
+        if (dA <= rng + 1) sc += 60;                       // 다음 턴 바로 요격 가능
+        if (!best || sc > best.sc) best = { x: x, y: y, sc: sc, mode: 'screen', targetName: na.name };
+      } else {
+        let bs = -1e9, bt = null;
+        allies.forEach(function (a) {
+          const ratio = a.hp / a.maxHp, aff = YG.affinityMul(eu.role, a.role, 1);
+          let as = -mdist(x, y, a.x, a.y) * 11 + (1 - ratio) * 160 + (ratio <= 0.5 ? 70 : 0) + (aff >= 1.19 ? 90 : 0) + (a.commander ? 40 : 0);
+          if (mdist(x, y, a.x, a.y) <= rng + 1) as += 70;
+          if (as > bs) { bs = as; bt = a; }
+        });
+        sc += bs;
+        if (cmd && cmd.uid !== eu.uid) sc -= Math.max(0, mdist(x, y, cmd.x, cmd.y) - 8) * 3;
+        if (!best || sc > best.sc) best = { x: x, y: y, sc: sc, mode: 'assault-move', targetName: bt.name };
+      }
+    });
+    return best;
   }
   async function enemyAct(eu) {
     const reach = computeReach(eu);
-    const stance = eu.stance || 'assault';
-    if (!stanceTriggered(eu)) {
-      await defensiveHold(eu, reach);
-      eu.acted = true; renderBattle(); return;
-    }
-    // hold(대장)은 위협을 받아도 본진 2칸 안을 벗어나지 않는다
-    let useReach = reach;
-    if (stance === 'hold' && B.hqEnemy) {
-      const hq = B.hqEnemy;
-      const curIn = mdist(eu.x, eu.y, hq.x, hq.y) <= 2;
-      if (curIn) useReach = { dist: reach.dist, prev: reach.prev, stand: [[eu.x, eu.y, 0]] };
-      else {
-        const inside = reach.stand.filter(function (t) { return mdist(t[0], t[1], hq.x, hq.y) <= 2; });
-        if (inside.length) useReach = { dist: reach.dist, prev: reach.prev, stand: inside };
-      }
-    }
-    const atkMap = computeAttackMap(eu, useReach);
+    if (eu.commander && (eu.stance || 'hold') === 'hold') return await enemyCommanderAct(eu, reach);
+    return await enemySoldierAct(eu, reach);
+  }
+
+  // ---------- 적 대장 ★ — 철벽 보호 ----------
+  async function enemyCommanderAct(eu, reach) {
+    const hq = B.hqEnemy;
+    const ratio = eu.hp / eu.maxHp;
+    const low = ratio <= 0.35;
+    // ① HP가 낮으면 회복·방어 최우선
     if (eu.skills && eu.skills.length) {
-      const hurt = alive('enemy').filter(function (a) { return a.uid !== eu.uid && a.hp < a.maxHp * 0.6; });
       const healSkill = eu.skills.filter(function (s) { const d = YG.STRATEGIES[s]; return d && d.base === 'resupply' && d.target === 'ally' && eu.mp >= d.mp; }).sort(function (a, b) { return YG.STRATEGIES[b].pow - YG.STRATEGIES[a].pow; })[0];
-      if (hurt.length && healSkill && eu.mp >= YG.STRATEGIES[healSkill].mp) {
-        hurt.sort(function (a, b) { return a.hp / a.maxHp - b.hp / b.maxHp; });
-        const tg = hurt[0]; const spot = findStratSpot(eu, useReach, tg, YG.STRATEGIES[healSkill].range);
-        if (spot && Math.random() < 0.7) {
-          eu.x = spot.x; eu.y = spot.y; syncPx(eu); renderBattle(); if (B.fx >= 1) await wait(120);
-          await doStrategy(eu, healSkill, tg, { auto: true });
+      if (healSkill) {
+        const hurt = alive('enemy').filter(function (a) { return a.hp < a.maxHp * (a === eu ? (low ? 0.7 : 0.55) : (a.commander ? 0.75 : 0.55)); });
+        if (hurt.length) {
+          hurt.sort(function (a, b) { return (a === eu ? -1 : 0) - (b === eu ? -1 : 0) || (a.commander ? -1 : 0) - (b.commander ? -1 : 0) || (a.hp / a.maxHp) - (b.hp / b.maxHp); });
+          const tg = hurt[0]; const spot = findStratSpot(eu, reach, tg, YG.STRATEGIES[healSkill].range + stratRangeAdd(eu));
+          if (spot) {
+            await aiMoveTo(eu, spot.x, spot.y);
+            await doStrategy(eu, healSkill, tg, { auto: true });
+            aiLog({ turn: B.turn, uid: eu.uid, name: eu.name, commander: true, action: 'heal', skill: healSkill, target: tg.name, hpRatio: Math.round(ratio * 100) / 100, tile: [eu.x, eu.y] });
+            eu.acted = true; renderBattle(); return;
+          }
+        }
+      }
+      const defBuff = eu.skills.filter(function (s) { const d = YG.STRATEGIES[s]; return d && d.base === 'defUp' && d.target === 'self' && eu.mp >= d.mp; }).sort(function (a, b) { return YG.STRATEGIES[b].pow - YG.STRATEGIES[a].pow; })[0];
+      if (defBuff && (low || (threatenedByAlly(eu.x, eu.y) && ratio < 0.75))) {
+        await doStrategy(eu, defBuff, eu, { auto: true });
+        aiLog({ turn: B.turn, uid: eu.uid, name: eu.name, commander: true, action: 'guard', skill: defBuff, hpRatio: Math.round(ratio * 100) / 100, tile: [eu.x, eu.y] });
+        eu.acted = true; renderBattle(); return;
+      }
+      const atkSkills = eu.skills.filter(function (s) { const d = YG.STRATEGIES[s]; return d && d.target === 'enemy' && eu.mp >= d.mp; });
+      if (atkSkills.length && !low) {
+        let bestS = null, bestF = null, bestSpot = null, bestSid = null;
+        atkSkills.forEach(function (sid) {
+          const rng = YG.STRATEGIES[sid].range + stratRangeAdd(eu);
+          alive('ally').forEach(function (f) {
+            const spot = findStratSpot(eu, reach, f, rng); if (!spot) return;
+            if (hq && mdist(spot.x, spot.y, hq.x, hq.y) > 2) return;      // 대장은 본진 2칸 반경을 지킨다
+            if (threatenedByAlly(spot.x, spot.y)) return;                 // 안전한 자리에서만
+            const sc = targetScore(eu, f, spot.x, spot.y);
+            if (!bestS || sc > bestS.sc) { bestS = { sc: sc, sid: sid, f: f, spot: spot }; }
+          });
+        });
+        if (bestS && bestS.sc > -200 && Math.random() < 0.7) {
+          await aiMoveTo(eu, bestS.spot.x, bestS.spot.y);
+          await doStrategy(eu, bestS.sid, bestS.f, { auto: true });
+          aiLog({ turn: B.turn, uid: eu.uid, name: eu.name, commander: true, action: 'strategy', skill: bestS.sid, target: bestS.f.name, score: bestS.sc, tile: [eu.x, eu.y] });
           eu.acted = true; renderBattle(); return;
         }
       }
-      const atkSkills = eu.skills.filter(function (s) { const d = YG.STRATEGIES[s]; return d.target === 'enemy' && eu.mp >= d.mp; });
-      if (atkSkills.length && Math.random() < 0.62) {
-        let bestF = null, bestSpot = null, bestSc = -1, bestSid = null;
+    }
+    // ② 이동·공격: 허용 반경(평시 본진 2칸 · 저체력이면 탈출 우선) 안에서 타일 점수 + 공격 점수 종합
+    let stands = low ? reach.stand.slice() : reach.stand.filter(function (t) { return !hq || mdist(t[0], t[1], hq.x, hq.y) <= 2; });
+    if (!stands.length) stands = reach.stand.slice();
+    // 평시에도 본진 2칸 안이 전부 아군 위협 사거리라면 → 본진 4칸 안의 '안전한' 칸까지 후퇴 후보 확장 (아군 위협 사거리에서 최대한 벗어난다)
+    if (!low && hq && stands.length && !stands.some(function (t) { return !threatenedByAlly(t[0], t[1]); })) {
+      const wide = reach.stand.filter(function (t) { return mdist(t[0], t[1], hq.x, hq.y) <= 4 && !threatenedByAlly(t[0], t[1]); });
+      if (wide.length) stands = wide;
+    }
+    let best = null;
+    stands.forEach(function (t) {
+      const base = commanderTileScore(eu, t[0], t[1]) - t[2] * 0.25;
+      if (!best || base > best.total) best = { x: t[0], y: t[1], total: base, base: base, atk: null };
+      alive('ally').forEach(function (a) {
+        if (mdist(t[0], t[1], a.x, a.y) > effRange(eu)) return;
+        const sc = targetScore(eu, a, t[0], t[1]);
+        const total = base + sc;
+        if (total > best.total) best = { x: t[0], y: t[1], total: total, base: base, atk: a, atkScore: sc };
+      });
+    });
+    if (!best) { eu.acted = true; renderBattle(); return; }
+    const moved = (best.x !== eu.x || best.y !== eu.y);
+    if (moved) await aiMoveTo(eu, best.x, best.y);
+    if (best.atk) {
+      const atk = best.atk;
+      const preRatio = Math.round(atk.hp / atk.maxHp * 100) / 100;
+      const preAlive = atk.alive;
+      await doAttack(eu, atk, { auto: true });
+      aiLog({ turn: B.turn, uid: eu.uid, name: eu.name, commander: true, action: 'attack', target: atk.name, targetHpRatio: preRatio, killed: !atk.alive, score: best.atkScore, hpRatio: Math.round(ratio * 100) / 100, tile: [eu.x, eu.y], threatened: threatenedByAlly(eu.x, eu.y) });
+    } else {
+      aiLog({ turn: B.turn, uid: eu.uid, name: eu.name, commander: true, action: moved ? 'reposition' : 'hold', hpRatio: Math.round(ratio * 100) / 100, low: low, tile: [eu.x, eu.y], threatened: threatenedByAlly(eu.x, eu.y), dAlly: nearestAllyDistTo(eu.x, eu.y), dHq: hq ? mdist(eu.x, eu.y, hq.x, hq.y) : null, screen: screenCount(eu, eu.x, eu.y) });
+    }
+    eu.acted = true; renderBattle();
+  }
+
+  // ---------- 적 일반 병사 — 전략적·공격적 + 대장 엄호 ----------
+  async function enemySoldierAct(eu, reach) {
+    const stance = eu.stance || 'assault';
+    // ① 책략: 힐(대장 우선) → 공격 책략(스마트 점수) → 자기 강화
+    if (eu.skills && eu.skills.length) {
+      const heal = bestHealAction(eu, reach);
+      if (heal && Math.random() < 0.85) {
+        await aiMoveTo(eu, heal.spot.x, heal.spot.y);
+        await doStrategy(eu, heal.sid, heal.tg, { auto: true });
+        aiLog({ turn: B.turn, uid: eu.uid, name: eu.name, action: 'heal', skill: heal.sid, target: heal.tg.name, tile: [eu.x, eu.y] });
+        eu.acted = true; renderBattle(); return;
+      }
+      const atkSkills = eu.skills.filter(function (s) { const d = YG.STRATEGIES[s]; return d && d.target === 'enemy' && eu.mp >= d.mp; });
+      if (atkSkills.length && Math.random() < 0.72) {
+        let bestF = null, bestSpot = null, bestSc = -1e9, bestSid = null;
         atkSkills.forEach(function (sid) {
-          const rng = YG.STRATEGIES[sid].range;
+          const rng = YG.STRATEGIES[sid].range + stratRangeAdd(eu);
           alive('ally').forEach(function (f) {
-            const spot = findStratSpot(eu, useReach, f, rng); if (!spot) return;
-            const sc = (f.atk * 0.5 + f.hp * 0.25) + (f.commander ? 90 : 0) + (f.role === 'strategist' || f.role === 'supply' ? 25 : 0) + Math.random() * 20;
+            const spot = findStratSpot(eu, reach, f, rng); if (!spot) return;
+            const sc = targetScore(eu, f, spot.x, spot.y) + (threatenedByAlly(spot.x, spot.y) ? -120 : 0);
             if (sc > bestSc) { bestSc = sc; bestF = f; bestSpot = spot; bestSid = sid; }
           });
         });
-        if (bestF && bestSpot) {
-          eu.x = bestSpot.x; eu.y = bestSpot.y; syncPx(eu); renderBattle(); if (B.fx >= 1) await wait(120);
+        if (bestF && bestSpot && bestSc > 60) {
+          await aiMoveTo(eu, bestSpot.x, bestSpot.y);
           await doStrategy(eu, bestSid, bestF, { auto: true });
+          aiLog({ turn: B.turn, uid: eu.uid, name: eu.name, action: 'strategy', skill: bestSid, target: bestF.name, score: Math.round(bestSc), tile: [eu.x, eu.y] });
           eu.acted = true; renderBattle(); return;
         }
       }
-      const selfBuff = eu.skills.filter(function (s) { const d = YG.STRATEGIES[s]; return d.target === 'self' && eu.mp >= d.mp; })[0];
-      if (selfBuff && Math.random() < 0.35) {
+      const selfBuff = eu.skills.filter(function (s) { const d = YG.STRATEGIES[s]; return d && d.target === 'self' && eu.mp >= d.mp; })[0];
+      const nearForBuff = nearestAllyDistTo(eu.x, eu.y) <= 8;
+      if (selfBuff && nearForBuff && !(eu.buff && eu.buff.turns > 0) && Math.random() < 0.45) {
         await doStrategy(eu, selfBuff, eu, { auto: true });
+        aiLog({ turn: B.turn, uid: eu.uid, name: eu.name, action: 'buff', skill: selfBuff, tile: [eu.x, eu.y] });
         eu.acted = true; renderBattle(); return;
       }
     }
-    const cand = Object.keys(atkMap).map(function (uid) { return { t: unitByUid(uid), tile: atkMap[uid] }; }).filter(function (c) { return c.t && c.t.alive; });
-    if (cand.length) {
-      cand.sort(function (a, b) {
-        const ka = (a.t.hp <= a.t.maxHp * 0.35 ? -1000 : 0) + (a.t.commander ? -200 : 0) + a.t.hp / a.t.maxHp * 100;
-        const kb = (b.t.hp <= b.t.maxHp * 0.35 ? -1000 : 0) + (b.t.commander ? -200 : 0) + b.t.hp / b.t.maxHp * 100;
-        return ka - kb;
-      });
-      const p = cand[0];
-      if (eu.x !== p.tile.tx || eu.y !== p.tile.ty) { const mv = await moveUnitAnimated(eu, p.tile.tx, p.tile.ty); }
-      renderBattle(); if (B.fx >= 1) await wait(110);
-      await doAttack(eu, p.t, { auto: true });
+    // ② 공격 가능한 아군을 스마트 점수로 고른다 (킬각 → HP 낮은 아군 점사 → 상성 우위 약한 상대)
+    const opts = attackOptions(eu, reach);
+    if (opts.length) {
+      const p = opts[0];
+      if (p.tx !== eu.x || p.ty !== eu.y) await aiMoveTo(eu, p.tx, p.ty);
+      checkAllyHqTaken(eu);
+      const t = p.t; const ratio = t.hp / t.maxHp;
+      const aff = YG.affinityMul(eu.role, t.role, mdist(eu.x, eu.y, t.x, t.y));
+      await doAttack(eu, t, { auto: true });
+      aiLog({ turn: B.turn, uid: eu.uid, name: eu.name, action: 'attack', target: t.name, targetHpRatio: Math.round(ratio * 100) / 100, killed: !t.alive, aff: Math.round(aff * 100) / 100, score: p.score, tile: [eu.x, eu.y], stance: stance });
       eu.acted = true; renderBattle(); return;
     }
-    const targets = alive('ally'); if (!targets.length) { eu.acted = true; return; }
-    let best = null;
-    useReach.stand.forEach(function (t) {
-      let md = 99; targets.forEach(function (a) { md = Math.min(md, mdist(a.x, a.y, t[0], t[1])); });
-      const sc = md * 10 + t[2] - terrAt(t[0], t[1]).def * 0.04 + Math.random() * 0.4;
-      if (!best || sc < best.sc) best = { x: t[0], y: t[1], sc: sc };
-    });
-    if (best && (best.x !== eu.x || best.y !== eu.y)) { await moveUnitAnimated(eu, best.x, best.y); renderBattle(); if (B.fx >= 1) await wait(120); }
-    if (isHqAlly(eu.x, eu.y) && !B.hqTaken.ally) { B.hqTaken.ally = true; blog(eu.name + '이(가) 아군 본진을 점령했다!'); }
+    // ③ 공격 불가 → 전략적 재배치 (근접=대장 앞 가로막기·요격 / 원거리=반격 없는 사거리 확보)
+    const cmd = commander('enemy');
+    const tile = pickSoldierMoveTile(eu, reach, cmd);
+    if (tile && (tile.x !== eu.x || tile.y !== eu.y)) {
+      await aiMoveTo(eu, tile.x, tile.y);
+      aiLog({ turn: B.turn, uid: eu.uid, name: eu.name, action: tile.mode || 'move', target: tile.targetName || null, score: Math.round(tile.sc), tile: [eu.x, eu.y], stance: stance });
+    }
+    checkAllyHqTaken(eu);
     const adj = alive('ally').filter(function (a) { return dist(a, eu) === 1; });
     if (adj.length && !eu.dueledOnce && Math.random() < 0.22) {
       adj.sort(function (a, b) { return (b.commander ? 1 : 0) - (a.commander ? 1 : 0) || b.war - a.war; });
@@ -2356,7 +2595,7 @@
     let retreated = 0, freed = 0;
     const S = C.state();
     const adjOwn = YG.CASTLES.filter(function (c) { return YG.castleById[castleId].adj.indexOf(c.id) >= 0 && S.castles[c.id].owner === oldOwner; });
-    YG.OFFICER_IDS.forEach(function (id) {
+    C.allOfficerIds().forEach(function (id) {
       const rt = S.officers[id];
       if (rt.status !== 'faction' || rt.lord !== oldOwner) return;
       if ((rt.cityId || rt.castle) !== castleId) return;
@@ -2374,7 +2613,7 @@
     const S = C.state();
     const adjMine = YG.CASTLES.filter(function (c) { return YG.castleById[castleId].adj.indexOf(c.id) >= 0 && S.castles[c.id].owner === S.playerFaction; });
     let retreat = 0, capturedN = 0;
-    YG.OFFICER_IDS.forEach(function (id) {
+    C.allOfficerIds().forEach(function (id) {
       const rt = S.officers[id];
       if (rt.status !== 'player') return;
       if ((rt.cityId || rt.castle) !== castleId) return;
@@ -2411,11 +2650,11 @@
         const destroyed = C.castlesOf(oldOwner).length === 0;
         if (destroyed) {
           // 세력 멸망 — 남은 장수 전원 포로(군주 포함 → 일반 포로처럼 등용 가능)
-          YG.OFFICER_IDS.forEach(function (id) {
+          C.allOfficerIds().forEach(function (id) {
             const r = S.officers[id];
             if (r.status === 'faction' && r.lord === oldOwner && !dedup[id]) { dedup[id] = 1; captured.push(id); }
           });
-          YG.OFFICER_IDS.forEach(function (id) {
+          C.allOfficerIds().forEach(function (id) {
             const r = S.officers[id];
             if (r.status === 'faction' && r.lord === oldOwner) { r.cityId = null; r.castle = null; }
           });
@@ -2430,7 +2669,7 @@
           const rt = S.officers[u.officerId]; if (!rt || rt.status !== 'player') return;
           if (u.alive) { rt.cityId = B.castleId; rt.castle = B.castleId; movedTo++; }
         });
-        YG.OFFICER_IDS.forEach(function (id) {
+        C.allOfficerIds().forEach(function (id) {
           const r = S.officers[id];
           if (r.status === 'captured' && r.capturedBy === oldOwner) { r.status = 'player'; r.capturedBy = null; B.freedAllies.push(id); const home = C.defaultCity(); r.cityId = home; r.castle = home; }
         });
@@ -2438,7 +2677,7 @@
         C.addLog(S, cd.name + '을(를) 점령하였다! ' + YG.FACTIONS[oldOwner].name + '의 ' + cd.name + '이(가) ' + pfName + '의 손에 들어왔다.', 'good');
         if (movedTo) C.addLog(S, '출격에 참여한 장수 ' + movedTo + '명이 ' + cd.name + '으로 이동해 주둔한다.', 'info');
         title = cd.name + ' 점령!';
-        text = '승리 — ' + cd.name + '이(가) ' + pfName + '의 성이 되었다.';
+        text = (B.stage === 'field' && B._fieldCommanderKill ? '승리 — 적 대장(★) 격파! ' : '승리 — ') + cd.name + '이(가) ' + pfName + '의 성이 되었다.';
         if (movedTo) text += ' 출격한 장수 ' + movedTo + '명이 ' + cd.name + '으로 옮겨 주둔한다.';
         if (destroyed) text += ' ' + YG.FACTIONS[oldOwner].name + '은(는) 이로써 멸망했다! 군주를 포함한 남은 장수들은 모두 포로가 되었다.';
         if (B.stage === 'siege') text += ' 적 본진을 함락한 뒤 공성전까지 돌파했다!';
@@ -2464,7 +2703,7 @@
         }
         captured = captured.filter(function (id) { return id !== req.leaderId; });
         captured.forEach(function (id) { const r = S.officers[id]; if (r.status !== 'player' && r.status !== 'absent' && r.status !== 'tavern') { r.status = 'prisoner'; r.cityId = null; r.castle = null; } });
-        YG.OFFICER_IDS.forEach(function (id) {
+        C.allOfficerIds().forEach(function (id) {
           const r = S.officers[id];
           if (r.status === 'captured' && r.capturedBy === req.type) { r.status = 'player'; r.capturedBy = null; B.freedAllies.push(id); const home = C.defaultCity(); r.cityId = home; r.castle = home; }
         });
@@ -2617,7 +2856,10 @@
   Battle.stanceForEnemy = stanceForEnemy;
   Battle.stanceTriggered = stanceTriggered;
   Battle.undoMove = undoMove;
-  Battle.AI_STANCES = ['hold', 'guard', 'skirmish', 'assault'];
+  Battle.AI_STANCES = ['hold', 'assault', 'skirmish'];
+  Battle.aiTargetScore = targetScore;
+  Battle.aiCommanderTileScore = commanderTileScore;
+  Battle.aiAttackOptions = attackOptions;
 
   // ---------- 테스트/디버그 훅 ----------
   Battle.debug = {
@@ -2632,6 +2874,7 @@
     tileClick: handleClickTile, render: renderBattle, finishUnitTurn: finishUnitTurn, fitField: resizeStage, duelWinProb: duelWinProb,
     calcDamage: calcDamage, computeStratTiles: computeStratTiles, stratTargetsFromSelect: stratTargetsFromSelect, beginSiegeStage: beginSiegeStage,
     captureHQ: Battle.captureHQ, finishBattle: finishBattle, showResultModal: showResultModal, prisonerButtons: prisonerButtons,
+    targetScore: targetScore, commanderTileScore: commanderTileScore, attackOptions: attackOptions, threat: allyThreatMap, aiLog: function () { return B ? (B.aiLog || []) : []; },
     previewData: previewData, confirmAttack: confirmPendingAttack, moveUnitAnimated: moveUnitAnimated, finishUnitTurn2: finishUnitTurn,
     setFx: function (n) { if (B) { B.fx = Number(n); renderBattle(); } },
     setWeather: function (w) { if (B && V3.weather[w]) { B.weather = w; renderBattle(); } },

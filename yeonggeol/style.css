@@ -477,6 +477,17 @@ svg.pt-svg{display:block;width:100%;height:100%}
 .rq-info{font-size:12px;color:#d5c7a4}
 .rq-reward{font-size:11.5px;color:#b9ab8a;margin:2px 0 8px}
 .rq-cap{color:#9fe0a8;font-weight:700}
+/* v3.6 — 의뢰 네임드/무명 구분 뱃지 */
+.req-card.named{border-color:#c9a24b;box-shadow:0 0 0 1px rgba(255,226,122,.18) inset}
+.req-card.named.type-bandit,.req-card.named.type-pirate,.req-card.named.type-tribal{border-left-width:5px}
+.rq-castle{color:#a9d7ff;font-weight:700}
+.rq-tagline{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:3px 0 2px;font-size:11.5px}
+.rq-named{display:inline-block;padding:2px 7px;border-radius:999px;background:rgba(255,226,122,.16);border:1px solid #e9c56b;color:#ffe27a;font-weight:800}
+.rq-generic{display:inline-block;padding:2px 7px;border-radius:999px;background:rgba(150,170,200,.14);border:1px dashed rgba(190,205,225,.55);color:#cfd8e6;font-weight:700}
+.rq-home{font-size:10.5px;color:#c8b78e}
+.dt-list.rq-tagline{font-size:11px}
+.dt-list.rq-tagline.named{color:#ffe27a}
+.dt-list.rq-tagline.generic{color:#cfd8e6}
 .req-card .btn{width:100%}
 .atk-list{display:flex;flex-direction:column;gap:7px}
 .atk-card{display:flex;align-items:center;gap:9px;text-align:left;padding:8px;background:rgba(8,14,24,.6);border:1.5px solid var(--fc,#8a6a2c);border-radius:10px;color:var(--ink);cursor:pointer}

@@ -7,7 +7,7 @@
 (function (root) {
   'use strict';
   const YG = root.YG = root.YG || {};
-  YG.VERSION = 'v3.5';
+  YG.VERSION = 'v3.6';
   YG.GAME_TITLE = '가바보영걸삼국';
   YG.START = { year: 194, month: 1, gold: 1200 };
   YG.MAX_TURNS = 30;
@@ -778,14 +778,47 @@
     ]
   };
 
+  // v3.6 — 의뢰는 플레이어가 차지한 '마을(성)' 단위로 발생한다: 그 성에 연고를 둔 미등장 네임드 장수가 있으면
+  //        '네임드 출현' 의뢰, 없으면 '일반 ○○ 두목 (무명 장수)' 의뢰가 발생한다.
   YG.REQUEST_TYPES = {
-    bandit: { id: 'bandit', name: '산적 침입', where: ['서주 북쪽 산길', '진류 서쪽 협곡', '양양 산간', '한중 옛 길', '북평 관문', '영릉 산길'], verb: '산적 두목', map: 'forest', generic: ['산적 졸개', '산적 창병', '산적 궁수', '산적 괴수'], lines: [0, 1, 5, 0] },
-    pirate: { id: 'pirate', name: '해적 침입', where: ['장강 하류', '회계 연안', '하비 수로', '강릉 포구', '시상 수군', '남해 포구'], verb: '해적 두목', map: 'river', generic: ['수적 졸개', '수적 창병', '수적 궁수', '수적 괴수'], lines: [0, 1, 5, 0] },
-    tribal: { id: 'tribal', name: '이민족 침범', where: ['북방 초원', '서량 변경', '남만 밀림', '요동 벌판', '건녕 산악'], verb: '이민족 맹장', map: 'tribal', generic: ['오환 기병', '선비 궁기병', '흉노 돌격병', '강족 창병'], lines: [3, 6, 4, 1] }
+    bandit: { id: 'bandit', name: '산적 침입', where: ['서주 북쪽 산길', '진류 서쪽 협곡', '양양 산간', '한중 옛 길', '북평 관문', '영릉 산길'], verb: '산적 두목', map: 'forest', generic: ['산적 졸개', '산적 창병', '산적 궁수', '산적 괴수'], lines: [0, 1, 5, 0],
+      suffix: '산길', genericName: '무명 산적 두목', genericLabel: '일반 산적 두목 (무명 장수)', leaderLine: 0,
+      genericDesc: '이름 없이 산길을 점거한 산적 두목 — 토벌하면 주점에서 금화로 등용할 수 있다' },
+    pirate: { id: 'pirate', name: '해적 침입', where: ['장강 하류', '회계 연안', '하비 수로', '강릉 포구', '시상 수군', '남해 포구'], verb: '해적 두목', map: 'river', generic: ['수적 졸개', '수적 창병', '수적 궁수', '수적 괴수'], lines: [0, 1, 5, 0],
+      suffix: '수로', genericName: '무명 해적 두목', genericLabel: '일반 해적 두목 (무명 장수)', leaderLine: 1,
+      genericDesc: '이름 없이 수로를 노리는 해적 두목 — 토벌하면 주점에서 금화로 등용할 수 있다' },
+    tribal: { id: 'tribal', name: '이민족 침범', where: ['북방 초원', '서량 변경', '남만 밀림', '요동 벌판', '건녕 산악'], verb: '이민족 맹장', map: 'tribal', generic: ['오환 기병', '선비 궁기병', '흉노 돌격병', '강족 창병'], lines: [3, 6, 4, 1],
+      suffix: '변경', genericName: '무명 이민족 맹장', genericLabel: '일반 이민족 맹장 (무명 장수)', leaderLine: 3,
+      genericDesc: '이름 없이 변경을 노략질하는 이민족 맹장 — 토벌하면 주점에서 금화로 등용할 수 있다' }
   };
 
   YG.castleById = {};
   YG.CASTLES.forEach(function (c) { YG.castleById[c.id] = c; });
+
+  // ------------------------------------------------------------
+  //  v3.6 — 의뢰 네임드 장수 연고지(homeCities)
+  //  · 각 네임드 산적·해적·이민족 두목은 자기 연고 성을 플레이어가 차지했을 때에만 그 성의 의뢰에 등장한다.
+  //  · 지도(42성)에 汝南(여남)이 없으므로, 지리상 가장 가까운 실재 성 新野(xinye)를 여남의 대체 성으로 쓴다.
+  //  · 등용·포로·사망·다른 활성 의뢰에 이미 있는 장수는 Core.isOfficerAvailable 전역 검사로 어느 성에서도 재등장하지 않는다.
+  // ------------------------------------------------------------
+  YG.REQUEST_HOME = {
+    zhouchang: { home: '여남', cities: ['xinye'], note: '여남(汝南) — 맵에 없어 가장 가까운 성 신야로 대체' },
+    liaohua:   { home: '여남', cities: ['xinye'], note: '여남(汝南) — 맵에 없어 가장 가까운 성 신야로 대체' },
+    guanhai:   { home: '북해', cities: ['beihai'], note: '청주 황건적 — 북해를 포위했다' },
+    simaju:    { home: '하동', cities: ['jinyang'], note: '백파적 — 하동·병주 변경, 병주 진양으로 매핑' },
+    zhangkai:  { home: '서주', cities: ['xuzhou'], note: '서주 목사 도겸의 도위' },
+    yanbaihu:  { home: '오군', cities: ['wujun'], note: '오군의 호족 세력' },
+    wanglang:  { home: '회계', cities: ['kuaiji'], note: '회계 태수' },
+    ganning:   { home: '파군', cities: ['jiangzhou'], note: '익주 파군 임강 — 파촉 동쪽 강주로 매핑' },
+    menghuo:   { home: '남중', cities: ['jianning'], note: '남만의 대왕 — 남중 건녕' },
+    zhurong:   { home: '남중', cities: ['jianning'], note: '남만의 여제 — 남중 건녕' }
+  };
+  Object.keys(YG.REQUEST_HOME).forEach(function (id) {
+    const o = YG.OFF[id], h = YG.REQUEST_HOME[id];
+    if (!o) throw new Error('REQUEST_HOME unknown officer ' + id);
+    h.cities.forEach(function (cid) { if (!YG.castleById[cid]) throw new Error('REQUEST_HOME unknown castle ' + cid); });
+    o.homeCities = h.cities.slice(); o.homeLabel = h.home; o.homeNote = h.note;
+  });
 
   // 소유 맵 생성 헬퍼: { 세력: [성 id...] } → { 성 id: 세력 }
   function buildOwner(byFaction) {
