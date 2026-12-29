@@ -1067,9 +1067,9 @@ svg.pt-svg{display:block;width:100%;height:100%}
 .bt3-hint:empty{display:none}
 .bt3-log{position:absolute;left:10px;bottom:8px;max-width:44vw;display:flex;flex-direction:column;gap:2px;font-size:11px;color:#e8dcc2;text-shadow:0 1px 2px #000}
 .bt3-log div{background:rgba(12,9,5,.62);border-left:2px solid rgba(226,189,107,.6);padding:1px 7px;border-radius:0 5px 5px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bt3-actions{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;padding:6px 8px;border-radius:13px;background:linear-gradient(180deg,rgba(40,31,20,.95),rgba(15,12,8,.95));border:1.5px solid var(--gold);box-shadow:0 6px 22px rgba(0,0,0,.65);max-width:calc(100vw - 16px);z-index:12}
+.bt3-actions{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;padding:6px 8px;border-radius:13px;background:linear-gradient(180deg,rgba(40,31,20,.95),rgba(15,12,8,.95));border:1.5px solid var(--gold);box-shadow:0 6px 22px rgba(0,0,0,.65);max-width:calc(100vw - 16px);width:max-content;z-index:12}
 .bt3-actions:empty{display:none}
-.bt3-actions .bt3-hint{position:static;transform:none;max-width:none;font-size:12px;padding:4px 10px;background:rgba(0,0,0,.25);border-color:rgba(226,189,107,.25);box-shadow:none}
+.bt3-actions .bt3-hint{position:static;transform:none;max-width:none;font-size:12px;padding:4px 10px;background:rgba(0,0,0,.25);border-color:rgba(226,189,107,.25);box-shadow:none;word-break:keep-all;overflow-wrap:normal}
 .bt3-actions .btn{min-height:40px}
 .bt3-zoom{position:absolute;right:10px;bottom:14px;display:flex;flex-direction:column;gap:6px;z-index:11}
 .bt3-zoom button{width:38px;height:38px;border-radius:10px;border:1px solid var(--gold);color:#f5e8c8;font-size:18px;font-weight:900;background:rgba(20,16,10,.9);box-shadow:0 3px 8px rgba(0,0,0,.5);cursor:pointer;font-family:inherit}
@@ -1117,6 +1117,12 @@ svg.pt-svg{display:block;width:100%;height:100%}
 .mv-dest small{color:#c9b98f;font-weight:700}
 .mv-dest.cur{opacity:.5;border-style:dashed;cursor:default}
 .mv-hint{font-size:12px;color:#c9b98f;margin-top:6px}
+.mv-note{margin:8px 0 2px;padding:7px 10px;border-radius:8px;border:1.5px solid rgba(226,189,107,.45);background:rgba(20,30,48,.65);font-size:12px;font-weight:800;color:#e9dcc1;line-height:1.4;word-break:keep-all}
+.mv-note.warn{border-color:rgba(255,150,90,.65);background:rgba(70,34,14,.65);color:#ffd5a8}
+.mv-gh .mv-iso{color:#ffb37a;font-weight:800}
+.mv-card:disabled{opacity:.45;filter:grayscale(.5);cursor:not-allowed}
+.mv-dest:disabled{opacity:.45;cursor:not-allowed}
+.act-btn:disabled,.act-btn.dim{opacity:.5;filter:grayscale(.45);cursor:not-allowed}
 
 @media (max-width:899px){
   .bt3-sub{display:none}
@@ -1138,9 +1144,10 @@ svg.pt-svg{display:block;width:100%;height:100%}
   .bt3-ti .ti-name{font-size:12px}
   .bt3-ti .ti-sub{font-size:9.5px;margin-top:0}
   .bt3-ti .ti-extra{display:none}
-  .bt3-card{top:68px;left:6px;right:auto;width:calc(100vw - 12px);max-width:250px;padding:4px 5px;gap:5px;border-radius:8px;align-items:center}
-  .bt3-port{width:34px;height:44px}
-  .bt3-side{font-size:7px;padding:0 3px;left:1px;top:1px}
+  .bt3-card{top:68px;left:6px;right:auto;width:calc(100vw - 12px);max-width:254px;padding:4px 5px;gap:5px;border-radius:8px;align-items:center}
+  .bt3-port{width:40px;height:50px;flex:0 0 40px;overflow:hidden;border-radius:5px}
+  .bt3-port-in{border-width:1.5px;border-radius:5px}
+  .bt3-side{font-size:6.2px;font-weight:900;padding:0;left:0;right:0;top:auto;bottom:0;text-align:center;line-height:1.5;letter-spacing:-.1px;white-space:nowrap;border-radius:0 0 4px 4px;max-width:100%;overflow:hidden;box-shadow:none;text-shadow:0 1px 1px rgba(0,0,0,.7)}
   .bt3-cbody{gap:1px}
   .bt3-chead b{font-size:13px}
   .bt3-lv{font-size:9px;padding:0 4px}
@@ -1156,7 +1163,7 @@ svg.pt-svg{display:block;width:100%;height:100%}
   .bt3-tools{display:none}
   .bt3-cond{display:none}
   .bt3-hud > .bt3-hint{display:none}
-  .bt3-actions > .bt3-hint{order:-1;flex:1 1 100%;text-align:center;white-space:normal}
+  .bt3-actions > .bt3-hint{order:-1;flex:1 1 100%;text-align:center;white-space:normal;word-break:keep-all;font-size:11.5px;padding:3px 8px}
   .bt3-log{display:none}
   .bt3-actions{bottom:6px;gap:4px;padding:4px 5px;border-radius:11px}
   .bt3-actions .btn{font-size:11.5px;padding:7px 10px;min-height:38px}

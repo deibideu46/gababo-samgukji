@@ -7,7 +7,7 @@
   'use strict';
   const YG = root.YG;
   const OFF = YG.OFF, ITEMS = YG.ITEMS, CLASS_LINES = YG.CLASS_LINES;
-  const SAVE_KEY = 'yg_save_v3', SET_KEY = 'yg_settings_v2';
+  const SAVE_KEY = 'yg_save_v3', SET_KEY = 'yg_settings_v3'; // v3.3: 설정 키 갱신 — 기본 BGM ON(이전 버전에서 저장된 BGM OFF 값 무시)
 
   const Core = YG.Core = {};
 
@@ -42,7 +42,7 @@
   };
 
   // ---------- 설정 & 소리 ----------
-  let settings = { sound: true, bgm: true, fx: 1 };
+  let settings = { sound: true, bgm: true, fx: 1 }; // v3.3: 기본 BGM ON
   try { const raw = localStorage.getItem(SET_KEY); if (raw) settings = Object.assign(settings, JSON.parse(raw)); } catch (e) { }
   Core.settings = function () { return settings; };
   function saveSettings() { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (e) { } }
@@ -529,18 +529,28 @@
     if (kind === 'defense') return castleId ? Core.playerGarrison(castleId) : [];
     return Core.playerOfficers().map(function (rt) { return rt.id; });
   };
-  // v3.2 — 장수 이동(재배치): 내 성 ↔ 내 다른 성, 무료(행동 횟수 차감 없음)
+  // v3.3 — 장수 이동(재배치): 인접한 아군 성으로만, 1회 이동에 행동 1 소모
+  Core.adjacentAllyCities = function (castleId) {
+    if (!S || !S.castles[castleId] || S.castles[castleId].owner !== S.playerFaction) return [];
+    const cd = YG.castleById[castleId];
+    if (!cd || !cd.adj) return [];
+    return cd.adj.filter(function (id) { return id !== castleId && S.castles[id] && S.castles[id].owner === S.playerFaction; });
+  };
   Core.moveOfficer = function (id, toCityId) {
-    const rt = S.officers[id];
+    const rt = S && S.officers ? S.officers[id] : null;
     if (!rt || rt.status !== 'player') return { ok: false, why: '아군 장수가 아니다' };
     const cur = Core.officerCity(rt);
     if (!cur || !S.castles[cur] || S.castles[cur].owner !== S.playerFaction) return { ok: false, why: '주둔지가 없다' };
     if (!toCityId || !S.castles[toCityId] || S.castles[toCityId].owner !== S.playerFaction) return { ok: false, why: '아군 성으로만 이동할 수 있다' };
     if (toCityId === cur) return { ok: false, why: '이미 그 성에 주둔 중이다' };
+    const adj = (YG.castleById[cur] && YG.castleById[cur].adj) || [];
+    if (adj.indexOf(toCityId) < 0) return { ok: false, why: '인접한 아군 성으로만 이동할 수 있다' };
+    if (!S.actions || S.actions.left <= 0) return { ok: false, why: '이번 달 행동이 모두 소진됐습니다' };
+    S.actions.left -= 1;
     const fromName = YG.castleById[cur].name, toName = YG.castleById[toCityId].name;
     rt.cityId = toCityId; rt.castle = toCityId;
-    Core.addLog(S, OFF[id].name + '을(를) ' + fromName + '에서 ' + toName + '(으)로 이동 배치했다. (무료)', 'info');
-    return { ok: true, name: OFF[id].name, from: cur, to: toCityId, fromName: fromName, toName: toName };
+    Core.addLog(S, OFF[id].name + '을(를) ' + fromName + '에서 ' + toName + '(으)로 이동 배치했다. (행동 1)', 'info');
+    return { ok: true, name: OFF[id].name, from: cur, to: toCityId, fromName: fromName, toName: toName, actionsLeft: S.actions.left };
   };
   // v2.8 이하(또는 cityId 없는) 구 세이브 → 주둔 성 자동 마이그레이션 (없거나 잘못된 장수는 소속 성에 고르게 배치)
   Core.migrateGarrisons = function (st) {
@@ -1790,12 +1800,32 @@
       ok(nanpiG.length >= 1 && candsNanpi.length === nanpiG.length && candsNanpi.every(function (id) { return nanpiG.indexOf(id) >= 0 && S.officers[id].cityId === 'nanpi'; }), '남피 출격 후보 = 남피 주둔 장수만 (' + candsNanpi.map(function (id) { return OFF[id].name; }).join('·') + ')');
       const upG = Core.playerGarrison('up');
       ok(upG.length >= 1 && upG.every(function (id) { return candsNanpi.indexOf(id) < 0; }), '다른 성(업 · ' + upG.map(function (id) { return OFF[id].name; }).join('·') + ') 주둔 장수는 남피 출격 후보에서 제외');
-      // 장수 이동(무료)
+      // v3.3 장수 이동 — 인접 아군 성만 + 행동 1 소모
+      ok(Core.playerGarrison('nanpi').length >= 1 && Core.playerGarrison('up').length >= 1, '이동 테스트 준비: 남피·업 주둔 장수 존재');
+      const nAdj = Core.adjacentAllyCities('nanpi').slice().sort().join(',');
+      ok(nAdj === 'pingyuan,up', '인접 아군 성 조회: 남피 → 업·평원만 (' + nAdj + ')');
       const mover = Core.playerGarrison('nanpi')[0], dest = 'up', before = S.actions.left;
+      ok(Core.adjacentAllyCities('nanpi').indexOf('jinyang') < 0 && Core.adjacentAllyCities('nanpi').indexOf('beihai') < 0, '비인접 아군 성(진양·북해)은 이동 후보에서 제외');
+      const mvBad = Core.moveOfficer(mover, 'jinyang');
+      ok(!mvBad.ok && mvBad.why.indexOf('인접') >= 0 && S.officers[mover].cityId === 'nanpi' && S.actions.left === before, '비인접 아군 성(남피→진양) 이동 거부 · 행동 차감 없음');
       const mv = Core.moveOfficer(mover, dest);
-      ok(mv.ok && S.officers[mover].cityId === 'up' && S.officers[mover].castle === 'up' && S.actions.left === before, '장수 이동: ' + OFF[mover].name + ' 남피→업 · 무료(행동 횟수 차감 없음)');
+      ok(mv.ok && S.officers[mover].cityId === 'up' && S.officers[mover].castle === 'up' && S.actions.left === before - 1, '인접 이동: ' + OFF[mover].name + ' 남피→업 · 행동 1 소모 (' + before + '→' + S.actions.left + ')');
       ok(Core.playerGarrison('up').indexOf(mover) >= 0 && Core.playerGarrison('nanpi').indexOf(mover) < 0, '이동 후 주둔 목록 갱신(업에 포함 · 남피에서 제외)');
       ok(!Core.moveOfficer(mover, 'up').ok && !Core.moveOfficer(mover, 'beiping').ok && !Core.moveOfficer(mover, 'nowhere').ok, '같은 성 · 남의 성(적성) · 없는 성으로 이동 거부');
+      const before2 = S.actions.left;
+      const mvNon = Core.moveOfficer(mover, 'beihai');
+      ok(!mvNon.ok && mvNon.why.indexOf('인접') >= 0 && S.actions.left === before2 && S.officers[mover].cityId === 'up', '업→북해(비인접) 이동 거부 · 주둔지·행동 불변');
+      S.actions.left = 0;
+      const mvZero = Core.moveOfficer(mover, 'nanpi');
+      ok(!mvZero.ok && mvZero.why.indexOf('행동') >= 0 && S.officers[mover].cityId === 'up' && S.actions.left === 0, '행동 0이면 인접 이동도 거부: "' + mvZero.why + '"');
+      S.actions.left = YG.ACTIONS_PER_MONTH;
+      // 고립 성(인접 아군 성 없음): 평원이 적성으로 바뀌면 북해는 인접 아군 성 0곳
+      S.castles.pingyuan.owner = 'caocao';
+      ok(Core.adjacentAllyCities('beihai').length === 0, '고립된 아군 성(북해)은 인접 아군 성 0곳');
+      const bhMover = Core.playerGarrison('beihai')[0];
+      const mvIso = bhMover ? Core.moveOfficer(bhMover, 'pingyuan') : { ok: true };
+      ok(!!bhMover && !mvIso.ok, '고립 성 장수는 어떤 성으로도 이동 불가');
+      Core.newGame('194', 'yuanshao');
       let garrBad = 0;
       YG.CASTLES.forEach(function (c) {
         const g = Core.castleGarrison(c.id);

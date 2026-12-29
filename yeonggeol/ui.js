@@ -80,7 +80,7 @@
         info.textContent = '저장된 기록 · ' + (sc ? sc.name : '') + ' ' + raw.year + '년 ' + raw.month + '월 · ' + (f ? f.name : '');
       } catch (e) { info.textContent = ''; }
     } else info.textContent = '저장된 기록이 없습니다';
-    const bg = $('#btn-bgm-title'); if (bg) bg.textContent = C.settings().bgm ? '♪ BGM 켬' : '♪ BGM 끔';
+    syncSoundButtons();
   }
 
   // ---------- 오프닝 · 엔딩 시네마틱 ----------
@@ -263,7 +263,14 @@
     $('#tb-castles').textContent = '성 ' + C.playerCastles().length + ' / ' + YG.CASTLES.length;
     $('#tb-officers').textContent = '장수 ' + C.playerOfficers().length;
     const act = $('#tb-actions'); if (act) act.textContent = '행동 ' + S.actions.left + '/' + S.actions.max;
-    const sb = $('#btn-sound'); if (sb) sb.textContent = (C.settings().bgm || C.settings().sound) ? '♪ 소리 켬' : '✕ 소리 끔';
+    syncSoundButtons();
+    const bmo = $('#btn-move-officer');
+    if (bmo) {
+      const canMove = S.actions.left > 0;
+      bmo.disabled = !canMove; bmo.classList.toggle('dim', !canMove);
+      bmo.setAttribute('aria-disabled', canMove ? 'false' : 'true');
+      const sub = bmo.querySelector('.act-sub'); if (sub) sub.textContent = canMove ? '인접 성 재배치 · 행동 1' : '이번 달 행동 소진';
+    }
     $('#req-count').textContent = S.requests.length + '건';
     const scr = $('#screen-map'); if (scr) scr.dataset.season = sea.id;
     if (YG.BGM && curScreen === 'map') YG.BGM.play(YG.BGM.trackForSeason(S.month));
@@ -336,7 +343,7 @@
       kv('야전장', YG.V3.mapName(YG.V3.fieldMapForCastle(id)) + ' → 적 본진 점령 시 공성전 2단계(' + YG.V3.mapName(YG.V3.siegeMapForCastle(id)) + ')') +
       kv('개발도', cs.dev + ' / 100') + kv('전설 아이템', cs.dev >= 100 ? '「' + ITEMS[legId].name + '」 해금!' : '「' + ITEMS[legId].name + '」 (개발도 100 해금)') +
       kv('주둔 장수', garrTxt) + kv('연결 도로', adjTxt) + hintTxt +
-      '<p class="ci-note">출격·수비는 <b>그 성에 주둔한 장수만</b> 참전합니다. 장수는 「🔀 장수 이동」으로 성끼리 무료로 옮길 수 있습니다.</p>' +
+      '<p class="ci-note">출격·수비는 <b>그 성에 주둔한 장수만</b> 참전합니다. 장수는 「🔀 장수 이동」으로 <b>인접한 아군 성</b>으로 옮길 수 있고, 이동 1회에 <b>행동 1</b>을 씁니다.</p>' +
       '<div class="m-btns">' + btns + '</div>');
     UI.bindModal(function (ev) {
       const b = ev.target.closest('[data-go]'); if (!b || b.disabled) return;
@@ -1064,19 +1071,23 @@
   UI.openDefensePrompt = openDefensePrompt;
   UI.deploySel = function () { return deploySel; };
 
-  // ---------- v3.2: 장수 이동(재배치) — 내 성 ↔ 내 다른 성, 무료 ----------
+  // ---------- v3.3: 장수 이동(재배치) — 인접한 아군 성으로만, 1회 이동에 행동 1 소모 ----------
   let mvSelId = null, mvFocus = null;
   function renderOfficerMove() {
     const S = C.state();
     const pcs = C.playerCastles();
+    const actLeft = S.actions.left, actMax = S.actions.max;
     if (mvSelId) {
       const rt = S.officers[mvSelId], o = OFF[mvSelId], st = C.statsOf(rt), cur = C.officerCity(rt);
+      const dests = cur ? C.adjacentAllyCities(cur).slice() : [];
       let html = '<h2 class="m-title">🔀 장수 이동 — ' + o.name + '</h2>' +
-        '<div class="dp-target"><div class="dt-ic">' + YGArt.portraitSVG(rt.id, o) + '</div><div><b>' + o.name + '</b><small>Lv ' + rt.lv + ' ' + st.cls.name + ' · 현재 주둔: <b>' + (cur ? YG.castleById[cur].name : '—') + '</b></small><div class="dt-list">옮길 아군 성을 고르세요 · 이동은 무료(행동 횟수 차감 없음)</div></div></div>' +
-        '<div class="mv-dest-list">';
-      pcs.forEach(function (c) {
-        const curHere = c.id === cur;
-        html += '<button class="mv-dest' + (curHere ? ' cur' : '') + '" data-mv-dest="' + c.id + '"' + (curHere ? ' disabled' : '') + '><span>' + c.name + ' <small>' + c.size + '</small></span><small>' + (curHere ? '현재 주둔지' : '주둔 ' + C.playerGarrison(c.id).length + '명 →') + '</small></button>';
+        '<div class="dp-target"><div class="dt-ic">' + YGArt.portraitSVG(rt.id, o) + '</div><div><b>' + o.name + '</b><small>Lv ' + rt.lv + ' ' + st.cls.name + ' · 현재 주둔: <b>' + (cur ? YG.castleById[cur].name : '—') + '</b></small><div class="dt-list">인접한 아군 성으로만 이동 · <b>행동 1</b> 소모 (남은 행동 <b>' + actLeft + '/' + actMax + '</b>)</div></div></div>';
+      if (actLeft <= 0) html += '<div class="mv-note warn">이번 달 행동이 모두 소진됐습니다 — 「다음 달 ▶」로 넘어가면 행동이 회복되어 이동할 수 있습니다.</div>';
+      if (!dests.length) html += '<div class="mv-note">인접한 아군 성 없음 — 도로로 이어진 아군 성이 없어 이 성의 장수는 이동할 수 없습니다.</div>';
+      html += '<div class="mv-dest-list">';
+      dests.forEach(function (cid) {
+        const c = YG.castleById[cid];
+        html += '<button class="mv-dest" data-mv-dest="' + cid + '"' + (actLeft <= 0 ? ' disabled' : '') + '><span>' + c.name + ' <small>' + c.size + '</small></span><small>인접 · 주둔 ' + C.playerGarrison(cid).length + '명 · 행동 1 →</small></button>';
       });
       html += '</div><div class="m-btns"><button class="btn" data-mv-back="1">◀ 장수 목록</button><button class="btn" data-close="1">닫기</button></div>';
       UI.modal(html, { cls: 'mv-modal' });
@@ -1084,8 +1095,10 @@
         const d = ev.target.closest('[data-mv-dest]');
         if (d && !d.disabled) {
           const r = C.moveOfficer(mvSelId, d.dataset.mvDest);
-          UI.toast(r.ok ? r.name + '을(를) ' + r.fromName + '에서 ' + r.toName + '(으)로 이동했다 (무료)' : r.why);
-          if (r.ok) { C.sfx('move'); mvSelId = null; renderMap(); }
+          if (r.ok) {
+            UI.toast(r.name + '을(를) ' + r.fromName + '에서 ' + r.toName + '(으)로 이동했다 (행동 1 · 남은 행동 ' + r.actionsLeft + '/' + actMax + ')');
+            C.sfx('move'); mvSelId = null; renderMap();
+          } else UI.toast(r.why);
           renderOfficerMove(); return;
         }
         const bk = ev.target.closest('[data-mv-back]');
@@ -1093,15 +1106,18 @@
       });
       return;
     }
-    let html = '<h2 class="m-title">🔀 장수 이동</h2><p class="m-sub">성 ↔ 성으로 장수를 재배치합니다. <b>출격·수비는 그 성에 주둔한 장수만</b> 참전하니, 전선 성에 장수를 배치하세요. <b>이동은 무료</b>(행동 횟수 차감 없음)입니다.</p>';
+    let html = '<h2 class="m-title">🔀 장수 이동</h2><p class="m-sub">장수를 <b>인접한 아군 성</b>으로 재배치합니다. 도로로 이어진 아군 성끼리만 이동할 수 있고, <b>이동 1회에 행동 1</b>을 소모합니다 (남은 행동 <b>' + actLeft + '/' + actMax + '</b>). <b>출격·수비는 그 성에 주둔한 장수만</b> 참전하니, 전선 성에 장수를 배치하세요.</p>';
+    if (actLeft <= 0) html += '<div class="mv-note warn">이번 달 행동이 모두 소진됐습니다 — 「다음 달 ▶」로 넘어가면 행동이 회복됩니다.</div>';
     if (pcs.length < 2) html += '<div class="empty">아군 성이 2곳 이상일 때 이동할 수 있습니다.</div>';
     else {
       pcs.forEach(function (c) {
         const g = C.playerGarrison(c.id);
-        html += '<div class="mv-group"><div class="mv-gh">' + c.name + ' <small>' + c.size + ' · 주둔 ' + g.length + '명</small>' + (mvFocus === c.id ? ' <i class="mv-now">이 성</i>' : '') + '</div><div class="mv-grid">';
+        const adjAlly = C.adjacentAllyCities(c.id);
+        const canFrom = adjAlly.length > 0 && actLeft > 0;
+        html += '<div class="mv-group"><div class="mv-gh">' + c.name + ' <small>' + c.size + ' · 주둔 ' + g.length + '명</small>' + (mvFocus === c.id ? ' <i class="mv-now">이 성</i>' : '') + (adjAlly.length ? '' : ' <small class="mv-iso">인접한 아군 성 없음</small>') + '</div><div class="mv-grid">';
         html += g.length ? g.map(function (id) {
           const rt = S.officers[id], o = OFF[id], st = C.statsOf(rt);
-          return '<button class="mv-card" data-mv-pick="' + id + '"><span class="mv-port">' + YGArt.portraitSVG(id, o) + '</span><span><b>' + o.name + '</b><small>Lv ' + rt.lv + ' ' + st.cls.name + '</small><small class="mv-loc">' + c.name + ' 주둔</small></span></button>';
+          return '<button class="mv-card" data-mv-pick="' + id + '"' + (canFrom ? '' : ' disabled') + '><span class="mv-port">' + YGArt.portraitSVG(id, o) + '</span><span><b>' + o.name + '</b><small>Lv ' + rt.lv + ' ' + st.cls.name + '</small><small class="mv-loc">' + c.name + ' 주둔' + (adjAlly.length ? '' : ' · 인접 아군 성 없음') + '</small></span></button>';
         }).join('') : '<div class="empty small">주둔 장수 없음</div>';
         html += '</div></div>';
       });
@@ -1110,7 +1126,7 @@
     UI.modal(html, { cls: 'mv-modal' });
     UI.bindModal(function (ev) {
       const p = ev.target.closest('[data-mv-pick]');
-      if (p) { mvSelId = p.dataset.mvPick; C.sfx('select'); renderOfficerMove(); }
+      if (p && !p.disabled) { mvSelId = p.dataset.mvPick; C.sfx('select'); renderOfficerMove(); }
     });
   }
   function openOfficerMove(focusCity) { mvSelId = null; mvFocus = focusCity || null; renderOfficerMove(); }
@@ -1133,7 +1149,7 @@
   }
   function S_yearMonth() { const S = C.state(); return S.year + '년 ' + S.month + '월'; }
 
-  const HELP_HTML = '<h2 class="m-title">📖 가바보영걸삼국 v3.2 — 게임 방법</h2>' +
+  const HELP_HTML = '<h2 class="m-title">📖 가바보영걸삼국 v3.3 — 게임 방법</h2>' +
     '<div class="help">' +
     '<h4>흐름 (한 턴 = 한 달)</h4><ol><li>타이틀 <b>새로 시작</b> → 오프닝 → <b>시나리오 7종</b>(184 황건의 난 · 190 반동탁 연합 · 194 군웅할거 · 200 관도대전 · 208 적벽대전 · 214 익주 평정 · 220 삼국정립) → <b>세력(군주) 선택</b> → 중국지도(42성).</li>' +
     '<li><b>v2.8 모든 군주 선택 해금</b>: 시나리오마다 성을 가진 <b>모든 세력의 군주</b>를 고를 수 있습니다 — 184·190·194년은 12~13세력 전부(유비·조조·원소·공손찬·동탁·유표·손권·원술·마등·장로·유장·사섭, 194년은 여포·이각군 포함), 200년 9세력, 208년 7세력, 214년 5세력, 220년 위·촉·오 3세력. 세력이 작으면 성·장수가 적어 난도가 높습니다(예: 사섭군 1성 1명, 동탁군 194년은 이각이 군주 승계).</li>' +
@@ -1155,7 +1171,7 @@
     '<li><b>공성병</b>: Lv.1 화약 증강 → Lv.7 파성 포격 → Lv.14 맹화 포격 · <b>무도가</b>: Lv.1 투기 집중 → Lv.5 기합 회복 → Lv.12 금강 투기</li>' +
     '<li>장수 상세 화면에서 <b>현재 책략 + 다음 해금 예고(Lv.8 중화계 등)</b>를 확인할 수 있고, 레벨업하면 새 책략을 알려 줍니다.</li></ul>' +
     '<h4>출진 · 양측 본진(HQ) · 대장</h4><ul>' +
-    '<li><b>성(땅)별 주둔 장수</b>: 모든 장수는 한 성에 주둔합니다. <b>출격 성에 주둔한 장수만</b> 출격하고, 적성에는 <b>그 성에 주둔한 적 장수만</b> 수비로 나옵니다. 적이 침공하면 <b>침공당한 성의 주둔 장수만</b> 수비합니다. 월드맵 「🔀 장수 이동」으로 내 성끼리 장수를 <b>무료</b>로 옮겨 배치할 수 있고, 점령에 성공하면 살아남은 출격 장수가 새 점령 성으로 들어갑니다.</li>' +
+    '<li><b>성(땅)별 주둔 장수</b>: 모든 장수는 한 성에 주둔합니다. <b>출격 성에 주둔한 장수만</b> 출격하고, 적성에는 <b>그 성에 주둔한 적 장수만</b> 수비로 나옵니다. 적이 침공하면 <b>침공당한 성의 주둔 장수만</b> 수비합니다. 월드맵 「🔀 장수 이동」으로 <b>도로로 이어진 인접한 아군 성</b>끼리만 장수를 옮길 수 있고(이동 1회에 <b>행동 1</b> 소모, 인접 아군 성이 없는 고립 성은 이동 불가), 점령에 성공하면 살아남은 출격 장수가 새 점령 성으로 들어갑니다.</li>' +
     '<li>출진 화면에서 <b>출격 성 주둔 장수</b>를 골라 <b>★ 대장</b>을 지정합니다(다른 성 주둔 장수는 선택 불가로 표시). <b>공격·의뢰 출진은 최대 6명</b>, <b>수비전(적 침공 방어)은 최대 10명</b> — 수비 측은 <b>방어 +15%</b> 보너스를 받습니다.</li>' +
     '<li>전장 <b>양끝에 아군 본진(푸른 깃발)</b>과 <b>적군 본진(붉은 깃발)</b>이 있고, 전투 시작 시 <b>전장 전체가 한눈에 들어오는 맞춤 배율</b>로 열립니다 (＋/－·핀치로 확대).</li>' +
     '<li><b>승리</b>: 적 대장(★) 격파 또는 적 본진 점령 · <b>패배</b>: 아군 대장(★) 격파 또는 아군 본진 점령.</li>' +
@@ -1183,7 +1199,7 @@
       kv('보유 성', C.playerCastles().map(function (c) { return c.name + '(' + c.size + ')'; }).join(' · ')) +
       kv('보유 장수', C.playerOfficers().length + '명') +
       kv('행동 횟수', S.actions.left + ' / ' + S.actions.max) +
-      '<div class="m-btns col"><button class="btn gold" data-sys="save">저장하기</button><button class="btn" data-sys="load">불러오기</button><button class="btn" data-sys="sound">소리 켜기/끄기</button><button class="btn" data-sys="opening">🎬 오프닝 다시 보기</button><button class="btn purple" data-sys="ending">👑 엔딩 다시 보기 (크레딧 포함)</button><button class="btn" data-sys="help">게임 방법</button><button class="btn red" data-sys="title">타이틀로 (저장 안 하면 사라짐)</button><button class="btn" data-close="1">닫기</button></div>');
+      '<div class="m-btns col"><button class="btn gold" data-sys="save">저장하기</button><button class="btn" data-sys="load">불러오기</button><button class="btn" data-sys="sound">' + (C.settings().bgm ? '🔊 BGM 켜짐 — 끄기' : '🔇 BGM 꺼짐 — 켜기') + '</button><button class="btn" data-sys="opening">🎬 오프닝 다시 보기</button><button class="btn purple" data-sys="ending">👑 엔딩 다시 보기 (크레딧 포함)</button><button class="btn" data-sys="help">게임 방법</button><button class="btn red" data-sys="title">타이틀로 (저장 안 하면 사라짐)</button><button class="btn" data-close="1">닫기</button></div>');
     UI.bindModal(function (ev) {
       const b = ev.target.closest('[data-sys]'); if (!b) return;
       const a = b.dataset.sys;
@@ -1202,15 +1218,24 @@
     if (C.load()) { YG.UI.showScreen('map'); renderMap(); UI.toast('불러왔습니다. (' + S_yearMonth() + ')'); }
     else UI.toast('불러오기 실패');
   }
-  function toggleSoundUI() {
-    const on = !(C.settings().bgm || C.settings().sound);
-    if (C.settings().bgm === on) { /* already */ }
-    if (C.settings().sound && C.settings().bgm) { C.settings().sound = false; C.toggleBgm(); }
-    else { C.settings().sound = true; if (!C.settings().bgm) C.toggleBgm(); }
-    const now = C.settings().sound;
-    UI.toast(now ? '소리 켜짐' : '소리 꺼짐');
-    const b = $('#btn-sound'); if (b) b.textContent = now ? '♪ 소리 켬' : '✕ 소리 끔';
+  // ---------- v3.3: BGM 상태 표시 · 토글 (버튼 표기는 실제 설정과 항상 일치) ----------
+  function syncSoundButtons() {
+    const on = !!C.settings().bgm;
+    const txt = on ? '🔊 BGM ON' : '🔇 BGM OFF';
+    ['#btn-sound', '#btn-bgm-title'].forEach(function (sel) {
+      const b = $(sel); if (!b) return;
+      b.textContent = txt; b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.title = on ? 'BGM 켜짐 — 누르면 BGM 끄기' : 'BGM 꺼짐 — 누르면 BGM 켜기';
+    });
   }
+  UI.syncSoundButtons = syncSoundButtons;
+  function toggleBgmUI() {
+    const on = C.toggleBgm();
+    if (on && YG.BGM) YG.BGM.resume();
+    syncSoundButtons();
+    UI.toast(on ? '🔊 BGM 켜짐' : '🔇 BGM 꺼짐');
+  }
+  function toggleSoundUI() { toggleBgmUI(); }
 
   // 외부(전투 결과 등)에서 쓰는 진입점
   UI.renderMap = renderMap; UI.enterTown = enterTown; UI.openRequests = openRequests; UI.openAttack = openAttack; UI.openTownPicker = openTownPicker; UI.renderTitle = renderTitle;
@@ -1225,7 +1250,7 @@
     const ob = $('#btn-open-cine'); if (ob) ob.addEventListener('click', function () { C.sfx('click'); UI.playOpening(function () { renderTitle(); }); });
     $('#btn-continue').addEventListener('click', function () { C.sfx('click'); if (!C.hasSave()) { UI.toast('저장된 기록이 없습니다'); return; } if (C.load()) { UI.showScreen('map'); renderMap(); } else UI.toast('불러오기 실패'); });
     $('#btn-title-help').addEventListener('click', function () { C.sfx('click'); showHelp(); });
-    const bgt = $('#btn-bgm-title'); if (bgt) bgt.addEventListener('click', function () { const on = C.toggleBgm(); bgt.textContent = on ? '♪ BGM 켬' : '♪ BGM 끔'; UI.toast(on ? 'BGM 켜짐' : 'BGM 꺼짐'); });
+    const bgt = $('#btn-bgm-title'); if (bgt) bgt.addEventListener('click', function () { toggleBgmUI(); });
     // 시나리오 화면
     $('#sc-back-title').addEventListener('click', function () { UI.showScreen('title'); renderTitle(); });
     $('#sc-back-sc').addEventListener('click', function () { renderScenarios(); });
@@ -1288,6 +1313,7 @@
     // 전투 바인딩
     YG.Battle.bind();
     // 첫 화면
+    syncSoundButtons();
     UI.showScreen('title'); renderTitle();
   };
 

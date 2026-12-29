@@ -1572,7 +1572,7 @@
       html = (isMobileLayout() ? '<span class="bt3-hint">' + C.esc(hintText()) + '</span>' : '') + '<button class="btn gold" data-act="endturn">턴 종료 ▶</button>';
     } else if (B.mode === 'select') {
       const hasStrat = sel.skills && sel.skills.some(function (sid) { return sel.mp >= YG.STRATEGIES[sid].mp; });
-      html = '<span class="bt3-hint">이동(파랑) · 공격(빨강) · 책략(보라)</span>' +
+      html = '<span class="bt3-hint">이동(파랑)·공격(빨강)·책략(보라)</span>' +
         (hasStrat ? '<button class="btn blue" data-act="strategy">✦ 책략</button>' : '') +
         '<button class="btn" data-act="cancel">취소</button>';
     } else if (B.mode === 'moved') {

@@ -227,9 +227,10 @@
     scheduleAhead();
   }
 
+  const UNLOCK_EVENTS = ['pointerdown', 'touchstart', 'touchend', 'click', 'mousedown', 'keydown'];
   const BGM = YG.BGM = {
     TRACKS: TRACKS,
-    implementation: { masterGain: MASTER_GAIN, musicLevel: MUSIC_LEVEL, compressor: true, analyser: true, unlockEvents: ['pointerdown', 'touchstart', 'click', 'keydown'] },
+    implementation: { masterGain: MASTER_GAIN, musicLevel: MUSIC_LEVEL, compressor: true, analyser: true, unlockEvents: UNLOCK_EVENTS },
     trackForSeason: function (month) {
       const m = ((month - 1) % 12 + 12) % 12 + 1;
       if (m >= 3 && m <= 5) return 'spring';
@@ -283,8 +284,8 @@
       if (musicGain && ctx) { try { musicGain.gain.cancelScheduledValues(ctx.currentTime); musicGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.05); } catch (e) { } }
     },
     unlock: function () {
-      ensureCtx(); if (!ctx) return;
-      if (unlocked && ctx.state === 'running' && playing) return;
+      ensureCtx(); if (!ctx) return false;
+      if (unlocked && ctx.state === 'running' && playing) return true;
       const finish = function () {
         unlocked = true;
         if (musicGain) { try { musicGain.gain.setTargetAtTime(MUSIC_LEVEL, ctx.currentTime, 0.08); } catch (e) { } }
@@ -294,17 +295,30 @@
       if (ctx.state === 'suspended') {
         try { ctx.resume().then(finish).catch(function () { }); } catch (e) { }
       } else finish();
+      return ctx.state === 'running';
     },
     init: function () {
       if (!supported()) return;
       ensureCtx();
       if (ctx && ctx.state === 'suspended') { try { ctx.resume().catch(function () { }); } catch (e) { } }
       if (ctx && ctx.state === 'running') unlocked = true;
-      const once = function () {
-        BGM.unlock();
-        ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(function (ev) { root.removeEventListener(ev, once, true); });
+      // 첫 터치/클릭/키 입력이 오면 즉시 재생 — 한 번에 성공하지 못해도(WebView 이벤트 종류 차이) 실제 재생될 때까지 계속 잡는다.
+      const onGesture = function () {
+        const done = BGM.unlock();
+        if (done && ctx && ctx.state === 'running' && playing) {
+          UNLOCK_EVENTS.forEach(function (ev) { root.removeEventListener(ev, onGesture, true); });
+          try { document.removeEventListener('visibilitychange', onVisible); } catch (e) { }
+        }
       };
-      ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(function (ev) { root.addEventListener(ev, once, true); });
+      const onVisible = function () {
+        if (document.visibilityState !== 'visible' || !ctx) return;
+        if (ctx.state === 'suspended') { try { ctx.resume().then(function () { if (current || wantTrack) BGM.play(current || wantTrack); }).catch(function () { }); } catch (e) { } }
+        else if ((current || wantTrack) && !playing) BGM.play(current || wantTrack);
+      };
+      UNLOCK_EVENTS.forEach(function (ev) { root.addEventListener(ev, onGesture, { capture: true, passive: true }); });
+      try { document.addEventListener('visibilitychange', onVisible); } catch (e) { }
+      root.addEventListener('pageshow', onVisible);
+      if (ctx && ctx.state === 'running') onGesture();
     },
     // 진단: 현재 AudioContext 상태·게인·노트 수·AnalyserNode RMS
     diag: function () {

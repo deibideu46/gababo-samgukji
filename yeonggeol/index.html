@@ -12,10 +12,10 @@
 <meta name="apple-mobile-web-app-title" content="가바보영걸삼국">
 <meta name="application-name" content="가바보영걸삼국">
 <meta name="description" content="三國志 영걸전풍 턴제 SRPG — 42성 정복 · 33병종 · 24×15 리마스터 타일 전장 30종 · 성별 장수 주둔 · 일기토">
+<meta name="claude:search" content="가바보영걸삼국 — 삼국지 영걸전풍 턴제 SRPG. 시나리오 7종과 세력을 골라 42개 성을 점령하고, 33종 병종과 레벨별로 해금·진화하는 책략·상성·일기토, 양측 본진과 대장을 둔 전투, 공격 6명·수비 10명 편성, 군주 포로·후계자 승계·감옥, 계절별 BGM과 오프닝·엔딩 시네마틱으로 천하를 통일하는 게임. v3.3: 장수 이동이 도로로 이어진 인접 아군 성으로만 가능하고 1회에 행동 1 소모, 절벽·성벽·계단·강·다리 타일을 통합 렌더링(타일 이음새 제거·절벽 층리 단면·성벽 성가퀴·강-절벽 폭포·기슭 정리·숲 수관 변주), 모바일 장수 카드 뱃지 겹침 수정, BGM 켜자마자 즉시 재생(기본 ON·첫 터치 언락·명확한 ON/OFF 표기). v3.2: 24×15 리마스터 타일 전장 30종, 성(땅)별 장수 주둔·출격·수비, 타일 미니맵·장수 카드(경험치 게이지)·공격 예측 창·연출 3단계·날씨·줌/핀치. v2.8: 모든 세력 군주 선택 해금.">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" href="./icon192.png">
 <link rel="apple-touch-icon" href="./icon192.png">
-<meta name="claude:search" content="가바보영걸삼국 — 삼국지 영걸전풍 턴제 SRPG. 시나리오 7종과 세력을 골라 42개 성을 점령하고, 33종 병종과 레벨별로 해금·진화하는 책략·상성·일기토, 양측 본진과 대장을 둔 전투, 공격 6명·수비 10명 편성, 군주 포로·후계자 승계·감옥, 계절별 BGM과 오프닝·엔딩 시네마틱으로 천하를 통일하는 게임. v3.2: 전장을 v3.1 리마스터 정사각 탑다운 24×15 타일(손그림 타일 11종·강물결·그림자) 30종으로 전면 교체, 타일 미니맵·장수 카드(경험치 게이지)·공격 예측 창·연출 3단계·날씨(화계/수계 연동)·줌/핀치. v3.2: 성(땅)별 장수 주둔 시스템 — 성마다 주둔 장수만 출격·수비, 월드맵 주둔 표시, 장수 이동(무료) 재배치, 점령 시 출격 장수 진입, 함락 성 잔류 장수 후퇴. v2.8: 모든 세력 군주 선택 해금.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-screen="title">
@@ -33,10 +33,10 @@
         <button class="btn gold big" id="btn-continue">이어하기</button>
         <button class="btn" id="btn-open-cine">🎬 오프닝 다시 보기</button>
         <button class="btn" id="btn-title-help">게임 방법</button>
-        <button class="btn" id="btn-bgm-title">♪ BGM 켬</button>
+        <button class="btn" id="btn-bgm-title">🔊 BGM ON</button>
       </div>
       <p class="title-saveinfo" id="title-saveinfo"></p>
-      <p class="title-ver">v3.2 · 리마스터 전장 30종(24×15 정사각 탑다운 타일 · 손그림 타일 11종 · 강물결·그림자) · 성(땅)별 장수 주둔·이동 배치 · 공격 예측 창과 경험치 게이지 · 공격 6명/수비 10명 · 11병종×3단계 · 장수 125명 HD 초상화 · 42성 · 계절 BGM</p>
+      <p class="title-ver">v3.3 · 장수 이동 인접 아군 성만·행동 1 소모 · 전장 타일(절벽·성벽·계단·강·다리) 이음새 없는 통합 렌더링 · BGM 즉시 재생 · 리마스터 전장 30종(24×15 정사각 탑다운 타일) · 성(땅)별 장수 주둔 · 공격 예측 창과 경험치 게이지 · 공격 6명/수비 10명 · 11병종×3단계 · 장수 125명 HD 초상화 · 42성 · 계절 BGM</p>
     </div>
   </section>
 
@@ -71,7 +71,7 @@
         <button class="mini-btn" id="btn-nextmonth">다음 달 ▶</button>
         <button class="mini-btn" id="btn-save">저장</button>
         <button class="mini-btn" id="btn-load">불러오기</button>
-        <button class="mini-btn" id="btn-sound">♪ 소리 켬</button>
+        <button class="mini-btn" id="btn-sound" aria-pressed="true" title="BGM 켜짐 — 누르면 BGM 끄기">🔊 BGM ON</button>
         <button class="mini-btn" id="btn-menu">정보</button>
       </div>
     </header>
@@ -94,7 +94,7 @@
       <button class="act-btn atk" id="btn-attack"><span class="act-ico">⚔️</span><span class="act-lb">타 지역 공격</span><span class="act-sub">야전장 → 공성전 2단계</span></button>
       <button class="act-btn town" id="btn-town"><span class="act-ico">🏘️</span><span class="act-lb">내 성 마을</span><span class="act-sub">상점·개발·주점</span></button>
       <button class="act-btn req" id="btn-request"><span class="act-ico">📜</span><span class="act-lb">이달의 의뢰</span><span class="act-sub" id="req-count">3건</span></button>
-      <button class="act-btn mv" id="btn-move-officer"><span class="act-ico">🔀</span><span class="act-lb">장수 이동</span><span class="act-sub">내 성끼리 재배치 · 무료</span></button>
+      <button class="act-btn mv" id="btn-move-officer"><span class="act-ico">🔀</span><span class="act-lb">장수 이동</span><span class="act-sub">인접 성 재배치 · 행동 1</span></button>
     </div>
   </section>
 
@@ -138,7 +138,7 @@
     </div>
   </section>
 
-  <!-- ================= BATTLE (v3.2 리마스터 24×15 타일 전장 30종) ================= -->
+  <!-- ================= BATTLE (v3.2 리마스터 24×15 타일 전장 30종 · v3.3 타일 렌더링 개선) ================= -->
   <section class="screen" id="screen-battle">
     <header class="bt3-top">
       <div class="bt3-tl">
