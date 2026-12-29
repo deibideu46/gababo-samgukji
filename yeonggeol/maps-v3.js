@@ -1,0 +1,289 @@
+/* ============================================================
+   가바보영걸삼국 v3.2 — 리마스터 전장 30종 (24×15 정사각 탑다운 타일)
+   · 모든 전투 판정(이동·공격·책략·본진·지형)은 이 타일 데이터(rows)를 기준으로 한다.
+   · 글자→지형: p 평지 · r 흙길 · f 숲 · s 석계단(성문·계단) · b 나무다리 · A 아군 본진 · E 적군 본진
+                ~ 강 · w 성벽 · m 절벽 · t 천막 · v 민가
+   · rows: 15줄×24글자 · hqA/hqE: 본진 좌표 [x,y] · atk/def: 공격측/수비측 시작 10칸 [x,y]
+   · v3.1 리마스터 타일 페인터(tiles.js · assets/tiles/*.png 11종)가 이 데이터를 그대로 그린다.
+   ============================================================ */
+(function (root) {
+  'use strict';
+  const YG = root.YG = root.YG || {};
+  const COLS = 24, ROWS = 15;
+
+  const TERRAIN = {
+    'p': { key: 'plain',   name: '평지',     def: 0,  cost: { foot: 1, mount: 1, siege: 1 }, color: '#85ab50', mini: '#85ab50' },
+    'r': { key: 'road',    name: '흙길',     def: 0,  cost: { foot: 1, mount: 1, siege: 1 }, color: '#cba46c', mini: '#cba46c' },
+    'f': { key: 'forest',  name: '숲',       def: 15, cost: { foot: 2, mount: 3, siege: 3 }, color: '#2f6a2f', mini: '#2f6a2f' },
+    's': { key: 'stairs',  name: '석계단',   def: 15, cost: { foot: 1, mount: 1, siege: 2 }, color: '#b7ab93', mini: '#b7ab93' },
+    'b': { key: 'bridge',  name: '나무다리', def: 0,  cost: { foot: 1, mount: 1, siege: 1 }, color: '#b8844a', mini: '#b8844a' },
+    'A': { key: 'hqA',     name: '아군 본진', def: 20, cost: { foot: 1, mount: 1, siege: 1 }, color: '#3f97f0', mini: '#3f97f0', hq: 'ally' },
+    'E': { key: 'hqE',     name: '적군 본진', def: 20, cost: { foot: 1, mount: 1, siege: 1 }, color: '#e05445', mini: '#e05445', hq: 'enemy' },
+    '~': { key: 'water',   name: '강',       def: 0,  cost: { foot: 9, mount: 9, siege: 9 }, color: '#2f7fa9', mini: '#2f7fa9' },
+    'w': { key: 'wall',    name: '성벽',     def: 30, cost: { foot: 9, mount: 9, siege: 9 }, color: '#8f8577', mini: '#8f8577', siege: true },
+    'm': { key: 'cliff',   name: '절벽',     def: 0,  cost: { foot: 9, mount: 9, siege: 9 }, color: '#9c8a6b', mini: '#9c8a6b' },
+    't': { key: 'tent',    name: '천막',     def: 0,  cost: { foot: 9, mount: 9, siege: 9 }, color: '#e2d0ac', mini: '#e2d0ac' },
+    'v': { key: 'village', name: '민가',     def: 15, cost: { foot: 9, mount: 9, siege: 9 }, color: '#4a627a', mini: '#4a627a', siege: true }
+  };
+
+  // 하늘 날씨 — 4턴마다 바뀐다 (책략 화계·수계 연동)
+  const WEATHER = {
+    cloud: { key: 'cloud', name: '흐림', icon: '☁', fire: 1.00, water: 1.00 },
+    rain:  { key: 'rain',  name: '비',   icon: '🌧', fire: 0.55, water: 1.35 },
+    clear: { key: 'clear', name: '맑음', icon: '☀', fire: 1.40, water: 0.60 }
+  };
+  const WORDER = ['cloud', 'rain', 'clear'];
+
+  const MAPS = {
+    bandit_camp: { id: 'bandit_camp', name: '산적 산채', cat: 'new', idx: 0, desc: '산적의 목책 산채와 바위 관문을 지나는 산길 — 목책 문과 숲길을 막아라',
+      rows: ["mmmmmmppppppppppppppppmm", "mmmmmmppppppppppppppppmm", "ppmmppppppppppppwppppppp", "pppfffpppfffppppwpttpvpp", "pppfffpppfffppppwppppppp", "ppppprrrrrrrrrrrwppppppp", "ppppprppppppppppsppppppp", "pArrrrrrrrrrrrrrrrrrrrEp", "pppppppprpppppppsppppppp", "pppppppprpppppppwvpppppp", "ppffpppprrrrrrrrwppppppp", "ppffpppppppfffppwpttpvpp", "ppffpppppppfffppwppppppp", "mmmmmmmpppppppppppppmmmm", "mmmmmmmpppppppppppppmmmm"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[23, 7], [21, 7], [22, 6], [22, 8], [20, 7], [23, 6], [23, 8], [21, 6], [21, 8], [22, 5]] },
+    pirate_cove: { id: 'pirate_cove', name: '해적 수채', cat: 'new', idx: 1, desc: '바다에 드리운 모래톱과 해적 요새 — 상륙 지점에서 목책 요새로 이어지는 길',
+      rows: ["pppppppppppppppppppppppp", "pppppppppppffppppppppppp", "ppmmmppppppffppppwpppppp", "ppmmmppppppppppppwpttvpp", "ppmmmppppp~ppfffpwpppppp", "pppppprrrrrrrfffrwpppppp", "pppppprppppppppppspppppp", "pArrpprrrrrrrrrrrrrrrrEp", "ppppppppprpppppppspppppp", "~~~~~~ppprrrrrrrrwvppppp", "~~~~~~~~~~rrrrrrrwpppppp", "~~~~~~~~~~ppbbpppwpttvpp", "~~~~~~~~~~p~~~pppwpppppp", "~~~~~~~~~~p~~~pppppppppp", "~~~~~~~~~~p~~~pppppppppp"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[23, 7], [21, 7], [22, 6], [22, 8], [20, 7], [23, 6], [23, 8], [21, 6], [21, 8], [22, 5]] },
+    mountain_path: { id: 'mountain_path', name: '산길', cat: 'new', idx: 2, desc: '절벽과 계곡물 사이로 굽이치는 산길 — 외나무다리 하나가 유일한 지름길',
+      rows: ["mmmmmmmmmmmmmmmmmmmmmmmm", "mmmmmmmmmmmmmmmmmmmmmmmm", "mmmmmmmmmmmmmmmmmmmmmmmm", "mmmppppppppp~pppmmmmmmmm", "mmmppppppppp~~pppppppppp", "pppffrrrrppp~~ffrrrrrppp", "pppffrpprffp~~ffrppprppp", "pArrrrpprffrbbrrrppprrEp", "pppppppprrrr~~ffpppppffp", "pppppppppppp~~ffpppppffp", "mmmmmmpppppp~~pppppppffp", "mmmmmmpppppp~ppppppmmmmm", "mmmmmmmmmmmmmmmmmmmmmmmm", "mmmmmmmmmmmmmmmmmmmmmmmm", "mmmmmmmmmmmmmmmmmmmmmmmm"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[23, 7], [21, 7], [22, 6], [22, 8], [20, 7], [23, 6], [23, 8], [21, 6], [21, 8], [22, 5]] },
+    bamboo_forest: { id: 'bamboo_forest', name: '대나무숲', cat: 'new', idx: 3, desc: '대나무숲을 가로지르는 계곡과 세 다리 — 숲길과 다리 어귀를 지켜라',
+      rows: ["ffffffffffffffffffffffff", "ffffffffffff~fffffffffff", "ffffffffffff~fffffffffff", "ffffffffffff~fffffffffff", "ffffffrrrrrrbrrrrrffffff", "ffffffrfffff~ffffrffffff", "ffffrrrfffff~ffffrffffff", "fArrrrrrrrrrbrrrrrrrrrEf", "frrrrrffrfff~fffffrfffff", "ffffffffrfff~fffffrfffff", "ffffffffrrrrbrrrrrrfffff", "ffffffffffff~fffffffffff", "ffffffffffff~fffffffffff", "ffffffffffff~fffffffffff", "ffffffffffffffffffffffff"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[23, 7], [21, 7], [22, 6], [22, 8], [20, 7], [23, 6], [23, 8], [21, 6], [21, 8], [22, 5]] },
+    oasis: { id: 'oasis', name: '오아시스', cat: 'new', idx: 4, desc: '사막 한가운데 오아시스 마을과 연못 — 마을 어귀와 숲 그늘',
+      rows: ["mmmppppppppppppppppppmmm", "mmmpppppppvvpppppppppmmm", "ppppppppvvvvvvpppppppppp", "pppppppppvvvvppppppppppp", "pppffppppppppppppppppppp", "pppffppppppppprrrrrffppp", "pppppppppppppprppppffppp", "pArrrrrrrrrrrrrrrrrrrrEp", "pppppppp~~pppppppppppppp", "ppppppp~~~~ppppfffpppppp", "pppppp~~~~~~pppfffpppppp", "ppppppp~~~~ppppfffpppppp", "pppppppppppppppppppppppp", "mmmmppppppppppppppppmmmm", "mmmmppppppppppppppppmmmm"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[23, 7], [21, 7], [22, 6], [22, 8], [20, 7], [23, 6], [23, 8], [21, 6], [21, 8], [22, 5]] },
+    snow_fortress: { id: 'snow_fortress', name: '설산 요새', cat: 'new', idx: 5, desc: '눈 덮인 협곡의 석문 요새 — 얼음 다리와 성문을 사이에 둔 공방',
+      rows: ["mmmmmmmmmmmmmmmmmmmmmmmm", "mmmmmmmmmmmmmmmmmmmmmmmm", "mmppmmppp~pppppppppppppp", "mmppmmppp~~ppppwpppppppp", "mmfffprrr~~ppppwsstssvsp", "pppffprpp~~ppppwsppssssp", "pppppprpp~~ppppssssssssp", "pArrrrrrrbbrrrrrssssssEp", "ppppppppp~~rpppssssssssp", "ppppppppp~~rpppwsppssssp", "mmppppffp~~rrrrwsstssvsp", "mmppppffp~~ppppwpppppppp", "mmppppppp~pppppppppmmmmp", "mmmmmmmmmmmmmmmmmmmmmmmm", "mmmmmmmmmmmmmmmmmmmmmmmm"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[23, 7], [21, 7], [22, 6], [22, 8], [20, 7], [23, 6], [23, 8], [21, 6], [21, 8], [22, 5]] },
+    terrace_village: { id: 'terrace_village', name: '계단식 논 마을', cat: 'new', idx: 6, desc: '계단식 논 사이로 난 흙길과 산촌 마을 — 석계단과 논두렁을 따라',
+      rows: ["mmppppppppppppppppppppmm", "mmppppppppppppppppppppmm", "mmssssssssvrvpssssssspmm", "ppssssssssvrspsssssssppp", "pppsssrsspprpppssssspppp", "ppffffrpppprppppppppfffp", "ppffffrpppprppppppppfffp", "pArrrrrrrrrrrrrrrrrrrrEp", "pppppppppppppfffprpppppp", "pppssssspppppfffprpppppp", "ppsssssssspppppssrsspppp", "ppssssssssppppsssssssppp", "mmppvvpppppvvpssssssspmm", "mmpppppppppvppppppppppmm", "mmppppppppppppppppppppmm"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[23, 7], [21, 7], [22, 6], [22, 8], [20, 7], [23, 6], [23, 8], [21, 6], [21, 8], [22, 5]] },
+    river_crossing: { id: 'river_crossing', name: '강 건너기', cat: 'new', idx: 7, desc: '굽이치는 강과 두 다리 — 강 건너편 언덕을 차지하라',
+      rows: ["mmppppppppp~~~~ppppppppp", "mmppppppppp~~~~ppppppppp", "ppppppppffp~~~~ppppppppp", "pppffffpffpp~~~ppfffpppp", "pppffffppppp~~~ppfffpppp", "ppppppppppprbbbrpppppppp", "pppppppppppr~~~rpppppppp", "pArrrrrrrrrr~~~rrrrrrrEp", "pppppppppppr~~~rpppppppp", "ppppppppppprbbbrpppppppp", "ppppffffpppp~~~ppfffpppp", "ppppffffffpp~~~ppfffpppp", "ppppppppffpp~~~~pppppppp", "mmpppppppppp~~~~ppppppmm", "mmpppppppppp~~~~ppppppmm"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[23, 7], [21, 7], [22, 6], [22, 8], [20, 7], [23, 6], [23, 8], [21, 6], [21, 8], [22, 5]] },
+    gate_siege: { id: 'gate_siege', name: '성문 공방전', cat: 'new', idx: 8, desc: '성벽과 큰 성문 앞 평원 — 성문 안 광장에서 벌어지는 공방전',
+      rows: ["pppppppppppppppppppppppp", "ppppppppppppppwwwwwwwwww", "pppfffppppppppwppppppppw", "pppfffppfffpppwppvvptppw", "ppppppppfffpppwssssssssw", "ppppppppppppppwsppppppsw", "ppppppppppppppssppppppsw", "pArrrrrrrrrrrrrrrrrrrrEw", "ppppppppppppppssppppppsw", "ppppppppppppppwsppppppsw", "ppppppppfffpppwssssssssw", "pppfffppfffpppwppvvptppw", "pppfffppppppppwppppppppw", "ppppppppppppppwwwwwwwwww", "pppppppppppppppppppppppp"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[21, 7], [22, 6], [22, 8], [20, 7], [21, 6], [21, 8], [22, 5], [22, 9], [19, 7], [20, 6]] },
+    coastal_canyon: { id: 'coastal_canyon', name: '해안 협곡', cat: 'new', idx: 9, desc: '해안 절벽 협곡과 계곡물 — 다리 하나로 이어진 두 벼랑',
+      rows: ["mmmppppppppppppppppppppp", "mmmppppppppppppppppppppp", "ppppfffpm~~mppppppfffppp", "ppppfffpm~~mppppppfffppp", "ppppppppm~~mpppppppppppp", "pppprrrrr~~rrrrrrppppppp", "pppprpppp~~ppppprppppppp", "pArrrrrrrbbrrrrrrrrrrrEp", "ppppppppp~~ppppppppppppp", "ppppppppp~~pppppppfffppp", "ppppppppm~~mppppppfffppp", "ppppppppm~~m~pppp~~~~~~~", "pp~~~~~~~~~~~~~~~~~~~~~~", "~~~~~~~~~~~~~~~~~~~~~~~~", "~~~~~~~~~~~~~~~~~~~~~~~~"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[23, 7], [21, 7], [22, 6], [22, 8], [20, 7], [23, 6], [23, 8], [21, 6], [21, 8], [22, 5]] },
+    river_valley: { id: 'river_valley', name: '강 계곡', cat: 'field', idx: 10, desc: '꽃피는 계곡과 굽이치는 강 — 다리 어귀를 두고 겨루는 야전',
+      rows: ["ppppppppppp~~ppppppppppp", "ppppppppppp~~ppppppppppp", "pppfffppppp~~ppppppppffp", "pppfffpprrrrbrrrrrpppffp", "pppppppffppr~~~ppfffpppp", "pppppppffppr~~~ppfffpppp", "pppppppppppr~~~pprpppppp", "pArrrrrrrrrrbbbrrrrrrrEp", "pppppppppppp~~~rppprpppp", "pppppppppp~~~pprrrrrpppp", "pppppppppp~~~ppppppppppp", "pppffffppp~~~pppffffpppp", "pppffffppp~~~pppffffpppp", "pppppppppp~~~ppppppppppp", "pppppppppp~~~ppppppppppp"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[23, 7], [21, 7], [22, 6], [22, 8], [20, 7], [23, 6], [23, 8], [21, 6], [21, 8], [22, 5]] },
+    forest_highland: { id: 'forest_highland', name: '산림 고지', cat: 'field', idx: 11, desc: '가을 숲으로 둘러싸인 높은 터 — 숲길을 끼고 벌어지는 야전',
+      rows: ["mmmppppppppppppppppppmmm", "mmmppppppppppppppppppmmm", "pppppppppppppppppppppppp", "ppppfffffffppfffffffpppp", "ppppfffffffppfffffffpppp", "ppppfffffffppfffffffpppp", "pppppfffffpppppppppppppp", "pArrrrrrrrrrrrrrrrrrrrEp", "ppppppppppppppfffffppppp", "ppppfffffffppfffffffpppp", "ppppfffffffppfffffffpppp", "ppppfffffffppfffffffpppp", "pppfpppppppppppppppppppp", "mmmppppppppppppppppppmmm", "mmmppppppppppppppppppmmm"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[23, 7], [21, 7], [22, 6], [22, 8], [20, 7], [23, 6], [23, 8], [21, 6], [21, 8], [22, 5]] },
+    grassland: { id: 'grassland', name: '초원', cat: 'field', idx: 12, desc: '드넓은 초원과 개울 — 성긴 바위와 숲 그늘이 엄폐물',
+      rows: ["mmppppppppppppppppppppmm", "mmppppppppppppppppppppmm", "ppppppppppppfffppppppppp", "ppppmmppppppfffppmmppppp", "ppprrrrrrppppppppmmppppp", "ppprpppppppppppppppppppp", "ppprpppppppppppppppfffpp", "pArrrrrrrrrrrrrrrrrrrrEp", "pppppppppppppppppppppppp", "ppfffppppppppppppppppppp", "ppfffpppppmmrrrrpppppppp", "ppppppmmpppppppppppppppp", "ppppppmmppppp~~bb~~~pppp", "ppppppppppppp~~~~~~~~~pp", "ppppppppppppp~~~~~~~~~pp"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[23, 7], [21, 7], [22, 6], [22, 8], [20, 7], [23, 6], [23, 8], [21, 6], [21, 8], [22, 5]] },
+    marsh: { id: 'marsh', name: '습지', cat: 'field', idx: 13, desc: '물길과 풀섶이 얽힌 습지 — 마른 두덩과 나무다리만이 길이다',
+      rows: ["pppppppppppppppppppppppp", "pppppppppppppppppppppppp", "ppfpppppppb~pppppppppppp", "ppp~b~ppppb~ppp~b~pppppp", "ppp~b~ppb~ppppp~b~ppffpp", "ppppppppb~ppppp~b~ppffpp", "pppprpppppppfppppppppppp", "pArrrrrrrrrrrrrrrrrrrrEp", "ppppppppppppprpprpprpppp", "ppppp~b~pppppppppp~b~ffp", "ppppp~b~ffpp~b~ppp~b~ffp", "ppppp~b~ffpp~b~ppp~b~ffp", "ppppppppffpp~b~ppppppppp", "pppppppppppppppppppppppp", "pppppppppppppppppppppppp"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[23, 7], [21, 7], [22, 6], [22, 8], [20, 7], [23, 6], [23, 8], [21, 6], [21, 8], [22, 5]] },
+    mountain_canyon: { id: 'mountain_canyon', name: '산악 협곡', cat: 'field', idx: 14, desc: '단풍 산협과 계곡물 — 협곡의 외나무다리가 병목',
+      rows: ["mmmmmmmmmmmmmmmmmmmmmmmm", "mmmmmmmmmmmmmmmmmmmmmmmm", "mmmmmmmmmmmmmmmmmmmmmmmm", "mmmmmmmmmmmm~mmmmmmmmmmm", "ppmmmppppppp~ppppppppppp", "ppppprffrffr~ppffppppppp", "ppppprffpppp~ppffppppppp", "pArrrrrrrrrrrrrrrrrrrrEp", "pppffppppppp~rpppprpffpp", "pppffppppppp~rrrrrrpffpp", "pppppppmmppp~ppppppmmmpp", "mmmmmmmmmmmm~mmmmmmmmmmm", "mmmmmmmmmmmmmmmmmmmmmmmm", "mmmmmmmmmmmmmmmmmmmmmmmm", "mmmmmmmmmmmmmmmmmmmmmmmm"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[23, 7], [21, 7], [22, 6], [22, 8], [20, 7], [23, 6], [23, 8], [21, 6], [21, 8], [22, 5]] },
+    tea_field: { id: 'tea_field', name: '차밭', cat: 'field', idx: 15, desc: '초록 차밭 계단과 개울 — 다리와 논두렁 길',
+      rows: ["mmppppppppppppp~ppppppmm", "mmppppppppppppp~~pppppmm", "ppsssssssffffpp~~ssssssp", "ppsssssssffffpp~~ssssssp", "ppssssspppppppp~~psssspp", "ppppppppprrrrrrbbrpppppp", "ppppppppppppprp~~rpppppp", "pArrrrrrrrrrrrrbbrrrrrEp", "ppppppppppppprp~~rpppppp", "ppppssssppppprp~~rsssspp", "pppssssssrrrrrrbbrsssssp", "pppssssssffffpp~~ssssssp", "pppppppppffffpp~~ppppppp", "mmppppppppppppp~~ppppppp", "mmppppppppppppp~pppppppp"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[23, 7], [21, 7], [22, 6], [22, 8], [20, 7], [23, 6], [23, 8], [21, 6], [21, 8], [22, 5]] },
+    stone_forest: { id: 'stone_forest', name: '석림', cat: 'field', idx: 16, desc: '돌기둥 숲 사이로 난 좁은 길 — 바위 사이 길목을 막아라',
+      rows: ["mmmmmmmmmmmmmmmmmmmmmmmm", "ppppppppppfffppppppppppp", "ppppmppppppppppppppppppp", "pmppmmppppmpppppmppppmpp", "pmppmpppppmmppppmmpppmpp", "pppppprrrrmpprrrrppppppp", "pppppppprpppppprpppppppp", "pArrrrrrrrrrrrrrrrrrrrEp", "pppppppppppprppppprppppp", "ppmppppmpppprppppprmpppp", "ppmppppmmrrrrmppprrmmppp", "pppppppmpppppmmppppmpppp", "ppffppmppppppmpppppppffp", "pppppppppppppppppppppffp", "mmmmmmmmmmmmmmmmmmmmmmmm"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[23, 7], [21, 7], [22, 6], [22, 8], [20, 7], [23, 6], [23, 8], [21, 6], [21, 8], [22, 5]] },
+    coast: { id: 'coast', name: '해안', cat: 'field', idx: 17, desc: '모래사장과 바다 — 물가 모래톱을 따라 이어지는 해안 야전',
+      rows: ["mmmmppppppppppppppppmmmm", "mmmmppppppppppppppppmmmm", "mmmmppppppfffppppppppppp", "mmppppppppfffppppppppppp", "mmpppppppppppppppppfffpp", "mmpppppppppppprrrrrfffpp", "pppprrrrrrpppppppprppppp", "pArrrrrrrrrrrrrrrrrrrrEp", "pppppppppprrrrrpppp~~~~~", "ppppppppppppppppppp~~~~~", "pppppffffpppppp~~~~~~~~~", "pppppffffpppppp~~~~~~~~~", "ppvvppppppppppp~~~~~~~~~", "ppppvpppppppppp~~~~~~~~~", "ppppppppppppppp~~~~~~~~~"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 9]],
+      def: [[23, 7], [21, 7], [22, 6], [20, 7], [23, 6], [21, 6], [22, 5], [19, 7], [20, 6], [23, 5]] },
+    plateau: { id: 'plateau', name: '고원', cat: 'field', idx: 18, desc: '구름 아래 너른 고원 — 벼랑과 개울이 가장자리를 막는다',
+      rows: ["mmmmmmmmmmmmmmmmmmmmmmmm", "mmmmmmmmmmmmmmmmmmmmmmmm", "mmpmmppppppppppppppppppp", "mmpppppppppfffpppppppppp", "pppppppppppfffpppppfffpp", "ppppprrrrrpppppppppfffpp", "ppppprpppppppppppppppppp", "pArrrrrrrrrrrrrrrrrrrrEp", "pppppppppppppppppprppppp", "ppfffppppppppprrrrrppppp", "ppfffppfffpppppppppppppp", "mmpppppfffppppp~~bb~pppp", "mmpppppppppppp~~~~~~mmpp", "mmmmmmmmmmmmmmmmmmmmmmmm", "mmmmmmmmmmmmmmmmmmmmmmmm"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[23, 7], [21, 7], [22, 6], [22, 8], [20, 7], [23, 6], [23, 8], [21, 6], [21, 8], [22, 5]] },
+    farmland: { id: 'farmland', name: '농경지', cat: 'field', idx: 19, desc: '황금빛 논밭과 농가 — 두 도랑을 다리로 건너야 한다',
+      rows: ["pppppppppppppppppppppppp", "pppppppppppppppppppppppp", "ppppppfffppppfffpvvvvppp", "ppppprfffrpppfffpvvvpppp", "ppppprpppppppppppppppppp", "pp~~br~~~~r~~~~~r~~~~~pp", "pppppppppprppppprppppppp", "pArrrrrrrrrrrrrrrrrrrrEp", "pppppppppprprppprrrrffpp", "pppppppppprprppprpppffpp", "pp~~~b~~~~r~r~~~r~b~~~pp", "pppvvpffffpppppppppppppp", "ppvvvpffffpppppppppppppp", "pppppppppppppppppppppppp", "pppppppppppppppppppppppp"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[23, 7], [21, 7], [22, 6], [22, 8], [20, 7], [23, 6], [23, 8], [21, 6], [21, 8], [22, 5]] },
+    moat_gate: { id: 'moat_gate', name: '해자 성문', cat: 'siege', idx: 20, desc: '해자를 두른 성문 — 돌다리와 성문 안뜰을 지켜라',
+      rows: ["mmmmmmmmmmmmmmmmmmmmmmmm", "ppppppppppppp~~pwwwwwwww", "ppfffpppppppp~~pwppppppw", "ppfffpppfffpp~~pwssssssw", "ppppppppfffpp~~pwsvvstsw", "ppppppppppppp~~pwsppppsw", "pppppppppppppbbpssppppsw", "pArrrrrrrrrrrrrrrrrrrrEw", "pppppppppppppbbpssppppsw", "ppppppppppppp~~pwsppppsw", "ppppppppfffpp~~pwsvvstsw", "ppfffpppfffpp~~pwssssssw", "ppfffpppppppp~~pwppppppw", "ppppppppppppp~~pwwwwwwww", "mmmmmmmmmmmmmmmmmmmmmmmm"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[21, 7], [22, 6], [22, 8], [20, 7], [21, 6], [21, 8], [22, 5], [22, 9], [19, 7], [20, 6]] },
+    palace_market: { id: 'palace_market', name: '성안 궁전과 시장', cat: 'siege', idx: 21, desc: '성안 궁전과 시장 거리 — 넓은 돌광장과 연못',
+      rows: ["mmmmmmmmmmmmmmmmmmmmmmmm", "ppppppppppppwwwwwwwwwwww", "pppfffppppppwssssssssssw", "pppfffpfffppwssvvsvvsssw", "pppppppfffppwssvvsvvsstw", "ppppppppppppwssssssssssw", "ppppppppppppss~~sssssssw", "pArrrrrrrrrrrrrrrrrrrrEw", "ppppppppppppss~~sssssssw", "ppppppppppppwssssssssssw", "pppppppfffppwssvvsvvsstw", "pppfffpfffppwssvvssssssw", "pppfffppppppwssssssssssw", "ppppppppppppwwwwwwwwwwww", "mmmmmmmmmmmmmmmmmmmmmmmm"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[21, 7], [22, 6], [22, 8], [20, 7], [21, 6], [21, 8], [22, 5], [22, 9], [19, 7], [20, 6]] },
+    mountain_fortress: { id: 'mountain_fortress', name: '산성', cat: 'siege', idx: 22, desc: '산허리를 감은 산성 — 석계단과 성문을 넘어야 한다',
+      rows: ["mmmmmmmmmmmmmmmmmmmmmmmm", "mmmmmmmmmmmmmmmmmmmmmmmm", "mmmmmmmmmmmmmmmmmmmmmmmm", "mppmmppppppppwwwwwwwwwww", "mpfffppfffpppwssvvstsssw", "mpfffppfffpppwsssssssssw", "mppppppppppppsspppppppsw", "mArrrrrrrrrrrrrrrrrrrrEw", "mppppppppppppsspppppppsw", "mpfffppfffpppwsssssssssw", "mpfffppfffpppwssvvstsssw", "mppppppmmppppwwwwwwwwwww", "mmmmmmmmmmmmmmmmmmmmmmmm", "mmmmmmmmmmmmmmmmmmmmmmmm", "mmmmmmmmmmmmmmmmmmmmmmmm"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[2, 7], [1, 6], [1, 8], [3, 7], [2, 6], [2, 8], [1, 5], [1, 9], [4, 7], [3, 6]],
+      def: [[21, 7], [22, 6], [22, 8], [20, 7], [21, 6], [21, 8], [22, 5], [22, 9], [19, 7], [20, 6]] },
+    inner_port: { id: 'inner_port', name: '성안 항구', cat: 'siege', idx: 23, desc: '성안 항구와 운하 — 큰 나무다리와 돌계단이 이어진다',
+      rows: ["wwwwwwwwwwwwwwwwwwwwwwww", "wwwwwwww~~wwwwwwwwwwwwww", "ws~~~~ss~~sssssssssssssw", "ws~~~~ss~~sssvvsvvsstssw", "ws~~~~ss~~sssvvssssssssw", "ws~~~~ss~~sssssssssssssw", "wsssssssbbsssssssssssssw", "wArrrrrrrrrrrrrrrrrrrrEw", "wsssssssbbsssssssssssssw", "ws~~~~ss~~sssssssssssssw", "ws~~~~ss~~sssvvsvvsssssw", "ws~~~~ss~~sssssssssstssw", "ws~~~~ss~~sssssssssssssw", "wwwwwwww~~wwwwwwwwwwwwww", "wwwwwwwwwwwwwwwwwwwwwwww"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[2, 7], [1, 6], [1, 8], [3, 7], [2, 6], [2, 8], [1, 5], [1, 9], [4, 7], [3, 6]],
+      def: [[21, 7], [22, 6], [22, 8], [20, 7], [21, 6], [21, 8], [22, 5], [22, 9], [19, 7], [20, 6]] },
+    lake_keep: { id: 'lake_keep', name: '호숫가 성채', cat: 'siege', idx: 24, desc: '호숫가 성채 — 성문과 성채 안뜰, 호수는 막힌 길',
+      rows: ["mmmmmmmmmmppppppppppmmmm", "mmmmmmmmmmppppppppppmmmm", "ppppppppppppffpwwwwwwwww", "ppppppppppppffpwpppppppw", "pppppppprrrrrppwsstssvsw", "pppppffprppprppwspppppsw", "pppppffprppprppsspppppsw", "pArrrrrrrrrrrrrrrrrrrrEw", "pppp~~~~~~~~pppsspppppsw", "pp~~~~~~~~~~pppwspppppsw", "pp~~~~~~~~~~ffpwsstssvsw", "pp~~~~~~~~~~ffpwpppppppw", "pp~~~~~~~~~~pppwwwwwwwww", "mm~~~~~~~~~~pppppppppppp", "mm~~~~~~~~~~pppppppppppp"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[21, 7], [22, 6], [22, 8], [20, 7], [21, 6], [21, 8], [22, 5], [22, 9], [19, 7], [20, 6]] },
+    inner_barracks: { id: 'inner_barracks', name: '성안 병영', cat: 'siege', idx: 25, desc: '성안 병영 — 사열장과 천막 막사, 남쪽엔 물길',
+      rows: ["mmmmmmmmmmmmmmmmmmmmmmmm", "ppppppppppppwwwwwwwwwwww", "ppfffpppppppwssssssssssw", "ppfffppfffppwstttsttsvsw", "pppppppfffppwssssssssssw", "ppppppppppppwssppppppssw", "ppppppppppppsssppppppssw", "pArrrrrrrrrrrrrrrrrrrrEw", "ppppppppppppsssppppppssw", "ppfffppfffppwssppppppssw", "ppfffppfffppwssssssssssw", "ppppppppppppwstttsttsvsw", "pp~~~b~~b~~pwssssssssssw", "ppppppppppppwwwwwwwwwwww", "mmmmmmmmmmmmmmmmmmmmmmmm"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[21, 7], [22, 6], [22, 8], [20, 7], [21, 6], [21, 8], [22, 5], [22, 9], [19, 7], [20, 6]] },
+    outer_wall_siege: { id: 'outer_wall_siege', name: '외성 공방전', cat: 'siege', idx: 26, desc: '외성 공방전 — 외성벽과 성문, 그 안 도시',
+      rows: ["mmmmmmmmmmmmmmmmmmmmmmmm", "ppppppppppppwwwwwwwwwwww", "ppfffpppppppwppppppppppw", "ppfffpfffpppwppvvpvvptpw", "ppppppfffpppwppvpppppppw", "ppppppppppppwpsssppppppw", "ppppppppppppspsssppppppw", "pArrrrrrrrrrrrrrrrrrrrEw", "ppppppppppppspppppsssppw", "ppppppppppppwpppppsssppw", "ppfffpfffpppwppvvpvvpppw", "ppfffpfffpppwpppvpppptpw", "ppppppppppppwppppppppppw", "ppppppppppppwwwwwwwwwwww", "mmmmmmmmmmmmmmmmmmmmmmmm"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[21, 7], [22, 6], [22, 8], [20, 7], [21, 6], [21, 8], [22, 5], [22, 9], [19, 7], [20, 6]] },
+    inner_garden: { id: 'inner_garden', name: '성안 정원', cat: 'siege', idx: 27, desc: '성안 정원 — 연못과 나무다리, 숲과 궁궐 뜰',
+      rows: ["mmmmmmmmmmmmmmmmmmmmmmmm", "ppppppppppppwwwwwwwwwwww", "ppfffpppppppwssssssssssw", "ppfffpfffpppwsvssvsssssw", "ppppppfffpppws~b~sssppsw", "ppppppppppppws~b~ssssssw", "ppppppppppppss~b~ssssssw", "pArrrrrrrrrrrsssssssssEw", "ppppppppppppsssssssssssw", "ppppppppppppwsffffffstsw", "ppfffpfffpppwsffffffsssw", "ppfffpfffpppwsffffffstsw", "ppppppppppppwssssssssssw", "ppppppppppppwwwwwwwwwwww", "mmmmmmmmmmmmmmmmmmmmmmmm"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[21, 7], [22, 6], [22, 8], [20, 7], [21, 6], [21, 8], [22, 5], [22, 9], [19, 7], [20, 6]] },
+    coastal_keep: { id: 'coastal_keep', name: '해안 성채', cat: 'siege', idx: 28, desc: '해안 절벽 위 성채 — 성문과 안뜰, 아래는 바다',
+      rows: ["mmmmmmmmmmmmmmmmmmmmmmmm", "mmmmmmmmmmmmmmmmmmmmmmmm", "mmppfffppppppwwwwwwwwwwp", "mmppfffppppppwspppptsvsp", "mmpprrrrrrrppwsppppssssp", "pppppppppprppssppppssssp", "pppppppppprppssppppssssp", "pArrrrrrrrrrrrrrrrrrrrEp", "pppppppppppppwsppppssssp", "ppppfffpffpppwsppppssss~", "ppppfffpffpppwwwwww~~~~~", "~~~~ppppppppppp~~~~~~~~~", "~~~~pppppppp~~~~~~~~~~~~", "~~~~pppppppp~~~~~~~~~~~~", "~~~~pppppppp~~~~~~~~~~~~"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[23, 7], [21, 7], [22, 6], [22, 8], [20, 7], [23, 6], [23, 8], [21, 6], [21, 8], [22, 5]] },
+    citadel: { id: 'citadel', name: '내성', cat: 'siege', idx: 29, desc: '겹겹의 내성 — 두 겹 성벽과 두 성문, 안쪽 내성 뜰',
+      rows: ["mmmmmmmmmmmmmmmmmmmmmmmm", "pppppppppwwwwwwwwwwwwwww", "ppfffppppwppppppwwwwwwww", "ppfffpffpwpvvvppwssssssw", "ppppppffpwppppppwsststsw", "pppppppppwpppptpwsppppsw", "pppppppppsppppppssppppsw", "pArrrrrrrrrrrrrrrrrrrrEw", "pppppppppsppppppssppppsw", "pppppppppwpppptpwsppppsw", "ppppppffpwppppppwsststsw", "ppfffpffpwpvvvppwssssssw", "ppfffppppwppppppwwwwwwww", "pppppppppwwwwwwwwwwwwwww", "mmmmmmmmmmmmmmmmmmmmmmmm"],
+      hqA: [1, 7], hqE: [22, 7],
+      atk: [[0, 7], [2, 7], [1, 6], [1, 8], [3, 7], [0, 6], [0, 8], [2, 6], [2, 8], [1, 5]],
+      def: [[21, 7], [22, 6], [22, 8], [20, 7], [21, 6], [21, 8], [22, 5], [22, 9], [19, 7], [20, 6]] }
+  };
+
+  const CASTLE_FIELD = {"beiping": "mountain_canyon", "yangping": "snow_fortress", "daixian": "gate_siege", "jinyang": "plateau", "nanpi": "tea_field", "up": "grassland", "pingyuan": "farmland", "beihai": "coast", "fuyang": "river_valley", "jinliu": "farmland", "luoyang": "stone_forest", "xuchang": "farmland", "wancheng": "forest_highland", "xuzhou": "terrace_village", "xiabi": "river_crossing", "xiaopei": "farmland", "shouchun": "marsh", "hefei": "marsh", "lujiang": "river_valley", "jianye": "river_crossing", "wujun": "tea_field", "kuaiji": "bamboo_forest", "xiangyang": "river_valley", "xinye": "forest_highland", "jiangxia": "marsh", "jiangling": "bamboo_forest", "shishang": "coast", "yuzhang": "bamboo_forest", "changsha": "tea_field", "wuling": "mountain_canyon", "lingling": "forest_highland", "guiyang": "terrace_village", "changan": "stone_forest", "anding": "plateau", "tianshui": "oasis", "xiliang": "oasis", "hanzhong": "mountain_path", "chengdu": "terrace_village", "yongan": "stone_forest", "jiangzhou": "river_crossing", "jianning": "bamboo_forest", "nanhai": "coastal_canyon"};
+  const CASTLE_SIEGE = {"beiping": "mountain_fortress", "yangping": "mountain_fortress", "daixian": "mountain_fortress", "jinyang": "moat_gate", "nanpi": "inner_barracks", "up": "palace_market", "pingyuan": "outer_wall_siege", "beihai": "coastal_keep", "fuyang": "inner_barracks", "jinliu": "outer_wall_siege", "luoyang": "palace_market", "xuchang": "citadel", "wancheng": "moat_gate", "xuzhou": "outer_wall_siege", "xiabi": "inner_port", "xiaopei": "moat_gate", "shouchun": "inner_barracks", "hefei": "outer_wall_siege", "lujiang": "inner_port", "jianye": "inner_port", "wujun": "coastal_keep", "kuaiji": "coastal_keep", "xiangyang": "moat_gate", "xinye": "moat_gate", "jiangxia": "lake_keep", "jiangling": "lake_keep", "shishang": "inner_port", "yuzhang": "lake_keep", "changsha": "lake_keep", "wuling": "mountain_fortress", "lingling": "mountain_fortress", "guiyang": "mountain_fortress", "changan": "citadel", "anding": "mountain_fortress", "tianshui": "mountain_fortress", "xiliang": "mountain_fortress", "hanzhong": "mountain_fortress", "chengdu": "inner_garden", "yongan": "mountain_fortress", "jiangzhou": "mountain_fortress", "jianning": "mountain_fortress", "nanhai": "coastal_keep"};
+  const REQUEST_MAP = {"bandit": "bandit_camp", "pirate": "pirate_cove", "tribal": "grassland"};
+
+  function terr(ch) { return TERRAIN[ch] || TERRAIN.p; }
+  function walkable(ch) { const t = TERRAIN[ch]; return !!t && t.cost.foot < 9; }
+  function neighbors(x, y) {
+    const out = [];
+    if (x > 0) out.push([x - 1, y]);
+    if (x < COLS - 1) out.push([x + 1, y]);
+    if (y > 0) out.push([x, y - 1]);
+    if (y < ROWS - 1) out.push([x, y + 1]);
+    return out;
+  }
+  function dist(ax, ay, bx, by) { return Math.abs(ax - bx) + Math.abs(ay - by); }
+  function swapAE(rows) {
+    return rows.map(function (r) { return r.replace(/[AE]/g, function (ch) { return ch === 'A' ? 'E' : 'A'; }); });
+  }
+  function cells(mapId) {
+    const m = MAPS[mapId]; if (!m) return [];
+    if (!m._cells) {
+      const out = [];
+      for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+        const ch = m.rows[y][x], t = terr(ch);
+        out.push({ x: x, y: y, c: x, r: y, ch: ch, terrain: t.key, name: t.name, def: t.def, cost: t.cost, walkable: walkable(ch), key: t.key, hq: ch === 'A' ? 'ally' : (ch === 'E' ? 'enemy' : null) });
+      }
+      m._cells = out;
+    }
+    return m._cells;
+  }
+  function cellAt(mapId, x, y) { const m = MAPS[mapId]; if (!m || x < 0 || y < 0 || x >= COLS || y >= ROWS) return null; return cells(mapId)[y * COLS + x]; }
+  // BFS: 통행 가능 칸 전체 연결 + A→E 경로 길이 (도달 불가면 -1)
+  function audit(mapId) {
+    const m = MAPS[mapId]; if (!m) return { ok: false, errors: ['no map'] };
+    const errors = [];
+    if (!m.rows || m.rows.length !== ROWS) errors.push('rows=' + (m.rows ? m.rows.length : 0));
+    for (let y = 0; y < ROWS; y++) { if (!m.rows[y] || m.rows[y].length !== COLS) errors.push('row' + y + 'len'); }
+    if (errors.length) return { ok: false, errors: errors };
+    function walk(x, y) { return x >= 0 && y >= 0 && x < COLS && y < ROWS && walkable(m.rows[y][x]); }
+    const A = m.hqA, E = m.hqE;
+    if (m.rows[A[1]][A[0]] !== 'A') errors.push('hqA tile');
+    if (m.rows[E[1]][E[0]] !== 'E') errors.push('hqE tile');
+    if (m.rows[A[1]][A[0]] !== 'A' || m.rows[E[1]][E[0]] !== 'E') return { ok: false, errors: errors };
+    const d = {}; d[A[0] + ',' + A[1]] = 0; const q = [[A[0], A[1]]];
+    while (q.length) {
+      const p = q.shift();
+      neighbors(p[0], p[1]).forEach(function (nb) {
+        const k = nb[0] + ',' + nb[1];
+        if (d[k] != null || !walk(nb[0], nb[1])) return;
+        d[k] = d[p[0] + ',' + p[1]] + 1; q.push([nb[0], nb[1]]);
+      });
+    }
+    if (d[E[0] + ',' + E[1]] == null) errors.push('no A->E path');
+    let unreach = 0;
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (walkable(m.rows[y][x]) && d[x + ',' + y] == null) unreach++;
+    if (unreach) errors.push('unreachable ' + unreach);
+    // 본진·스폰: 반드시 통행 가능 타일(평지·흙길·숲·계단·다리) 위 & 서로 겹침 없음
+    const SPAWN = 'prfsb';
+    function checkSpots(arr, label) {
+      if (!Array.isArray(arr) || arr.length !== 10) { errors.push(label + ' n=' + (arr ? arr.length : 0)); return; }
+      const seen = {};
+      arr.forEach(function (p) {
+        const ch = (p[0] >= 0 && p[0] < COLS && p[1] >= 0 && p[1] < ROWS) ? m.rows[p[1]][p[0]] : null;
+        if (!ch || SPAWN.indexOf(ch) < 0) errors.push(label + ' block@' + p[0] + ',' + p[1] + ':' + ch);
+        if (d[p[0] + ',' + p[1]] == null) errors.push(label + ' unreach@' + p[0] + ',' + p[1]);
+        if (seen[p[0] + ',' + p[1]]) errors.push(label + ' dup@' + p[0] + ',' + p[1]);
+        seen[p[0] + ',' + p[1]] = 1;
+      });
+    }
+    checkSpots(m.atk, 'atk'); checkSpots(m.def, 'def');
+    if (m.ap < 0) {}
+    m.atk.forEach(function (p) { if (dist(p[0], p[1], A[0], A[1]) > 5) errors.push('atk far'); if (p[0] === E[0] && p[1] === E[1]) errors.push('atk on E'); });
+    m.def.forEach(function (p) { if (dist(p[0], p[1], E[0], E[1]) >= dist(p[0], p[1], A[0], A[1])) errors.push('def side@' + p[0] + ',' + p[1]); });
+    const nearE = m.def.filter(function (p) { return dist(p[0], p[1], E[0], E[1]) < dist(p[0], p[1], A[0], A[1]); }).length;
+    if (nearE < 4) errors.push('defNearE ' + nearE);
+    // 겹침
+    m.atk.forEach(function (a) { m.def.forEach(function (b) { if (a[0] === b[0] && a[1] === b[1]) errors.push('atk/def overlap'); }); });
+    let blocked = 0;
+    for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (!walkable(m.rows[y][x])) blocked++;
+    if (blocked < 1) errors.push('noBlock');
+    return { ok: errors.length === 0, errors: errors, path: d[E[0] + ',' + E[1]], blocked: blocked, reach: Object.keys(d).length };
+  }
+
+  YG.V3 = {
+    version: '3.2', cols: COLS, rows: ROWS, tile: 64, tsTerr: 128,
+    terrain: TERRAIN, maps: MAPS, mapOrder: Object.keys(MAPS),
+    castleField: CASTLE_FIELD, castleSiege: CASTLE_SIEGE, requestMapTable: REQUEST_MAP,
+    weather: WEATHER, weatherOrder: WORDER,
+    weatherOfTurn: function (t) { return WORDER[Math.floor((Math.max(1, t) - 1) / 4) % 3]; },
+    weatherLeft: function (t) { const b = Math.floor((Math.max(1, t) - 1) / 4); return (b + 1) * 4 - (t - 1); },
+    nextWeather: function (t) { return WORDER[(Math.floor((Math.max(1, t) - 1) / 4) + 1) % 3]; },
+    terr: terr, walkable: walkable, neighbors: neighbors, dist: dist, swapAE: swapAE, cells: cells, cellAt: cellAt, audit: audit,
+    fieldMapForCastle: function (id) { return CASTLE_FIELD[id] || 'grassland'; },
+    siegeMapForCastle: function (id) { return CASTLE_SIEGE[id] || 'outer_wall_siege'; },
+    requestMap: function (type) { return REQUEST_MAP[type] || 'grassland'; },
+    mapName: function (id) { return MAPS[id] ? MAPS[id].name : id; }
+  };
+  // 별칭 (v3.1 검증 스크립트 호환)
+  YG.V31 = YG.V3;
+})(window);

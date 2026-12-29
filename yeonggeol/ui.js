@@ -294,10 +294,12 @@
       const cs = S.castles[c.id], F = YG.FACTIONS[cs.owner], mine = cs.owner === S.playerFaction;
       const sz = YG.SIZES[c.size];
       const lx = (g.coreX + c.x / 100 * W_MAP) / g.imgW * 100, ly = c.y;
-      return '<button class="node size-' + sz.rank + (mine ? ' mine' : '') + '" style="left:' + lx.toFixed(3) + '%;top:' + ly + '%;--fc:' + F.color + '" data-castle="' + c.id + '" aria-label="' + c.name + ' ' + c.size + '">' +
+      const garrIds = C.castleGarrison(c.id), gn = garrIds.length;
+      return '<button class="node size-' + sz.rank + (mine ? ' mine' : '') + '" style="left:' + lx.toFixed(3) + '%;top:' + ly + '%;--fc:' + F.color + '" data-castle="' + c.id + '" aria-label="' + c.name + ' ' + c.size + ' 주둔 ' + gn + '명' + (gn ? ' ' + garrIds.map(function (x) { return OFF[x].name; }).join(' ') : '') + '">' +
         '<span class="node-glow"></span><span class="node-ic">' + YGArt.castleSVG(F.color, { id: c.id, size: sz.rank }) + '</span>' +
         '<span class="node-badge" style="--sc:' + sz.color + '">' + sz.badge + '</span>' +
-        '<span class="node-lb"><b>' + c.name + '</b></span></button>';
+        '<span class="node-lb"><b>' + c.name + '</b></span>' +
+        '<span class="node-garr' + (gn ? '' : ' zero') + '" style="--fc:' + F.color + '">주둔 ' + gn + '</span></button>';
     }).join('');
     const present = {}; YG.CASTLES.forEach(function (c) { present[S.castles[c.id].owner] = 1; });
     $('#map-legend').innerHTML = '<div class="lg-title">세력 현황 · ' + C.scenario().name + ' · ' + S.year + '년 ' + S.month + '월 ' + C.season().icon + C.season().name + '</div><div class="lg-items">' + Object.keys(present).map(function (f) {
@@ -312,27 +314,36 @@
     const garr = C.castleGarrison(id);
     const cmd = C.castleCommander(id);
     const adjTxt = cd.adj.map(function (a) { const o = YG.castleById[a], f = S.castles[a].owner; return o.name + '(' + YG.FACTIONS[f].name.replace('군', '') + ')'; }).join(' · ');
-    const adjToMine = C.playerCastles().some(function (mc) { return mc.adj.indexOf(id) >= 0; });
+    const fromCastles = C.playerCastles().filter(function (mc) { return mc.adj.indexOf(id) >= 0; });
     const legId = YG.LEGEND_BY_CASTLE[id];
     const sz = YG.SIZES[cd.size];
     let btns = '';
-    if (mine) btns += '<button class="btn gold" data-go="town">🏘️ 마을 입장</button>';
-    else if (adjToMine) btns += '<button class="btn red" data-go="attack">⚔️ 공격 출진</button>';
+    if (mine) btns += '<button class="btn gold" data-go="town">🏘️ 마을 입장</button><button class="btn blue" data-go="move">🔀 장수 이동</button>';
+    else if (fromCastles.length) {
+      fromCastles.forEach(function (mc) {
+        const gn = C.playerGarrison(mc.id).length;
+        btns += '<button class="btn red" data-go="attack" data-from="' + mc.id + '"' + (gn ? '' : ' disabled') + '>⚔️ ' + mc.name + '에서 출진 <small>주둔 ' + gn + '명</small></button>';
+      });
+    }
     btns += '<button class="btn" data-close="1">닫기</button>';
-    const garrTxt = garr.length ? garr.map(function (x) { return OFF[x].name + (x === cmd ? '★' : '') + ' Lv' + S.officers[x].lv; }).join(' · ') : '일반 수비대';
+    const garrNames = garr.map(function (x) { return OFF[x].name + (x === cmd && x !== S.lords[cs.owner] ? '' : (x === cmd ? '★' : '')) + ' Lv' + S.officers[x].lv; }).join(' · ');
+    const garrTxt = garr.length ? '주둔 ' + garr.length + '명: ' + garrNames : (mine ? '주둔 0명 — 「🔀 장수 이동」으로 장수를 배치하세요' : '주둔 0명 (일반 수비대 자동 배치)');
+    const hintTxt = (!mine && fromCastles.length && fromCastles.every(function (mc) { return !C.playerGarrison(mc.id).length; })) ? '<div class="ci-note" style="color:#ffb070">인접 아군 성에 주둔 장수가 없다 — 월드맵 「🔀 장수 이동」으로 먼저 장수를 배치하세요.</div>' : '';
     UI.modal('<div class="ci-head"><div class="ci-ic">' + YGArt.castleSVG(F.color, { id: id, size: sz.rank }) + '</div>' +
       '<div><h3>' + cd.name + ' <small>' + cd.han + '</small></h3><div class="ci-sub" style="color:' + F.light + '">' + F.name + ' · <span class="size-tag size-' + sz.rank + '">' + cd.size + '</span></div></div></div>' +
       '<p class="ci-note">' + cd.note + '</p>' +
       kv('도시 규모', cd.size + ' (상점 등급 ' + sz.rank + '/4 · 수입 ' + sz.income + ' + 개발×' + sz.incomeDev + ')') +
-      kv('야전장', YG.V24.mapName(YG.V24.fieldMapForCastle(id)) + ' → 적 본진 점령 시 공성전 2단계(' + YG.V24.mapName(YG.V24.siegeMapForCastle(id)) + ')') +
+      kv('야전장', YG.V3.mapName(YG.V3.fieldMapForCastle(id)) + ' → 적 본진 점령 시 공성전 2단계(' + YG.V3.mapName(YG.V3.siegeMapForCastle(id)) + ')') +
       kv('개발도', cs.dev + ' / 100') + kv('전설 아이템', cs.dev >= 100 ? '「' + ITEMS[legId].name + '」 해금!' : '「' + ITEMS[legId].name + '」 (개발도 100 해금)') +
-      kv('주둔 장수', garrTxt) + kv('연결 도로', adjTxt) +
+      kv('주둔 장수', garrTxt) + kv('연결 도로', adjTxt) + hintTxt +
+      '<p class="ci-note">출격·수비는 <b>그 성에 주둔한 장수만</b> 참전합니다. 장수는 「🔀 장수 이동」으로 성끼리 무료로 옮길 수 있습니다.</p>' +
       '<div class="m-btns">' + btns + '</div>');
     UI.bindModal(function (ev) {
-      const b = ev.target.closest('[data-go]'); if (!b) return;
+      const b = ev.target.closest('[data-go]'); if (!b || b.disabled) return;
       UI.closeModal();
       if (b.dataset.go === 'town') enterTown(id);
-      else if (b.dataset.go === 'attack') openDeploy({ kind: 'castle', castleId: id });
+      else if (b.dataset.go === 'move') openOfficerMove(id);
+      else if (b.dataset.go === 'attack') openDeploy({ kind: 'castle', castleId: id, fromCity: b.dataset.from });
     });
   }
 
@@ -846,7 +857,7 @@
       return '<div class="req-card type-' + r.type + '">' +
         '<div class="rq-top"><span class="rq-type">' + r.typeName + '</span><span class="rq-stars">' + '★'.repeat(r.stars) + '☆'.repeat(5 - r.stars) + '</span></div>' +
         '<div class="rq-title">' + esc(r.title) + '</div>' +
-        '<div class="rq-info">두목 <b>' + r.leaderName + '</b> (Lv ' + r.leaderLv + ') · 적 ' + r.enemies.length + '명 · 지형 ' + YG.V24.mapName(YG.V24.requestMap(r.type)) + '</div>' +
+        '<div class="rq-info">두목 <b>' + r.leaderName + '</b> (Lv ' + r.leaderLv + ') · 적 ' + r.enemies.length + '명 · 지형 ' + YG.V3.mapName(YG.V3.requestMap(r.type)) + '</div>' +
         '<div class="rq-reward">보상: 금화 +' + comma(r.gold) + ' · 경험 +' + r.exp + (r.leaderId ? ' · <span class="rq-cap">🏮 토벌 시 주점에 등장!</span>' : '') + '</div>' +
         '<button class="btn gold" data-req="' + r.id + '">출진 ▶</button></div>';
     }).join('') : '<div class="empty">이번 달 의뢰는 모두 마쳤습니다. 「다음 달 ▶」로 새 의뢰를 받으세요.</div>';
@@ -865,27 +876,32 @@
       mc.adj.forEach(function (aid) {
         if (S.castles[aid].owner === S.playerFaction) return;
         if (!byTo[aid]) byTo[aid] = { to: YG.castleById[aid], from: [] };
-        byTo[aid].from.push(mc.name);
+        byTo[aid].from.push(mc);
       });
     });
     const keys = Object.keys(byTo);
-    let html = '<h2 class="m-title">⚔️ 타 지역 공격</h2><p class="m-sub">내 성과 도로로 이어진 적성 중 하나를 골라 출진한다. 성 공략은 <b>야전장(적 대장 격파 또는 적 본진 점령) → 공성전 2단계</b>로 이어진다.</p>';
+    let html = '<h2 class="m-title">⚔️ 타 지역 공격</h2><p class="m-sub"><b>출격 성</b>을 고르면 <b>그 성에 주둔한 장수만</b> 출격할 수 있고, 적성에는 <b>그 성에 주둔한 장수만</b> 수비로 나옵니다. 성 공략은 <b>야전장(적 대장 격파 또는 적 본진 점령) → 공성전 2단계</b>로 이어진다.</p>';
     if (!keys.length) html += '<div class="empty">지금은 공격할 수 있는 인접 적성이 없습니다.</div>';
     else html += '<div class="atk-list">' + keys.map(function (kid) {
       const b = byTo[kid], cd = b.to, cs = S.castles[kid], F = YG.FACTIONS[cs.owner];
       const garr = C.castleGarrison(kid), cmd = C.castleCommander(kid);
       const gen = C.castleGenericDefenders(kid, garr.length);
       const names = garr.map(function (x) { return OFF[x].name + (x === cmd ? '★' : ''); }).concat(gen.map(function (g) { return g.name; }));
-      return '<button class="atk-card" data-atk="' + kid + '" style="--fc:' + F.color + '">' +
+      const fbtns = b.from.map(function (mc) {
+        const g = C.playerGarrison(mc.id);
+        return '<button class="btn red sm" data-atk="' + kid + '" data-from="' + mc.id + '"' + (g.length ? '' : ' disabled') + '>' + mc.name + '에서 출진 <small>주둔 ' + g.length + '명' + (g.length ? ' · ' + g.map(function (id) { return OFF[id].name; }).join('·') : '') + '</small></button>';
+      }).join('');
+      return '<div class="atk-card" style="--fc:' + F.color + '">' +
         '<div class="ak-ic">' + YGArt.castleSVG(F.color, { id: kid, size: YG.SIZES[cd.size].rank }) + '</div>' +
-        '<div class="ak-main"><b>' + cd.name + ' <small class="size-tag size-' + YG.SIZES[cd.size].rank + '">' + cd.size + '</small></b><span style="color:' + F.light + '">' + F.name + ' · 개발도 ' + cs.dev + ' · 야전장 ' + YG.V24.mapName(YG.V24.fieldMapForCastle(kid)) + '</span>' +
-        '<small>' + names.join(' · ') + '</small></div><span class="ak-go">출진 ▶</span></button>';
+        '<div class="ak-main"><b>' + cd.name + ' <small class="size-tag size-' + YG.SIZES[cd.size].rank + '">' + cd.size + '</small></b><span style="color:' + F.light + '">' + F.name + ' · 개발도 ' + cs.dev + ' · 야전장 ' + YG.V3.mapName(YG.V3.fieldMapForCastle(kid)) + '</span>' +
+        '<small>주둔 ' + garr.length + '명: ' + names.join(' · ') + '</small>' +
+        '<div class="ak-from">' + fbtns + '</div></div></div>';
     }).join('') + '</div>';
     html += '<div class="m-btns"><button class="btn" data-close="1">닫기</button></div>';
     UI.modal(html, { cls: 'atk-modal' });
     UI.bindModal(function (ev) {
-      const b = ev.target.closest('[data-atk]'); if (!b) return;
-      UI.closeModal(); openDeploy({ kind: 'castle', castleId: b.dataset.atk });
+      const b = ev.target.closest('[data-atk]'); if (!b || b.disabled) return;
+      UI.closeModal(); openDeploy({ kind: 'castle', castleId: b.dataset.atk, fromCity: b.dataset.from });
     });
   }
   function openTownPicker() {
@@ -897,7 +913,7 @@
         return '<button class="atk-card own" data-town="' + cd.id + '" style="--fc:' + YG.FACTIONS[S.playerFaction].color + '">' +
           '<div class="ak-ic">' + YGArt.castleSVG(YG.FACTIONS[S.playerFaction].color, { id: cd.id, size: YG.SIZES[cd.size].rank }) + '</div>' +
           '<div class="ak-main"><b>' + cd.name + ' <small class="size-tag size-' + YG.SIZES[cd.size].rank + '">' + cd.size + '</small></b><span>개발도 ' + cs.dev + ' / 100 · 상점 등급 ' + C.shopTier(cd.id) + '/4</span>' +
-          '<small>전설 아이템: ' + ITEMS[legId].name + (cs.dev >= 100 ? ' (해금!)' : '') + '</small></div><span class="ak-go">입장 ▶</span></button>';
+          '<small>전설 아이템: ' + ITEMS[legId].name + (cs.dev >= 100 ? ' (해금!)' : '') + ' · 주둔 ' + C.playerGarrison(cd.id).length + '명' + (C.playerGarrison(cd.id).length ? ': ' + C.playerGarrison(cd.id).map(function (id) { return OFF[id].name; }).join('·') : '') + '</small></div><span class="ak-go">입장 ▶</span></button>';
       }).join('') + '</div><div class="m-btns"><button class="btn" data-close="1">닫기</button></div>';
     UI.modal(html, { cls: 'atk-modal' });
     UI.bindModal(function (ev) {
@@ -907,46 +923,76 @@
   }
 
   // ---------- 출진 장수 직접 선택 (공격 6명 / 수비 10명 · 대장 ★ 직접 지정) ----------
-  let deploySel = { kind: null, castleId: null, requestId: null, ids: [], commanderId: null, invasion: null };
+  let deploySel = { kind: null, castleId: null, fromCity: null, requestId: null, ids: [], commanderId: null, invasion: null };
   function powerOf(rt) { const st = C.statsOf(rt); return st.atk + st.def + st.maxHp * 0.3; }
   function openDeploy(cfg) {
     const kind = cfg.kind || 'castle';
+    const S0 = C.state();
+    let fromCity = cfg.fromCity || null;
+    if (kind === 'castle' && !fromCity) {
+      // 출격 성 미지정 → 목표 적성과 도로로 이어진 아군 성 중 주둔 장수가 있는 곳 우선
+      const adjMine = C.playerCastles().filter(function (mc) { return mc.adj.indexOf(cfg.castleId) >= 0; });
+      const pickMc = adjMine.filter(function (mc) { return C.playerGarrison(mc.id).length; })[0] || adjMine[0];
+      fromCity = pickMc ? pickMc.id : null;
+    }
+    const defCastle = (kind === 'defense') ? (cfg.castleId || (cfg.invasion && cfg.invasion.castleId) || (S0.pendingInvasion && S0.pendingInvasion.castleId)) : null;
     deploySel = {
-      kind: kind, castleId: cfg.castleId || null, requestId: cfg.requestId || null, ids: [], commanderId: null,
-      invasion: cfg.invasion || (kind === 'defense' ? C.state().pendingInvasion : null)
+      kind: kind, castleId: cfg.castleId || defCastle || null, fromCity: fromCity, requestId: cfg.requestId || null, ids: [], commanderId: null,
+      invasion: cfg.invasion || (kind === 'defense' ? S0.pendingInvasion : null)
     };
     renderDeploy();
   }
   UI.openDeploy = openDeploy;
   function deployMax() { return deploySel.kind === 'defense' ? YG.MAX_DEFENDERS : YG.MAX_ATTACKERS; }
+  function deployEligible() { return C.deployCandidates(deploySel.kind, deploySel.kind === 'defense' ? (deploySel.castleId || (deploySel.invasion && deploySel.invasion.castleId)) : deploySel.castleId, deploySel.fromCity); }
+  function deploySourceName() {
+    if (deploySel.kind === 'defense') { const id = deploySel.castleId || (deploySel.invasion && deploySel.invasion.castleId); return id ? YG.castleById[id].name : ''; }
+    if (deploySel.kind === 'castle') return deploySel.fromCity ? YG.castleById[deploySel.fromCity].name : '';
+    return '';
+  }
   function deployEnemyInfo() {
     const S = C.state();
     if (deploySel.kind === 'castle') {
       const id = deploySel.castleId, cd = YG.castleById[id], cs = S.castles[id], F = YG.FACTIONS[cs.owner];
       const garr = C.castleGarrison(id), cmd = C.castleCommander(id), gen = C.castleGenericDefenders(id, garr.length);
       const list = garr.map(function (x) { const o = OFF[x], r = S.officers[x]; return o.name + (x === cmd ? '★' : '') + ' Lv' + r.lv + ' ' + YG.classOf(r.line, r.tier).name; }).concat(gen.map(function (g) { return g.name + ' Lv' + g.lv; }));
-      return '<div class="dp-target" style="--fc:' + F.color + '"><div class="dt-ic">' + YGArt.castleSVG(F.color, { id: id, size: YG.SIZES[cd.size].rank }) + '</div><div><b>' + cd.name + ' 공략전 <small class="size-tag size-' + YG.SIZES[cd.size].rank + '">' + cd.size + '</small></b><small>' + F.name + ' · 개발도 ' + cs.dev + ' · 1단계 야전장(' + YG.V24.mapName(YG.V24.fieldMapForCastle(id)) + ') → 2단계 공성전(' + YG.V24.mapName(YG.V24.siegeMapForCastle(id)) + ')</small><div class="dt-list">' + list.join(' · ') + '</div></div></div>';
+      const fromName = deploySel.fromCity ? YG.castleById[deploySel.fromCity].name : null;
+      return '<div class="dp-target" style="--fc:' + F.color + '"><div class="dt-ic">' + YGArt.castleSVG(F.color, { id: id, size: YG.SIZES[cd.size].rank }) + '</div><div><b>' + (fromName ? fromName + ' 출격 → ' : '') + cd.name + ' 공략전 <small class="size-tag size-' + YG.SIZES[cd.size].rank + '">' + cd.size + '</small></b><small>' + F.name + ' · 개발도 ' + cs.dev + ' · 1단계 야전장(' + YG.V3.mapName(YG.V3.fieldMapForCastle(id)) + ') → 2단계 공성전(' + YG.V3.mapName(YG.V3.siegeMapForCastle(id)) + ') · 수비: <b>북평 주둔 ' + garr.length + '명</b></small><div class="dt-list">' + list.join(' · ') + '</div></div></div>';
     }
     if (deploySel.kind === 'defense') {
       const inv = deploySel.invasion, id = deploySel.castleId || (inv && inv.castleId);
       const cd = YG.castleById[id], cs = S.castles[id], F = YG.FACTIONS[inv ? inv.faction : 'free'];
       const from = inv && inv.fromId ? YG.castleById[inv.fromId] : null;
       const list = (inv ? inv.enemies : []).map(function (e) { return (e.officerId ? OFF[e.officerId].name : e.name) + ' Lv' + e.lv; });
-      return '<div class="dp-target def" style="--fc:' + F.color + '"><div class="dt-ic">' + YGArt.castleSVG(F.color, { id: id, size: YG.SIZES[cd.size].rank }) + '</div><div><b>🛡 ' + cd.name + ' 수비전</b><small>' + F.name + (from ? ' (' + from.name + ' 주둔군)' : '') + '의 침공! · 수비 보너스: 아군 방어 +15% · 최대 <b>10명</b> 편성</small><div class="dt-list">' + list.join(' · ') + '</div></div></div>';
+      return '<div class="dp-target def" style="--fc:' + F.color + '"><div class="dt-ic">' + YGArt.castleSVG(F.color, { id: id, size: YG.SIZES[cd.size].rank }) + '</div><div><b>🛡 ' + cd.name + ' 수비전</b><small>' + F.name + (from ? ' (' + from.name + ' 주둔군)' : '') + '의 침공! · 수비 보너스: 아군 방어 +15% · 최대 <b>10명</b> 편성 · 수비 후보: <b>' + cd.name + ' 주둔 장수만</b></small><div class="dt-list">' + list.join(' · ') + '</div></div></div>';
     }
     const req = S.requests.filter(function (r) { return r.id === deploySel.requestId; })[0];
     if (!req) return '';
-    return '<div class="dp-target" style="--fc:#b0712f"><div><b>' + esc(req.title) + '</b><small>' + req.typeName + ' · 적 ' + req.enemies.length + '명 · 두목 ' + req.leaderName + ' Lv' + req.leaderLv + ' · 지형 ' + YG.V24.mapName(YG.V24.requestMap(req.type)) + '</small><div class="dt-list">보상: 금화 +' + comma(req.gold) + ' · 경험 +' + req.exp + (req.leaderId ? ' · 토벌하면 주점에 등장!' : '') + '</div></div></div>';
+    return '<div class="dp-target" style="--fc:#b0712f"><div><b>' + esc(req.title) + '</b><small>' + req.typeName + ' · 적 ' + req.enemies.length + '명 · 두목 ' + req.leaderName + ' Lv' + req.leaderLv + ' · 지형 ' + YG.V3.mapName(YG.V3.requestMap(req.type)) + '</small><div class="dt-list">보상: 금화 +' + comma(req.gold) + ' · 경험 +' + req.exp + (req.leaderId ? ' · 토벌하면 주점에 등장!' : '') + '</div></div></div>';
   }
   function renderDeploy() {
     const S = C.state();
     const max = deployMax();
-    const offs = C.playerOfficers().slice().sort(function (a, b) { return powerOf(b) - powerOf(a); });
-    const sel = deploySel.ids;
+    const eligible = deployEligible();
+    const inEligible = function (id) { return eligible.indexOf(id) >= 0; };
+    // 출격 성(수비 성) 주둔 장수만 선택 가능 — 나머지는 선택 불가 카드로 구분 표시
+    const offs = C.playerOfficers().slice().sort(function (a, b) {
+      const ea = inEligible(a.id) ? 1 : 0, eb = inEligible(b.id) ? 1 : 0;
+      return (eb - ea) || (powerOf(b) - powerOf(a));
+    });
+    const sel = deploySel.ids.filter(inEligible);
+    deploySel.ids = sel;
     if (sel.length && sel.indexOf(deploySel.commanderId) < 0) deploySel.commanderId = sel[0];
     if (!sel.length) deploySel.commanderId = null;
     const cards = offs.map(function (rt) {
       const o = OFF[rt.id], st = C.statsOf(rt), idx = sel.indexOf(rt.id), on = idx >= 0, isCmd = deploySel.commanderId === rt.id;
+      if (!inEligible(rt.id)) {
+        const loc = C.officerCity(rt) ? YG.castleById[C.officerCity(rt)].name : '없음';
+        return '<button class="dp-card off" data-pick-off="' + rt.id + '" disabled aria-disabled="true">' +
+          '<span class="dp-check">—</span>' +
+          '<span class="dp-port">' + YGArt.portraitSVG(rt.id, o) + '</span>' +
+          '<b>' + o.name + '</b><small>Lv ' + rt.lv + ' ' + st.cls.name + '</small><small class="dp-other">다른 성 주둔(' + loc + ')</small></button>';
+      }
       return '<button class="dp-card' + (on ? ' on' : '') + (isCmd ? ' cmd' : '') + '" data-pick="' + rt.id + '">' +
         '<span class="dp-check">' + (on ? (isCmd ? '★' : '✔') : '') + '</span>' +
         '<span class="dp-port">' + YGArt.portraitSVG(rt.id, o) + '</span>' +
@@ -955,8 +1001,13 @@
         (isCmd ? '<i class="dp-cmd">★ 대장</i>' : '') + '</button>';
     }).join('');
     const cmdOff = deploySel.commanderId ? OFF[deploySel.commanderId] : null;
-    const html = '<h2 class="m-title">' + (deploySel.kind === 'defense' ? '🛡 수비 출진 장수 선택' : '⚔ 출진 장수 선택') + '</h2>' + deployEnemyInfo() +
-      '<p class="m-sub">보유 장수를 눌러 <b>체크/해제</b> (최대 <b>' + max + '명</b>' + (deploySel.kind === 'defense' ? ' · 수비 최대 10명' : '') + '). <b>★ 대장</b>은 카드의 「★ 대장 지정」을 눌러 직접 바꿀 수 있습니다. ' +
+    const srcName = deploySourceName();
+    const scopeTxt = deploySel.kind === 'request' ? '토벌 의뢰 — 전 아군 장수 출격 가능' :
+      (srcName + ' 주둔 장수만 출격 가능 (' + eligible.length + '명)' + (eligible.length ? ': ' + eligible.map(function (id) { return OFF[id].name; }).join(' · ') : ''));
+    const html = '<h2 class="m-title">' + (deploySel.kind === 'defense' ? '🛡 수비 출진 장수 선택' : '⚔ 출진 장수 선택') + (srcName ? ' — ' + srcName : '') + '</h2>' + deployEnemyInfo() +
+      '<div class="dp-scope">' + scopeTxt + '</div>' +
+      (eligible.length ? '' : '<div class="dp-warn">이 성에 주둔한 아군 장수가 없습니다. 월드맵 「🔀 장수 이동」으로 장수를 배치하거나, 다른 인접 아군 성에서 출진하세요.</div>') +
+      '<p class="m-sub">주둔 장수를 눌러 <b>체크/해제</b> (최대 <b>' + max + '명</b>' + (deploySel.kind === 'defense' ? ' · 수비 최대 10명' : '') + '). <b>★ 대장</b>은 카드의 「★ 대장 지정」을 눌러 직접 바꿀 수 있습니다. 다른 성 주둔 장수는 선택할 수 없습니다. ' +
       '<br>승리: 적 대장(★) 격파 또는 <b>적 본진</b> 점령 · 패배: 아군 대장(★) 격파 또는 <b>아군 본진</b> 점령.</p>' +
       '<div class="dp-cmd-bar">' + (cmdOff ? '현재 대장: <b>★ ' + cmdOff.name + '</b>' : '장수를 선택하면 첫 번째 장수가 대장이 됩니다') + '</div>' +
       '<div class="dp-grid">' + cards + '</div>' +
@@ -972,6 +1023,7 @@
       const p = ev.target.closest('[data-pick]');
       if (p) {
         const id = p.dataset.pick, i = deploySel.ids.indexOf(id);
+        if (deployEligible().indexOf(id) < 0) return;
         if (i >= 0) { deploySel.ids.splice(i, 1); if (deploySel.commanderId === id) deploySel.commanderId = deploySel.ids[0] || null; }
         else {
           if (deploySel.ids.length >= deployMax()) { UI.toast('최대 ' + deployMax() + '명까지 출진할 수 있습니다' + (deploySel.kind === 'defense' ? ' (수비)' : ' (공격)')); return; }
@@ -983,7 +1035,7 @@
       const s = ev.target.closest('#btn-sortie');
       if (s) {
         const cfg = {
-          kind: deploySel.kind, castleId: deploySel.castleId, requestId: deploySel.requestId,
+          kind: deploySel.kind, castleId: deploySel.castleId, fromCity: deploySel.fromCity, requestId: deploySel.requestId,
           allyIds: deploySel.ids.slice(), commanderId: deploySel.commanderId || deploySel.ids[0],
           invasion: deploySel.invasion
         };
@@ -1001,7 +1053,7 @@
     const list = (inv.enemies || []).map(function (e) { return (e.officerId ? OFF[e.officerId].name : e.name) + ' Lv' + e.lv; });
     UI.modal('<div class="res-head lose"><h2>🚨 ' + cd.name + ' 침공!</h2><p>' + F.name + (from ? ' (' + from.name + ')' : '') + '이(가) ' + cd.name + '을(를) 공격해 왔다!</p></div>' +
       '<div class="dp-target def" style="--fc:' + F.color + '"><div><b>침공군</b><small>' + list.join(' · ') + '</small></div></div>' +
-      '<p class="m-sub">수비전은 <b>최대 10명</b>까지 편성할 수 있고, 아군 <b>방어 +15%</b> 보너스가 있습니다. 지면 이 성을 빼앗깁니다.</p>' +
+      '<p class="m-sub">수비전은 <b>' + cd.name + ' 주둔 장수만</b> 참전하며 <b>최대 10명</b>까지 편성할 수 있고, 아군 <b>방어 +15%</b> 보너스가 있습니다. 지면 이 성을 빼앗깁니다.</p>' +
       '<div class="m-btns"><button class="btn gold big" id="btn-defend">🛡 수비 출진 (최대 10명)</button></div>', { cls: 'res-modal', dismiss: false });
     UI.bindModal(function (ev) {
       const b = ev.target.closest('#btn-defend'); if (!b) return;
@@ -1011,6 +1063,59 @@
   }
   UI.openDefensePrompt = openDefensePrompt;
   UI.deploySel = function () { return deploySel; };
+
+  // ---------- v3.2: 장수 이동(재배치) — 내 성 ↔ 내 다른 성, 무료 ----------
+  let mvSelId = null, mvFocus = null;
+  function renderOfficerMove() {
+    const S = C.state();
+    const pcs = C.playerCastles();
+    if (mvSelId) {
+      const rt = S.officers[mvSelId], o = OFF[mvSelId], st = C.statsOf(rt), cur = C.officerCity(rt);
+      let html = '<h2 class="m-title">🔀 장수 이동 — ' + o.name + '</h2>' +
+        '<div class="dp-target"><div class="dt-ic">' + YGArt.portraitSVG(rt.id, o) + '</div><div><b>' + o.name + '</b><small>Lv ' + rt.lv + ' ' + st.cls.name + ' · 현재 주둔: <b>' + (cur ? YG.castleById[cur].name : '—') + '</b></small><div class="dt-list">옮길 아군 성을 고르세요 · 이동은 무료(행동 횟수 차감 없음)</div></div></div>' +
+        '<div class="mv-dest-list">';
+      pcs.forEach(function (c) {
+        const curHere = c.id === cur;
+        html += '<button class="mv-dest' + (curHere ? ' cur' : '') + '" data-mv-dest="' + c.id + '"' + (curHere ? ' disabled' : '') + '><span>' + c.name + ' <small>' + c.size + '</small></span><small>' + (curHere ? '현재 주둔지' : '주둔 ' + C.playerGarrison(c.id).length + '명 →') + '</small></button>';
+      });
+      html += '</div><div class="m-btns"><button class="btn" data-mv-back="1">◀ 장수 목록</button><button class="btn" data-close="1">닫기</button></div>';
+      UI.modal(html, { cls: 'mv-modal' });
+      UI.bindModal(function (ev) {
+        const d = ev.target.closest('[data-mv-dest]');
+        if (d && !d.disabled) {
+          const r = C.moveOfficer(mvSelId, d.dataset.mvDest);
+          UI.toast(r.ok ? r.name + '을(를) ' + r.fromName + '에서 ' + r.toName + '(으)로 이동했다 (무료)' : r.why);
+          if (r.ok) { C.sfx('move'); mvSelId = null; renderMap(); }
+          renderOfficerMove(); return;
+        }
+        const bk = ev.target.closest('[data-mv-back]');
+        if (bk) { mvSelId = null; renderOfficerMove(); }
+      });
+      return;
+    }
+    let html = '<h2 class="m-title">🔀 장수 이동</h2><p class="m-sub">성 ↔ 성으로 장수를 재배치합니다. <b>출격·수비는 그 성에 주둔한 장수만</b> 참전하니, 전선 성에 장수를 배치하세요. <b>이동은 무료</b>(행동 횟수 차감 없음)입니다.</p>';
+    if (pcs.length < 2) html += '<div class="empty">아군 성이 2곳 이상일 때 이동할 수 있습니다.</div>';
+    else {
+      pcs.forEach(function (c) {
+        const g = C.playerGarrison(c.id);
+        html += '<div class="mv-group"><div class="mv-gh">' + c.name + ' <small>' + c.size + ' · 주둔 ' + g.length + '명</small>' + (mvFocus === c.id ? ' <i class="mv-now">이 성</i>' : '') + '</div><div class="mv-grid">';
+        html += g.length ? g.map(function (id) {
+          const rt = S.officers[id], o = OFF[id], st = C.statsOf(rt);
+          return '<button class="mv-card" data-mv-pick="' + id + '"><span class="mv-port">' + YGArt.portraitSVG(id, o) + '</span><span><b>' + o.name + '</b><small>Lv ' + rt.lv + ' ' + st.cls.name + '</small><small class="mv-loc">' + c.name + ' 주둔</small></span></button>';
+        }).join('') : '<div class="empty small">주둔 장수 없음</div>';
+        html += '</div></div>';
+      });
+    }
+    html += '<div class="m-btns"><button class="btn" data-close="1">닫기</button></div>';
+    UI.modal(html, { cls: 'mv-modal' });
+    UI.bindModal(function (ev) {
+      const p = ev.target.closest('[data-mv-pick]');
+      if (p) { mvSelId = p.dataset.mvPick; C.sfx('select'); renderOfficerMove(); }
+    });
+  }
+  function openOfficerMove(focusCity) { mvSelId = null; mvFocus = focusCity || null; renderOfficerMove(); }
+  UI.openOfficerMove = openOfficerMove;
+  UI.renderOfficerMove = renderOfficerMove;
 
   // ---------- 다음 달 · 저장 · 메뉴 · 도움말 ----------
   function onNextMonth() {
@@ -1028,7 +1133,7 @@
   }
   function S_yearMonth() { const S = C.state(); return S.year + '년 ' + S.month + '월'; }
 
-  const HELP_HTML = '<h2 class="m-title">📖 가바보영걸삼국 v2.8 — 게임 방법</h2>' +
+  const HELP_HTML = '<h2 class="m-title">📖 가바보영걸삼국 v3.2 — 게임 방법</h2>' +
     '<div class="help">' +
     '<h4>흐름 (한 턴 = 한 달)</h4><ol><li>타이틀 <b>새로 시작</b> → 오프닝 → <b>시나리오 7종</b>(184 황건의 난 · 190 반동탁 연합 · 194 군웅할거 · 200 관도대전 · 208 적벽대전 · 214 익주 평정 · 220 삼국정립) → <b>세력(군주) 선택</b> → 중국지도(42성).</li>' +
     '<li><b>v2.8 모든 군주 선택 해금</b>: 시나리오마다 성을 가진 <b>모든 세력의 군주</b>를 고를 수 있습니다 — 184·190·194년은 12~13세력 전부(유비·조조·원소·공손찬·동탁·유표·손권·원술·마등·장로·유장·사섭, 194년은 여포·이각군 포함), 200년 9세력, 208년 7세력, 214년 5세력, 220년 위·촉·오 3세력. 세력이 작으면 성·장수가 적어 난도가 높습니다(예: 사섭군 1성 1명, 동탁군 194년은 이각이 군주 승계).</li>' +
@@ -1050,11 +1155,12 @@
     '<li><b>공성병</b>: Lv.1 화약 증강 → Lv.7 파성 포격 → Lv.14 맹화 포격 · <b>무도가</b>: Lv.1 투기 집중 → Lv.5 기합 회복 → Lv.12 금강 투기</li>' +
     '<li>장수 상세 화면에서 <b>현재 책략 + 다음 해금 예고(Lv.8 중화계 등)</b>를 확인할 수 있고, 레벨업하면 새 책략을 알려 줍니다.</li></ul>' +
     '<h4>출진 · 양측 본진(HQ) · 대장</h4><ul>' +
-    '<li>출진 화면에서 장수를 직접 고르고 <b>★ 대장</b>을 지정합니다. <b>공격·의뢰 출진은 최대 6명</b>, <b>수비전(적 침공 방어)은 최대 10명</b> — 수비 측은 <b>방어 +15%</b> 보너스를 받습니다.</li>' +
+    '<li><b>성(땅)별 주둔 장수</b>: 모든 장수는 한 성에 주둔합니다. <b>출격 성에 주둔한 장수만</b> 출격하고, 적성에는 <b>그 성에 주둔한 적 장수만</b> 수비로 나옵니다. 적이 침공하면 <b>침공당한 성의 주둔 장수만</b> 수비합니다. 월드맵 「🔀 장수 이동」으로 내 성끼리 장수를 <b>무료</b>로 옮겨 배치할 수 있고, 점령에 성공하면 살아남은 출격 장수가 새 점령 성으로 들어갑니다.</li>' +
+    '<li>출진 화면에서 <b>출격 성 주둔 장수</b>를 골라 <b>★ 대장</b>을 지정합니다(다른 성 주둔 장수는 선택 불가로 표시). <b>공격·의뢰 출진은 최대 6명</b>, <b>수비전(적 침공 방어)은 최대 10명</b> — 수비 측은 <b>방어 +15%</b> 보너스를 받습니다.</li>' +
     '<li>전장 <b>양끝에 아군 본진(푸른 깃발)</b>과 <b>적군 본진(붉은 깃발)</b>이 있고, 전투 시작 시 <b>전장 전체가 한눈에 들어오는 맞춤 배율</b>로 열립니다 (＋/－·핀치로 확대).</li>' +
     '<li><b>승리</b>: 적 대장(★) 격파 또는 적 본진 점령 · <b>패배</b>: 아군 대장(★) 격파 또는 아군 본진 점령.</li>' +
     '<li>성 공략전은 1단계 야전장에서 적 대장을 격파하거나 <b>적 본진을 점령</b>하면 적이 성으로 후퇴 → <b>2단계 공성전</b>(성문·성벽·내성)으로 이어집니다.</li>' +
-    '<li><b>v2.7 육각 전장(30종)</b>: 전장마다 <b>21×12 플랫탑(위아래가 평평한 가로형) 육각 칸</b>이 그림의 강·다리·성문·계단·도하·성벽에 맞춰 배치되고, 격자선은 배경 그림 위에 녹아드는 <b>가늘고 은은한 웜베이지 선</b>입니다. 이동 가능한 칸은 은은한 파란 필과 발광 외곽선으로, 목적지에 마우스를 올리면 <b>금빛 이동 경로 화살표</b>가 미리 보입니다. 빨간 칸은 공격, 보라 칸은 책략 범위이며 물·절벽·성벽·건물 위에는 설 수 없습니다.</li>' +
+    '<li><b>v3.2 리마스터 전장 30종(24×15 정사각 탑다운 타일)</b>: 손그림 타일 11종(풀·흙길·물·기슭·숲·성벽·계단·절벽·다리·천막·민가)으로 그린 유기적 지형 위에 캐릭터가 서는 정사각 전술 그리드입니다. 평상시 격자선 없이, 장수를 선택하면 <b>이동(파랑)·사거리(빨강)·위험(주황)</b> 칸과 <b>경로 점선 화살표</b>가 표시됩니다. <b>미니맵</b>(클릭·탭으로 그곳으로 이동)과 <b>지형 정보(평지 · 방어 0%)</b>가 좌상단, <b>장수 카드</b>(초상화·Lv·병종·병력/MP/사기·금색 경험치 게이지·공격/방어/이동·책략 칩)가 우상단에 있습니다. 적을 누르면 <b>공격 예측 창</b>(예상 피해·잔여 병력·반격·지형 보정·획득 경험치 → 레벨업 예고)이 먼저 뜹니다. <b>연출 3단계</b>(지도만/단순/전체), <b>날씨</b>(4턴마다 흐림·비·맑음 — 비엔 화계 약화·수계 강화, 맑음엔 반대), <b>줌(＋/－/전체·휠·핀치)+드래그 팬</b>을 지원합니다.</li>' +
     '<li><b>전장 양끝에 아군·적군 본진</b>이 있고, 공격측은 본진 근처에서, 수비측은 성문·다리 앞·길목·고지 등 방어에 유리한 거점에서 시작합니다(수비전은 아군이 수비측).</li>' +
     '<li>병종은 11계열×3단계(33종) 각각 대기(0~1)·이동(2~3)·공격(4~7) 프레임 스프라이트로 표시되며, 승급하면 외형이 바뀝니다.</li></ul>' +
     '<h4>군주 포로 · 후계자 승계 · 감옥(1년)</h4><ul>' +
@@ -1108,6 +1214,7 @@
 
   // 외부(전투 결과 등)에서 쓰는 진입점
   UI.renderMap = renderMap; UI.enterTown = enterTown; UI.openRequests = openRequests; UI.openAttack = openAttack; UI.openTownPicker = openTownPicker; UI.renderTitle = renderTitle;
+  UI.deployEligible = deployEligible; UI.renderDeploy = renderDeploy; UI.openCastleInfo = openCastleInfo;
   UI.renderScenarios = renderScenarios; UI.chooseScenario = chooseScenario; UI.openShop = openShop; UI.openTavern = openTavern; UI.openDev = openDev;
 
   // ---------- 초기화 ----------
@@ -1128,6 +1235,7 @@
     $('#btn-attack').addEventListener('click', function () { C.sfx('click'); openAttack(); });
     $('#btn-town').addEventListener('click', function () { C.sfx('click'); openTownPicker(); });
     $('#btn-request').addEventListener('click', function () { C.sfx('click'); openRequests(); });
+    const bmo = $('#btn-move-officer'); if (bmo) bmo.addEventListener('click', function () { C.sfx('click'); openOfficerMove(); });
     $('#btn-nextmonth').addEventListener('click', function () { C.sfx('click'); onNextMonth(); });
     $('#btn-save').addEventListener('click', function () { C.sfx('click'); doSave(); });
     $('#btn-load').addEventListener('click', function () { C.sfx('click'); doLoad(); });

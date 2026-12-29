@@ -42,7 +42,7 @@
   };
 
   // ---------- 설정 & 소리 ----------
-  let settings = { sound: true, bgm: true };
+  let settings = { sound: true, bgm: true, fx: 1 };
   try { const raw = localStorage.getItem(SET_KEY); if (raw) settings = Object.assign(settings, JSON.parse(raw)); } catch (e) { }
   Core.settings = function () { return settings; };
   function saveSettings() { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (e) { } }
@@ -172,41 +172,58 @@
     YG.CASTLES.forEach(function (c) { st.castles[c.id] = { owner: sc.owner[c.id] || c.owner, dev: (sc.dev && sc.dev[c.id] != null) ? sc.dev[c.id] : c.dev }; });
     const rf = {};
     YG.OFFICER_IDS.forEach(function (id) { rf[id] = Core.scenarioFactionOf(sc, id); });
-    const castleOf = {};
-    YG.OFFICER_IDS.forEach(function (id) {
-      const o = OFF[id], f = rf[id];
-      if (!f) return;
-      if (!Core.castlesOf(f).length) return;
-      const asg = sc.assign && sc.assign[f];
-      if (asg) { let hit = null; Object.keys(asg).forEach(function (cid) { if (asg[cid].indexOf(id) >= 0) hit = cid; }); if (hit && st.castles[hit].owner === f) { castleOf[id] = hit; return; } }
-      if (o.castle && st.castles[o.castle] && st.castles[o.castle].owner === f) {
-        const cnt = Object.keys(castleOf).filter(function (k) { return castleOf[k] === o.castle; }).length;
-        const need = YG.SIZES[YG.castleById[o.castle].size].garrison;
-        if (cnt < need) { castleOf[id] = o.castle; return; }
-      }
-    });
     // 군주 확정 (시나리오에 없으면 세력 잔류 장수 중 최고 책임자) — v2.8: 선택 화면과 같은 규칙(Core.scenarioLord) 사용
     st.lords = {};
     Object.keys(YG.FACTIONS).forEach(function (f) {
       if (!Core.castlesOf(f).length) return;
       st.lords[f] = Core.scenarioLord(sc, f);
     });
-    const rest = {};
-    YG.OFFICER_IDS.forEach(function (id) { const f = rf[id]; if (f && !castleOf[id] && Core.castlesOf(f).length) { (rest[f] = rest[f] || []).push(id); } });
-    Object.keys(rest).forEach(function (f) {
-      const fCastles = Core.castlesOf(f);
+    // v3.2 — 성(도시)별 주둔(cityId) 배치: 군주는 수도(가장 큰 성), 나머지 장수는 보유 성 전체에 최소 1명씩 고르게 분산
+    const castleOf = {};
+    Object.keys(YG.FACTIONS).forEach(function (f) {
+      const fCastles = Core.castlesOf(f); if (!fCastles.length) return;
       const lordId = st.lords[f] || YG.FACTIONS[f].lord;
-      const list = rest[f].sort(function (a, b) { return ((b === lordId ? 100 : 0) + OFF[b].war + OFF[b].int) - ((a === lordId ? 100 : 0) + OFF[a].war + OFF[a].int); });
-      list.forEach(function (id) {
+      const cap = fCastles.slice().sort(function (a, b) { return (YG.SIZES[b.size].rank - YG.SIZES[a.size].rank) || (YG.CASTLES.indexOf(a) - YG.CASTLES.indexOf(b)); })[0];
+      const countAt = function (cid) { return Object.keys(castleOf).filter(function (k) { return castleOf[k] === cid; }).length; };
+      // 0) 시나리오 지정 배치(sc.assign) 우선
+      const asg = sc.assign && sc.assign[f];
+      if (asg) Object.keys(asg).forEach(function (cid) { if (st.castles[cid] && st.castles[cid].owner === f) asg[cid].forEach(function (id) { if (rf[id] === f && !castleOf[id]) castleOf[id] = cid; }); });
+      // 1) 군주는 수도로
+      if (lordId && rf[lordId] === f) castleOf[lordId] = cap.id;
+      const pool = YG.OFFICER_IDS.filter(function (id) { return rf[id] === f && !castleOf[id]; })
+        .sort(function (a, b) { return (OFF[b].war + OFF[b].int + OFF[b].lead) - (OFF[a].war + OFF[a].int + OFF[a].lead); });
+      // 2) 성마다 최소 1명 — 비어 있는 성부터 (큰 성·연결 많은 전선 우선)
+      const order = fCastles.slice().sort(function (a, b) { return (countAt(a.id) - countAt(b.id)) || (YG.SIZES[b.size].rank - YG.SIZES[a.size].rank) || (b.adj.length - a.adj.length); });
+      if (fCastles.length > 1) order.forEach(function (c) { if (pool.length && countAt(c.id) === 0) castleOf[pool.shift()] = c.id; });
+      // 3) 남은 장수 — 정원(garrison) 여유가 있는 성에 차례로 (수도·전선 우선)
+      while (pool.length) {
         let best = null;
         fCastles.forEach(function (c) {
-          const cnt = Object.keys(castleOf).filter(function (k) { return castleOf[k] === c.id; }).length;
-          const need = YG.SIZES[c.size].garrison;
-          const room = need - cnt;
-          const scv = room > 0 ? -room * 10 - c.adj.length : 1000 - need;
+          const cnt = countAt(c.id), need = YG.SIZES[c.size].garrison, room = need - cnt;
+          const scv = (room > 0 ? -room * 10 : 1000 - need) + (c.id === cap.id ? -3 : 0) - c.adj.length * 0.5;
           if (!best || scv < best.sc) best = { id: c.id, sc: scv };
         });
-        castleOf[id] = best.id;
+        castleOf[pool.shift()] = best.id;
+      }
+    });
+    // 4) 지정 배치(assign) 등으로 빈 성이 남으면, 인원이 많은 성에서 한 명을 옮겨 모든 보유 성에 최소 1명을 보장
+    Object.keys(YG.FACTIONS).forEach(function (f) {
+      const fCastles = Core.castlesOf(f); if (fCastles.length < 2) return;
+      const fOffs = YG.OFFICER_IDS.filter(function (id) { return rf[id] === f; });
+      if (fOffs.length < fCastles.length) return;
+      const lordId = st.lords[f] || YG.FACTIONS[f].lord;
+      fCastles.forEach(function (c) {
+        if (Object.keys(castleOf).filter(function (k) { return castleOf[k] === c.id; }).length > 0) return;
+        let donor = null;
+        fCastles.forEach(function (d) {
+          const all = Object.keys(castleOf).filter(function (k) { return castleOf[k] === d.id; });
+          const nonLord = all.filter(function (k) { return k !== lordId; });
+          if (nonLord.length && (!donor || all.length > donor.total)) donor = { cid: d.id, ids: nonLord, total: all.length };
+        });
+        if (donor) {
+          const mvId = donor.ids.slice().sort(function (a, b) { return (OFF[a].war + OFF[a].int + OFF[a].lead) - (OFF[b].war + OFF[b].int + OFF[b].lead); })[0];
+          castleOf[mvId] = c.id;
+        }
       });
     });
     // 장수 상태 — 모든 장수는 Lv.1 · 1차 병종으로 시작
@@ -214,14 +231,14 @@
       const o = OFF[id];
       const lv = 1;
       const f = rf[id];
-      let status = 'free', lord = null, castle = castleOf[id] || null;
+      let status = 'free', lord = null, castle = castleOf[id] || null, cityId = castle;
       if (f) {
         lord = f;
         if (f === pf) status = 'player';
         else if (Core.castlesOf(f).length) status = 'faction';
         else status = 'free';
       }
-      st.officers[id] = { id: id, lv: lv, exp: 0, line: o.line, tier: 1, equip: { weapon: null, armor: null, acc: null }, tools: [null, null, null], status: status, lord: lord, castle: castle, triedMonth: -1, capturedBy: null, intBonus: 0, jailMonths: 0, jailStart: -1 };
+      st.officers[id] = { id: id, lv: lv, exp: 0, line: o.line, tier: 1, equip: { weapon: null, armor: null, acc: null }, tools: [null, null, null], status: status, lord: lord, castle: castle, cityId: cityId, triedMonth: -1, capturedBy: null, intBonus: 0, jailMonths: 0, jailStart: -1 };
     });
     YG.OFFICER_IDS.forEach(function (id) {
       const rt = st.officers[id]; if (rt.status !== 'player') return;
@@ -263,7 +280,7 @@
   Core.executeLord = function (id) {
     const rt = S.officers[id]; if (!rt) return { ok: false };
     const fid = rt.lord, name = OFF[id].name;
-    rt.status = 'dead'; rt.lord = null; rt.castle = null; rt.capturedBy = null;
+    rt.status = 'dead'; rt.lord = null; rt.castle = null; rt.cityId = null; rt.capturedBy = null;
     const succ = Core.factionAlive(fid) ? Core.pickSuccessor(fid) : null;
     if (succ) {
       S.lords[fid] = succ;
@@ -485,12 +502,80 @@
   Core.factionOfficers = function (fid) {
     return YG.OFFICER_IDS.filter(function (id) { return S.officers[id].status === 'faction' && S.officers[id].lord === fid; });
   };
+  Core.officerCity = function (rt) { return (rt && (rt.cityId || rt.castle)) || null; };
   Core.castleGarrison = function (castleId) {
+    if (!S || !S.castles[castleId]) return [];
     const owner = S.castles[castleId].owner;
     return YG.OFFICER_IDS.filter(function (id) {
       const rt = S.officers[id];
-      return rt.status === 'faction' && rt.lord === owner && rt.castle === castleId;
+      if (Core.officerCity(rt) !== castleId) return false;
+      if (owner === S.playerFaction) return rt.status === 'player';
+      return rt.status === 'faction' && rt.lord === owner;
     });
+  };
+  // v3.2 — 아군 성 주둔 장수(플레이어)
+  Core.playerGarrison = function (castleId) {
+    if (!S || !S.castles[castleId] || S.castles[castleId].owner !== S.playerFaction) return [];
+    return YG.OFFICER_IDS.filter(function (id) { const rt = S.officers[id]; return rt.status === 'player' && Core.officerCity(rt) === castleId; });
+  };
+  Core.defaultCity = function () {
+    const pcs = Core.playerCastles(); if (!pcs.length) return null;
+    return pcs.slice().sort(function (a, b) { return (YG.SIZES[b.size].rank - YG.SIZES[a.size].rank) || (YG.CASTLES.indexOf(a) - YG.CASTLES.indexOf(b)); })[0].id;
+  };
+  // v3.2 — 출격/수비 후보: 성(땅)별 주둔 장수만 (토벌 의뢰만 전 아군 장수)
+  Core.deployCandidates = function (kind, castleId, fromCity) {
+    if (!S) return [];
+    if (kind === 'castle') return fromCity ? Core.playerGarrison(fromCity) : [];
+    if (kind === 'defense') return castleId ? Core.playerGarrison(castleId) : [];
+    return Core.playerOfficers().map(function (rt) { return rt.id; });
+  };
+  // v3.2 — 장수 이동(재배치): 내 성 ↔ 내 다른 성, 무료(행동 횟수 차감 없음)
+  Core.moveOfficer = function (id, toCityId) {
+    const rt = S.officers[id];
+    if (!rt || rt.status !== 'player') return { ok: false, why: '아군 장수가 아니다' };
+    const cur = Core.officerCity(rt);
+    if (!cur || !S.castles[cur] || S.castles[cur].owner !== S.playerFaction) return { ok: false, why: '주둔지가 없다' };
+    if (!toCityId || !S.castles[toCityId] || S.castles[toCityId].owner !== S.playerFaction) return { ok: false, why: '아군 성으로만 이동할 수 있다' };
+    if (toCityId === cur) return { ok: false, why: '이미 그 성에 주둔 중이다' };
+    const fromName = YG.castleById[cur].name, toName = YG.castleById[toCityId].name;
+    rt.cityId = toCityId; rt.castle = toCityId;
+    Core.addLog(S, OFF[id].name + '을(를) ' + fromName + '에서 ' + toName + '(으)로 이동 배치했다. (무료)', 'info');
+    return { ok: true, name: OFF[id].name, from: cur, to: toCityId, fromName: fromName, toName: toName };
+  };
+  // v2.8 이하(또는 cityId 없는) 구 세이브 → 주둔 성 자동 마이그레이션 (없거나 잘못된 장수는 소속 성에 고르게 배치)
+  Core.migrateGarrisons = function (st) {
+    let moved = 0;
+    YG.OFFICER_IDS.forEach(function (id) {
+      const rt = st.officers[id]; if (!rt) return;
+      if (rt.cityId == null) { rt.cityId = rt.castle || null; moved++; }
+      if (rt.cityId == null) rt.castle = null; else rt.castle = rt.cityId;
+    });
+    const pools = {};
+    YG.OFFICER_IDS.forEach(function (id) {
+      const rt = st.officers[id];
+      const owner = (rt.status === 'player') ? st.playerFaction : ((rt.status === 'faction' && rt.lord) ? rt.lord : null);
+      if (!owner) { rt.cityId = null; rt.castle = null; return; }
+      const cs = rt.cityId && st.castles[rt.cityId];
+      if (cs && cs.owner === owner) { rt.cityId = rt.cityId; rt.castle = rt.cityId; return; }
+      rt.cityId = null; rt.castle = null;
+      (pools[owner] = pools[owner] || []).push(id);
+    });
+    Object.keys(pools).forEach(function (owner) {
+      const list = YG.CASTLES.filter(function (c) { return st.castles[c.id].owner === owner; });
+      if (!list.length) return;
+      list.sort(function (a, b) { return (YG.SIZES[b.size].rank - YG.SIZES[a.size].rank) || (YG.CASTLES.indexOf(a) - YG.CASTLES.indexOf(b)); });
+      const cnt = {};
+      list.forEach(function (c) { cnt[c.id] = YG.OFFICER_IDS.filter(function (id) { const r = st.officers[id]; return r.cityId === c.id; }).length; });
+      const lordId = (st.lords && st.lords[owner]) || null;
+      const pool = pools[owner].sort(function (a, b) { return ((b === lordId ? 100 : 0) + OFF[b].war + OFF[b].int + OFF[b].lead) - ((a === lordId ? 100 : 0) + OFF[a].war + OFF[a].int + OFF[a].lead); });
+      list.forEach(function (c) { if (pool.length && cnt[c.id] === 0) { const id = pool.shift(); st.officers[id].cityId = c.id; st.officers[id].castle = c.id; cnt[c.id]++; } });
+      pool.forEach(function (id) {
+        let best = null;
+        list.forEach(function (c) { const room = YG.SIZES[c.size].garrison - cnt[c.id]; const scv = (room > 0 ? -room * 10 : 1000 - YG.SIZES[c.size].garrison) + (c.id === list[0].id ? -3 : 0); if (!best || scv < best.sc) best = { id: c.id, sc: scv }; });
+        st.officers[id].cityId = best.id; st.officers[id].castle = best.id; cnt[best.id]++;
+      });
+    });
+    return moved;
   };
   Core.castleCommander = function (castleId) {
     const owner = S.castles[castleId].owner;
@@ -709,7 +794,8 @@
     const ch = Core.recruitChance(rt);
     const roll = force != null ? force : Math.random() * 100;
     if (roll < ch) {
-      rt.status = 'player'; rt.lord = S.playerFaction; rt.triedMonth = -1; rt.castle = null; rt.capturedBy = null; rt.jailMonths = 0; rt.jailStart = -1;
+      const joinedCity = (rt.capturedAt && S.castles[rt.capturedAt] && S.castles[rt.capturedAt].owner === S.playerFaction) ? rt.capturedAt : Core.defaultCity();
+      rt.status = 'player'; rt.lord = S.playerFaction; rt.triedMonth = -1; rt.castle = joinedCity; rt.cityId = joinedCity; rt.capturedBy = null; rt.jailMonths = 0; rt.jailStart = -1; rt.capturedAt = null;
       S.stats.recruited++;
       Core.addLog(S, OFF[id].name + '이(가) 귀순하여 아군이 되었다!', 'good');
       return { ok: true, joined: true, name: OFF[id].name, chance: ch };
@@ -731,7 +817,7 @@
       if (Core.isLordCaptive(id) || (Core.isLord(id) && rt.lord && Core.factionAlive(rt.lord))) {
         return Object.assign({ name: name, executed: true }, Core.executeLord(id));
       }
-      rt.status = 'dead'; rt.lord = null; rt.castle = null; rt.jailMonths = 0; rt.jailStart = -1;
+      rt.status = 'dead'; rt.lord = null; rt.castle = null; rt.cityId = null; rt.jailMonths = 0; rt.jailStart = -1;
       Core.addLog(S, name + '을(를) 처형했다.', 'bad');
       return { ok: true, name: name, executed: true, successor: null };
     }
@@ -739,11 +825,11 @@
       // 세력이 남아 있는 군주 — 살려서 본진으로 돌려보낸다
       rt.status = 'faction'; rt.capturedBy = null; rt.jailMonths = 0; rt.jailStart = -1;
       const cs = Core.castlesOf(rt.lord);
-      rt.castle = (OFF[id].castle && S.castles[OFF[id].castle] && S.castles[OFF[id].castle].owner === rt.lord) ? OFF[id].castle : (cs[0] ? cs[0].id : null);
+      rt.castle = (OFF[id].castle && S.castles[OFF[id].castle] && S.castles[OFF[id].castle].owner === rt.lord) ? OFF[id].castle : (cs[0] ? cs[0].id : null); rt.cityId = rt.castle;
       Core.addLog(S, name + '을(를) 살려주어 ' + YG.FACTIONS[rt.lord].name + '으로 돌아갔다.', 'info');
       return { ok: true, name: name, freed: true, returned: true };
     }
-    rt.status = 'free'; rt.lord = null; rt.castle = null; rt.capturedBy = null; rt.jailMonths = 0; rt.jailStart = -1;
+    rt.status = 'free'; rt.lord = null; rt.castle = null; rt.cityId = null; rt.capturedBy = null; rt.jailMonths = 0; rt.jailStart = -1;
     Core.addLog(S, name + '을(를) 석방했다.', 'info');
     return { ok: true, name: name, freed: true };
   };
@@ -756,7 +842,7 @@
     const cost = Core.ransomCost(rt);
     if (S.gold < cost) return { ok: false, why: '몸값 ' + cost + '금화가 부족하다' };
     const sp = Core.spendAction(); if (!sp.ok) return sp;
-    S.gold -= cost; rt.status = 'player'; rt.capturedBy = null; rt.castle = null;
+    S.gold -= cost; rt.status = 'player'; rt.capturedBy = null; const homeC = Core.defaultCity(); rt.castle = homeC; rt.cityId = homeC;
     Core.addLog(S, OFF[id].name + '을(를) 몸값을 내어 구출했다.', 'good');
     return { ok: true };
   };
@@ -768,7 +854,7 @@
     const cost = Core.hireCost(id);
     if (S.gold < cost) return { ok: false, why: '금화가 부족하다' };
     const sp = Core.spendAction(); if (!sp.ok) return sp;
-    S.gold -= cost; rt.status = 'player'; rt.lord = S.playerFaction; rt.castle = null;
+    S.gold -= cost; rt.status = 'player'; rt.lord = S.playerFaction; const homeW = Core.defaultCity(); rt.castle = homeW; rt.cityId = homeW;
     Core.addLog(S, o.name + '이(가) 아군에 합류했다!', 'good');
     return { ok: true };
   };
@@ -778,7 +864,7 @@
     const rt = S.officers[id], o = OFF[id];
     if (!rt || !o) return { ok: false, why: '없는 장수' };
     if (rt.status === 'player') return { ok: false, why: '이미 아군' };
-    rt.status = 'tavern'; rt.lord = null; rt.castle = null; rt.capturedBy = null;
+    rt.status = 'tavern'; rt.lord = null; rt.castle = null; rt.cityId = null; rt.capturedBy = null;
     if (S.tavernGuests.indexOf(id) < 0) S.tavernGuests.push(id);
     S.stats.subjugated = (S.stats.subjugated || 0) + 1;
     Core.addLog(S, o.name + '이(가) 주점에 나타났다! 금화를 내면 등용할 수 있다.', 'good');
@@ -790,7 +876,7 @@
     const cost = Core.tavernHireCost(id);
     if (S.gold < cost) return { ok: false, why: '금화 ' + cost + '가 부족하다' };
     const sp = Core.spendAction(); if (!sp.ok) return sp;
-    S.gold -= cost; rt.status = 'player'; rt.lord = S.playerFaction; rt.castle = null;
+    S.gold -= cost; rt.status = 'player'; rt.lord = S.playerFaction; const homeT = Core.defaultCity(); rt.castle = homeT; rt.cityId = homeT;
     S.tavernGuests = S.tavernGuests.filter(function (x) { return x !== id; });
     S.stats.recruited++; S.stats.tavernHired = (S.stats.tavernHired || 0) + 1;
     Core.addLog(S, o.name + '을(를) 금화로 등용하여 아군에 합류시켰다!', 'good');
@@ -902,6 +988,7 @@
     const pf = S.playerFaction;
     const targets = [];
     Core.playerCastles().forEach(function (c) {
+      if (!Core.playerGarrison(c.id).length) return;   // v3.2: 주둔 장수 없는 빈 성은 침공하지 않는다(수비 불가)
       c.adj.forEach(function (aid) {
         const own = S.castles[aid].owner;
         if (own === pf || own === 'free') return;
@@ -992,6 +1079,7 @@
       // v2.1: 월간 행동력 3회 규칙으로 이전 저장값 보정
       if (st.actions.max !== YG.ACTIONS_PER_MONTH) { st.actions.max = YG.ACTIONS_PER_MONTH; st.actions.left = Math.min(st.actions.left == null ? YG.ACTIONS_PER_MONTH : st.actions.left, YG.ACTIONS_PER_MONTH); }
       if (!st.tavernGuests) st.tavernGuests = [];
+      Core.migrateGarrisons(st);   // v3.2: cityId 없는 구 세이브 자동 마이그레이션
       S = st; return true;
     } catch (e) { return false; }
   };
@@ -1649,6 +1737,122 @@
     ok(V24.atlases.length === 6 && V24.atlases.every(function (A) { return A.file && A.file.indexOf('assets/units/unit-atlas-') === 0; }), '병종 스프라이트 아틀라스 6장 정의');
     ok(V24.sprite('inf', 1, 0).row !== V24.sprite('inf', 2, 0).row && V24.sprite('inf', 2, 0).row !== V24.sprite('inf', 3, 0).row && V24.sprite('inf', 3, 4).row === V24.sprite('inf', 3, 0).row + 1, '승급 단계별로 다른 스프라이트 타일(외형 변화) · 대기/공격 행 분리');
     ok(V24.sprite('siege', 1, 0).file && V24.sprite('siege', 2, 0).file && V24.sprite('siege', 3, 0).file && V24.sprite('siege', 3, 4).row === V24.sprite('siege', 3, 0).row + 1, '공성병 3단계(발석차) 대기/공격 행 분리');
+    // ================= v3.2: 리마스터 24×15 전장 30종 (maps-v3.js) =================
+    const V3 = YG.V3;
+    ok(!!V3 && Object.keys(V3.maps).length === 30, 'v3.2 리마스터 전장 30종 정의', V3 ? Object.keys(V3.maps).length : 0);
+    ok(V3.cols === 24 && V3.rows === 15, 'v3.2 정사각 탑다운 24열×15행 타일 좌표계');
+    const mIds3 = Object.keys(V3.maps);
+    const mNew = mIds3.filter(function (k) { return V3.maps[k].cat === 'new'; });
+    const mField = mIds3.filter(function (k) { return V3.maps[k].cat === 'field'; });
+    const mSiege = mIds3.filter(function (k) { return V3.maps[k].cat === 'siege'; });
+    ok(mNew.length === 10 && mField.length === 10 && mSiege.length === 10, '24×15 전장 구성: 새 전장 10 · 야전 10 · 공성 10', mNew.length + '/' + mField.length + '/' + mSiege.length);
+    let a3ok = 0, a3bad = [], a3paths = [];
+    mIds3.forEach(function (k) {
+      const m = V3.maps[k];
+      if (!m || !m.rows || m.rows.length !== 15) { a3bad.push(k + ':rows'); return; }
+      let dim = true; m.rows.forEach(function (r) { if (r.length !== 24) dim = false; });
+      if (!dim) { a3bad.push(k + ':dim'); return; }
+      const a = V3.audit(k);
+      if (a.ok && a.path > 0) { a3ok++; a3paths.push(a.path); } else a3bad.push(k + ':' + a.errors.slice(0, 2).join('|'));
+    });
+    ok(a3ok === 30, '30/30 전장 24×15 BFS 통과 · A→E 경로 · 전 통행 칸 연결 (경로 ' + Math.min.apply(null, a3paths) + '~' + Math.max.apply(null, a3paths) + '칸)', a3bad.slice(0, 4).join(','));
+    let spawnBad3 = 0, spawnN3 = 0;
+    mIds3.forEach(function (k) {
+      const m = V3.maps[k];
+      m.atk.concat(m.def).forEach(function (p) { spawnN3++; if ('prfsb'.indexOf(m.rows[p[1]][p[0]]) < 0) spawnBad3++; });
+      if (m.rows[m.hqA[1]][m.hqA[0]] !== 'A' || m.rows[m.hqE[1]][m.hqE[0]] !== 'E') spawnBad3++;
+    });
+    ok(spawnBad3 === 0 && spawnN3 === 600, '전장 30종 스폰 ' + spawnN3 + '칸 + 본진 60곳 전원 평지·흙길·숲·계단·다리 위 (강·절벽·성벽·민가 0건)', 'bad=' + spawnBad3);
+    ok(V3.fieldMapForCastle('nanpi') === 'tea_field' && V3.siegeMapForCastle('nanpi') === 'inner_barracks' && V3.requestMap('pirate') === 'pirate_cove' && V3.mapName('gate_siege') === '성문 공방전' && V3.mapName('bandit_camp') === '산적 산채', '42성→24×15 전장 매핑(야전·공성·의뢰) 유지');
+    const f3 = YG.CASTLES.map(function (c) { return V3.fieldMapForCastle(c.id); });
+    const s3 = YG.CASTLES.map(function (c) { return V3.siegeMapForCastle(c.id); });
+    ok(f3.every(function (id) { return V3.maps[id] && V3.maps[id].cat !== 'siege'; }) && s3.every(function (id) { return V3.maps[id] && V3.maps[id].cat === 'siege'; }) && new Set(s3).size === 10, '42성 야전장·공성전 배정 유효(야전 ' + new Set(f3).size + '종 · 공성 10종 전부 사용)');
+    ok(V3.weatherOfTurn(1) === 'cloud' && V3.weatherOfTurn(5) === 'rain' && V3.weatherOfTurn(9) === 'clear' && V3.weatherOfTurn(13) === 'cloud' && V3.weatherLeft(1) === 4, '날씨 4턴 주기 (흐림→비→맑음)');
+    ok(V3.weather.rain.fire < V3.weather.cloud.fire && V3.weather.rain.water > V3.weather.cloud.water && V3.weather.clear.fire > V3.weather.cloud.fire && V3.weather.clear.water < V3.weather.cloud.water, '날씨 보정: 비=화계↓수계↑ · 맑음=화계↑수계↓');
+    ok(V3.dist(1, 7, 22, 7) === 21 && V3.neighbors(0, 0).length === 2 && V3.neighbors(5, 5).length === 4 && V3.swapAE(['A.pE'])[0] === 'E.pA', '정사각 4방향 이웃·맨해튼 거리·수비전 A↔E 반전');
+
+    // ================= v3.2: 성(땅)별 장수 주둔(cityId) 시스템 =================
+    let savedRaw = null; try { savedRaw = localStorage.getItem('yg_save_v3'); } catch (e) { }
+    Core.newGame('194', 'yuanshao');
+    {
+      const pc = Core.playerCastles().map(function (c) { return c.id; });
+      const po = Core.playerOfficers();
+      ok(pc.length === 5 && po.length >= 5, '194년 원소군: 성 5곳(진양·남피·업·평원·북해) · 장수 ' + po.length + '명');
+      ok(po.every(function (r) { return r.cityId && S.castles[r.cityId] && S.castles[r.cityId].owner === 'yuanshao'; }), '모든 아군 장수에게 유효한 주둔 성(cityId) 부여');
+      const byCity = {}; po.forEach(function (r) { (byCity[r.cityId] = byCity[r.cityId] || []).push(r.id); });
+      const names = Object.keys(byCity).map(function (cid) { return YG.castleById[cid].name + '(' + byCity[cid].map(function (id) { return OFF[id].name; }).join('·') + ')'; }).join(' / ');
+      ok(pc.every(function (cid) { return (byCity[cid] || []).length >= 1; }), '성 5곳 모두 최소 1명 주둔 — 장수가 성마다 다르게 배치', names);
+      ok(Object.keys(byCity).length >= 4, '원소군 장수가 여러 성에 분산 배치 (' + Object.keys(byCity).length + '곳)', names);
+      const cap = YG.CASTLES.filter(function (c) { return pc.indexOf(c.id) >= 0; }).sort(function (a, b) { return YG.SIZES[b.size].rank - YG.SIZES[a.size].rank; })[0];
+      ok(S.officers[S.lords.yuanshao].cityId === cap.id, '군주(원소)는 수도 ' + cap.name + '에 주둔');
+      const nanpiG = Core.playerGarrison('nanpi');
+      const candsNanpi = Core.deployCandidates('castle', 'beiping', 'nanpi');
+      ok(nanpiG.length >= 1 && candsNanpi.length === nanpiG.length && candsNanpi.every(function (id) { return nanpiG.indexOf(id) >= 0 && S.officers[id].cityId === 'nanpi'; }), '남피 출격 후보 = 남피 주둔 장수만 (' + candsNanpi.map(function (id) { return OFF[id].name; }).join('·') + ')');
+      const upG = Core.playerGarrison('up');
+      ok(upG.length >= 1 && upG.every(function (id) { return candsNanpi.indexOf(id) < 0; }), '다른 성(업 · ' + upG.map(function (id) { return OFF[id].name; }).join('·') + ') 주둔 장수는 남피 출격 후보에서 제외');
+      // 장수 이동(무료)
+      const mover = Core.playerGarrison('nanpi')[0], dest = 'up', before = S.actions.left;
+      const mv = Core.moveOfficer(mover, dest);
+      ok(mv.ok && S.officers[mover].cityId === 'up' && S.officers[mover].castle === 'up' && S.actions.left === before, '장수 이동: ' + OFF[mover].name + ' 남피→업 · 무료(행동 횟수 차감 없음)');
+      ok(Core.playerGarrison('up').indexOf(mover) >= 0 && Core.playerGarrison('nanpi').indexOf(mover) < 0, '이동 후 주둔 목록 갱신(업에 포함 · 남피에서 제외)');
+      ok(!Core.moveOfficer(mover, 'up').ok && !Core.moveOfficer(mover, 'beiping').ok && !Core.moveOfficer(mover, 'nowhere').ok, '같은 성 · 남의 성(적성) · 없는 성으로 이동 거부');
+      let garrBad = 0;
+      YG.CASTLES.forEach(function (c) {
+        const g = Core.castleGarrison(c.id);
+        const cown = S.castles[c.id].owner;
+        const expect = YG.OFFICER_IDS.filter(function (id) { const r = S.officers[id]; if (c.id !== (r.cityId || r.castle)) return false; if (cown === S.playerFaction) return r.status === 'player'; return r.status === 'faction' && r.lord === cown; });
+        if (g.join(',') !== expect.join(',')) garrBad++;
+      });
+      ok(garrBad === 0, '42성 주둔 장수 목록 = cityId 기준과 전부 일치');
+      const bpG = Core.castleGarrison('beiping'), ypG = Core.castleGarrison('yangping'), dxG = Core.castleGarrison('daixian');
+      ok(bpG.length >= 1 && bpG.every(function (id) { return S.officers[id].cityId === 'beiping' && S.officers[id].lord === 'gongsun'; }), '북평 수비 = 북평 주둔 공손찬군 장수만 (' + bpG.map(function (id) { return OFF[id].name; }).join('·') + ')');
+      ok(ypG.length + dxG.length >= 1 && ypG.concat(dxG).every(function (id) { return bpG.indexOf(id) < 0; }), '양평·대현 주둔 공손찬군 장수는 북평 수비에서 제외');
+      // 수비전: 침공당한 성의 주둔 장수만 수비 후보
+      Core.newGame('194', 'liubei'); S.pendingInvasion = null;
+      const inv = Core.rollInvasion(true);
+      if (inv) {
+        const defG = Core.playerGarrison(inv.castleId);
+        const candsDef = Core.deployCandidates('defense', inv.castleId);
+        ok(defG.length >= 1 && candsDef.length === defG.length && candsDef.every(function (id) { return S.officers[id].cityId === inv.castleId; }), '침공 수비 후보 = 침공당한 ' + YG.castleById[inv.castleId].name + ' 주둔 장수만 (' + candsDef.map(function (id) { return OFF[id].name; }).join('·') + ')');
+        ok(Core.playerOfficers().every(function (r) { return r.cityId === inv.castleId || candsDef.indexOf(r.id) < 0; }), '다른 성 주둔 아군 장수는 수비 후보에서 제외');
+      } else ok(false, '적 침공 이벤트 생성(수비 후보 검증)');
+      ok(Core.deployCandidates('request', null).length === Core.playerOfficers().length, '토벌 의뢰는 주둔 성과 무관하게 전 아군 장수 출격 가능');
+      // 전 시나리오×세력 cityId 유효성 · 최소 1명 분산
+      let cidBad = 0, cidTotal = 0, spreadBad = 0;
+      YG.SCENARIOS.forEach(function (sc) {
+        sc.playable.forEach(function (fid) {
+          Core.newGame(sc.id, fid);
+          const pcs = Core.playerCastles();
+          const pos = Core.playerOfficers();
+          YG.OFFICER_IDS.forEach(function (id) {
+            const r = S.officers[id];
+            if (r.status === 'player' || r.status === 'faction') {
+              cidTotal++;
+              const cs = r.cityId && S.castles[r.cityId];
+              const own = (r.status === 'player') ? S.playerFaction : r.lord;
+              if (!cs || cs.owner !== own) cidBad++;
+            } else if (r.cityId) cidBad++;
+          });
+          if (pcs.length > 1 && pos.length >= pcs.length) {
+            const cnt = {}; pos.forEach(function (r) { cnt[r.cityId] = 1; });
+            if (Object.keys(cnt).length < pcs.length) spreadBad++;
+          }
+        });
+      });
+      ok(cidBad === 0, '전 시나리오×군주 조합 장수 ' + cidTotal + '명 cityId 유효성(소속 성 소유 일치)', 'bad=' + cidBad);
+      ok(spreadBad === 0, '성 2곳 이상 세력 + 장수 충분 → 모든 보유 성에 최소 1명 분산 배치', 'bad=' + spreadBad);
+      // 구 세이브(v2.8) 마이그레이션: cityId 없고 배치 없는 세이브 → 자동 분산 배치
+      Core.newGame('194', 'yuanshao');
+      const legacy = JSON.parse(JSON.stringify(S));
+      YG.OFFICER_IDS.forEach(function (id) { const r = legacy.officers[id]; delete r.cityId; if (r.status === 'player' || r.status === 'faction') r.castle = null; });
+      try { localStorage.setItem('yg_save_v3', JSON.stringify(legacy)); } catch (e) { }
+      const okLoad = Core.load();
+      const legacySpread = {}; Core.playerOfficers().forEach(function (r) { legacySpread[r.cityId] = 1; });
+      ok(okLoad && Core.playerOfficers().every(function (r) { return r.cityId && S.castles[r.cityId] && S.castles[r.cityId].owner === 'yuanshao'; }) && Object.keys(legacySpread).length === Core.playerCastles().length,
+        '구 세이브(v2.8 · cityId 없음) 불러오기 → 주둔 성 자동 마이그레이션 · 보유 성 전체에 분산(' + Object.keys(legacySpread).length + '/' + Core.playerCastles().length + ')');
+      ok(YG.OFFICER_IDS.every(function (id) { const r = S.officers[id]; if (r.status === 'faction') return r.cityId && S.castles[r.cityId].owner === r.lord; return true; }), '구 세이브의 적 세력 장수도 각 세력 성에 자동 마이그레이션');
+      try { if (savedRaw == null) localStorage.removeItem('yg_save_v3'); else localStorage.setItem('yg_save_v3', savedRaw); } catch (e) { }
+    }
     if (backup) S = JSON.parse(backup);
     return { ok: fails === 0, fails: fails, total: out.length, lines: out };
   };

@@ -11,11 +11,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="가바보영걸삼국">
 <meta name="application-name" content="가바보영걸삼국">
-<meta name="description" content="三國志 영걸전풍 턴제 SRPG — 42성 정복 · 33병종 · 육각 전장 · 일기토">
+<meta name="description" content="三國志 영걸전풍 턴제 SRPG — 42성 정복 · 33병종 · 24×15 리마스터 타일 전장 30종 · 성별 장수 주둔 · 일기토">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" href="./icon192.png">
 <link rel="apple-touch-icon" href="./icon192.png">
-<meta name="claude:search" content="가바보영걸삼국 — 삼국지 영걸전풍 턴제 SRPG. 시나리오 7종과 세력을 골라 42개 성을 점령하고, 33종 병종과 레벨별로 해금·진화하는 책략·재설계 상성·일기토, 양측 본진과 대장을 둔 전투, 공격 6명·수비 10명 편성, 군주 포로·후계자 승계·감옥, 계절별 BGM과 오프닝·엔딩 시네마틱으로 천하를 통일하는 게임. v2.8: 시나리오의 모든 세력 군주 선택 해금(184·190·194년 12~13세력, 200년 9, 208년 7, 214년 5, 220년 3). v2.7: 전장 30종·21×12 플랫탑 육각 그리드·얇은 웜톤 격자선·해안과 산적 산채 수작업 지형·마을 배경 사람 정리·이동 경로 화살표·마을 NPC 도보 애니메이션·11병종×3단계 스프라이트.">
+<meta name="claude:search" content="가바보영걸삼국 — 삼국지 영걸전풍 턴제 SRPG. 시나리오 7종과 세력을 골라 42개 성을 점령하고, 33종 병종과 레벨별로 해금·진화하는 책략·상성·일기토, 양측 본진과 대장을 둔 전투, 공격 6명·수비 10명 편성, 군주 포로·후계자 승계·감옥, 계절별 BGM과 오프닝·엔딩 시네마틱으로 천하를 통일하는 게임. v3.2: 전장을 v3.1 리마스터 정사각 탑다운 24×15 타일(손그림 타일 11종·강물결·그림자) 30종으로 전면 교체, 타일 미니맵·장수 카드(경험치 게이지)·공격 예측 창·연출 3단계·날씨(화계/수계 연동)·줌/핀치. v3.2: 성(땅)별 장수 주둔 시스템 — 성마다 주둔 장수만 출격·수비, 월드맵 주둔 표시, 장수 이동(무료) 재배치, 점령 시 출격 장수 진입, 함락 성 잔류 장수 후퇴. v2.8: 모든 세력 군주 선택 해금.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-screen="title">
@@ -36,7 +36,7 @@
         <button class="btn" id="btn-bgm-title">♪ BGM 켬</button>
       </div>
       <p class="title-saveinfo" id="title-saveinfo"></p>
-      <p class="title-ver">v2.8 · 모든 세력 군주 선택 해금 · 전장 30종(산채·수채·야전·성안 공성) · 21×12 플랫탑 육각 전술 그리드 · 얇고 은은한 웜톤 격자선 · 해안 모래사장·산적 산채 지형 수작업 · 파란 이동 범위·금빛 이동 경로 화살표 · 병종 11×3단계 스프라이트 · 장수 125명 HD 초상화 · 42성 · 계절 BGM</p>
+      <p class="title-ver">v3.2 · 리마스터 전장 30종(24×15 정사각 탑다운 타일 · 손그림 타일 11종 · 강물결·그림자) · 성(땅)별 장수 주둔·이동 배치 · 공격 예측 창과 경험치 게이지 · 공격 6명/수비 10명 · 11병종×3단계 · 장수 125명 HD 초상화 · 42성 · 계절 BGM</p>
     </div>
   </section>
 
@@ -94,6 +94,7 @@
       <button class="act-btn atk" id="btn-attack"><span class="act-ico">⚔️</span><span class="act-lb">타 지역 공격</span><span class="act-sub">야전장 → 공성전 2단계</span></button>
       <button class="act-btn town" id="btn-town"><span class="act-ico">🏘️</span><span class="act-lb">내 성 마을</span><span class="act-sub">상점·개발·주점</span></button>
       <button class="act-btn req" id="btn-request"><span class="act-ico">📜</span><span class="act-lb">이달의 의뢰</span><span class="act-sub" id="req-count">3건</span></button>
+      <button class="act-btn mv" id="btn-move-officer"><span class="act-ico">🔀</span><span class="act-lb">장수 이동</span><span class="act-sub">내 성끼리 재배치 · 무료</span></button>
     </div>
   </section>
 
@@ -137,33 +138,52 @@
     </div>
   </section>
 
-  <!-- ================= BATTLE ================= -->
+  <!-- ================= BATTLE (v3.2 리마스터 24×15 타일 전장 30종) ================= -->
   <section class="screen" id="screen-battle">
-    <div class="bt-top">
-      <div class="bt-title">
-        <span class="bt-name" id="bt-battle-name">전투</span>
-        <span class="bt-sub" id="bt-sub"></span>
-        <span class="bt-turn" id="bt-turn">제 1턴 / 30</span>
-        <span class="bt-phase ally" id="bt-phase">아군 페이즈</span>
+    <header class="bt3-top">
+      <div class="bt3-tl">
+        <span class="bt3-name" id="bt-battle-name">전투</span>
+        <span class="bt3-sub" id="bt-sub"></span>
+        <span class="bt3-turn" id="bt-turn">제 1턴 / 30</span>
+        <span class="bt3-phase ally" id="bt-phase">아군 페이즈</span>
+        <span class="bt3-chip weather w-cloud" id="bt-weather">☁ 흐림</span>
+        <span class="bt3-chip ally">아군 <b id="bt-ally-count">0</b></span>
+        <span class="bt3-chip enemy">적군 <b id="bt-enemy-count">0</b></span>
       </div>
-      <div class="bt-counts"><span class="ally" id="bt-ally-count">● 아군 0</span><span class="enemy" id="bt-enemy-count">● 적군 0</span></div>
-      <div class="bt-menu"><button class="mini-btn" id="bt-help">?</button><button class="mini-btn" id="bt-retreat">퇴각</button></div>
-    </div>
-    <div class="bt-body">
-      <div class="bt-field-wrap" id="bt-field-wrap">
-        <div class="bt-hud">
-          <div class="bt-mini"><canvas id="bt-mini-canvas" width="140" height="96"></canvas></div>
-          <div class="bt-terrain"><b id="bt-terrain-name">평지</b><span id="bt-terrain-def">방어 +0%</span></div>
-          <div class="bt-zoom"><button class="mini-btn" id="bt-zoom-out">－</button><button class="mini-btn" id="bt-zoom-in">＋</button><span id="bt-zoom-label"></span></div>
+      <div class="bt3-tr">
+        <button class="bt3-btn toggle" id="bt-danger" aria-pressed="false" title="적의 다음 턴 공격 위험 범위 (D)">위험</button>
+        <div class="bt3-seg" id="bt-fx-seg" role="group" aria-label="연출 모드">
+          <button data-fx="0" title="연출 없이 지도와 수치만">지도만</button>
+          <button data-fx="1" title="이동·피해 숫자 연출">단순</button>
+          <button data-fx="2" title="컷인·화면 흔들림·책략 효과까지">전체</button>
         </div>
-        <div class="bt-scroll" id="bt-scroll"><div class="bt-field" id="bt-field"></div></div>
+        <button class="bt3-btn" id="bt-help" title="조작법과 지형 안내">?</button>
+        <button class="bt3-btn primary" id="bt-endturn" title="아군 페이즈를 끝내고 적군 턴으로 (E)">턴 종료</button>
+        <button class="bt3-btn" id="bt-retreat">퇴각</button>
       </div>
-      <aside class="bt-side">
-        <div class="unit-card" id="bt-card"></div>
-        <div class="bt-log" id="bt-log"></div>
-      </aside>
-    </div>
-    <div class="bt-bottom"><div class="bt-actions" id="bt-actions"></div></div>
+    </header>
+    <main class="bt3-stage" id="bt-stage">
+      <canvas id="bt-canvas"></canvas>
+      <div class="bt3-hud">
+        <div class="bt3-mm panel" id="bt-mm-box">
+          <canvas id="bt-mini-canvas" width="168" height="105" title="미니맵 (클릭하면 그곳으로 이동)"></canvas>
+          <div class="bt3-ti">
+            <div class="ti-name" id="bt-terrain-name">평지</div>
+            <div class="ti-sub" id="bt-terrain-def">방어 0%</div>
+            <div class="ti-extra" id="bt-terrain-extra"></div>
+          </div>
+        </div>
+        <div class="bt3-card panel" id="bt-card"></div>
+        <div class="bt3-hint" id="bt-hint"></div>
+        <div class="bt3-log" id="bt-log"></div>
+        <div class="bt3-actions" id="bt-actions"></div>
+        <div class="bt3-zoom">
+          <button id="bt-zoom-in" aria-label="지도 확대" title="확대">＋</button>
+          <button id="bt-zoom-out" aria-label="지도 축소" title="축소">－</button>
+          <button id="bt-zoom-fit" class="small" aria-label="전장 전체 보기" title="전장 전체 보기">전체</button>
+        </div>
+      </div>
+    </main>
   </section>
 
   <!-- ================= OVERLAYS ================= -->
@@ -241,10 +261,12 @@
 
 <script src="data.js"></script>
 <script src="maps-data.js"></script>
+<script src="maps-v3.js"></script>
 <script src="art-overrides.js"></script>
 <script src="art.js"></script>
 <script src="core.js"></script>
 <script src="bgm.js"></script>
+<script src="tiles.js"></script>
 <script src="battle.js"></script>
 <script src="ui.js"></script>
 <script>
