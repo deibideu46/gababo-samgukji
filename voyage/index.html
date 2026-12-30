@@ -1852,7 +1852,7 @@ function draw(){
   });
   // ---- 배들 ----
   const boat=(x,y,kind,dir,label,lcol,shipIdx,fsz)=>{
-    const sw=Math.round(Math.max(15,Math.min(26,11+Z*0.55)))+(kind==='player'?4:0);
+    const sw=Math.round(Math.max(9,Math.min(26,11+Z*0.55)))+(kind==='player'?(Z<6?2:4):0);
     if(x<-sw*2||x>W+sw*2||y<-sw*2||y>H+sw*2)return;
     drawShipShape(c,x,y+3,shipIdx,{kind,dir:dir||1,size:sw});
     if(label){
