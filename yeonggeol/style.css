@@ -2080,3 +2080,149 @@ html[data-orient="portrait"] .bt3-zoom button.small{width:auto;min-width:34px;pa
   html[data-orient="landscape"] .bt3-cancelwrap{left:5px;right:auto;width:auto;bottom:56px}
   html[data-orient="landscape"] .bt3-cancelwrap .cw-btn{font-size:12.5px;padding:7px 10px;min-height:38px}
 }
+
+/* ============================================================
+   v4.7 — 월드맵: 넓은 간격 · 간결한 숫자 배지 · 드래그 패닝 · 전체 보기 간략 판도
+   ============================================================ */
+.map-area{touch-action:none;cursor:grab;scrollbar-width:none;-ms-overflow-style:none}
+.map-area::-webkit-scrollbar{display:none}
+.map-area.map-dragging{cursor:grabbing}
+.map-area.map-dragging .map-nodes{pointer-events:none}
+
+/* 도로: 얇고 반투명 — 선택한 성과 이어진 도로만 진하게 */
+.map-roads .road-sh{stroke:#20160a;stroke-width:8;opacity:.34}
+.map-roads .road{stroke:#f4e4ba;stroke-width:3;opacity:.3}
+.map-roads .road.on{stroke:#ffe089;stroke-width:5.4;opacity:.95}
+.map-roads .road-sh.on{stroke-width:11;opacity:.55}
+.map-area.map-overview .map-roads{opacity:.32}
+.map-area.map-overview .map-roads .road.on{opacity:.9}
+
+/* 도시 노드: 아이콘 상자 = 성 좌표에 정중앙, 이름표·숫자 배지는 절대 배치 */
+.map-nodes .node{position:absolute;display:block;width:var(--nw,44px);height:var(--nw,44px);min-width:0;padding:0;margin:0;transform:translate(-50%,-50%);background:none;border:none;z-index:2;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.map-nodes .node.size-4{--nw:52px}
+.map-nodes .node.size-3{--nw:46px}
+.map-nodes .node.size-2{--nw:40px}
+.map-nodes .node.size-1{--nw:34px}
+.map-nodes .node.mine{--nw:54px;z-index:5}
+.map-nodes .node.sel{z-index:6}
+.map-nodes .node-glow{position:absolute;left:50%;top:50%;width:calc(var(--nw) + 16px);height:calc(var(--nw) + 16px);transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,var(--fc) 0%,transparent 68%);opacity:.42;filter:blur(3px);pointer-events:none}
+.map-nodes .node-ic{position:absolute;left:50%;top:50%;width:100%;height:100%;transform:translate(-50%,-50%);filter:drop-shadow(0 3px 3px rgba(0,0,0,.75));transition:transform .08s;pointer-events:none}
+.map-nodes .node-ic svg{width:100%;height:100%;display:block}
+.map-nodes .node:active .node-ic{transform:translate(-50%,-50%) scale(.93)}
+.map-nodes .node.mine::before{content:'';position:absolute;left:calc(50% - var(--nw)/2 - 6px);top:calc(50% - var(--nw)/2 - 6px);width:calc(var(--nw) + 12px);height:calc(var(--nw) + 12px);border-radius:50%;border:2px dashed rgba(255,226,122,.9);animation:spin 16s linear infinite;pointer-events:none;z-index:-1}
+.map-nodes .node-dot{display:none}
+
+/* 도시 이름: 아이콘 아래 한 줄, 어두운 알약 */
+.map-nodes .node-lb{position:absolute;left:50%;top:100%;margin:-3px 0 0 0;transform:translateX(-50%);display:block;padding:1px 6px;background:rgba(6,12,22,.84);border:1px solid rgba(226,189,107,.5);border-radius:5px;white-space:nowrap;line-height:1.15;box-shadow:0 1px 4px rgba(0,0,0,.6);pointer-events:none;will-change:transform;z-index:2}
+.map-nodes .node-lb b{font-family:Hahmlet,serif;font-size:12.5px;font-weight:700;color:#ffe9b0;text-shadow:0 1px 1px rgba(0,0,0,.85);letter-spacing:.01em}
+.map-nodes .node.mine .node-lb{border-color:#ffe27a;background:rgba(44,32,8,.92)}
+.map-nodes .node.mine .node-lb b{color:#ffe27a}
+.map-nodes .node.sel .node-lb{border-color:#fff3c4;background:rgba(60,44,12,.96);box-shadow:0 0 0 1.5px rgba(255,226,122,.55),0 1px 6px rgba(0,0,0,.7)}
+.map-nodes .node.sel .node-lb b{color:#fff6d8}
+
+/* 주둔 수: 긴 '주둔 N' 알약 → 아이콘 모서리의 작은 숫자 원형 배지 */
+.map-nodes .node-garr{position:absolute;left:auto;right:-5px;top:-4px;bottom:auto;transform:none;margin:0;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-family:Pretendard,system-ui,sans-serif;font-size:11.5px;font-weight:900;line-height:1;color:#ffe9b5;background:#101827;border:1.5px solid var(--fc,#c9a45c);border-radius:999px;box-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none;font-variant-numeric:tabular-nums;will-change:auto}
+.map-nodes .node-garr.zero{opacity:.5;color:#c7cdd6;background:#2a3342;border-color:#59657a}
+.map-nodes .node.mine .node-garr{color:#241805;background:#ffe27a;border-color:#fff3c4;box-shadow:0 0 0 1.5px rgba(255,226,122,.35),0 1px 3px rgba(0,0,0,.7)}
+#map-nodes .node.lb-off .node-lb{visibility:hidden}
+
+/* 전체 보기 — 42성 판도를 점·대도시 이름만 남긴 간략 판도로 */
+.map-area.map-overview .map-nodes .node{width:22px;height:22px;--nw:22px;z-index:2}
+.map-area.map-overview .map-nodes .node.mine,.map-area.map-overview .map-nodes .node.sel{z-index:4}
+.map-area.map-overview .map-nodes .node-ic,.map-area.map-overview .map-nodes .node-glow,.map-area.map-overview .map-nodes .node-garr{display:none}
+.map-area.map-overview .map-nodes .node.mine::before{display:none}
+.map-area.map-overview .map-nodes .node-dot{display:block;position:absolute;left:50%;top:50%;width:11px;height:11px;transform:translate(-50%,-50%);border-radius:50%;background:var(--fc);border:1.5px solid rgba(8,12,20,.85);box-shadow:0 0 0 1px rgba(255,255,255,.22),0 1px 2px rgba(0,0,0,.6);pointer-events:none}
+.map-area.map-overview .map-nodes .node.mine .node-dot{width:13px;height:13px;background:#ffe27a;border-color:#3a2806;box-shadow:0 0 0 2px rgba(255,226,122,.55),0 1px 3px rgba(0,0,0,.7)}
+.map-area.map-overview .map-nodes .node.sel .node-dot{box-shadow:0 0 0 2px #fff3c4,0 0 8px rgba(255,220,120,.9)}
+.map-area.map-overview .map-nodes .node-lb{display:none}
+.map-area.map-overview .map-nodes .node.size-4 .node-lb{display:block;top:100%;margin:-4px 0 0 0;padding:0 3px;background:rgba(6,12,22,.72);border-color:rgba(226,189,107,.32)}
+.map-area.map-overview .map-nodes .node.size-4 .node-lb b{font-size:9.5px;color:#f5e6bf}
+.map-area.map-overview .map-nodes .node.mine .node-lb{border-color:rgba(255,226,122,.8);background:rgba(44,32,8,.85)}
+
+/* 줌 컨트롤: ＋ － 내 성 전체 */
+.map-zoom .mini-btn{white-space:nowrap}
+.map-zoom .mini-btn:disabled{opacity:.38}
+@media (max-width:420px){
+  .map-zoom{gap:3px;padding:3px 4px;right:6px;bottom:6px}
+  .map-zoom .mini-btn{padding:3px 6px;min-width:30px;font-size:12px}
+}
+
+/* ============================================================
+   v4.7 — 장수 이동(다중 선택 일괄 이동) 모달
+   ============================================================ */
+.mv-modal .mv-h{font-family:Hahmlet,Georgia,serif;font-size:17px;font-weight:900;color:#ffe9b5;line-height:1.2;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.mv-modal .mv-h small{font-family:Pretendard,system-ui,sans-serif;font-size:12.5px;font-weight:800;color:#ffd98a;background:rgba(226,189,107,.14);border:1px solid rgba(226,189,107,.45);border-radius:6px;padding:0 6px;line-height:1.5}
+.mv-modal .mv-sub{font-size:12.5px;color:#c9b98f;line-height:1.4;margin-top:2px}
+.mv-modal .mv-sub b{color:#ffe4a3}
+.mv-modal .mv-tools{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+.mv-modal .mv-tools .btn.sm{min-height:34px;padding:4px 10px}
+.mv-modal .mv-count{margin-left:auto;font-size:13px;font-weight:800;color:#ffe4a3;background:rgba(10,20,34,.7);border:1.5px solid rgba(226,189,107,.6);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.mv-modal .mv-count b{color:#fff3c4;font-size:15px}
+.mv-modal .mv-warn{margin-top:5px;padding:4px 9px;border-radius:7px;border:1.5px solid rgba(255,150,90,.7);background:rgba(90,44,16,.7);color:#ffd5a8;font-size:12.5px;font-weight:800;line-height:1.35}
+.mv-modal .mv-warn[hidden]{display:none}
+.mv-modal .mv-opt-list{display:flex;flex-direction:column;gap:6px}
+.mv-modal .mv-opt{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:6px 10px;min-height:54px;border-radius:10px;border:1.5px solid rgba(226,189,107,.4);background:linear-gradient(180deg,#152740,#0b1626);color:var(--ink);cursor:pointer;box-sizing:border-box}
+.mv-modal .mv-opt:hover{border-color:var(--gold)}
+.mv-modal .mv-opt.on{border-color:#ffe27a;background:linear-gradient(180deg,#3a2f12,#1b1608);box-shadow:inset 0 0 0 1px rgba(255,226,122,.35)}
+.mv-modal .mv-opt:disabled{opacity:.45;cursor:not-allowed}
+.mv-modal .mv-chk{flex:0 0 auto;width:24px;height:24px;border-radius:6px;border:2px solid rgba(226,189,107,.65);background:rgba(8,14,24,.8);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;color:#241805;line-height:1}
+.mv-modal .mv-opt.on .mv-chk{background:#ffe27a;border-color:#fff3c4}
+.mv-modal .mv-opt .mv-port{width:38px;height:46px;flex:0 0 38px;border-radius:5px;overflow:hidden;border:1px solid rgba(226,189,107,.55)}
+.mv-modal .mv-opt .mv-port svg,.mv-modal .mv-opt .mv-port img{width:100%;height:100%;display:block}
+.mv-modal .mv-opt-tx{min-width:0;flex:1 1 auto}
+.mv-modal .mv-opt-tx b{display:block;font-size:14.5px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-modal .mv-opt.on .mv-opt-tx b{color:#ffe9a8}
+.mv-modal .mv-opt-tx small{display:block;font-size:12.5px;color:#c9b98f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-modal .mv-go{flex:1 1 auto;min-height:38px}
+.mv-modal .mv-go:disabled{opacity:.45;filter:grayscale(.4);cursor:not-allowed}
+.mv-modal .mv-dest-list{display:flex;flex-direction:column;gap:6px}
+.mv-modal .mv-dest{margin-top:0;min-height:48px;gap:8px}
+.mv-modal .mv-dest b{font-size:14.5px}
+@media (max-height:480px){
+  .mv-modal .mv-h{font-size:15px}
+  .mv-modal .mv-opt{min-height:46px;padding:4px 8px;gap:7px}
+  .mv-modal .mv-opt .mv-port{width:32px;height:38px;flex-basis:32px}
+  .mv-modal .mv-tools{margin-top:3px}
+  .mv-modal .mv-tools .btn.sm{min-height:30px;padding:2px 8px}
+  .mv-modal .mv-dest{min-height:42px;padding:5px 10px}
+  .mv-modal .pg-foot{gap:4px}
+  .mv-modal .mv-go{min-height:34px;font-size:13px;padding:4px 10px}
+}
+
+/* ============================================================
+   v4.7 (추가) — 끝 라벨 잘림·범례 잘림·세로 뷰포트 가로 모드 지도 겹침 해소
+   ============================================================ */
+/* 하단 범례: 세력이 많아도(184·190·194·200년) 전 세력이 잘리지 않게 줄바꿈 */
+.map-legend{flex-wrap:wrap;max-height:none;overflow:visible;row-gap:2px}
+.lg-title{flex:0 0 auto}
+.lg-items{flex-wrap:wrap;overflow:visible;flex:1 1 auto;min-width:0;row-gap:1px}
+.lg-item{line-height:1.45}
+html[data-orient="landscape"] .map-legend{max-height:none;overflow:visible;flex-wrap:wrap}
+html[data-orient="landscape"] .lg-items{flex-wrap:wrap;overflow:visible}
+
+/* 세로 뷰포트(폭 600 미만)에서 켠 가로 모드: 지도·우측 패널을 1단으로 분리해 패널이 지도와 컨트롤을 덮지 않는다 */
+@media (max-width:600px){
+  html[data-orient="landscape"] .map-body{flex-direction:column}
+  html[data-orient="landscape"] .map-area{min-width:0;flex:1 1 auto;min-height:0;width:100%}
+  html[data-orient="landscape"] .map-side{flex:0 0 auto;width:100%;max-width:none;border-left:none;border-top:2px solid var(--gold-d);padding:4px 6px calc(4px + env(safe-area-inset-bottom,0));gap:4px;overflow:visible}
+  html[data-orient="landscape"] .map-legend{padding:2px 6px;gap:2px 8px}
+  html[data-orient="landscape"] .map-actions{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+  html[data-orient="landscape"] .act-btn{min-height:48px;flex-direction:column;gap:0;padding:3px 2px}
+  html[data-orient="landscape"] .act-btn.next{grid-column:auto;min-height:48px;flex-direction:column}
+  html[data-orient="landscape"] .map-zoom{z-index:30}
+}
+.map-zoom{z-index:30}
+
+/* v4.7 — 지도 확대/축소 컨트롤을 스크롤 영역(.map-area) 밖 래퍼(.map-wrap)에 고정: 패닝해도 항상 화면 우하단에 보인다 */
+.map-wrap{position:relative;flex:1 1 auto;min-height:0;min-width:0;display:flex;flex-direction:column}
+.map-wrap > .map-area{flex:1 1 auto;min-height:0;width:100%;min-width:0}
+.map-wrap > .map-zoom{position:absolute;right:8px;bottom:8px;z-index:30}
+@media (max-width:600px){
+  html[data-orient="landscape"] .map-wrap{flex:1 1 auto;width:100%;min-height:0}
+  html[data-orient="landscape"] .map-wrap > .map-zoom{right:8px;bottom:8px}
+}
+
+/* v4.7 — 자동재생이 차단됐을 때 상단 스피커 아이콘 옆에 아주 작은 은은한 ♪ 펄스 배지(첫 터치 안내) */
+#btn-sound,#btn-bgm-title{position:relative}
+.bgm-tap-hint::after{content:'♪';position:absolute;top:-5px;right:-5px;width:15px;height:15px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:900;line-height:1;color:#241805;background:#ffe27a;border:1px solid rgba(0,0,0,.45);animation:bgmPulse 1.6s ease-out infinite;pointer-events:none;z-index:6}
+@keyframes bgmPulse{0%{box-shadow:0 0 0 0 rgba(255,226,122,.6);opacity:.95}70%{box-shadow:0 0 0 7px rgba(255,226,122,0);opacity:.55}100%{box-shadow:0 0 0 0 rgba(255,226,122,0);opacity:.9}}

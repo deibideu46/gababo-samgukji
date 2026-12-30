@@ -7,13 +7,16 @@
 (function (root) {
   'use strict';
   const YG = root.YG = root.YG || {};
-  YG.VERSION = 'v4.6';
+  YG.VERSION = 'v4.7';
   YG.GAME_TITLE = '가바보영걸삼국';
   YG.START = { year: 194, month: 1, gold: 1200 };
   YG.MAX_TURNS = 60;
   YG.ACTIONS_PER_MONTH = 3;
   YG.MAX_ATTACKERS = 6;
   YG.MAX_DEFENDERS = 10;
+  // v4.7 — 월드맵 논리 캔버스(1620×1632 = 기존 1080×1088의 1.5배). 도시 좌표(x%,y%)는 그대로 두고 캔버스만 넓혀
+  //   같은 배율에서도 도시 간 픽셀 간격이 넓어져 옹기종기 뭉치지 않는다. (map-bg.jpg 1080×1088을 캔버스에 맞춰 늘려 그린다)
+  YG.MAP_CANVAS = { w: 1620, h: 1632, baseW: 1080, baseH: 1088 };
 
   // 도시 규모 4단계: 소도시(1) → 중소도시(2) → 중도시(3) → 대도시(4)
   YG.SIZES = {
@@ -53,7 +56,7 @@
     { id: 'jinyang',   name: '진양', han: '晉陽', size: '중도시',   owner: 'yuanshao', dev: 20, x: 54.0, y: 28.0, adj: ['daixian', 'up', 'luoyang'],                   note: '병주의 중심 성' },
     { id: 'nanpi',     name: '남피', han: '南皮', size: '중도시',   owner: 'yuanshao', dev: 20, x: 70.0, y: 27.0, adj: ['beiping', 'up', 'pingyuan'],                  note: '하북 동쪽의 성' },
     { id: 'up',        name: '업',   han: '鄴',   size: '대도시',   owner: 'yuanshao', dev: 12, x: 60.0, y: 34.0, adj: ['jinyang', 'nanpi', 'pingyuan', 'fuyang', 'jinliu'], note: '하북 최고의 대도시' },
-    { id: 'pingyuan',  name: '평원', han: '平原', size: '중도시',   owner: 'yuanshao', dev: 18, x: 68.0, y: 37.0, adj: ['nanpi', 'up', 'beihai', 'fuyang'],            note: '청주의 곡창 지대' },
+    { id: 'pingyuan',  name: '평원', han: '平原', size: '중도시',   owner: 'yuanshao', dev: 18, x: 67.5, y: 35.5, adj: ['nanpi', 'up', 'beihai', 'fuyang'],            note: '청주의 곡창 지대' },
     { id: 'beihai',    name: '북해', han: '北海', size: '중소도시', owner: 'yuanshao', dev: 18, x: 79.0, y: 38.0, adj: ['pingyuan', 'xiaopei', 'xiabi'],               note: '산동반도 서쪽의 성' },
     // --- 중원 (5)
     { id: 'fuyang',    name: '복양', han: '濮陽', size: '중도시',   owner: 'caocao',   dev: 18, x: 60.0, y: 42.0, adj: ['up', 'pingyuan', 'jinliu', 'xiaopei'],        note: '황하를 굽어보는 요충' },
@@ -62,22 +65,22 @@
     { id: 'xuchang',   name: '허창', han: '許昌', size: '대도시',   owner: 'caocao',   dev: 18, x: 54.0, y: 50.0, adj: ['jinliu', 'luoyang', 'wancheng', 'xuzhou', 'shouchun'], note: '조조의 본거지' },
     { id: 'wancheng',  name: '완',   han: '宛',   size: '중도시',   owner: 'yuanshu',  dev: 18, x: 47.0, y: 51.0, adj: ['luoyang', 'xuchang', 'xinye', 'xiangyang'],   note: '남양의 중심 성' },
     // --- 서주·회남 (4)
-    { id: 'xuzhou',    name: '서주', han: '徐州', size: '대도시',   owner: 'liubei',   dev: 22, x: 67.0, y: 49.0, adj: ['xuchang', 'xiaopei', 'xiabi', 'shouchun'],    note: '유비의 본거지' },
+    { id: 'xuzhou',    name: '서주', han: '徐州', size: '대도시',   owner: 'liubei',   dev: 22, x: 66.5, y: 48.5, adj: ['xuchang', 'xiaopei', 'xiabi', 'shouchun'],    note: '유비의 본거지' },
     { id: 'xiabi',     name: '하비', han: '下邳', size: '중도시',   owner: 'liubei',   dev: 20, x: 74.0, y: 45.0, adj: ['beihai', 'xiaopei', 'xuzhou', 'shouchun'],    note: '서주 동쪽의 성' },
-    { id: 'xiaopei',   name: '소패', han: '小沛', size: '중소도시', owner: 'liubei',   dev: 18, x: 69.0, y: 43.0, adj: ['fuyang', 'beihai', 'xuzhou', 'xiabi'],        note: '서주 북쪽의 작은 성' },
-    { id: 'shouchun',  name: '수춘', han: '壽春', size: '중도시',   owner: 'yuanshu',  dev: 20, x: 68.0, y: 55.0, adj: ['xuchang', 'xuzhou', 'xiabi', 'hefei'],        note: '회남의 중심 성' },
+    { id: 'xiaopei',   name: '소패', han: '小沛', size: '중소도시', owner: 'liubei',   dev: 18, x: 68.5, y: 42.0, adj: ['fuyang', 'beihai', 'xuzhou', 'xiabi'],        note: '서주 북쪽의 작은 성' },
+    { id: 'shouchun',  name: '수춘', han: '壽春', size: '중도시',   owner: 'yuanshu',  dev: 20, x: 67.5, y: 55.5, adj: ['xuchang', 'xuzhou', 'xiabi', 'hefei'],        note: '회남의 중심 성' },
     // --- 강동·강회 (5)
-    { id: 'hefei',     name: '합비', han: '合肥', size: '중도시',   owner: 'yuanshu',  dev: 18, x: 71.0, y: 60.0, adj: ['shouchun', 'lujiang', 'jianye'],              note: '유수와 강을 막는 요새' },
-    { id: 'lujiang',   name: '여강', han: '廬江', size: '중소도시', owner: 'yuanshu',  dev: 16, x: 69.0, y: 65.0, adj: ['hefei', 'jianye', 'shishang', 'jiangxia'],     note: '강회 남쪽의 성' },
+    { id: 'hefei',     name: '합비', han: '合肥', size: '중도시',   owner: 'yuanshu',  dev: 18, x: 72.5, y: 60.5, adj: ['shouchun', 'lujiang', 'jianye'],              note: '유수와 강을 막는 요새' },
+    { id: 'lujiang',   name: '여강', han: '廬江', size: '중소도시', owner: 'yuanshu',  dev: 16, x: 68.5, y: 65.5, adj: ['hefei', 'jianye', 'shishang', 'jiangxia'],     note: '강회 남쪽의 성' },
     { id: 'jianye',    name: '건업', han: '建業', size: '대도시',   owner: 'sunquan',  dev: 12, x: 83.0, y: 58.0, adj: ['hefei', 'lujiang', 'wujun'],                  note: '강동 손권의 도읍' },
     { id: 'wujun',     name: '오',   han: '吳',   size: '중소도시', owner: 'sunquan',  dev: 18, x: 85.0, y: 64.0, adj: ['jianye', 'kuaiji'],                           note: '오군의 중심 성' },
     { id: 'kuaiji',    name: '회계', han: '會稽', size: '소도시',   owner: 'sunquan',  dev: 18, x: 85.0, y: 71.0, adj: ['wujun', 'yuzhang'],                           note: '강동 남쪽의 작은 성' },
     // --- 형주 (10)
     { id: 'xiangyang', name: '양양', han: '襄陽', size: '대도시',   owner: 'liubiao',  dev: 16, x: 56.0, y: 56.0, adj: ['wancheng', 'xinye', 'jiangling', 'hanzhong'],  note: '형주의 대도시' },
-    { id: 'xinye',     name: '신야', han: '新野', size: '중소도시', owner: 'liubiao',  dev: 16, x: 51.0, y: 58.0, adj: ['wancheng', 'xiangyang'],                       note: '양양 북쪽의 작은 성' },
-    { id: 'jiangxia',  name: '강하', han: '江夏', size: '소도시',   owner: 'liubiao',  dev: 16, x: 64.0, y: 66.0, adj: ['lujiang', 'shishang', 'jiangling'],            note: '장강 중류의 성' },
-    { id: 'jiangling', name: '강릉', han: '江陵', size: '중도시',   owner: 'liubiao',  dev: 20, x: 56.0, y: 66.0, adj: ['xiangyang', 'jiangxia', 'wuling', 'changsha', 'yongan'], note: '형주 남부의 중심 성' },
-    { id: 'shishang',  name: '시상', han: '柴桑', size: '중소도시', owner: 'liubiao',  dev: 16, x: 72.0, y: 68.0, adj: ['lujiang', 'jiangxia', 'yuzhang'],              note: '수군의 요충 시상' },
+    { id: 'xinye',     name: '신야', han: '新野', size: '중소도시', owner: 'liubiao',  dev: 16, x: 50.0, y: 58.5, adj: ['wancheng', 'xiangyang'],                       note: '양양 북쪽의 작은 성' },
+    { id: 'jiangxia',  name: '강하', han: '江夏', size: '소도시',   owner: 'liubiao',  dev: 16, x: 62.0, y: 66.5, adj: ['lujiang', 'shishang', 'jiangling'],            note: '장강 중류의 성' },
+    { id: 'jiangling', name: '강릉', han: '江陵', size: '중도시',   owner: 'liubiao',  dev: 20, x: 55.0, y: 67.0, adj: ['xiangyang', 'jiangxia', 'wuling', 'changsha', 'yongan'], note: '형주 남부의 중심 성' },
+    { id: 'shishang',  name: '시상', han: '柴桑', size: '중소도시', owner: 'liubiao',  dev: 16, x: 74.5, y: 69.5, adj: ['lujiang', 'jiangxia', 'yuzhang'],              note: '수군의 요충 시상' },
     { id: 'yuzhang',   name: '예장', han: '豫章', size: '중소도시', owner: 'liubiao',  dev: 16, x: 73.0, y: 76.0, adj: ['shishang', 'kuaiji', 'changsha'],              note: '강서의 중심 성' },
     { id: 'changsha',  name: '장사', han: '長沙', size: '중도시',   owner: 'liubiao',  dev: 18, x: 59.0, y: 75.0, adj: ['jiangling', 'wuling', 'yuzhang', 'lingling', 'guiyang'], note: '형주 남부의 큰 성' },
     { id: 'wuling',    name: '무릉', han: '武陵', size: '소도시',   owner: 'liubiao',  dev: 14, x: 48.0, y: 72.0, adj: ['jiangling', 'changsha', 'jianning', 'lingling'], note: '산악 깊은 곳의 작은 성' },

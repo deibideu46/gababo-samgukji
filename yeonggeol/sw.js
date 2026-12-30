@@ -1,5 +1,5 @@
 // 가바보영걸삼국 — Service Worker (오프라인 · 버전 캐시 · ./ 기준 상대경로)
-const CACHE = 'gababo-yeonggeol-v4-6';
+const CACHE = 'gababo-yeonggeol-v4-7';
 const CORE = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const CORE = [
   './assets/bgm/winter.mp3',
   './assets/bgm/town.mp3',
   './assets/bgm/battle.mp3',
+  './assets/bgm/siege.mp3',
   './assets/bgm/duel.mp3',
   './assets/bgm/opening.mp3',
   './assets/bgm/ending.mp3',

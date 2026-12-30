@@ -8,7 +8,8 @@
   const YG = root.YG, C = YG.Core, $ = C.$, $$ = C.$$, OFF = YG.OFF, ITEMS = YG.ITEMS;
   const UI = YG.UI = {};
   const esc = C.esc, comma = C.comma;
-  const W_MAP = 1080, H_MAP = 1088;
+  // v4.7 — 월드맵 논리 캔버스(1620×1632): 도시 좌표(x%,y%)는 그대로, 캔버스만 1.5배로 넓혀 간격 확보
+  const W_MAP = (YG.MAP_CANVAS && YG.MAP_CANVAS.w) || 1620, H_MAP = (YG.MAP_CANVAS && YG.MAP_CANVAS.h) || 1632;
 
   function bgmForScreen(name) {
     if (!YG.BGM) return;
@@ -23,6 +24,7 @@
   let curScreen = 'title';
   UI.showScreen = function (name) {
     curScreen = name;
+    if (name === 'map') { mapNeedCenter = true; mapResetZoom = true; mapSelId = null; }   // v4.7 — 지도 화면에 들어오면 기본 배율로 내 수도에 자동 포커스
     $$('.screen').forEach(function (s) { s.classList.toggle('active', s.id === 'screen-' + name); });
     document.body.dataset.screen = name;
     window.scrollTo(0, 0);
@@ -108,7 +110,7 @@
     requestAnimationFrame(function () {
       UI.reflow();
       if (UI._repaginate) { try { UI._repaginate(); } catch (e) { } }
-      if (curScreen === 'map') { mapBase = null; UI._mapCenterPending = true; try { fitMap(); } catch (e) { } }
+      if (curScreen === 'map') { try { fitMap({ reset: true }); } catch (e) { } }
       if (curScreen === 'scenario') { try { if (chosenScenario) chooseScenario(chosenScenario.id); else renderScenarios(); } catch (e) { } }
     });
   };
@@ -408,107 +410,197 @@
   }
 
   // ---------- 중국지도 (42성 · 확대/축소/드래그/스크롤) ----------
-  const MAP_SQ = { imgW: 1080, imgH: 1088, coreX: 0, img: 'assets/map-bg.jpg' };
-  let mapZoom = 1;
-  let mapBase = null;   // v4.5 — 'fill'(세로: 화면 꽉 채우고 가로 스크롤) | 'all'(전체 보기)
+  // v4.7 — 논리 캔버스 1620×1632(기존 1080×1088의 1.5배) + 기본 배율 확대로 도시 간 간격을 넓히고,
+  //   손가락·마우스 드래그 패닝을 기본으로 삼는다. '전체' 보기에서는 점·대도시 이름만 남긴 간략 판도.
+  const MAP_SQ = { imgW: W_MAP, imgH: H_MAP, coreX: 0, img: 'assets/map-bg.jpg' };
+  const MAP_ZOOM_MAX = 2.6;
+  let mapZoom = 0;            // CSS px / 논리 px. 0 = 미설정 → fitMap이 기본 배율로 시작
+  let mapNeedCenter = true;   // true면 다음 fitMap에서 내 수도 성을 화면 정중앙에 맞춘다
+  let mapResetZoom = false;   // true면 다음 fitMap에서 기본 배율로 되돌린다(지도 화면 진입 시)
+  let mapSelId = null;        // 마지막으로 연 성(연결 도로 강조)
+  let mapDragUntil = 0;       // 드래그 직후 발생하는 click 억제 시각
   function mapGeom() { return MAP_SQ; }
   function isPortraitOrient() { return (document.documentElement.getAttribute('data-orient') || 'portrait') === 'portrait'; }
-  function mapBaseMode() {
-    if (mapBase) return mapBase;
-    // v4.5 — 세로(폰은 화면)·세로 뷰포트에서 켠 좁은 가로·휴대폰 가로는 지도를 화면에 꽉 채우고(스크롤로 이동),
-    //   큰 화면(태블릿·데스크톱)은 전장 전체가 한눈에 들어오게 맞춘다.
-    const w = root.innerWidth || 999, h = root.innerHeight || 999;
-    const fillable = isPortraitOrient() || w < 600 || (w < 960 && h < 560);
-    return fillable ? 'fill' : 'all';
+  function mapAreaEl() { return $('#map-area'); }
+  const MAP_FIT_PAD = 8;   // '전체' 보기 좌우·상하 여백(px) — 끝 성의 이름표·점까지 프레임 안쪽에 들어오게
+  function mapFitScale() {
+    const a = mapAreaEl(); if (!a) return 1;
+    const w = a.clientWidth, h = a.clientHeight; if (!w || !h) return 1;
+    return Math.max(0.05, Math.min((w - MAP_FIT_PAD * 2) / MAP_SQ.imgW, (h - MAP_FIT_PAD * 2) / MAP_SQ.imgH));
   }
-  function fitMap() {
-    const area = $('#map-area'), stage = $('#map-stage'); if (!area || !stage) return;
-    const w = area.clientWidth, h = area.clientHeight; if (!w || !h) return;
-    const g = mapGeom();
-    const contain = Math.min(w / g.imgW, h / g.imgH);
-    const cover = Math.max(w / g.imgW, h / g.imgH);
-    const fill = mapBaseMode() === 'fill' && cover > contain + 1e-6;
-    const sc0 = fill ? cover : contain;
-    const sc = sc0 * mapZoom;
-    const sw = Math.round(g.imgW * sc), sh = Math.round(g.imgH * sc);
+  // 기본 배율 — 폰(세로·가로)에서는 논리 1px = 화면 1px(화면에 핵심 지역 8~14성), 큰 화면에서는 폭에 맞춰 1~1.6배
+  function mapDefaultZoom() {
+    const a = mapAreaEl(); if (!a) return 1;
+    const w = a.clientWidth, h = a.clientHeight; if (!w || !h) return 1;
+    if (isPortraitOrient() || w < 600 || h < 560) return 1;
+    return Math.max(1, Math.min(1.6, w / 760));
+  }
+  function applyMapStage() {
+    const a = mapAreaEl(), stage = $('#map-stage'); if (!a || !stage) return false;
+    const w = a.clientWidth, h = a.clientHeight; if (!w || !h) return false;
+    if (!mapZoom) mapZoom = mapDefaultZoom();
+    const fit = mapFitScale();
+    mapZoom = Math.max(fit, Math.min(MAP_ZOOM_MAX, mapZoom));
+    const sw = Math.round(MAP_SQ.imgW * mapZoom), sh = Math.round(MAP_SQ.imgH * mapZoom);
     stage.style.width = sw + 'px'; stage.style.height = sh + 'px';
-    if (sw <= w + 1) stage.style.left = ((w - sw) / 2) + 'px'; else stage.style.left = '0px';
-    if (sh <= h + 1) stage.style.top = ((h - sh) / 2) + 'px'; else stage.style.top = '0px';
-    const nodesEl = $('#map-nodes'); if (nodesEl) nodesEl.classList.toggle('map-fitall', !fill);
-    const zl = $('#map-zoom-label'); if (zl) zl.textContent = Math.round(mapZoom * 100) + '%';
-    if (UI._mapCenterPending) { UI._mapCenterPending = false; centerMapOnBase(); }
+    stage.style.left = (sw <= w + 1) ? Math.round((w - sw) / 2) + 'px' : '0px';
+    stage.style.top = (sh <= h + 1) ? Math.round((h - sh) / 2) + 'px' : '0px';
+    const overview = mapZoom <= fit * 1.12 + 1e-6;
+    a.classList.toggle('map-overview', overview);
+    const zl = $('#map-zoom-label');
+    if (zl) zl.textContent = overview ? '전체' : Math.round(mapZoom / mapDefaultZoom() * 100) + '%';
+    const zin = $('#map-zoom-in'), zout = $('#map-zoom-out');
+    if (zin) { const off = mapZoom >= MAP_ZOOM_MAX - 1e-6; zin.disabled = off; zin.classList.toggle('dim', off); }
+    if (zout) { const off = mapZoom <= fit + 1e-6; zout.disabled = off; zout.classList.toggle('dim', off); }
+    return overview;
+  }
+  function mapScrollToLogical(lx, ly) {
+    const a = mapAreaEl(); if (!a) return;
+    a.scrollLeft = Math.max(0, Math.min(a.scrollWidth - a.clientWidth, lx * mapZoom - a.clientWidth / 2));
+    a.scrollTop = Math.max(0, Math.min(a.scrollHeight - a.clientHeight, ly * mapZoom - a.clientHeight / 2));
+  }
+  function focusMapCastle(cid) {
+    const cd = cid && YG.castleById[cid]; if (!cd) return false;
+    mapScrollToLogical(cd.x / 100 * MAP_SQ.imgW, cd.y / 100 * MAP_SQ.imgH);
+    return true;
+  }
+  function focusPlayerCastle() {
+    let cid = null;
+    try { if (C.state()) cid = C.defaultCity(); } catch (e) { cid = null; }
+    if (cid && focusMapCastle(cid)) return cid;
+    mapScrollToLogical(MAP_SQ.imgW / 2, MAP_SQ.imgH / 2);
+    return null;
+  }
+  // v4.7 — fitMap: 배율 적용 · 보던 지점 유지 · 내 수도 포커스 · 전체 보기 전환을 한 곳에서 처리
+  function fitMap(opts) {
+    opts = opts || {};
+    const a = mapAreaEl(), stage = $('#map-stage'); if (!a || !stage) return;
+    const w = a.clientWidth, h = a.clientHeight; if (!w || !h) return;
+    const prevZ = mapZoom || mapDefaultZoom();
+    const cx = (a.scrollLeft + w / 2) / prevZ, cy = (a.scrollTop + h / 2) / prevZ;
+    if (mapResetZoom) { opts.reset = true; mapResetZoom = false; }
+    if (opts.reset) mapZoom = mapDefaultZoom();
+    else if (!mapZoom) mapZoom = mapDefaultZoom();
+    applyMapStage();
+    if (opts.overview) { a.scrollLeft = 0; a.scrollTop = 0; }
+    else if (mapNeedCenter || opts.reset) { mapNeedCenter = false; focusPlayerCastle(); }
+    else if (opts.keepCenter) mapScrollToLogical(cx, cy);
     scheduleMapLabels();
   }
-  // v4.5 — 세로 '꽉 채우기'에서는 지도가 화면보다 넓어 가로 스크롤이 생긴다. 처음엔 내 수도(없으면 중원)가 보이게 가운데로 맞춘다.
-  function centerMapOnBase() {
-    const area = $('#map-area'), stage = $('#map-stage'); if (!area || !stage) return;
-    const w = area.clientWidth, h = area.clientHeight;
-    const sw = stage.offsetWidth, sh = stage.offsetHeight;
-    if (sw <= w + 1) area.scrollLeft = 0; else area.scrollLeft = Math.max(0, Math.round((sw - w) / 2));
-    if (sh <= h + 1) area.scrollTop = 0; else area.scrollTop = Math.max(0, Math.round((sh - h) / 2));
+  function setMapZoom(z, anchor) {
+    const a = mapAreaEl(); if (!a) return;
+    const w = a.clientWidth, h = a.clientHeight; if (!w || !h) return;
+    const oldZ = mapZoom || mapDefaultZoom();
+    const ax = anchor ? anchor.x : w / 2, ay = anchor ? anchor.y : h / 2;
+    const lx = (a.scrollLeft + ax) / oldZ, ly = (a.scrollTop + ay) / oldZ;
+    const fit = mapFitScale();
+    mapZoom = Math.max(fit, Math.min(MAP_ZOOM_MAX, Math.round(z * 100) / 100));
+    applyMapStage();
+    a.scrollLeft = Math.max(0, Math.min(a.scrollWidth - w, lx * mapZoom - ax));
+    a.scrollTop = Math.max(0, Math.min(a.scrollHeight - h, ly * mapZoom - ay));
+    scheduleMapLabels();
   }
-  // v4.5 — 도시 라벨(이름표) 겹침 해소: 우선순위(내 성 → 공격 가능 인접 적성 → 큰 성)대로 배치하면서
-  //   이미 놓인 라벨과 겹치면 작은 오프셋(위·아래·좌·우)으로 비켜 놓는다.
+  // v4.7 — ＋/－: 전체 보기에서 ＋는 기본 배율로 복귀, 기본 배율에서 －를 반복하면 마지막에 fitScale(전체 보기)까지 내려간다
+  UI.mapZoom = function (dir) {
+    const a = mapAreaEl(); if (!a) return;
+    const def = mapDefaultZoom(), fit = mapFitScale();
+    const z = mapZoom || def;
+    if (dir > 0) {
+      if (a.classList.contains('map-overview')) { setMapZoom(def); return; }
+      setMapZoom(z * 1.35);
+    } else {
+      if (a.classList.contains('map-overview')) return;
+      const nz = z / 1.35;
+      if (nz <= def * 0.55) { mapZoom = fit; fitMap({ overview: true }); return; }
+      setMapZoom(nz);
+    }
+  };
+  // 「전체」 — 42성 세력 판도를 한눈에. 이때는 map-overview 클래스로 점·대도시 이름만 남긴다
+  UI.mapFit = function () { mapZoom = mapFitScale(); fitMap({ overview: true }); };
+  // 「내 성」 — 내 수도(가장 큰 아군 성)로 카메라를 되돌린다. 전체 보기였다면 기본 배율로 복귀
+  UI.mapHome = function () {
+    const a = mapAreaEl(); if (!a) return;
+    const def = mapDefaultZoom();
+    if (a.classList.contains('map-overview') || !mapZoom || mapZoom < def - 1e-6) { mapZoom = def; applyMapStage(); }
+    focusPlayerCastle();
+    scheduleMapLabels();
+  };
+  window.addEventListener('resize', function () { if (curScreen === 'map') fitMap({ keepCenter: true }); });
+  if (root.ResizeObserver) {
+    const ro = new ResizeObserver(function () { if (curScreen === 'map') fitMap({ keepCenter: true }); });
+    document.addEventListener('DOMContentLoaded', function () { const a = $('#map-area'); if (a) ro.observe(a); });
+  }
+  // v4.7 — 성을 열면 그 성과 이어진 도로만 진하게 강조(선택 성 표시)
+  function highlightMapRoads() {
+    const roads = $('#map-roads');
+    if (roads) Array.prototype.forEach.call(roads.querySelectorAll('path'), function (p) {
+      p.classList.toggle('on', !!mapSelId && (p.dataset.a === mapSelId || p.dataset.b === mapSelId));
+    });
+    const nodesEl = $('#map-nodes');
+    if (nodesEl) Array.prototype.forEach.call(nodesEl.querySelectorAll('.node'), function (n) { n.classList.toggle('sel', n.dataset.castle === mapSelId); });
+  }
+  // v4.7 — 도시 이름표 겹침 해소: 이름표는 아이콘 아래 절대 배치(translateX(-50%))이고,
+  //   우선순위(내 성 → 공격 가능 인접 적성 → 큰 성)대로 겹치지 않는 자리를 찾는다. 자리가 없으면 이름표를 숨긴다.
   let mapLabelRaf = 0;
   function scheduleMapLabels() { if (mapLabelRaf) return; mapLabelRaf = requestAnimationFrame(function () { mapLabelRaf = 0; layoutMapLabels(); }); }
   function layoutMapLabels() {
-    const nodesEl = $('#map-nodes'), stage = $('#map-stage'); if (!nodesEl || !stage) return 0;
+    const nodesEl = $('#map-nodes'), stage = $('#map-stage'), area = mapAreaEl(); if (!nodesEl || !stage) return 0;
     const nodes = Array.prototype.slice.call(nodesEl.querySelectorAll('.node')); if (!nodes.length) return 0;
     const sr = stage.getBoundingClientRect(); if (!sr.width) return 0;
+    const overview = !!(area && area.classList.contains('map-overview'));
+    const hit = function (a, b) { return a.l < b.r - 0.5 && a.r > b.l + 0.5 && a.t < b.b - 0.5 && a.b > b.t + 0.5; };
     const list = [];
     nodes.forEach(function (n, i) {
-      const lb = n.querySelector('.node-lb'), garr = n.querySelector('.node-garr');
-      if (lb) lb.style.transform = ''; if (garr) garr.style.transform = '';
-      if (!lb) return;
-      list.push({ n: n, lb: lb, garr: garr, i: i });
+      const lb = n.querySelector('.node-lb'); if (!lb) return;
+      n.classList.remove('lb-off');
+      lb.style.transform = 'translateX(-50%)';
+      if (overview && !n.classList.contains('size-4')) return;   // 전체 보기: 대도시 이름만 남긴다
+      list.push({ n: n, lb: lb, i: i });
     });
-    // 기준 박스 측정(오프셋 적용 전)
     list.forEach(function (it) {
-      const rs = [];
-      if (it.lb) rs.push(it.lb.getBoundingClientRect());
-      if (it.garr && it.garr.offsetParent) rs.push(it.garr.getBoundingClientRect());
-      let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
-      rs.forEach(function (q) { l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); });
-      it.box = { l: l - sr.left, t: t - sr.top, r: r - sr.left, b: b - sr.top };
+      const q = it.lb.getBoundingClientRect();
+      if (!q.width || !q.height) return;   // display:none
+      it.box = { l: q.left - sr.left, t: q.top - sr.top, r: q.right - sr.left, b: q.bottom - sr.top };
     });
-    list.sort(function (a, b) { return ((+a.n.dataset.pri || 30) - (+b.n.dataset.pri || 30)) || (a.i - b.i); });
-    // v4.5 — 다른 성의 아이콘(성 그림)도 피한다: 이름표가 이웃 성을 가리면 어느 성인지 알 수 없다
-    const icons = nodes.map(function (n) { const ic = n.querySelector('.node-ic'); if (!ic) return null; const q = ic.getBoundingClientRect(); return { n: n, l: q.left - sr.left - 2, t: q.top - sr.top - 2, r: q.right - sr.left + 2, b: q.bottom - sr.top + 2 }; }).filter(Boolean);
+    const active = list.filter(function (it) { return !!it.box; });
+    const priOf = function (n) { return n.dataset.pri != null && n.dataset.pri !== '' ? +n.dataset.pri : 30; };
+    active.sort(function (a, b) { return (priOf(a.n) - priOf(b.n)) || (a.i - b.i); });
+    // 장애물: 성 아이콘 · 주둔 숫자 배지(전체 보기는 점). 이름표가 이웃 성의 아이콘·배지를 가리면 어느 성인지 알 수 없다
+    const obstacles = [];
+    nodes.forEach(function (n) {
+      const ic = n.querySelector('.node-ic'), g = n.querySelector('.node-garr'), dot = n.querySelector('.node-dot');
+      if (overview) {
+        if (dot) { const q = dot.getBoundingClientRect(); if (q.width) obstacles.push({ n: n, kind: 'dot', l: q.left - sr.left, t: q.top - sr.top, r: q.right - sr.left, b: q.bottom - sr.top }); }
+      } else {
+        if (ic) { const q = ic.getBoundingClientRect(); if (q.width) obstacles.push({ n: n, kind: 'ic', l: q.left - sr.left, t: q.top - sr.top, r: q.right - sr.left, b: q.bottom - sr.top }); }
+        if (g) { const q = g.getBoundingClientRect(); if (q.width) obstacles.push({ n: n, kind: 'garr', l: q.left - sr.left, t: q.top - sr.top, r: q.right - sr.left, b: q.bottom - sr.top }); }
+      }
+    });
+    const hitObs = function (bx, o, self) {
+      let pad = o.kind === 'garr' ? 2 : 1;
+      if (self && o.kind === 'ic') pad = -4;     // 자기 아이콘은 아래 4px까지는 붙어도 된다(기본 위치가 아이콘 아래 -3px)
+      return bx.l < o.r + pad - 0.5 && bx.r > o.l - pad + 0.5 && bx.t < o.b + pad - 0.5 && bx.b > o.t - pad + 0.5;
+    };
+    const cands = overview
+      ? [[0, 0], [0, 10], [15, 0], [-15, 0], [16, 9], [-16, 9], [28, 0], [-28, 0], [24, -16], [24, -24], [0, -30], [0, 20], [-30, 0], [-36, 20], [36, 20], [36, 30], [0, 32], [0, 42]]
+      : [[0, 0], [0, 14], [-16, 0], [16, 0], [-16, 14], [16, 14], [0, 28], [0, -14], [-32, 0], [32, 0], [-32, 14], [32, 14], [0, 42], [0, -28], [-48, 0], [48, 0], [-48, 14], [48, 14], [0, 56], [0, -42], [-64, 0], [64, 0], [-64, 14], [64, 14]];
     const placed = [];
-    const hit = function (a, b) { return a.l < b.r - 0.5 && a.r > b.l + 0.5 && a.t < b.b - 0.5 && a.b > b.t + 0.5; };
-    const cands = [[0, 0], [0, -15], [0, 15], [-14, 0], [14, 0], [-14, -15], [14, -15], [-14, 15], [14, 15], [0, -28], [0, 28], [-28, 0], [28, 0], [-28, -28], [28, -28], [-28, 28], [28, 28], [0, -42], [0, 42], [-42, 0], [42, 0], [-42, -42], [42, -42], [-42, 42], [42, 42], [0, -58], [0, 58], [-58, 0], [58, 0]];
     let collisions = 0, hidden = 0;
-    list.forEach(function (it) {
+    active.forEach(function (it) {
       let chosen = null;
       for (let ci = 0; ci < cands.length; ci++) {
         const dx = cands[ci][0], dy = cands[ci][1];
         const bx = { l: it.box.l + dx, t: it.box.t + dy, r: it.box.r + dx, b: it.box.b + dy };
         if (placed.some(function (p) { return hit(bx, p); })) continue;
-        if (icons.some(function (ic) { return ic.n !== it.n && hit(bx, ic); })) continue;
+        if (obstacles.some(function (o) { return hitObs(bx, o, o.n === it.n); })) continue;
         chosen = cands[ci]; break;
       }
       if (!chosen) {
-        // v4.5 — 이름표가 다 들어갈 자리가 없으면 ①주둔 배지를 접어 이름만 남기고 ②그래도 안 되면 이름표를 숨긴다(성 정보는 눌러서 확인)
-        it.n.classList.add('lb-nogarr');
-        const q = it.lb.getBoundingClientRect();
-        const bx0 = { l: q.left - sr.left, t: q.top - sr.top, r: q.right - sr.left, b: q.bottom - sr.top };
-        for (let ci = 0; ci < cands.length; ci++) {
-          const dx = cands[ci][0], dy = cands[ci][1];
-          const bx = { l: bx0.l + dx, t: bx0.t + dy, r: bx0.r + dx, b: bx0.b + dy };
-          if (placed.some(function (p) { return hit(bx, p); })) continue;
-          if (icons.some(function (ic) { return ic.n !== it.n && hit(bx, ic); })) continue;
-          chosen = cands[ci]; it.box = bx0; break;
-        }
-        if (!chosen) {
-          it.n.classList.add('lb-off');
-          hidden++; collisions++;
-          return;
-        }
+        it.n.classList.add('lb-off');
+        hidden++; collisions++;
+        return;
       }
-      it.n.classList.remove('lb-off');
-      const tr = (chosen[0] || chosen[1]) ? ('translate(' + chosen[0] + 'px,' + chosen[1] + 'px)') : '';
-      it.lb.style.transform = tr;
-      if (it.garr) it.garr.style.transform = tr;
+      it.lb.style.transform = (chosen[0] || chosen[1]) ? ('translate(calc(-50% + ' + chosen[0] + 'px), ' + chosen[1] + 'px)') : 'translateX(-50%)';
       placed.push({ l: it.box.l + chosen[0], t: it.box.t + chosen[1], r: it.box.r + chosen[0], b: it.box.b + chosen[1] });
     });
     UI._mapLabelHidden = hidden;
@@ -516,33 +608,6 @@
     return collisions;
   }
   UI.layoutMapLabels = layoutMapLabels;
-  function setMapZoom(z, cx, cy) {
-    const area = $('#map-area'); if (!area) return;
-    const old = mapZoom;
-    mapZoom = Math.max(1, Math.min(2.8, Math.round(z * 100) / 100));
-    fitMap();
-    if (area && mapZoom > 1 && old !== mapZoom) {
-      const ratio = mapZoom / old;
-      area.scrollLeft = Math.max(0, (area.scrollLeft + area.clientWidth / 2) * ratio - area.clientWidth / 2);
-      area.scrollTop = Math.max(0, (area.scrollTop + area.clientHeight / 2) * ratio - area.clientHeight / 2);
-    }
-  }
-  UI.mapZoom = function (dir) {
-    if (dir > 0) {
-      if (mapBaseMode() === 'all' && isPortraitOrient()) { mapBase = 'fill'; mapZoom = 1; UI._mapCenterPending = true; }
-      else setMapZoom(mapZoom + 0.35);
-    } else {
-      if (mapZoom <= 1 && mapBaseMode() === 'fill') { mapBase = 'all'; mapZoom = 1; }
-      else setMapZoom(mapZoom - 0.35);
-    }
-    fitMap();
-  };
-  UI.mapFit = function () { mapBase = 'all'; mapZoom = 1; fitMap(); };
-  window.addEventListener('resize', function () { if (curScreen === 'map') fitMap(); });
-  if (root.ResizeObserver) {
-    const ro = new ResizeObserver(function () { if (curScreen === 'map') fitMap(); });
-    document.addEventListener('DOMContentLoaded', function () { const a = $('#map-area'); if (a) ro.observe(a); });
-  }
 
   function renderMap() {
     const S = C.state(); if (!S) return;
@@ -564,9 +629,8 @@
     const rqc = $('#req-count'); if (rqc) { rqc.textContent = S.requests.length; rqc.style.display = S.requests.length ? '' : 'none'; }
     const scr = $('#screen-map'); if (scr) scr.dataset.season = sea.id;
     if (YG.BGM && curScreen === 'map') YG.BGM.play(YG.BGM.trackForSeason(S.month));
-    UI._mapCenterPending = true;
-    fitMap();
     renderMapContent();
+    fitMap();
     // 적 침공 대기 중이면 수비 출진 안내 (렌더 후 한 번)
     if (S.pendingInvasion && curScreen === 'map' && !UI._inPrompt) {
       const ov = $('#ov-modal');
@@ -584,25 +648,27 @@
         const x1 = g.coreX + c.x / 100 * W_MAP, y1 = c.y / 100 * H_MAP, x2 = g.coreX + o.x / 100 * W_MAP, y2 = o.y / 100 * H_MAP;
         const mx = (x1 + x2) / 2 + (-(y2 - y1)) * 0.07, my = (y1 + y2) / 2 + ((x2 - x1)) * 0.07;
         const d = 'M' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' Q' + mx.toFixed(1) + ',' + my.toFixed(1) + ' ' + x2.toFixed(1) + ',' + y2.toFixed(1);
-        roads += '<path d="' + d + '" class="road-sh"/><path d="' + d + '" class="road"/>';
+        roads += '<path d="' + d + '" class="road-sh" data-a="' + c.id + '" data-b="' + a + '"/><path d="' + d + '" class="road" data-a="' + c.id + '" data-b="' + a + '"/>';
       });
     });
-    $('#map-roads').innerHTML = roads;
+    const svgRoads = $('#map-roads');
+    if (svgRoads) { svgRoads.setAttribute('viewBox', '0 0 ' + g.imgW + ' ' + g.imgH); svgRoads.innerHTML = roads; }
     const atkPri = {};
     C.playerCastles().forEach(function (mc) { mc.adj.forEach(function (aid) { if (S.castles[aid].owner !== S.playerFaction) atkPri[aid] = 1; }); });
     $('#map-nodes').innerHTML = YG.CASTLES.map(function (c) {
       const cs = S.castles[c.id], F = YG.FACTIONS[cs.owner], mine = cs.owner === S.playerFaction;
       const sz = YG.SIZES[c.size];
-      const lx = (g.coreX + c.x / 100 * W_MAP) / g.imgW * 100, ly = c.y;
+      const lx = c.x, ly = c.y;   // 좌표는 퍼센트 그대로 — 캔버스(1620×1632)가 넓어져 간격이 벌어졌다
       const garrIds = C.castleGarrison(c.id), gn = garrIds.length;
       // v4.5 — 라벨 겹침 해소 우선순위: 내 성(0) → 공격 가능한 인접 적성(10) → 그 외(20~), 같은 순위면 큰 성이 먼저
       const pri = mine ? 0 : ((atkPri[c.id] ? 10 : 20) + (5 - sz.rank));
-      return '<button class="node size-' + sz.rank + (mine ? ' mine' : '') + '" data-castle="' + c.id + '" data-pri="' + pri + '" style="left:' + lx.toFixed(3) + '%;top:' + ly + '%;--fc:' + F.color + '" aria-label="' + c.name + ' ' + c.size + ' 주둔 ' + gn + '명' + (gn ? ' ' + garrIds.map(function (x) { return OFF[x].name; }).join(' ') : '') + '">' +
-        '<span class="node-glow"></span><span class="node-ic">' + YGArt.castleSVG(F.color, { id: c.id, size: sz.rank }) + '</span>' +
-        '<span class="node-badge" style="--sc:' + sz.color + '">' + sz.badge + '</span>' +
+      // v4.7 — 규모 사각 태그(대/중/중소/소) 제거(아이콘 크기로 구분) · '주둔 N' 알약 → 숫자 원형 배지
+      return '<button class="node size-' + sz.rank + (mine ? ' mine' : '') + (mapSelId === c.id ? ' sel' : '') + '" data-castle="' + c.id + '" data-pri="' + pri + '" data-size="' + c.size + '" style="left:' + lx.toFixed(3) + '%;top:' + ly + '%;--fc:' + F.color + ';--fd:' + F.dark + '" aria-label="' + c.name + ' ' + c.size + ' 주둔 ' + gn + '명' + (gn ? ' ' + garrIds.map(function (x) { return OFF[x].name; }).join(' ') : '') + '">' +
+        '<span class="node-glow"></span><span class="node-dot"></span><span class="node-ic">' + YGArt.castleSVG(F.color, { id: c.id, size: sz.rank }) + '</span>' +
         '<span class="node-lb"><b>' + c.name + '</b></span>' +
-        '<span class="node-garr' + (gn ? '' : ' zero') + '" style="--fc:' + F.color + '">주둔 ' + gn + '</span></button>';
+        '<span class="node-garr' + (gn ? '' : ' zero') + '" aria-hidden="true">' + gn + '</span></button>';
     }).join('');
+    highlightMapRoads();
     scheduleMapLabels();
     const present = {}; YG.CASTLES.forEach(function (c) { present[S.castles[c.id].owner] = 1; });
     const myF = C.factionName(S.playerFaction);
@@ -614,6 +680,7 @@
 
   function openCastleInfo(id) {
     const S = C.state(), cs = S.castles[id], cd = YG.castleById[id], F = YG.FACTIONS[cs.owner];
+    mapSelId = id; highlightMapRoads();   // v4.7 — 연 성의 연결 도로만 지도에서 진하게
     const mine = cs.owner === S.playerFaction;
     const garr = C.castleGarrison(id);
     const cmd = C.castleCommander(id);
@@ -1527,64 +1594,125 @@
   UI.openDefensePrompt = openDefensePrompt;
   UI.deploySel = function () { return deploySel; };
 
-  // ---------- v3.3: 장수 이동(재배치) — 인접한 아군 성으로만, 1회 이동에 행동 1 소모 ----------
-  let mvSelId = null, mvFocus = null;
+  // ---------- v4.7: 장수 이동(다중 선택 일괄 이동) — 같은 성의 아군 장수를 인접 아군 성으로 한 번에 ----------
+  //   흐름: ① 출발 성 → ② 도착 성(인접 아군 성) → ③ 장수 체크 다중 선택(페이지 넘김에도 선택 유지)
+  //   → 「선택한 N명 이동 (행동 1)」. 몇 명을 옮겨도 행동 1 소모(실패·0명 선택 시 0).
+  let mvState = null;   // { step: 1|2|3, from, to, sel: { id: true } }
+  function mvGarrison(from) { return C.playerGarrison(from).slice(); }
+  function mvSelIds(from) { const g = mvGarrison(from); return g.filter(function (id) { return !!(mvState && mvState.sel[id]); }); }
   function renderOfficerMove() {
-    const S = C.state();
-    const pcs = C.playerCastles();
+    const S = C.state(); if (!S || !mvState) return;
     const actLeft = S.actions.left, actMax = S.actions.max;
-    if (mvSelId) {
-      const rt = S.officers[mvSelId], o = OFF[mvSelId], st = C.statsOf(rt), cur = C.officerCity(rt);
-      const dests = cur ? C.adjacentAllyCities(cur).slice() : [];
-      const head = '<h2 class="m-title">🔀 장수 이동 — ' + o.name + '</h2>' +
-        '<div class="dp-target"><div class="dt-ic">' + YGArt.portraitSVG(rt.id, o) + '</div><div><b>' + o.name + '</b><small>Lv' + rt.lv + ' ' + st.cls.name + ' · 주둔 <b>' + (cur ? YG.castleById[cur].name : '—') + '</b></small><div class="dt-list">인접한 아군 성으로만 · <b>행동 1</b> (남은 <b>' + actLeft + '/' + actMax + '</b>)</div></div></div>' +
-        (actLeft <= 0 ? '<div class="mv-note warn">이번 달 행동 소진 — 다음 달에 이동할 수 있습니다.</div>' : '') +
-        (!dests.length ? '<div class="mv-note">인접한 아군 성 없음 — 이동할 수 없습니다.</div>' : '');
-      const items = dests.map(function (cid) {
-        const c = YG.castleById[cid];
-        return '<button class="mv-dest" data-mv-dest="' + cid + '"' + (actLeft <= 0 ? ' disabled' : '') + '><span>' + c.name + ' <small>' + c.size + '</small></span><small>주둔 ' + C.playerGarrison(cid).length + '명 · 행동 1 →</small></button>';
-      });
-      if (!items.length) items.push('<div class="empty">이동할 수 있는 성이 없습니다.</div>');
-      openPaged({ cls: 'mv-modal', head: head, listClass: 'mv-dest-list', items: items, foot: '<button class="btn" data-mv-back="1">◀ 장수 목록</button><button class="btn" data-close="1">닫기</button>' });
+    const actWarn = actLeft <= 0 ? '<div class="mv-note warn">이번 달 행동 소진 — 다음 달에 이동할 수 있습니다.</div>' : '';
+
+    // ── ① 출발 성 선택 ──
+    if (mvState.step === 1) {
+      const pcs = C.playerCastles();
+      const head = '<div class="mv-h">① 출발 성 선택</div><div class="mv-sub">🔀 장수 이동 · <b>행동 1</b>(남은 <b>' + actLeft + '/' + actMax + '</b>) · 여러 명을 골라 한 번에 옮깁니다</div>' + actWarn;
+      const items = [];
+      if (pcs.length < 2) items.push('<div class="empty">아군 성이 2곳 이상일 때 이동할 수 있습니다.</div>');
+      else {
+        pcs.forEach(function (c) {
+          const g = C.playerGarrison(c.id), adj = C.adjacentAllyCities(c.id);
+          const can = g.length > 0 && adj.length > 0 && actLeft > 0;
+          const why = !g.length ? '주둔 장수 없음' : (!adj.length ? '인접 아군 성 없음' : (actLeft <= 0 ? '행동 소진' : '주둔 ' + g.length + '명 · 인접 아군 ' + adj.length + '곳'));
+          items.push('<button class="mv-dest mv-from" data-mv-from="' + c.id + '"' + (can ? '' : ' disabled') + '><span><b>' + c.name + '</b> <small>' + c.size + '</small></span><small>' + why + ' →</small></button>');
+        });
+      }
+      openPaged({ cls: 'mv-modal', head: head, listClass: 'mv-dest-list', items: items, foot: '<button class="btn" data-close="1">닫기</button>' });
       UI.bindModal(function (ev) {
-        const d = ev.target.closest('[data-mv-dest]');
-        if (d && !d.disabled) {
-          const r = C.moveOfficer(mvSelId, d.dataset.mvDest);
-          if (r.ok) {
-            if (C.autosave) C.autosave();
-            UI.toast(r.name + ' ' + r.fromName + '→' + r.toName + ' (행동 1 · 남은 ' + r.actionsLeft + '/' + actMax + ')');
-            C.sfx('move'); mvSelId = null; renderMap();
-          } else UI.toast(r.why);
-          renderOfficerMove(); return;
-        }
-        const bk = ev.target.closest('[data-mv-back]');
-        if (bk) { mvSelId = null; renderOfficerMove(); }
+        const b = ev.target.closest('[data-mv-from]');
+        if (b && !b.disabled) { mvState.from = b.dataset.mvFrom; mvState.to = null; mvState.sel = {}; mvState.step = 2; C.sfx('select'); renderOfficerMove(); }
       });
       return;
     }
-    const head = '<h2 class="m-title">🔀 장수 이동 <small>행동 1 · 남은 ' + actLeft + '/' + actMax + '</small></h2><p class="m-sub">장수를 <b>인접한 아군 성</b>으로 재배치 · 출격·수비는 그 성 주둔 장수만</p>' +
-      (actLeft <= 0 ? '<div class="mv-note warn">이번 달 행동 소진 — 다음 달에 이동할 수 있습니다.</div>' : '');
-    let items = [];
-    if (pcs.length < 2) items.push('<div class="empty">아군 성이 2곳 이상일 때 이동할 수 있습니다.</div>');
-    else {
-      pcs.forEach(function (c) {
-        const g = C.playerGarrison(c.id);
-        const adjAlly = C.adjacentAllyCities(c.id);
-        const canFrom = adjAlly.length > 0 && actLeft > 0;
-        const cards = g.length ? g.map(function (id) {
-          const rt = S.officers[id], o = OFF[id], st = C.statsOf(rt);
-          return '<button class="mv-card" data-mv-pick="' + id + '"' + (canFrom ? '' : ' disabled') + '><span class="mv-port">' + YGArt.portraitSVG(id, o) + '</span><span><b>' + o.name + '</b><small>Lv' + rt.lv + ' ' + st.cls.name + '</small></span></button>';
-        }).join('') : '<div class="empty small">주둔 장수 없음</div>';
-        items.push('<div class="mv-group"><div class="mv-gh">' + c.name + ' <small>' + c.size + ' · ' + g.length + '명</small>' + (adjAlly.length ? '' : ' <small class="mv-iso">인접 아군 성 없음</small>') + '</div><div class="mv-grid">' + cards + '</div></div>');
+
+    // ── ② 도착 성 선택(인접 아군 성) ──
+    if (mvState.step === 2) {
+      const from = YG.castleById[mvState.from];
+      const dests = C.adjacentAllyCities(mvState.from);
+      const head = '<div class="mv-h">② 도착 성 선택 <small>' + from.name + ' 출발</small></div>' +
+        '<div class="mv-sub">' + from.name + ' 주둔 <b>' + C.playerGarrison(mvState.from).length + '명</b> · 도로로 이어진 인접 아군 성으로만 · <b>행동 1</b>(남은 ' + actLeft + '/' + actMax + ')</div>' + actWarn +
+        (!dests.length ? '<div class="mv-note">인접한 아군 성 없음 — 이동할 수 없습니다.</div>' : '');
+      const items = dests.map(function (cid) {
+        const c = YG.castleById[cid], gn = C.playerGarrison(cid).length;
+        return '<button class="mv-dest" data-mv-dest="' + cid + '"' + (actLeft <= 0 ? ' disabled' : '') + '><span><b>' + c.name + '</b> <small>' + c.size + '</small></span><small>주둔 ' + gn + '명 · 행동 1 →</small></button>';
+      });
+      if (!items.length) items.push('<div class="empty">이동할 수 있는 성이 없습니다.</div>');
+      openPaged({ cls: 'mv-modal', head: head, listClass: 'mv-dest-list', items: items, foot: '<button class="btn" data-mv-back="1">◀ 출발 성</button><button class="btn" data-close="1">닫기</button>' });
+      UI.bindModal(function (ev) {
+        const d = ev.target.closest('[data-mv-dest]');
+        if (d && !d.disabled) { mvState.to = d.dataset.mvDest; mvState.sel = {}; mvState.step = 3; C.sfx('select'); renderOfficerMove(); }
+        const bk = ev.target.closest('[data-mv-back]');
+        if (bk) { mvState.step = 1; mvState.to = null; mvState.sel = {}; renderOfficerMove(); }
+      });
+      return;
+    }
+
+    // ── ③ 장수 체크 다중 선택(페이지를 넘겨도 선택 유지) ──
+    const fromCd = YG.castleById[mvState.from], toCd = YG.castleById[mvState.to];
+    const g = mvGarrison(mvState.from), n = g.length;
+    const selN = Object.keys(mvState.sel).length;
+    const head = '<div class="mv-h">③ 이동할 장수 선택 <small>' + fromCd.name + ' → ' + toCd.name + '</small></div>' +
+      '<div class="mv-sub">' + fromCd.name + ' 주둔 <b>' + n + '명</b> · ' + toCd.name + ' 주둔 <b>' + C.playerGarrison(mvState.to).length + '명</b> · 행동 <b>1</b>(남은 ' + actLeft + '/' + actMax + ')</div>' +
+      '<div class="mv-tools"><button class="btn sm" data-mv-all="1">전체 선택</button><button class="btn sm" data-mv-none="1">선택 해제</button><span class="mv-count" id="mv-count">선택 <b>' + selN + '</b>명</span></div>' +
+      '<div class="mv-warn" id="mv-warn"' + (selN === n && n > 0 ? '' : ' hidden') + '>출발 성 ' + fromCd.name + ' 주둔이 0명(빈 성)이 됩니다</div>' + actWarn;
+    const items = g.map(function (id) {
+      const rt = S.officers[id], o = OFF[id], st = C.statsOf(rt), on = !!mvState.sel[id];
+      return '<button class="mv-opt' + (on ? ' on' : '') + '" data-mv-opt="' + id + '" role="checkbox" aria-checked="' + (on ? 'true' : 'false') + '"' + (actLeft <= 0 ? ' disabled' : '') + '>' +
+        '<span class="mv-chk" aria-hidden="true">' + (on ? '✓' : '') + '</span>' +
+        '<span class="mv-port">' + YGArt.portraitSVG(id, o) + '</span>' +
+        '<span class="mv-opt-tx"><b>' + o.name + '</b><small>Lv' + rt.lv + ' ' + st.cls.name + ' · 무력 ' + o.war + ' · 지력 ' + o.int + ' · 통솔 ' + o.lead + '</small></span></button>';
+    });
+    if (!items.length) items.push('<div class="empty">주둔 장수가 없습니다.</div>');
+    const paged = openPaged({ cls: 'mv-modal', head: head, listClass: 'mv-opt-list', items: items,
+      foot: '<button class="btn" data-mv-back="1">◀ 도착 성</button><button class="btn gold mv-go" id="mv-go" data-mv-go="1"' + (selN ? '' : ' disabled') + '>선택한 ' + selN + '명 이동 (행동 1)</button><button class="btn" data-close="1">닫기</button>' });
+    function syncMvUI() {
+      const c = mvSelIds(mvState.from).length;
+      const cnt = $('#mv-count'); if (cnt) cnt.innerHTML = '선택 <b>' + c + '</b>명';
+      const warn = $('#mv-warn'); if (warn) warn.hidden = !(c === n && n > 0);
+      const go = $('#mv-go'); if (go) { go.disabled = !c || actLeft <= 0; go.textContent = '선택한 ' + c + '명 이동 (행동 1)'; }
+    }
+    function paintOpts() {
+      Array.prototype.forEach.call(paged.root.querySelectorAll('[data-mv-opt]'), function (b) {
+        const on = !!mvState.sel[b.dataset.mvOpt];
+        b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+        const chk = b.querySelector('.mv-chk'); if (chk) chk.textContent = on ? '✓' : '';
       });
     }
-    openPaged({ cls: 'mv-modal', head: head, listClass: 'mv-list', items: items, foot: '<button class="btn" data-close="1">닫기</button>' });
     UI.bindModal(function (ev) {
-      const p = ev.target.closest('[data-mv-pick]');
-      if (p && !p.disabled) { mvSelId = p.dataset.mvPick; C.sfx('select'); renderOfficerMove(); }
+      const opt = ev.target.closest('[data-mv-opt]');
+      if (opt && !opt.disabled) {
+        const id = opt.dataset.mvOpt;
+        if (mvState.sel[id]) delete mvState.sel[id]; else mvState.sel[id] = true;
+        paintOpts(); C.sfx('select'); syncMvUI(); return;
+      }
+      if (ev.target.closest('[data-mv-all]')) { mvState.sel = {}; g.forEach(function (id) { mvState.sel[id] = true; }); paintOpts(); C.sfx('select'); syncMvUI(); return; }
+      if (ev.target.closest('[data-mv-none]')) { mvState.sel = {}; paintOpts(); C.sfx('click'); syncMvUI(); return; }
+      if (ev.target.closest('[data-mv-back]')) { mvState.step = 2; mvState.sel = {}; renderOfficerMove(); return; }
+      const go = ev.target.closest('[data-mv-go]');
+      if (go && !go.disabled) {
+        const ids = mvSelIds(mvState.from);
+        if (!ids.length) { UI.toast('이동할 장수를 선택하세요'); return; }
+        const r = C.moveOfficers(ids, mvState.to);
+        if (r.ok) {
+          const sum = r.count === 1 ? r.name : (r.names.slice(0, 3).join('·') + ' 등 ' + r.count + '명');
+          UI.toast(sum + ' ' + r.fromName + '→' + r.toName + ' (행동 1 · 남은 ' + r.actionsLeft + '/' + actMax + ')');
+          C.sfx('move');
+          mvState = null;
+          UI.closeModal();
+          renderMap();
+        } else { UI.toast(r.why); syncMvUI(); }
+      }
     });
   }
-  function openOfficerMove(focusCity) { mvSelId = null; mvFocus = focusCity || null; renderOfficerMove(); }
+  function openOfficerMove(focusCity) {
+    const S = C.state(); if (!S) return;
+    // 성 정보 창에서 열면 그 성을 출발 성으로 바로 ② 도착 성 선택부터
+    if (focusCity && S.castles[focusCity] && S.castles[focusCity].owner === S.playerFaction) mvState = { step: 2, from: focusCity, to: null, sel: {} };
+    else mvState = { step: 1, from: null, to: null, sel: {} };
+    renderOfficerMove();
+  }
   UI.openOfficerMove = openOfficerMove;
   UI.renderOfficerMove = renderOfficerMove;
 
@@ -1606,13 +1734,13 @@
   }
   function S_yearMonth() { const S = C.state(); return S.year + '년 ' + S.month + '월'; }
 
-  const HELP_HTML = '<div class="help-top"><h2 class="m-title">📖 가바보영걸삼국 v4.5 — 게임 방법</h2><button class="btn sm help-close" data-close="1" aria-label="도움말 닫기">✕ 닫기</button></div>' +
+  const HELP_HTML = '<div class="help-top"><h2 class="m-title">📖 가바보영걸삼국 v4.7 — 게임 방법</h2><button class="btn sm help-close" data-close="1" aria-label="도움말 닫기">✕ 닫기</button></div>' +
     '<div class="help">' +
     '<h4>흐름 (한 턴 = 한 달)</h4><ol><li>타이틀 <b>새로 시작</b> → 오프닝 → <b>시나리오 7종</b>(184 황건의 난 · 190 반동탁 연합 · 194 군웅할거 · 200 관도대전 · 208 적벽대전 · 214 익주 평정 · 220 삼국정립) → <b>세력(군주) 선택</b> → 중국지도(42성).</li>' +
     '<li><b>v2.8 모든 군주 선택 해금</b>: 시나리오마다 성을 가진 <b>모든 세력의 군주</b>를 고를 수 있습니다 — 184·190·194년은 12~13세력 전부(유비·조조·원소·공손찬·동탁·유표·손권·원술·마등·장로·유장·사섭, 194년은 여포·이각군 포함), 200년 9세력, 208년 7세력, 214년 5세력, 220년 위·촉·오 3세력. 세력이 작으면 성·장수가 적어 난도가 높습니다(예: 사섭군 1성 1명, 동탁군 194년은 이각이 군주 승계).</li>' +
     '<li>모든 장수는 <b>Lv.1</b>에서 출발. <b>다음 달 ▶</b>을 누르면 정확히 <b>1개월</b>이 지나고(계절: 봄·여름·가을·겨울), 성 수입과 함께 <b>행동 횟수 ' + YG.ACTIONS_PER_MONTH + '회</b>가 회복됩니다.</li>' +
     '<li>행동 횟수는 <b>실제 행동(구입·판매·투자·승급·등용·병종변경) 1회에 1</b>씩만 차감되고, <b>마을 입장만으로는 차감되지 않습니다.</b> <b>상점 구입은 구입창을 닫기 전까지 몇 명·몇 개를 사도 1턴만</b> 소모합니다(아무것도 안 사고 나가면 0턴 · 행동이 0이면 구매 불가).</li></ol>' +
-    '<h4>중국 전역 42성 · 4단계</h4><p><b>대도시 8 · 중도시 12 · 중소도시 12 · 소도시 10</b> — <b>소도시</b>(상점 1등급) · <b>중소도시</b>(2등급) · <b>중도시</b>(3등급 · 2차 승급재료 · 병종 전환서) · <b>대도시</b>(4등급 · 3차 고급 승급재료). 지도는 <b>＋/－/전체</b> 버튼이나 핀치·드래그로 확대해서 볼 수 있습니다.</p>' +
+    '<h4>중국 전역 42성 · 4단계</h4><p><b>대도시 8 · 중도시 12 · 중소도시 12 · 소도시 10</b> — <b>소도시</b>(상점 1등급) · <b>중소도시</b>(2등급) · <b>중도시</b>(3등급 · 2차 승급재료 · 병종 전환서) · <b>대도시</b>(4등급 · 3차 고급 승급재료). 지도는 <b>＋/－/내 성/전체</b> 버튼이나 드래그(마우스·손가락)·핀치로 확대·이동할 수 있고, 시작하면 <b>내 수도</b>가 화면 중심에 오며 「전체」는 42성 판도를 점으로 간략히 보여 줍니다. 도시 이름 옆 <b>숫자 원형 배지</b>는 그 성의 주둔 장수 수입니다.</p>' +
     '<h4>병종 33종 (11계열 × 3단계)</h4><p>보병 · 창병 · 방패병 · 경기병 · 돌격기병 · 궁병 · 궁기병 · 공성병(투석차→발석거→벽력거) · 책사 · 무도가 · 수송병(수송병→보급대→군수대).</p>' +
     '<h4>병종 상성 (v2.2 재설계)</h4><table class="aff-table"><tr><th>공격 병종</th><th>▲ 우위</th><th>▼ 불리</th></tr>' +
     YG.AFFINITY_ROWS.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>'; }).join('') + '</table>' +
@@ -1642,7 +1770,7 @@
     '<li><b>공성병</b>: Lv.1 화약 증강 → Lv.7 파성 포격 → Lv.14 맹화 포격 · <b>무도가</b>: Lv.1 투기 집중 → Lv.5 기합 회복 → Lv.12 금강 투기</li>' +
     '<li>장수 상세 화면에서 <b>현재 책략 + 다음 해금 예고(Lv.8 중화계 등)</b>를 확인할 수 있고, 레벨업하면 새 책략을 알려 줍니다.</li></ul>' +
     '<h4>출진 · 양측 본진(HQ) · 대장</h4><ul>' +
-    '<li><b>성(땅)별 주둔 장수</b>: 모든 장수는 한 성에 주둔합니다. <b>출격 성에 주둔한 장수만</b> 출격하고, 적성에는 <b>그 성에 주둔한 적 장수만</b> 수비로 나옵니다. 적이 침공하면 <b>침공당한 성의 주둔 장수만</b> 수비합니다. <b>마을 의뢰(토벌)도 의뢰가 난 마을(성)에 주둔한 장수만</b> 출전합니다 — 다른 성 주둔 장수는 선택할 수 없고, 주둔 장수가 없으면 「🔀 장수 이동」으로 인접 성에서 데려와야 합니다. 월드맵 「🔀 장수 이동」으로 <b>도로로 이어진 인접한 아군 성</b>끼리만 장수를 옮길 수 있고(이동 1회에 <b>행동 1</b> 소모, 인접 아군 성이 없는 고립 성은 이동 불가), 점령에 성공하면 살아남은 출격 장수가 새 점령 성으로 들어갑니다.</li>' +
+    '<li><b>성(땅)별 주둔 장수</b>: 모든 장수는 한 성에 주둔합니다. <b>출격 성에 주둔한 장수만</b> 출격하고, 적성에는 <b>그 성에 주둔한 적 장수만</b> 수비로 나옵니다. 적이 침공하면 <b>침공당한 성의 주둔 장수만</b> 수비합니다. <b>마을 의뢰(토벌)도 의뢰가 난 마을(성)에 주둔한 장수만</b> 출전합니다 — 다른 성 주둔 장수는 선택할 수 없고, 주둔 장수가 없으면 「🔀 장수 이동」으로 인접 성에서 데려와야 합니다. 월드맵 「🔀 장수 이동」으로 <b>도로로 이어진 인접한 아군 성</b>끼리만 장수를 옮길 수 있습니다 — 출발 성 → 도착 성을 고른 뒤 장수를 <b>체크박스로 여러 명 골라(전체 선택·해제, 페이지를 넘겨도 선택 유지)</b> 한 번에 옮기고, 몇 명을 옮겨도 이동 1회에 <b>행동 1</b>만 소모합니다(0명 선택·실패 시 0, 인접 아군 성이 없는 고립 성은 이동 불가, 출발 성 주둔이 0명이 되면 경고 표시). 점령에 성공하면 살아남은 출격 장수가 새 점령 성으로 들어갑니다.</li>' +
     '<li>출진 화면에서 <b>출격 성 주둔 장수</b>를 골라 <b>★ 대장</b>을 지정합니다(다른 성 주둔 장수는 선택 불가로 표시). <b>공격·의뢰 출진은 최대 6명</b>, <b>수비전(적 침공 방어)은 최대 10명</b> — 수비 측은 <b>방어 +15%</b> 보너스를 받습니다.</li>' +
     '<li>전장 <b>양끝에 아군 본진(푸른 깃발)</b>과 <b>적군 본진(붉은 깃발)</b>이 있고, 전투 시작 시 <b>전장 전체가 한눈에 들어오는 맞춤 배율</b>로 열립니다 (＋/－·핀치로 확대).</li>' +
     '<li><b>승리</b>: 적 대장(★) 격파 시 즉시 점령 · 적 본진 점령 시 공성전 진입 · <b>패배</b>: 아군 대장(★) 격파 또는 아군 본진 점령.</li>' +
@@ -1684,7 +1812,7 @@
     '<li><b>표기·고증</b>: 기능 메뉴의 「삼국정립 220년 3월」 날짜 표기, 200년 시나리오 설명 「손책은 강동에서」, 220년 설명 「조비의 위」로 수정. 관도대전(200년 1월)의 <b>장합·고람</b>은 조조군이 아니라 <b>원소군</b> 소속으로 바로잡았습니다.</li>' +
     '<li><b>시나리오 제외 장수 차단</b>: 그 시나리오 연월에 등장하지 않는 장수(적벽의 요화 등)는 세력·재야·주점·마을 의뢰·포로·감옥 어디에도 나오지 않습니다.</li>' +
     '<li><b>v4.2 저장 호환</b>: 이전 v4.2 형식의 저장(장수 223명·아이템·장비·도구·전환서)도 손실 없이 불러올 수 있습니다.</li></ul>' +
-    '<h4>경험치 · 이달의 의뢰 · 일기토 · BGM</h4><p>일반 타격 +10 EXP, 레벨 차이로 격파 경험치가 달라집니다. 의뢰 두목을 토벌하면 주점에 등장해 금화로 등용합니다. 연고지 네임드가 없는 마을의 의뢰에는 <b>고유 성명을 가진 무명 장수</b>(예: 장호 · 이웅)가 대신 나타납니다. 계절별 지도 BGM 4곡과 마을·전투·일기토·오프닝·엔딩 음악(총 9곡 · MP3 루핑 재생)이 흐르며, 42성을 모두 점령하면 엔딩이 재생됩니다.</p>' +
+    '<h4>경험치 · 이달의 의뢰 · 일기토 · BGM</h4><p>일반 타격 +10 EXP, 레벨 차이로 격파 경험치가 달라집니다. 의뢰 두목을 토벌하면 주점에 등장해 금화로 등용합니다. 연고지 네임드가 없는 마을의 의뢰에는 <b>고유 성명을 가진 무명 장수</b>(예: 장호 · 이웅)가 대신 나타납니다. 계절별 지도 BGM 4곡과 마을·전투·공성·일기토·오프닝·엔딩 음악(총 10곡 · MP3 루핑 재생)이 흐르며, 42성을 모두 점령하면 엔딩이 재생됩니다. v4.7 전투 음악은 더 긴박하고 웅장한 오케스트라 군악으로 리마스터했습니다 — 야전 144 BPM · 공성 137 BPM · 일기토 155 BPM, 팀파니·전쟁북 16분 오스티나토 + 금관 파워코드 멜로디 + 단조 현악 스타카토 + 심벌즈·리버브(-14 LUFS). 자동재생이 막힌 기기에서는 화면을 한 번 누르면(어디든) ♪ 표시와 함께 즉시 음악이 재생됩니다.</p>' +
     '</div><div class="m-btns"><button class="btn gold" data-close="1">알겠습니다</button></div>';
   // v4.4 — 도움말을 주제 서브탭 + 페이지(◀ 1/N ▶)로 (스크롤 0)
   const HELP_TABS = [['기초 흐름', [0, 1]], ['병종·상성', [2, 3, 4]], ['책략·MP', [5]], ['출진·본진', [6]], ['운영·승급', [7, 8]], ['v4.4', [9]], ['v4.5', [10]], ['의뢰·일기토', [11]]];
@@ -1728,7 +1856,7 @@
     if (typeof tab === 'number') helpTab = tab;
     const tabsDef = HELP_TABS;
     const tabsHtml = '<div class="pg-tabs tabs help-tabs">' + tabsDef.map(function (t, i) { return '<button class="tab' + (i === helpTab ? ' on' : '') + '" data-help-tab="' + i + '">' + t[0] + '</button>'; }).join('') + '</div>';
-    const head = '<div class="help-top"><h2 class="m-title">📖 가바보영걸삼국 v4.5 — 게임 방법</h2><button class="btn sm help-close" data-close="1" aria-label="도움말 닫기">✕ 닫기</button></div>';
+    const head = '<div class="help-top"><h2 class="m-title">📖 가바보영걸삼국 v4.7 — 게임 방법</h2><button class="btn sm help-close" data-close="1" aria-label="도움말 닫기">✕ 닫기</button></div>';
     openPaged({ cls: 'help-modal', head: head, tabs: tabsHtml, listClass: 'help-list', items: helpBlocks(helpTab), foot: '<button class="btn gold" data-close="1">알겠습니다</button>' });
     UI.bindModal(function (ev) {
       const tb = ev.target.closest('[data-help-tab]'); if (tb) { C.sfx('click'); showHelp(Number(tb.dataset.helpTab)); }
@@ -1819,30 +1947,73 @@
     const bld = $('#btn-load'); if (bld) bld.addEventListener('click', function () { C.sfx('click'); doLoad(); });
     const bsnd = $('#btn-sound'); if (bsnd) bsnd.addEventListener('click', function () { toggleSoundUI(); });
     $('#btn-menu').addEventListener('click', function () { C.sfx('click'); openSystemMenu(); });
-    $('#map-nodes').addEventListener('click', function (ev) { const n = ev.target.closest('[data-castle]'); if (n) { C.sfx('select'); openCastleInfo(n.dataset.castle); } });
-    const mzi = $('#map-zoom-in'), mzo = $('#map-zoom-out'), mzf = $('#map-zoom-fit');
-    if (mzi) mzi.addEventListener('click', function () { C.sfx('click'); setMapZoom(mapZoom + 0.35); });
-    if (mzo) mzo.addEventListener('click', function () { C.sfx('click'); setMapZoom(mapZoom - 0.35); });
-    if (mzf) mzf.addEventListener('click', function () { C.sfx('click'); setMapZoom(1); });
-    // 데스크톱 마우스 드래그로 지도 이동 (줌 상태)
+    $('#map-nodes').addEventListener('click', function (ev) {
+      if (Date.now() < mapDragUntil) return;   // v4.7 — 드래그(패닝) 직후의 click은 도시 탭이 아니다
+      const n = ev.target.closest('[data-castle]'); if (n) { C.sfx('select'); openCastleInfo(n.dataset.castle); }
+    });
+    const mzi = $('#map-zoom-in'), mzo = $('#map-zoom-out'), mzf = $('#map-zoom-fit'), mzh = $('#map-zoom-home');
+    if (mzi) mzi.addEventListener('click', function () { C.sfx('click'); UI.mapZoom(1); });
+    if (mzo) mzo.addEventListener('click', function () { C.sfx('click'); UI.mapZoom(-1); });
+    if (mzf) mzf.addEventListener('click', function () { C.sfx('click'); UI.mapFit(); });
+    if (mzh) mzh.addEventListener('click', function () { C.sfx('click'); UI.mapHome(); });
+    // v4.7 — 손가락·마우스 드래그 패닝(기본). 7px 넘게 움직여야 패닝이고 그 전에는 도시 탭. 두 손가락 핀치 확대/축소 지원
     const mapArea = $('#map-area');
     if (mapArea) {
-      let drag = null;
+      const ptrs = {};
+      let drag = null, pinch = null;
+      function ptrList() { return Object.keys(ptrs).map(function (k) { return ptrs[k]; }); }
       mapArea.addEventListener('pointerdown', function (e) {
-        if (e.pointerType !== 'mouse' || mapZoom <= 1) return;
-        drag = { x: e.clientX, y: e.clientY, l: mapArea.scrollLeft, t: mapArea.scrollTop, moved: false };
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (e.target.closest && e.target.closest('.map-zoom')) return;
+        ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+        const arr = ptrList();
+        if (arr.length === 2) {
+          pinch = { d: Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y), z: mapZoom || mapDefaultZoom() };
+          if (drag) drag.moved = true;
+          drag = null;
+          return;
+        }
+        if (arr.length > 2) return;
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, l: mapArea.scrollLeft, t: mapArea.scrollTop, moved: false };
       });
-      mapArea.addEventListener('pointermove', function (e) {
-        if (!drag) return;
+      window.addEventListener('pointermove', function (e) {
+        if (!ptrs[e.pointerId]) return;
+        ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+        const arr = ptrList();
+        if (pinch && arr.length >= 2) {
+          const d = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y);
+          if (pinch.d > 10 && d > 10) {
+            const rect = mapArea.getBoundingClientRect();
+            const mx = (arr[0].x + arr[1].x) / 2 - rect.left, my = (arr[0].y + arr[1].y) / 2 - rect.top;
+            setMapZoom(pinch.z * d / pinch.d, { x: mx, y: my });
+          }
+          return;
+        }
+        if (!drag || drag.id !== e.pointerId) return;
         const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-        if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
-        mapArea.scrollLeft = drag.l - dx; mapArea.scrollTop = drag.t - dy;
-      });
-      mapArea.addEventListener('pointerup', function () { setTimeout(function () { drag = null; }, 0); });
-      mapArea.addEventListener('pointercancel', function () { drag = null; });
+        if (!drag.moved && Math.hypot(dx, dy) > 7) drag.moved = true;
+        if (drag.moved) {
+          mapArea.scrollLeft = drag.l - dx; mapArea.scrollTop = drag.t - dy;
+          mapArea.classList.add('map-dragging');
+          if (e.cancelable) e.preventDefault();
+        }
+      }, { passive: false });
+      function mapPtrEnd(e) {
+        delete ptrs[e.pointerId];
+        if (Object.keys(ptrs).length < 2) pinch = null;
+        if (drag && drag.id === e.pointerId) {
+          if (drag.moved) mapDragUntil = Date.now() + 400;
+          drag = null;
+          mapArea.classList.remove('map-dragging');
+        }
+      }
+      window.addEventListener('pointerup', mapPtrEnd);
+      window.addEventListener('pointercancel', mapPtrEnd);
       mapArea.addEventListener('wheel', function (e) {
         if (!e.ctrlKey) return; e.preventDefault();
-        setMapZoom(mapZoom + (e.deltaY < 0 ? 0.2 : -0.2));
+        const rect = mapArea.getBoundingClientRect();
+        const z = mapZoom || mapDefaultZoom();
+        setMapZoom(z + (e.deltaY < 0 ? 0.18 : -0.18), { x: e.clientX - rect.left, y: e.clientY - rect.top });
       }, { passive: false });
     }
     // 마을

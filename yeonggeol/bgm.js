@@ -45,19 +45,27 @@
       bass: [0, 2, 4, 0, 5, 4, 2, 0],
       drums: 'kh.hks.hkh.hks.h', vol: 0.62
     },
+    // v4.7 — 전투·공성·일기토는 '긴박·웅장한 오케스트라 군악' 모드(war): 팀파니·전쟁북 16분 오스티나토 + 금관 파워코드 멜로디 + 단조 현악 스타카토 + 심벌즈
     battle: {
-      name: '전투 — 출진', tempo: 140, root: 55, scale: [0, 1, 3, 5, 7, 8, 10],
-      melody: [0, 0, 3, 0, 5, 3, 1, 0, 7, 7, 5, 3, 1, 0, 1, 3, 0, 0, 3, 5, 7, 8, 7, 5, 3, 5, 3, 1, 0, 1, 0, -1],
-      harmony: [[0, 3, 7], [0, 3, 7], [1, 5, 8], [0, 3, 7], [8, 12, 15], [7, 10, 14], [5, 8, 12], [0, 3, 7]],
+      name: '전투 — 출진 (D단조 · 144 BPM)', tempo: 144, root: 50, scale: [0, 2, 3, 5, 7, 8, 10], war: true,
+      melody: [0, 0, 2, 0, 3, 2, 0, -1, 0, 0, 2, 5, 3, 2, 0, -1, 3, 3, 2, 1, 0, 2, 5, 3, 3, 1, 0, -1, 4, 4, 1, 0],
+      harmony: [[0, 3, 7], [0, 3, 7], [8, 12, 15], [10, 14, 17], [0, 3, 7], [0, 3, 7], [3, 7, 10], [7, 11, 14]],
       bass: [0, 0, 0, 0, 8, 8, 1, 0],
-      drums: 'kskkhskkkskkhsss', vol: 1.0
+      drums: 'k.h.s.h.k.h.s.h.', vol: 1.0
+    },
+    siege: {
+      name: '공성 — 성문 돌파 (E단조 · 137 BPM)', tempo: 137, root: 52, scale: [0, 2, 3, 5, 7, 8, 10], war: true,
+      melody: [0, 0, 2, 5, 3, 2, 0, -1, 0, 0, 2, 5, 7, 5, 2, -1, 3, 3, 2, 1, 0, 2, 4, 2, 1, 1, 0, -1, 4, 4, 1, 0],
+      harmony: [[0, 3, 7], [0, 3, 7], [3, 7, 10], [5, 9, 12], [0, 3, 7], [5, 9, 12], [8, 12, 15], [7, 11, 14]],
+      bass: [0, 0, 8, 8, 0, 5, 1, 0],
+      drums: 'k...s...k..ks.h.', vol: 1.0
     },
     duel: {
-      name: '일기토 — 일합필승', tempo: 158, root: 57, scale: [0, 1, 3, 5, 6, 8, 10],
-      melody: [0, 3, 6, 3, 0, 3, 8, 6, 10, 8, 6, 3, 1, 3, 6, 0, 12, 10, 8, 6, 3, 6, 8, 10, 6, 3, 1, 0, 3, 6, 8, 0],
-      harmony: [[0, 3, 6], [3, 6, 10], [1, 5, 8], [0, 3, 6], [8, 11, 15], [6, 10, 13], [3, 6, 10], [0, 3, 6]],
-      bass: [0, 0, 3, 3, 8, 8, 1, 0],
-      drums: 'kskskskksskskskk', vol: 1.0
+      name: '일기토 — 일합필승 (D단조 · 155 BPM)', tempo: 155, root: 50, scale: [0, 2, 3, 5, 7, 8, 10], war: true,
+      melody: [0, 0, 2, 5, 3, 2, 0, -1, 0, 0, 2, 5, 7, 5, 2, 0, 5, 5, 4, 2, 0, 3, 5, 7, 5, 2, 1, 0, 4, 4, 1, 0],
+      harmony: [[0, 3, 7], [8, 12, 15], [10, 14, 17], [0, 3, 7], [0, 3, 7], [8, 12, 15], [3, 7, 10], [7, 11, 14]],
+      bass: [0, 0, 8, 8, 0, 0, 1, 0],
+      drums: 'k.h.s.h.k.h.s.hh', vol: 1.0
     },
     opening: {
       name: '오프닝 — 천하대란', tempo: 76, root: 50, scale: [0, 2, 4, 5, 7, 9, 11],
@@ -83,7 +91,7 @@
   // ============================================================
   const AUDIO_FILES = {
     spring: 'assets/bgm/spring.mp3', summer: 'assets/bgm/summer.mp3', autumn: 'assets/bgm/autumn.mp3', winter: 'assets/bgm/winter.mp3',
-    town: 'assets/bgm/town.mp3', battle: 'assets/bgm/battle.mp3', duel: 'assets/bgm/duel.mp3', opening: 'assets/bgm/opening.mp3', ending: 'assets/bgm/ending.mp3'
+    town: 'assets/bgm/town.mp3', battle: 'assets/bgm/battle.mp3', siege: 'assets/bgm/siege.mp3', duel: 'assets/bgm/duel.mp3', opening: 'assets/bgm/opening.mp3', ending: 'assets/bgm/ending.mp3'
   };
   const AUDIO_VOLUME = 1.0;   // v4.3 — -14 LUFS로 리마스터한 새 오케스트라 BGM을 최대 음량으로
   const MASTER_GAIN = 0.9;
@@ -92,6 +100,25 @@
   let engine = 'audio';          // 'audio' | 'synth'
   let audioEl = null, audioFail = {}, audioTried = {};
   let current = null, wantTrack = null, playing = false, unlocked = false, pausedByHidden = false;
+  // v4.7 — 자동재생 차단(첫 제스처 대기) 상태와 ♪ 첫 터치 안내 배지
+  let tapNeeded = false, hintTimer = 0;
+  function bgmVolume() {
+    let v = 1.0; try { v = YG.Core && YG.Core.settings ? YG.Core.settings().vol : 1.0; } catch (e) { }
+    if (v == null || isNaN(v)) v = 1.0;
+    return Math.max(0, Math.min(1, v));
+  }
+  function syncHint() {
+    try {
+      const en = !!(YG.Core && YG.Core.settings && YG.Core.settings().bgm);
+      const show = !!(en && supported() && tapNeeded && !isActuallyPlaying());
+      const els = document.querySelectorAll('#btn-sound, #btn-bgm-title, .bgm-hint');
+      for (let i = 0; i < els.length; i++) {
+        if (els[i].classList && els[i].classList.contains('bgm-hint')) { if (show) els[i].removeAttribute('hidden'); else els[i].setAttribute('hidden', ''); }
+        else if (els[i].classList) els[i].classList.toggle('bgm-tap-hint', show);
+      }
+    } catch (e) { }
+  }
+  function setTapNeeded(v) { if (tapNeeded === v) return; tapNeeded = v; syncHint(); }
 
   // ---- WebAudio 신스(폴백) 상태 ----
   let ctx = null, musicGain = null, comp = null, analyser = null, analyserBuf = null;
@@ -112,7 +139,7 @@
       audioEl.volume = AUDIO_VOLUME;
       audioEl.setAttribute('playsinline', '');
       audioEl.addEventListener('error', function () { onAudioError(); });
-      audioEl.addEventListener('playing', function () { if (!current) return; playing = true; unlocked = true; log('playing', current); });
+      audioEl.addEventListener('playing', function () { if (!current) return; playing = true; unlocked = true; setTapNeeded(false); log('playing', current); });
       audioEl.addEventListener('pause', function () { log('pause', current); });
     } catch (e) { audioEl = null; }
     return audioEl;
@@ -134,16 +161,16 @@
       el.src = file;
       try { el.load(); } catch (e) { }
     }
-    try { el.volume = AUDIO_VOLUME; el.loop = true; } catch (e) { }
+    try { el.volume = Math.max(0, Math.min(1, AUDIO_VOLUME * bgmVolume())); el.loop = true; } catch (e) { }
     let pr = null;
     try { pr = el.play(); } catch (e) { pr = null; }
     if (pr && pr.then) {
       pr.then(function () {
-        if (current === trackId) { playing = true; unlocked = true; log('play ok', trackId); }
+        if (current === trackId) { playing = true; unlocked = true; setTapNeeded(false); log('play ok', trackId); }
       }).catch(function (err) {
-        // 자동재생 차단(제스처 대기) — 다음 제스처에서 unlock()이 다시 재생한다.
-        // v4.3 — 이미 제스처를 받은 뒤(unlocked)인데도 재생이 거부·실패하면 WebAudio 신스로 즉시 폴백
+        // 자동재생 차단(제스처 대기) — 다음 제스처에서 unlock()이 다시 재생한다. (콘솔 에러 없이 조용히 대기)
         log('play blocked', trackId, err && err.name);
+        if (current === trackId) setTapNeeded(true);
         if (unlocked && current === trackId) switchToSynth('play-rejected:' + (err && err.name));
       });
     }
@@ -214,6 +241,38 @@
       o.connect(f); f.connect(g); g.connect(musicGain); o.start(t); o.stop(t + dur + 0.06); noteCount++;
     });
   }
+  // v4.7 — 군악(war) 폴백 신스: 금관(brass) · 현악 스타카토 · 심벌즈 · 전쟁북(taiko)
+  function scheduleBrass(freq, t, dur, vol, pan) {
+    if (!ctx) return;
+    for (let d = -1; d <= 1; d += 2) {
+      const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(freq * (d < 0 ? 0.9975 : 1.0025), t);
+      f.type = 'lowpass'; f.frequency.setValueAtTime(2600, t); f.frequency.linearRampToValueAtTime(1400, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.022);
+      g.gain.setValueAtTime(vol * 0.85, t + Math.max(0.03, dur * 0.68)); g.gain.exponentialRampToValueAtTime(0.0008, t + dur + 0.09);
+      if (pan != null && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; o.connect(f); f.connect(g); g.connect(p); p.connect(musicGain); }
+      else { o.connect(f); f.connect(g); g.connect(musicGain); }
+      o.start(t); o.stop(t + dur + 0.12); noteCount++;
+    }
+  }
+  function scheduleBrassChord(notes, t, dur, vol) { notes.forEach(function (n, i) { scheduleBrass(midi(n), t, dur, vol, (i - 1) * 0.32); }); }
+  function scheduleStr(freq, t, dur, vol) {
+    if (!ctx) return;
+    const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(freq, t);
+    f.type = 'highpass'; f.frequency.value = 260;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0008, t + dur + 0.055);
+    o.connect(f); f.connect(g); g.connect(musicGain); o.start(t); o.stop(t + dur + 0.08); noteCount++;
+  }
+  function scheduleCym(t, vol) {
+    if (!ctx) return;
+    const len = Math.floor(ctx.sampleRate * 1.0), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 3000;
+    const g = ctx.createGain(); g.gain.value = vol;
+    src.connect(f); f.connect(g); g.connect(musicGain); src.start(t); noteCount++;
+  }
   function scheduleDrum(ch, t, isAccent) {
     if (!ctx) return;
     if (ch === 'k') {
@@ -221,6 +280,11 @@
       o.type = 'sine'; o.frequency.setValueAtTime(isAccent ? 150 : 120, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14);
       g.gain.setValueAtTime(isAccent ? 0.42 : 0.28, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
       o.connect(g); g.connect(musicGain); o.start(t); o.stop(t + 0.2); noteCount++;
+    } else if (ch === 't') {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(isAccent ? 98 : 84, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.09);
+      g.gain.setValueAtTime(isAccent ? 0.24 : 0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+      o.connect(g); g.connect(musicGain); o.start(t); o.stop(t + 0.15); noteCount++;
     } else if (ch === 's' || ch === 'h') {
       const durS = ch === 's' ? 0.13 : 0.04, len = Math.floor(ctx.sampleRate * durS), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
@@ -251,6 +315,27 @@
     let guard = 0;
     while (nextTime < ctx.currentTime + 0.4 && guard++ < 32) {
       const s = step, m = T.melody.length, h = T.harmony.length, b = T.bass.length, d = T.drums.length;
+      if (T.war) {
+        // v4.7 — 긴박·웅장한 오케스트라 군악: 금관 멜로디 + 현악 16분 오스티나토 + 팀파니·전쟁북 + 금관 파워코드 + 심벌즈
+        const six = stepDur / 2, semiW = T.melody[s % m], chW = T.harmony[Math.floor(s / 8) % h];
+        if (semiW >= 0) {
+          scheduleBrass(midi(T.root + 12 + semiW), nextTime, stepDur * 1.8, 0.15 * T.vol, 0.12);
+          scheduleBrass(midi(T.root + semiW), nextTime, stepDur * 1.8, 0.075 * T.vol, -0.18);
+        }
+        for (let k2 = 0; k2 < 2; k2++) {
+          const ci = (s * 2 + k2) % 6, toneSemi = [0, chW[1], chW[2], chW[0] + 12, chW[2], chW[1]][ci];
+          scheduleStr(midi(T.root + 12 + toneSemi), nextTime + six * k2, six * 0.8, (k2 === 0 ? 0.075 : 0.05) * T.vol);
+          scheduleDrum('t', nextTime + six * k2, (s * 2 + k2) % 4 === 0);
+        }
+        if (s % 2 === 0) scheduleBass(midi(T.root - 24 + T.bass[(Math.floor(s / 2)) % b]), nextTime, stepDur * 1.9, 0.19 * T.vol);
+        if (s % 8 === 0) scheduleBrassChord(chW.map(function (c) { return T.root + c; }), nextTime, stepDur * 6.5, 0.05 * T.vol);
+        if (s % 8 === 0) scheduleCym(nextTime, 0.10 * T.vol);
+        if (s % 8 === 4) scheduleDrum('s', nextTime, true);
+        if (s % 8 === 3 || s % 8 === 7) scheduleDrum('s', nextTime, false);
+        scheduleDrum('k', nextTime, s % 8 === 0);
+        nextTime += stepDur; step++;
+        continue;
+      }
       const semi = T.melody[s % m];
       if (semi >= 0) {
         const f = midi(T.root + 12 + semi);
@@ -270,8 +355,8 @@
     if (ctx.state !== 'running') return;
     nextTime = ctx.currentTime + 0.06;
     if (!timer) timer = setInterval(scheduleAhead, 50);
-    playing = true; unlocked = true;
-    if (musicGain) { try { musicGain.gain.cancelScheduledValues(ctx.currentTime); musicGain.gain.setTargetAtTime(MUSIC_LEVEL, ctx.currentTime, 0.08); } catch (e) { } }
+    playing = true; unlocked = true; setTapNeeded(false);
+    if (musicGain) { try { musicGain.gain.cancelScheduledValues(ctx.currentTime); musicGain.gain.setTargetAtTime(MUSIC_LEVEL * bgmVolume(), ctx.currentTime, 0.08); } catch (e) { } }
     scheduleAhead();
   }
   function stopSynthTimer() {
@@ -319,7 +404,8 @@
   const BGM = YG.BGM = {
     TRACKS: TRACKS,
     AUDIO_FILES: AUDIO_FILES,
-    implementation: { engine: 'audio+synth-fallback', audioFiles: 9, audioVolume: AUDIO_VOLUME, masterGain: MASTER_GAIN, compressor: true, analyser: true, unlockEvents: UNLOCK_EVENTS, v43: 'orchestral-remaster -14LUFS · gesture-stall fallback' },
+    implementation: { engine: 'audio+synth-fallback', audioFiles: 10, audioVolume: AUDIO_VOLUME, masterGain: MASTER_GAIN, compressor: true, analyser: true, unlockEvents: UNLOCK_EVENTS, v43: 'orchestral-remaster -14LUFS · gesture-stall fallback', v47: 'war BGM remaster (battle 144/siege 137/duel 155 BPM, -14 LUFS) · first-gesture unlock · tap hint' },
+    tapNeeded: function () { return tapNeeded; },
     trackForSeason: function (month) {
       const m = ((month - 1) % 12 + 12) % 12 + 1;
       if (m >= 3 && m <= 5) return 'spring';
@@ -345,7 +431,7 @@
     play: function (trackId) {
       if (!TRACKS[trackId]) return;
       const en = YG.Core && YG.Core.settings().bgm;
-      if (!en) { current = trackId; audioStop(); playing = false; return; }
+      if (!en) { current = trackId; audioStop(); playing = false; setTapNeeded(false); return; }
       wantTrack = trackId;
       if (current === trackId && isActuallyPlaying()) return;
       if (current !== trackId) { current = trackId; step = 0; }
@@ -359,7 +445,7 @@
       current = t; startTrack(t);
     },
     stop: function () {
-      playing = false; wantTrack = null;
+      playing = false; wantTrack = null; setTapNeeded(false);
       audioStop();
       if (timer) { clearInterval(timer); timer = null; }
       if (retryTimer) { clearInterval(retryTimer); retryTimer = null; }
@@ -372,7 +458,7 @@
       try { const c = ensureCtx(); if (c && c.state === 'suspended') c.resume(); } catch (e) { }
       if (t && en) {
         if (engine === 'audio') {
-          if (audioEl && !audioEl.paused && audioEl.src && !audioEl.ended) return true;
+          if (audioEl && !audioEl.paused && audioEl.src && !audioEl.ended) { playing = true; setTapNeeded(false); return true; }
           audioPlay(t); armStallWatch(t);
         } else if (engine === 'synth') {
           ensureCtx();
@@ -385,18 +471,26 @@
     init: function () {
       if (!supported()) return;
       ensureAudio();
-      // BGM 기본 ON — 첫 화면부터 바로 재생 시도(자동재생 허용 기기), 차단되면 첫 터치에서 즉시 재생
+      // BGM 기본 ON — 첫 화면부터 바로 재생 시도(자동재생 허용 기기), 차단되면 조용히 기다렸다가 첫 터치에서 즉시 재생
       if (YG.Core && YG.Core.settings().bgm) {
         const t = wantTrack || current;
         if (t) { current = t; if (engine === 'audio') startTrack(t); }
       }
+      // v4.7 — 켜자마자 AudioContext 도 함께 생성·resume 시도(허용 기기에서는 즉시 소리, 차단 기기에서는 첫 제스처에서 그대로 재개)
+      try { const c = ensureCtx(); if (c && c.state === 'suspended') { const pr = c.resume(); if (pr && pr.catch) pr.catch(function () { }); } } catch (e) { }
+      syncHint();
+      let gestureSeen = 0;
       const onGesture = function () {
         const t = current || wantTrack;
         if (!t || !(YG.Core && YG.Core.settings().bgm)) return;
-        // v4.3 — 제스처 안에서 WebAudio 컨텍스트도 함께 깨워 둔다 (오디오 요소가 막히면 즉시 신스 폴백이 소리 나도록)
+        gestureSeen++;
+        // v4.7 — 문서 전역 첫 제스처(어디를 눌러도)에서 AudioContext.resume() + 현재 씬 BGM 재생을 한 번에 언락
         try { const c = ensureCtx(); if (c && c.state === 'suspended') c.resume(); } catch (e) { }
-        if (engine === 'audio') { unlocked = true; if (!audioEl || audioEl.paused) { audioPlay(t); armStallWatch(t); } }
-        else if (engine === 'synth') {
+        if (engine === 'audio') {
+          unlocked = true;
+          if (!audioEl || audioEl.paused) { audioPlay(t); armStallWatch(t); }
+          else if (tapNeeded) setTapNeeded(false);
+        } else if (engine === 'synth') {
           // 이전 제스처에서 <audio>가 막혀 신스로 폴백했었다면, 새 제스처에서 오디오를 한 번 더 시도한다 (되면 원래 음원, 안 되면 신스 유지)
           if (audioEl && audioEl.paused && !audioFail[t]) {
             stopSynthTimer();
@@ -428,6 +522,7 @@
         current: current, wantTrack: wantTrack, playing: isActuallyPlaying(), unlocked: unlocked,
         gain: engine === 'audio' ? (a ? a.volume : AUDIO_VOLUME) : (musicGain ? musicGain.gain.value : 0),
         masterGain: MASTER_GAIN, notes: engine === 'audio' ? step : noteCount, rms: lastRms, peak: lastPeak, analyser: !!analyser, step: step, sampleRate: ctx ? ctx.sampleRate : 0,
+        tapNeeded: tapNeeded, vol: bgmVolume(), ctxState: ctx ? ctx.state : 'none',
         audio: a ? { paused: a.paused, ended: a.ended, currentTime: a.currentTime, duration: isFinite(a.duration) ? a.duration : 0, readyState: a.readyState, loop: a.loop, volume: a.volume, muted: a.muted, src: a.currentSrc || a.src, error: a.error ? a.error.code : 0 } : null,
         audioFail: Object.keys(audioFail), files: AUDIO_FILES
       };

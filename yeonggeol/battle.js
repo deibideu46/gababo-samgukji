@@ -390,7 +390,7 @@
     else if (kind === 'defense') blog('아군 본진(푸른 깃발)과 대장을 지켜라! 적 대장을 격파하거나 적 본진을 점령하면 승리한다.');
     else blog('적 대장(★)을 격파하거나 적 본진(붉은 깃발)을 점령하라! 아군 대장·본진을 빼앗기면 패배!');
     YG.UI.showScreen('battle');
-    if (YG.BGM) YG.BGM.play(YG.BGM.trackForScreen('battle'));
+    if (YG.BGM) YG.BGM.play(B.stage === 'siege' ? 'siege' : 'battle');   // v4.7 — 공성전은 공성 BGM(siege), 야전은 battle
     preloadUnits();
     bindOnce();
     resizeStage();
@@ -1358,7 +1358,7 @@
     C.sfx(allyWon ? 'duelwin' : 'defeat');
     if (!fast) await waitDuelClose(0); else await wait(60);
     closeDuel();
-    if (YG.BGM) YG.BGM.play('battle');
+    if (YG.BGM) YG.BGM.play(B && B.stage === 'siege' ? 'siege' : 'battle');   // v4.7 — 일기토 뒤에는 진행 중인 단계의 전투 BGM으로 복귀
     S.stats.duels = (S.stats.duels || 0) + 1;
     if (allyWon) {
       enemy.alive = false;
@@ -3208,6 +3208,7 @@
   function beginSiegeStage(capturer) {
     if (!B || B.ended) return;
     B.stage = 'siege';
+    if (YG.BGM) YG.BGM.play('siege');   // v4.7 — 2단계 공성전 돌입과 함께 긴박한 공성 BGM으로 전환
     B.mapKey = V3.siegeMapForCastle(B.castleId); B.mapId = B.mapKey;
     B.swapped = false;
     const sMap = V3.maps[B.mapId];

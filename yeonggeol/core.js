@@ -42,7 +42,7 @@
   };
 
   // ---------- 설정 & 소리 ----------
-  let settings = { sound: true, bgm: true, fx: 1 }; // v3.3: 기본 BGM ON
+  let settings = { sound: true, bgm: true, fx: 1, vol: 1.0 }; // v3.3: 기본 BGM ON · v4.7: 음량(vol) 기본 1.0 (sound·bgm 기본 ON 유지)
   try { const raw = localStorage.getItem(SET_KEY); if (raw) settings = Object.assign(settings, JSON.parse(raw)); } catch (e) { }
   Core.settings = function () { return settings; };
   function saveSettings() { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (e) { } }
@@ -754,21 +754,48 @@
     if (!cd || !cd.adj) return [];
     return cd.adj.filter(function (id) { return id !== castleId && S.castles[id] && S.castles[id].owner === S.playerFaction; });
   };
-  Core.moveOfficer = function (id, toCityId) {
-    const rt = S && S.officers ? S.officers[id] : null;
-    if (!rt || rt.status !== 'player') return { ok: false, why: '아군 장수가 아니다' };
-    const cur = Core.officerCity(rt);
-    if (!cur || !S.castles[cur] || S.castles[cur].owner !== S.playerFaction) return { ok: false, why: '주둔지가 없다' };
+  // v4.7 — 장수 다중 선택 일괄 이동: 같은 아군 성에 주둔한 장수 여러 명을 인접한 아군 성으로 한 번에 옮긴다.
+  //   · 출발 성은 선택한 장수들이 모두 주둔한 한 곳(같은 성)이어야 하고, 도착 성은 도로(adj)로 이어진 아군 성만.
+  //   · 몇 명을 옮겨도 이동 1회 = 행동 1 소모 (실제로 1명 이상 옮겼을 때만 차감, 실패·미선택은 0).
+  //   · 출발 성 주둔이 0명이 되는 것도 기존 단일 이동과 같은 규칙으로 허용(UI에서 경고 배지로 안내).
+  //   · 성공 시 로그 1줄 요약 + 자동 저장(yg_autosave_v45) 갱신.
+  Core.moveOfficers = function (ids, toCityId) {
+    if (!S || !S.officers) return { ok: false, why: '게임 상태가 없습니다' };
+    const list = Array.isArray(ids) ? ids.slice() : (ids == null ? [] : [ids]);
+    if (!list.length) return { ok: false, why: '이동할 장수를 선택하세요' };
+    const seen = {};
+    let from = null;
+    const names = [];
+    for (let i = 0; i < list.length; i++) {
+      const id = list[i];
+      if (id == null || seen[id]) return { ok: false, why: '같은 장수를 두 번 선택할 수 없습니다' };
+      seen[id] = 1;
+      const rt = S.officers[id];
+      if (!rt || !OFF[id]) return { ok: false, why: '없는 장수입니다' };
+      if (rt.status !== 'player') return { ok: false, why: OFF[id].name + '은(는) 아군 장수가 아닙니다' };
+      const cur = Core.officerCity(rt);
+      if (!cur || !S.castles[cur] || S.castles[cur].owner !== S.playerFaction) return { ok: false, why: OFF[id].name + '은(는) 주둔지가 없습니다' };
+      if (from === null) from = cur;
+      else if (cur !== from) return { ok: false, why: '같은 성에 주둔한 장수만 함께 이동할 수 있습니다' };
+      names.push(OFF[id].name);
+    }
     if (!toCityId || !S.castles[toCityId] || S.castles[toCityId].owner !== S.playerFaction) return { ok: false, why: '아군 성으로만 이동할 수 있다' };
-    if (toCityId === cur) return { ok: false, why: '이미 그 성에 주둔 중이다' };
-    const adj = (YG.castleById[cur] && YG.castleById[cur].adj) || [];
+    if (toCityId === from) return { ok: false, why: '이미 그 성에 주둔 중이다' };
+    const adj = (YG.castleById[from] && YG.castleById[from].adj) || [];
     if (adj.indexOf(toCityId) < 0) return { ok: false, why: '인접한 아군 성으로만 이동할 수 있다' };
     if (!S.actions || S.actions.left <= 0) return { ok: false, why: '이번 달 행동이 모두 소진됐습니다' };
     S.actions.left -= 1;
-    const fromName = YG.castleById[cur].name, toName = YG.castleById[toCityId].name;
-    rt.cityId = toCityId; rt.castle = toCityId;
-    Core.addLog(S, OFF[id].name + '을(를) ' + fromName + '에서 ' + toName + '(으)로 이동 배치했다. (행동 1)', 'info');
-    return { ok: true, name: OFF[id].name, from: cur, to: toCityId, fromName: fromName, toName: toName, actionsLeft: S.actions.left };
+    for (let k = 0; k < list.length; k++) { const rt = S.officers[list[k]]; rt.cityId = toCityId; rt.castle = toCityId; }
+    const fromName = YG.castleById[from].name, toName = YG.castleById[toCityId].name;
+    const n = list.length;
+    if (n === 1) Core.addLog(S, names[0] + '을(를) ' + fromName + '에서 ' + toName + '(으)로 이동 배치했다. (행동 1)', 'info');
+    else Core.addLog(S, names.slice(0, Math.min(3, n)).join('·') + ' 등 ' + n + '명 → ' + toName + ' 이동 (' + fromName + ' 출발 · 행동 1)', 'info');
+    if (Core.autosave) { try { Core.autosave(); } catch (e) { } }
+    return { ok: true, ids: list.slice(), names: names, count: n, name: names[0], from: from, to: toCityId, fromName: fromName, toName: toName, actionsLeft: S.actions.left };
+  };
+  // v4.7 — 하위 호환: 단일 이동은 일괄 이동의 래퍼(행동 1 · 같은 검증/로그/자동 저장)
+  Core.moveOfficer = function (id, toCityId) {
+    return Core.moveOfficers([id], toCityId);
   };
   // v2.8 이하(또는 cityId 없는) 구 세이브 → 주둔 성 자동 마이그레이션 (없거나 잘못된 장수는 소속 성에 고르게 배치)
   Core.migrateGarrisons = function (st) {
@@ -1522,13 +1549,13 @@
 
   // ---------- 저장/불러오기 (v4.5: 수동 슬롯 SAVE_KEY + 자동 슬롯 AUTO_KEY 분리) ----------
   Core.save = function () {
-    try { if (!S) return { ok: false, why: 'no-state' }; S.savedAt = Date.now(); localStorage.setItem(SAVE_KEY, JSON.stringify(S)); return { ok: true, at: S.savedAt }; }
+    try { if (!S) return { ok: false, why: 'no-state' }; S.savedAt = Math.max(Date.now(), (S.autoSavedAt || 0) + 1); localStorage.setItem(SAVE_KEY, JSON.stringify(S)); return { ok: true, at: S.savedAt }; }
     catch (e) { return { ok: false, why: String(e) }; }
   };
   // v4.5 자동 저장 — 수동 저장 슬롯(SAVE_KEY)을 덮어쓰지 않는 별도 키. 이어하기는 둘 중 최신을 읽는다.
   Core.autosave = function () {
     if (!S) return { ok: false, why: 'no-state' };
-    try { S.autoSavedAt = Date.now(); localStorage.setItem(AUTO_KEY, JSON.stringify(S)); return { ok: true, at: S.autoSavedAt }; }
+    try { S.autoSavedAt = Math.max(Date.now(), (S.savedAt || 0) + 1); localStorage.setItem(AUTO_KEY, JSON.stringify(S)); return { ok: true, at: S.autoSavedAt }; }
     catch (e) { return { ok: false, why: String(e) }; }
   };
   Core._readSlot = function (key) {
@@ -1832,6 +1859,9 @@
     // ================= 7) 임시 상태로 로직 검증 =================
     const backup = S ? JSON.stringify(S) : null;
     const backupGen = (S && S.genericOfficers) ? Object.keys(S.genericOfficers) : [];
+    // v4.7 — 자체 테스트가 자동 저장 슬롯을 덮어써도 테스트가 끝나면 원래 값으로 되돌린다
+    let __auto0 = null, __auto0had = false;
+    try { __auto0 = localStorage.getItem(AUTO_KEY); __auto0had = __auto0 !== null; } catch (e) { }
     Core.newGame('190', 'liubei');
 
     ok(YG.OFFICER_IDS.every(function (id) { const r = S.officers[id]; return r.lv === 1 && r.tier === 1 && r.exp === 0; }), '시작 시 모든 장수 Lv.1 · 1차 병종');
@@ -2494,7 +2524,7 @@
       ok(detourMaps.length >= 3, 'v3.5 굽이진 우회로: 대각선 최단경로보다 더 돌아가는 전장 ' + detourMaps.length + '곳 (' + detourMaps.join(',') + ')');
       const midBad = diag.filter(function (k) { const a = V3.audit(k); return a.mid_obs < 4; });
       ok(midBad.length === 0, 'v3.5 대각선 20개 전장 모두 중앙(열 8~15·행 5~9)에 장애물 4칸 이상 (우회 강제)');
-      ok(V3.version === '4.6' && YG.VERSION === 'v4.6', 'v4.6 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
+      ok(V3.version === '4.7' && YG.VERSION === 'v4.7', 'v4.7 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
     }
     {
       const added = YG.V35_ADDED || [];
@@ -3575,11 +3605,106 @@
       ok(ldOld46 && afterOld.successor === 'xiahoudun' && afterOld.successionReason === 'merit' && S.lords.caocao === 'xiahoudun' && S.gold === oldG46,
         'v4.6 ⑪ 이전(v4.2 형식 · 신규 77명 키 없음) 저장 로드 후에도 승계 정상 — ' + afterOld.successorName + ' 실력 추대 · 금화 ' + oldG46 + ' 보존');
     }
+    // ================= v4.7: 장수 다중 선택 일괄 이동 · 월드맵 캔버스/간격 =================
+    {
+      Core.newGame('194', 'yuanshao');
+      // ① 월드맵 논리 캔버스 확대 · 도시 간격 · 도로 그래프
+      const MC = YG.MAP_CANVAS;
+      ok(!!MC && MC.w === 1620 && MC.h === 1632 && MC.baseW === 1080 && MC.baseH === 1088, 'v4.7 ① 월드맵 논리 캔버스 확대 — ' + (MC ? MC.w + '×' + MC.h : '?') + ' (기존 ' + (MC ? MC.baseW + '×' + MC.baseH : '?') + '의 ' + (MC ? (MC.w / MC.baseW).toFixed(1) : '?') + '배)');
+      let minD = Infinity, minPair = '', badCoord = 0;
+      const coordSeen = {};
+      YG.CASTLES.forEach(function (a, ai) {
+        if (!(a.x > 0 && a.x < 100 && a.y > 0 && a.y < 100)) badCoord++;
+        const kc = a.x + ',' + a.y; if (coordSeen[kc]) badCoord++; coordSeen[kc] = 1;
+        YG.CASTLES.forEach(function (b, bi) {
+          if (bi <= ai) return;
+          const dd = Math.hypot((a.x - b.x) / 100 * MC.w, (a.y - b.y) / 100 * MC.h);
+          if (dd < minD) { minD = dd; minPair = a.name + '↔' + b.name; }
+        });
+      });
+      ok(YG.CASTLES.length === 42 && badCoord === 0 && Object.keys(coordSeen).length === 42, 'v4.7 ① 42성 좌표 전부 캔버스 안·중복 0');
+      ok(minD >= 100, 'v4.7 ① 가장 가까운 두 성 간격 ' + Math.round(minD) + 'px (' + minPair + ', 논리 캔버스 1620 기준) — 100px 이상으로 벌려 옹기종기 뭉치지 않는다');
+      let roadCount = 0, asymRoad = 0, roadSelf = 0;
+      const rseen = {};
+      YG.CASTLES.forEach(function (c) {
+        (c.adj || []).forEach(function (aid) {
+          const o = YG.castleById[aid];
+          if (!o || aid === c.id) { roadSelf++; return; }
+          if (!o.adj || o.adj.indexOf(c.id) < 0) asymRoad++;
+          const kk = [c.id, aid].sort().join('-');
+          if (!rseen[kk]) { rseen[kk] = 1; roadCount++; }
+        });
+      });
+      const nnKey = ['jianning', 'nanhai'].sort().join('-');
+      ok(roadCount === 70 && asymRoad === 0 && roadSelf === 0 && !rseen[nnKey], 'v4.7 ① 도로 ' + roadCount + '개(대칭·자기참조 0) · 남해↔건녕 도로 없음');
+
+      // ② 다중 이동 준비 — 수도 업에 3명 이상 주둔하도록 아군 장수를 모은다(테스트 픽스처)
+      const fromC = 'up', destC = 'pingyuan';
+      const fillN = Math.max(0, 3 - Core.playerGarrison(fromC).length);
+      Core.playerOfficers().filter(function (r) { return r.cityId !== fromC; }).slice(0, fillN).forEach(function (r) { r.cityId = fromC; r.castle = fromC; });
+      const g0 = Core.playerGarrison(fromC).slice();
+      const gD0 = Core.playerGarrison(destC).length;
+      const act0 = S.actions.left;
+      ok(g0.length >= 3 && Core.adjacentAllyCities(fromC).indexOf(destC) >= 0, 'v4.7 ② 다중 이동 준비: 업 주둔 ' + g0.length + '명 · 인접 아군 성 평원');
+
+      // ③ 방어 검증 — 미선택·중복·다른 성·타 세력·없는 장수·비인접·같은 성·적성 모두 거부, 행동 0 차감
+      const emptyR = Core.moveOfficers([], destC);
+      ok(!emptyR.ok && S.actions.left === act0, 'v4.7 ③ 빈 선택(0명) 이동 거부 · 행동 0 소모 「' + emptyR.why + '」');
+      const dupR = Core.moveOfficers([g0[0], g0[0]], destC);
+      ok(!dupR.ok && S.actions.left === act0 && Core.officerCity(S.officers[g0[0]]) === fromC, 'v4.7 ③ 중복 id 이동 거부 · 주둔지·행동 불변 「' + dupR.why + '」');
+      const otherOff = Core.playerOfficers().filter(function (r) { return r.cityId !== fromC; })[0];
+      const mixR = otherOff ? Core.moveOfficers([g0[0], otherOff.id], destC) : { ok: false, why: '(다른 성 장수 없음)' };
+      ok(otherOff && !mixR.ok && S.actions.left === act0 && Core.officerCity(S.officers[g0[0]]) === fromC && Core.officerCity(S.officers[otherOff.id]) !== destC, 'v4.7 ③ 다른 성 장수 섞임 거부 · 주둔지·행동 불변 「' + mixR.why + '」');
+      const enemyId = Core.castleGarrison('beiping')[0];
+      const forR = enemyId ? Core.moveOfficers([g0[0], enemyId], destC) : { ok: false, why: '(적 장수 없음)' };
+      ok(enemyId && !forR.ok && S.actions.left === act0 && Core.officerCity(S.officers[g0[0]]) === fromC, 'v4.7 ③ 타 세력 장수 섞임 거부 · 주둔지·행동 불변 「' + forR.why + '」');
+      const noR = Core.moveOfficers(['__no_such_officer__', g0[0]], destC);
+      ok(!noR.ok && S.actions.left === act0, 'v4.7 ③ 없는 장수 섞임 거부 「' + noR.why + '」');
+      const farC = Core.playerCastles().map(function (c) { return c.id; }).filter(function (id) { return id !== fromC && Core.adjacentAllyCities(fromC).indexOf(id) < 0; })[0];
+      const farR = Core.moveOfficers(g0.slice(0, 2), farC);
+      ok(!!farC && !farR.ok && farR.why.indexOf('인접') >= 0 && S.actions.left === act0 && Core.officerCity(S.officers[g0[0]]) === fromC && Core.officerCity(S.officers[g0[1]]) === fromC, 'v4.7 ③ 비인접 아군 성(' + (farC ? YG.castleById[farC].name : '?') + ') 일괄 이동 거부 · 주둔지·행동 불변');
+      const sameR = Core.moveOfficers(g0.slice(0, 2), fromC);
+      ok(!sameR.ok && S.actions.left === act0, 'v4.7 ③ 출발 성과 같은 성으로 이동 거부 「' + sameR.why + '」');
+      const foeR = Core.moveOfficers(g0.slice(0, 2), 'fuyang');
+      ok(!foeR.ok && S.actions.left === act0, 'v4.7 ③ 적 성(복양)으로 이동 거부 「' + foeR.why + '」');
+      S.actions.left = 0;
+      const zeroR = Core.moveOfficers(g0.slice(0, 2), destC);
+      ok(!zeroR.ok && zeroR.why.indexOf('행동') >= 0 && S.actions.left === 0 && Core.officerCity(S.officers[g0[0]]) === fromC, 'v4.7 ③ 행동 0이면 일괄 이동 거부 · 주둔지 불변 「' + zeroR.why + '」');
+      S.actions.left = act0;
+
+      // ④ 3명 일괄 이동 — 행동 1만 소모 · 주둔 수 정확 · 로그 1줄 요약 · 자동 저장 갱신
+      const logN0 = S.log.length;
+      const mv3 = Core.moveOfficers([g0[0], g0[1], g0[2]], destC);
+      ok(mv3.ok && mv3.count === 3 && S.actions.left === act0 - 1, 'v4.7 ④ 업 3명 일괄 이동 성공 — 행동 1만 소모 (' + act0 + '→' + S.actions.left + ')');
+      ok([g0[0], g0[1], g0[2]].every(function (id) { return S.officers[id].cityId === destC && S.officers[id].castle === destC; }), 'v4.7 ④ 선택한 3명 전원 평원으로 이동(cityId·castle 갱신)');
+      ok(Core.playerGarrison(fromC).length === g0.length - 3 && Core.playerGarrison(destC).length === gD0 + 3, 'v4.7 ④ 주둔 수 정확: 업 ' + Core.playerGarrison(fromC).length + '명(이전 ' + g0.length + ') · 평원 ' + Core.playerGarrison(destC).length + '명(이전 ' + gD0 + ')');
+      ok(S.log.length === logN0 + 1 && S.log[0].text.indexOf('3명') >= 0 && S.log[0].text.indexOf('평원') >= 0 && S.log[0].text.indexOf('→') >= 0, 'v4.7 ④ 로그 1줄 요약 「' + S.log[0].text + '」');
+      let autoRaw = null; try { autoRaw = localStorage.getItem('yg_autosave_v45'); } catch (e) { }
+      let autoSt = null; try { autoSt = autoRaw ? JSON.parse(autoRaw) : null; } catch (e) { }
+      ok(!!autoSt && autoSt.actions.left === act0 - 1 && autoSt.officers[g0[0]].cityId === destC && autoSt.officers[g0[2]].cityId === destC, 'v4.7 ④ 이동 직후 자동 저장(yg_autosave_v45) 갱신 — 행동 ' + (autoSt ? autoSt.actions.left : '?') + ' · 3명 평원 주둔');
+
+      // ⑤ 출발 성 0명 허용(기존 단일 이동 규칙과 일관) — 북해 주둔 전원을 인접 아군 성으로
+      const bhG = Core.playerGarrison('beihai').slice(), bhD = Core.adjacentAllyCities('beihai')[0];
+      const mvAll = (bhG.length && bhD) ? Core.moveOfficers(bhG, bhD) : { ok: false };
+      ok(bhG.length >= 1 && !!bhD && mvAll.ok && Core.playerGarrison('beihai').length === 0 && S.castles.beihai.owner === 'yuanshao', 'v4.7 ⑤ 출발 성 주둔 0명 허용(기존 규칙 동일): 북해 ' + bhG.length + '명 전원 → ' + (bhD ? YG.castleById[bhD].name : '?') + ' · 북해 주둔 0명 · 성 소유 유지');
+
+      // ⑥ 하위 호환 — Core.moveOfficer(1명)는 일괄 이동 래퍼로 동작(행동 1 · 로그 · 자동 저장)
+      const soloId = Core.playerGarrison(destC)[0], soloDest = Core.adjacentAllyCities(destC)[0];
+      const actBefore = S.actions.left;
+      const mv1 = Core.moveOfficer(soloId, soloDest);
+      ok(mv1.ok && mv1.name === OFF[soloId].name && mv1.from === destC && mv1.to === soloDest && S.officers[soloId].cityId === soloDest && S.actions.left === actBefore - 1, 'v4.7 ⑥ 단일 이동 래퍼 Core.moveOfficer 호환 — ' + OFF[soloId].name + ' ' + YG.castleById[destC].name + '→' + YG.castleById[soloDest].name + ' · 행동 1');
+
+      // ⑦ 상태 무결성 — 모든 아군 장수는 여전히 player · 주둔 성 소유 유효 · 주둔 목록 합계 = 아군 장수 수 · 금화 불변
+      const po47 = Core.playerOfficers();
+      const sumG = YG.CASTLES.filter(function (c) { return S.castles[c.id].owner === S.playerFaction; }).reduce(function (n, c) { return n + Core.playerGarrison(c.id).length; }, 0);
+      ok(po47.every(function (r) { return r.status === 'player' && S.castles[r.cityId] && S.castles[r.cityId].owner === S.playerFaction; }) && sumG === po47.length && S.actions.left >= 0, 'v4.7 ⑦ 상태 무결성: 아군 장수 ' + po47.length + '명 전원 유효 주둔 · 성별 주둔 합계 ' + sumG + ' · 남은 행동 ' + S.actions.left);
+    }
     if (backup) {
       (S && S.genericIds ? S.genericIds : []).forEach(function (gid) { if (backupGen.indexOf(gid) < 0) delete OFF[gid]; });
       S = JSON.parse(backup);
       Object.keys(S.genericOfficers || {}).forEach(function (gid) { OFF[gid] = S.genericOfficers[gid]; });
     }
+    try { if (__auto0had) localStorage.setItem(AUTO_KEY, __auto0); else localStorage.removeItem(AUTO_KEY); } catch (e) { }
     return { ok: fails === 0, fails: fails, total: out.length, lines: out };
   };
 })(window);
