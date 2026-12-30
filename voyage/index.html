@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>가바보대항해</title>
-<!-- 가바보대항해 v89 — 첫 추천 교역 확정 흑자(+25%) 보장 · 예상 매도가/예상 순이익 표시 · 손해 예상 항구 추천 제외 · 고정 시세(±10%) -->
+<!-- 가바보대항해 v90 — 버전 표시(v90) · 첫 항해 4단계 안내(보급→매입→출항→판매) · 교역 글자 확대·보급비 별도 표시·매입 후 시세 변동 안내 · 해전 이동 경로 검사(BFS, 다른 배 건너뛰기 금지)·적선 조준→발사 확인/취소 -->
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#2b6378">
-<meta name="claude:search" content="항구를 오가며 교역하고 해적과 가위바위보로 싸우는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
+<meta name="claude:search" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
+<meta name="description" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{color-scheme:dark;--bg:#07111c;--navy:#0c1e30;--navy2:#122a42;--wood:#2a1a10;--wood2:#3b2515;--gold:#e8c36a;--gold2:#c9993e;--parch:#f4e8cd;--parch2:#e2cfa3;--ink:#f4ebd7;--muted:#c9b88e;--border:#7a5c2e;--line:#a98445;--red2:#2c1012}
@@ -201,36 +202,61 @@ body.in-battle #panel button:disabled{opacity:.42!important}
 }
 
 /* === v83: 교역소 카드(교역품 아이콘+이름+시세·재고) === */
-.mk-cargo{font-size:11.5px;background:rgba(244,232,205,.07);border:1px solid rgba(232,195,106,.3);border-radius:8px;padding:5px 8px;margin-bottom:6px;line-height:1.5}
-.mk-sec{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:12px;font-weight:800;color:#ffe49b;margin:8px 2px 4px}
-.mk-sec small{font-weight:500;font-size:10.5px;color:var(--muted)}
+.mk-cargo{font-size:13px;background:rgba(244,232,205,.07);border:1px solid rgba(232,195,106,.3);border-radius:8px;padding:5px 8px;margin-bottom:6px;line-height:1.5}
+.mk-sec{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:2px 6px;font-size:13.5px;font-weight:800;color:#ffe49b;margin:9px 2px 5px}
+.mk-sec small{font-weight:500;font-size:11.5px;color:var(--muted)}
 .mk-card{background:linear-gradient(180deg,rgba(40,66,94,.55),rgba(18,38,58,.55));border:1px solid rgba(232,195,106,.34);border-radius:10px;padding:6px 8px 7px;margin:0 0 6px}
 .mk-card.sell{border-color:rgba(143,216,168,.38)}
-.mk-head{display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;font-size:13px;line-height:1.3}
-.mk-ico{font-size:18px;line-height:1;flex:0 0 auto}
-.mk-name{font-weight:800;color:#ffe6a3}
-.mk-have{font-size:11px;font-weight:700;color:#bfe6cb}
-.mk-trend{font-size:11px;font-weight:800}
+.mk-head{display:flex;align-items:center;flex-wrap:wrap;gap:3px 6px;font-size:15px;line-height:1.35}
+.mk-ico{font-size:20px;line-height:1;flex:0 0 auto}
+.mk-name{font-weight:800;color:#ffe6a3;font-size:15.5px}
+.mk-have{font-size:13px;font-weight:800;color:#bfe6cb}
+.mk-trend{font-size:13px;font-weight:800}
 .mk-trend .up,.mk-meta .up{color:#ff9b7a;font-weight:800}
 .mk-trend .down,.mk-meta .down{color:#8fd8a8;font-weight:800}
 .mk-trend .flat{color:#d8c79c}
-.mk-meta{margin-left:auto;font-size:10.5px;color:#d9c9a4;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mk-meta{margin-left:auto;font-size:12.5px;color:#e6d7b4;font-variant-numeric:tabular-nums;white-space:normal;text-align:right}
 .mk-meta b{font-weight:800}
 .mk-btns{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
-#panel .mk-btns button{margin:0;flex:1 1 46%;min-width:0;min-height:40px;padding:6px 6px;font-size:11.5px;line-height:1.25;text-align:center!important;border-radius:8px;white-space:normal;word-break:keep-all}
+#panel .mk-btns button{margin:0;flex:1 1 46%;min-width:0;min-height:44px;padding:7px 6px;font-size:13.5px;line-height:1.3;text-align:center!important;border-radius:8px;white-space:normal;word-break:keep-all}
 #panel .mk-btns button:disabled{opacity:.4}
 #panel .mk-btns.mk-backrow button{flex:1 1 100%;min-height:38px;background:linear-gradient(180deg,#3b2a16,#241708);border-color:var(--gold2);color:#ffe6a3;font-weight:800}
-.mk-warn{font-size:11px;background:rgba(255,138,122,.12);border:1px solid rgba(255,138,122,.45);color:#ffc9bd;border-radius:8px;padding:5px 8px;margin:0 0 6px}
+.mk-warn{font-size:12.5px;background:rgba(255,138,122,.12);border:1px solid rgba(255,138,122,.45);color:#ffc9bd;border-radius:8px;padding:5px 8px;margin:0 0 6px}
 .mk-foot{margin:2px 2px 2px;line-height:1.45}
+.mk-foot small{font-size:12px;line-height:1.55}
 /* === v89: 추천 교역 · 첫 교역 확정 보장 === */
-.mk-est{font-size:11.5px;color:#e9dcb9;line-height:1.5;margin-top:3px;font-variant-numeric:tabular-nums}
+.mk-est{font-size:13px;color:#e9dcb9;line-height:1.5;margin-top:3px;font-variant-numeric:tabular-nums}
 .mk-est b.up{color:#8fd8a8;font-weight:800}
 .mk-est b.down{color:#ff9b7a;font-weight:800}
 .mk-card.mk-rec{border-color:rgba(143,216,168,.55);background:linear-gradient(180deg,rgba(28,76,68,.55),rgba(14,40,44,.55))}
 .mk-card.mk-rec.first{border-color:#ffe49b;box-shadow:0 0 0 1px rgba(255,228,155,.35) inset}
-.mk-tag{display:inline-block;font-size:10px;font-weight:800;color:#1b1204;background:linear-gradient(180deg,#ffe49b,#e8c264);border-radius:99px;padding:1px 7px;line-height:1.5;white-space:nowrap}
-.mk-success{font-size:12px;line-height:1.55;background:rgba(143,216,168,.16);border:1px solid rgba(143,216,168,.6);color:#d9f7e3;border-radius:10px;padding:7px 9px;margin:0 0 6px;font-weight:700}
+.mk-tag{display:inline-block;font-size:11px;font-weight:800;color:#1b1204;background:linear-gradient(180deg,#ffe49b,#e8c264);border-radius:99px;padding:1px 7px;line-height:1.5;white-space:nowrap}
+.mk-success{font-size:13px;line-height:1.55;background:rgba(143,216,168,.16);border:1px solid rgba(143,216,168,.6);color:#d9f7e3;border-radius:10px;padding:7px 9px;margin:0 0 6px;font-weight:700}
 .mk-success b{color:#a8f0b0}
+/* === v90: 버전 표시 · 첫 항해 안내 · 보급비/시세 변동 안내 · 발사 확인 === */
+#intro-ver{display:inline-block;margin:0 auto 10px;background:rgba(10,24,38,.78);border:1px solid #d4af57;color:#ffe49b;border-radius:999px;padding:3px 12px;font-size:12px;font-weight:800;letter-spacing:.03em;line-height:1.5}
+.tb-ver{flex:0 0 auto;display:inline-flex;align-items:center;font-size:10.5px;font-weight:900;color:#1b1204;background:linear-gradient(180deg,#ffe49b,#e8c264);border-radius:99px;padding:1px 6px;margin-right:3px;line-height:1.4;letter-spacing:.02em}
+.fv-guide{background:linear-gradient(180deg,rgba(28,76,68,.62),rgba(14,40,44,.62));border:1px solid rgba(143,216,168,.6);border-radius:10px;padding:7px 8px;margin:0 0 7px}
+.fv-title{font-size:13.5px;font-weight:900;color:#ffe49b;margin-bottom:5px;display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.fv-title small{font-size:11px;font-weight:700;color:#a9e0c0}
+.fv-steps{display:flex;align-items:stretch;gap:2px}
+.fv-step{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 1px;border-radius:8px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.12);color:#9fb7c6;line-height:1.2}
+.fv-step .fv-ico{font-size:15px;line-height:1.1}
+.fv-step .fv-lbl{font-size:11px;font-weight:800;white-space:nowrap}
+.fv-step.done{color:#8fd8a8;border-color:rgba(143,216,168,.45)}
+.fv-step.on{color:#1b1204;background:linear-gradient(180deg,#ffe49b,#e8c264);border-color:#ffe49b;box-shadow:0 0 0 2px rgba(255,228,155,.28)}
+.fv-arrow{flex:0 0 auto;align-self:center;color:#e9dcb9;font-size:10px;font-weight:900;opacity:.7}
+.fv-hint{font-size:12.5px;color:#e6f5ea;line-height:1.5;margin-top:6px}
+.fv-act{margin-top:5px}
+#panel .fv-act button.fv-go{width:100%;min-height:40px;margin:0;padding:6px 8px;border-radius:8px;font-size:13px;font-weight:800;text-align:center!important;background:linear-gradient(180deg,#2f7a66,#1c4f44);border:1px solid #8fd8a8;color:#eafff2}
+.mk-note{font-size:12.5px;line-height:1.5;background:rgba(255,228,155,.1);border:1px solid rgba(255,228,155,.5);color:#ffe9b8;border-radius:10px;padding:6px 9px;margin:0 0 6px}
+.mk-note b{color:#fff3c9}
+.mk-note .up{color:#ffb08a;font-weight:800}
+.mk-note small{font-size:11.5px;color:#e6d8b6}
+.mk-sup{color:#cfe9ff}
+.baim{background:rgba(255,210,77,.12);border:1.5px solid #ffd24d;border-radius:7px;padding:5px 7px;font-size:11.5px;line-height:1.55;color:#fff3c9;margin-bottom:4px}
+.baim b{color:#ffe49b}
+.baim small{color:#e8d8a8}
 /* === v83: 타이틀 이어하기 — 저장 슬롯 선택 화면 === */
 #slot-overlay{position:fixed;inset:0;z-index:55;display:none;flex-direction:column;padding:calc(14px + env(safe-area-inset-top,0)) 12px calc(20px + env(safe-area-inset-bottom,0));background:linear-gradient(180deg,#0b1d2e,#122a3e 55%,#091623);color:#fbf6e6;overflow-y:auto;box-sizing:border-box}
 #slot-overlay.on{display:flex}
@@ -312,6 +338,7 @@ body.in-battle #panel button:disabled{opacity:.42!important}
     <p id="intro-sub">바람을 타고 세계의 항구를 누비세요</p>
   </div>
   <div id="intro-content">
+    <div id="intro-ver">버전 v90</div>
     <div id="audio-hint" aria-live="polite">🔈 터치하면 음악이 시작돼요</div>
     <button id="btn-continue" class="intro-btn primary">이어하기</button>
     <button id="btn-new-start" class="intro-btn secondary">새 게임 시작</button>
@@ -595,6 +622,7 @@ function normalizeS(o){
   if(!o.avgBuy||typeof o.avgBuy!=='object')o.avgBuy={};
   if(o.firstTradeDone==null)o.firstTradeDone=false;
   if(o.firstTradeResult===undefined)o.firstTradeResult=null;
+  if(o.firstSellDone==null)o.firstSellDone=false; // v90: 첫 항해 안내 종료(첫 판매 완료) · 구 세이브 호환
   if(!o.bag||typeof o.bag!=='object')o.bag={};
   if(!o.seen||typeof o.seen!=='object')o.seen={};
   if(!o.dock||typeof o.dock!=='object')o.dock={};
@@ -909,7 +937,7 @@ function portOfficers(portIdx){
 const CAP_F=['클라라','로자','이사벨','메리','나디아','세라','카타리나','하은','아야','리나','파티마','소피아'];
 const CAP_M=['블랙','라파엘','헨리','에드워드','카림','지훈','켄지','페드로','호르헤','빅터','알렉스','오마르'];
 const PIRATE_BANDS=['검은 수염단','붉은 해골단','철갈고리단','폭풍 까마귀단','심연의 닻단','진홍 돛단'];
-const fresh=()=>({v:84,gold:3000,port:0,day:1,cargo:{},job:0,ship:0,cap:20,hp:5,max:5,crew:10,off:[],exp:0,stats:[3,3,3,3],gun:0,gunLoad:{},gunStock:{},head:0,food:10,water:10,ball:5,mat:2,quest:null,kills:0,done:0,raids:0,starve:0,bank:0,loan:null,bag:{},eqW:null,eqA:null,mktTrend:{},mktStock:{},avgBuy:{},seen:{},firstTradeDone:false,firstTradeResult:null,firstTradeAcc:null});
+const fresh=()=>({v:84,gold:3000,port:0,day:1,cargo:{},job:0,ship:0,cap:20,hp:5,max:5,crew:10,off:[],exp:0,stats:[3,3,3,3],gun:0,gunLoad:{},gunStock:{},head:0,food:10,water:10,ball:5,mat:2,quest:null,kills:0,done:0,raids:0,starve:0,bank:0,loan:null,bag:{},eqW:null,eqA:null,mktTrend:{},mktStock:{},avgBuy:{},seen:{},firstTradeDone:false,firstTradeResult:null,firstTradeAcc:null,firstSellDone:false});
 const stat=k=>S.stats[k]+Math.floor(Math.max(0,...S.off.filter(o=>o.ship==null).map(o=>o.s[k]))/2);
 function gain(n){
   const before=lv();S.exp+=n;
@@ -938,11 +966,11 @@ function renderHud(){
   const el=$('stat');if(!el)return;
   const chip=(ic,val,cls)=>`<span class="chip${cls?' '+cls:''}"><span class="ic">${ic}</span><span class="val">${val}</span></span>`;
   if(typeof S==='undefined'||!S||!S.stats){
-    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—')+chip('🔧','—')+chip('🧑‍🤝‍🧑','—')+chip('📅','—');return;
+    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v90</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—')+chip('🔧','—')+chip('🧑‍🤝‍🧑','—')+chip('📅','—');return;
   }
   const c=cargoParts();
   const day=typeof date1492==='function'?date1492(S.day||1):'';
-  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span>`
+  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v90</span>`
     +chip('💰',fmtG(S.gold))
     +chip('🍞',Math.max(0,Math.ceil(num(S.food))))
     +chip('💧',Math.max(0,Math.ceil(num(S.water))))
@@ -1131,7 +1159,7 @@ function atSea(notice){
   const lowCrew=S.ship>=0&&S.crew<MIN[S.ship];
   const msg=notice||(lowCrew?`선원이 부족해(${S.crew}/${MIN[S.ship]}명) 절반 속도로 이동합니다. 가까운 항구에서 보충하세요.`:'바다 위에 정박했습니다. 지도에서 항구·배를 누르거나, 빈 바다를 터치해 바로 이동하세요.');
   const seaD=seaUndiscovered();
-  panel(`${msg}${seaD.length?`<br>✨ 근처에 <b>${seaD[0][1]}</b> 흔적이 있습니다!`:''}<br><small>👆 빈 바다를 터치하면 그곳으로 바로 조타합니다.</small><br>`,...(seaD.length?[[`🧭 발견물 탐험 (원주민 교섭)`,()=>tribeNegotiate(seaD[0],atSea)]]:[]),[`⛵ 가까운 항구(${PORTS[nearPort][0]})로`,()=>sail(nearPort,true)],[`자재로 수리 (${S.mat})`,()=>{S.mat--;S.hp++;atSea()},!S.mat||S.hp>=S.max],['정보',()=>info(()=>atSea())]);
+  panel(`${msg}${firstVoyageGuideHtml()}${seaD.length?`<br>✨ 근처에 <b>${seaD[0][1]}</b> 흔적이 있습니다!`:''}<br><small>👆 빈 바다를 터치하면 그곳으로 바로 조타합니다.</small><br>`,...(seaD.length?[[`🧭 발견물 탐험 (원주민 교섭)`,()=>tribeNegotiate(seaD[0],atSea)]]:[]),[`⛵ 가까운 항구(${PORTS[nearPort][0]})로`,()=>sail(nearPort,true)],[`자재로 수리 (${S.mat})`,()=>{S.mat--;S.hp++;atSea()},!S.mat||S.hp>=S.max],['정보',()=>info(()=>atSea())]);
 }
 const SHIP_SPD=[7,8,8,9,9,11,11,10,12,14, 7,9,8,8,8,10,10,9,9,9, 6,6,7,7,8,8,9,8,9,8, 10,9,9, 13,9,11,14,11];
 function speedDetails(){const shipPen=(lv()<(SHIP_REQ_LV[S.ship]||1))?0.7:1.0;const base=((SHIP_SPD[S.ship]||7)/7);const fast=has('fast')?Math.max(shipVal('fast')||0,BONUS[ship()[0]]||0,.1):0;const explore=exploreBonus()*.3;const nav=stat(0)*.012;const jobB=job(3)?.25:0;const bonus=fast+explore+nav+jobB;return{shipPen,base,fast,explore,nav,jobB,bonus,mult:base*shipPen*(1+bonus)}}
@@ -1249,6 +1277,34 @@ const allShips=()=>[...B.allies,...B.foes];
 const occupied=(gx,gy)=>allShips().some(u=>u.gx===gx&&u.gy===gy);
 const inRange=(a,b)=>mdis(a,b)<=Math.max(1,((a===B.allies[0])?gunLoadRange(S.gunLoad):(a.gunRange||1)));
 function flagMaxMoves(){return 2;}
+// ===== v90: 해전 이동 경로 검사(BFS) — 다른 배가 있는 칸은 통과·건너뛰기 불가 =====
+function battleBfsFrom(u,maxSteps){
+  const info=new Map();
+  const sk=u.gx+','+u.gy;
+  info.set(sk,{d:0,px:null,py:null});
+  const q=[sk];
+  while(q.length){
+    const k=q.shift(),p=k.split(','),x=+p[0],y=+p[1],d=info.get(k).d;
+    if(d>=maxSteps)continue;
+    for(const dxdy of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dxdy[0],ny=y+dxdy[1];
+      if(nx<0||nx>=GCOLS||ny<0||ny>=GROWS)continue;
+      const nk=nx+','+ny;
+      if(info.has(nk))continue;
+      if(occupied(nx,ny))continue; // v90: 다른 배가 있는 칸은 통과 불가(건너뛰기·사이 비집기 금지)
+      info.set(nk,{d:d+1,px:x,py:y});
+      q.push(nk);
+    }
+  }
+  return info;
+}
+function battleReachMap(){return B?battleBfsFrom(B.allies[0],B.moves):new Map()}
+function battlePathFromInfo(info,k){
+  const nodes=[];let cur=k;
+  while(cur!=null&&info.has(cur)){nodes.push(cur);const v=info.get(cur);cur=(v.px==null)?null:(v.px+','+v.py);}
+  nodes.reverse();
+  return nodes.map(q=>q.split(',').map(Number));
+}
 function floatDmg(gx,gy,text,col){
   if(!B)return;
   const [x,y]=gCenter(gx,gy);
@@ -1353,14 +1409,15 @@ function battle(n, storyOpts){
     const crew=MIN[type]+Math.floor(cLv*2.1)+R(10);
     return{type,lv:cLv,isLeader:k===0,gx:fPos[k][0],gy:fPos[k][1],dir:-1,hp,max:hp,sail:100,crew,crewMax:crew,sword:3+Math.floor(cLv*0.85)+R(3),gun:Math.min(22,Math.floor(cLv*0.9)),eqW:fEqW,eqA:fEqA,shipIdx:type,gunLoad:gl,gunType:gT,gunCount:gl[gT],gunPower:gunLoadPower(gl),gunRange:gunLoadRange(gl)};
   });
-  B={n,count,cLv,storyOpts:storyOpts||null,caught:[],shots:[],floats:[],turn:1,phase:'player',moves:flagMaxMoves(),acted:false,wind:windDirs[R(4)],
-    msg:`1턴 · 파란 칸 터치(또는 방향키/WASD)로 이동 · 적선 탭/💥 발포 = 남은 이동으로 접근 후 포격 (기본 목표: 적 대장함)${storyOpts&&storyOpts.allies?' · 지원군 위임 참전!':''}`,
+  B={n,count,cLv,storyOpts:storyOpts||null,caught:[],shots:[],floats:[],turn:1,phase:'player',moves:flagMaxMoves(),acted:false,aim:null,wind:windDirs[R(4)],
+    msg:`1턴 · 파란 칸 터치로 이동 · 적선 탭 = 조준(사거리·명중률·예상 피해 확인) → [💥 발사 확인]/[✖ 조준 취소] · 사거리 밖이면 남은 이동으로 접근 (기본 목표: 적 대장함)${storyOpts&&storyOpts.allies?' · 지원군 위임 참전!':''}`,
     allies,foes,target:foes[0]||null,flagSail:100,shake:0,fxTimer:null};
   setBattleUI(true);bdraw();bpanel();
 }
 function nearest(a,l){return l.slice().sort((x,y)=>mdis(a,x)-mdis(a,y))[0];}
 function dis(a,b){return mdis(a,b);}
 function board(fn){
+  B.aim=null;
   const flag=B.allies[0],f=(B.target&&B.foes.includes(B.target))?B.target:nearest(flag,B.foes);
   if(!f||mdis(flag,f)>1){B.msg='적선과 바로 인접(1칸)해야 합니다!';bdraw();bpanel();return;}
   stop();B.target=f;fn(f);
@@ -1370,8 +1427,13 @@ function battleMoveTo(gx,gy){
   const flag=B.allies[0];const d=Math.abs(gx-flag.gx)+Math.abs(gy-flag.gy);
   if(d<1)return false;
   if(d>B.moves){B.msg=`이동 가능 칸: 최대 ${B.moves}칸 (남은 이동 ${B.moves})`;bdraw();return false}
-  if(occupied(gx,gy))return false;
-  flag.dir=gx>=flag.gx?1:-1;flag.gx=gx;flag.gy=gy;B.moves-=d;
+  if(occupied(gx,gy)){B.msg='그 칸에는 다른 배가 있습니다.';bdraw();return false}
+  // v90: BFS 경로로 실제 닿을 수 있는 칸만 이동 허용 — 다른 배를 건너뛰거나 사이로 지나갈 수 없다
+  const rv=battleReachMap().get(gx+','+gy);
+  if(!rv||rv.d<1){B.msg='⚠ 다른 배를 건너뛰거나 사이로 지나갈 수 없습니다! 길을 돌아가세요.';bdraw();return false}
+  const steps=rv.d;
+  B.aim=null;
+  flag.dir=gx>=flag.gx?1:-1;flag.gx=gx;flag.gy=gy;B.moves-=steps;
   B.msg=`이동 완료! (남은 이동 ${B.moves})`;bdraw();bpanel();return true;
 }
 function battleMove(dx,dy){
@@ -1384,6 +1446,7 @@ function battleMove(dx,dy){
 }
 function cycleTarget(){
   if(!B||!B.foes.length)return;
+  B.aim=null;
   const i=B.foes.indexOf(B.target);
   B.target=B.foes[(i+1)%B.foes.length];
   B.msg=`🎯 타겟: ${B.target.isLeader?'★대장선':'호위선'} Lv.${B.target.lv} (선체 ${Math.max(0,Math.round(B.target.hp))}/${B.target.max})`;
@@ -1397,25 +1460,71 @@ function btap(x,y){
   const enemy=B.foes.find(f=>f.gx===gx&&f.gy===gy);
   if(enemy){
     B.target=enemy;
-    if(B.acted){B.msg='이번 턴 발포 완료. 타겟을 선택했습니다.';bdraw();bpanel();return;}
-    if(!hasGuns()){B.msg='⚠ 대포 미장착! 조선소 → 포 구입·장착에서 포를 실으면 사격이 가능합니다.';bdraw();bpanel();return;}
-    if(!(S.ball>0)){B.msg='포탄이 없습니다! 항구에서 포탄을 보급하세요.';bdraw();bpanel();return;}
-    if(inRange(flag,enemy))return fireAt(enemy);
-    // v87: 사거리 밖 적을 탭하면 남은 이동력으로 접근 → 사거리 안이면 바로 포격
+    if(B.acted){B.aim=null;B.msg='이번 턴 발포 완료. 타겟을 선택했습니다.';bdraw();bpanel();return;}
+    if(!hasGuns()){B.aim=null;B.msg='⚠ 대포 미장착! 조선소 → 포 구입·장착에서 포를 실으면 사격이 가능합니다.';bdraw();bpanel();return;}
+    if(!(S.ball>0)){B.aim=null;B.msg='포탄이 없습니다! 항구에서 포탄을 보급하세요.';bdraw();bpanel();return;}
+    // v90: 적선 탭 = 1차 조준(사거리·명중률·예상 피해 미리보기). 즉시 발포하지 않고 [💥 발사 확인]/[✖ 취소]로 확정한다.
+    if(B.aim===enemy){B.msg='이미 조준한 적선입니다 — [💥 발사 확인] 또는 [✖ 조준 취소]를 누르세요.';bdraw();bpanel();return;}
+    if(inRange(flag,enemy))return setAim(enemy);
+    // v87: 사거리 밖 적을 탭하면 남은 이동력으로 접근 → 사거리 안이면 조준(발사 확인 대기)까지
     if(B.moves>0&&mdis(flag,enemy)>1){
       const mv=approachInMoves(enemy);
       if(mv>0){
-        if(inRange(flag,enemy))return fireAt(enemy);
+        if(inRange(flag,enemy))return setAim(enemy);
+        B.aim=null;
         B.msg=`⚓ 적선으로 ${mv}칸 접근! (남은 이동 ${B.moves} · 거리 ${mdis(flag,enemy)}칸 / 사거리 ${Math.max(1,gunLoadRange(S.gunLoad))}칸)`;bdraw();bpanel();return;
       }
     }
-    if(mdis(flag,enemy)<=1){B.msg='적과 인접! 발포·일기토·백병전을 선택하세요.';bdraw();bpanel();return;}
+    if(mdis(flag,enemy)<=1){B.aim=null;B.msg='적과 인접! 발포·일기토·백병전을 선택하세요.';bdraw();bpanel();return;}
     const _rng=Math.max(1,gunLoadRange(S.gunLoad)),_d=mdis(flag,enemy);
+    B.aim=null;
     B.msg=B.moves>0?`사거리 밖입니다 (거리 ${_d}칸 / 사거리 ${_rng}칸 · 남은 이동 ${B.moves}칸으로 더 접근할 수 있어요)`:`사거리 밖입니다 (거리 ${_d}칸 / 사거리 ${_rng}칸 · 이동력 소진 — 턴 종료하면 적이 접근합니다)`;bdraw();bpanel();return;
   }
+  // v90: 빈 칸 탭 — BFS 경로로 다른 배를 건너뛰거나 사이로 지나가는 이동을 막는다
   const d=Math.abs(gx-flag.gx)+Math.abs(gy-flag.gy);
-  if(d>0&&d<=B.moves&&!occupied(gx,gy))return battleMoveTo(gx,gy);
-  if(d>B.moves){B.msg=`이동 가능 칸: 최대 ${B.moves}칸`;bdraw();}
+  if(d>0&&d<=B.moves){
+    if(occupied(gx,gy)){B.msg='그 칸에는 다른 배가 있습니다.';bdraw();bpanel();return;}
+    if(!battleReachMap().has(gx+','+gy)){B.msg='⚠ 다른 배를 건너뛰거나 사이로 지나갈 수 없습니다! 길을 돌아가세요.';bdraw();bpanel();return;}
+    return battleMoveTo(gx,gy);
+  }
+  if(d>B.moves){B.msg=`이동 가능 칸: 최대 ${B.moves}칸`;bdraw();bpanel();}
+}
+// ===== v90: 발사 1차 확인 — 사거리·명중률·예상 피해 미리보기 → [💥 발사 확인]/[✖ 취소] =====
+function battleShotPreview(f){
+  const flag=B.allies[0],fl=myGunLoad(),F=gunLoadPower(fl),rng=Math.max(1,gunLoadRange(S.gunLoad));
+  const dist=mdis(flag,f);
+  const hitChance=Math.max(0.45,Math.min(0.88,0.84-dist*0.08+stat(3)*0.008-(f.type>=17?0.05:0)));
+  const atkB=shipVal('atk')+(HEADS[S.head][1]=='atk'?.15:0);
+  const critChance=Math.min(1,gunLoadCrit(fl)*0.65+stat(3)*.015+(job(5)?.12:0)+atkB*0.5);
+  const core=F*0.42+stat(3)*0.25;
+  const rawMin=Math.max(1,Math.round(core*0.85)),rawMax=Math.max(1,Math.round(core*1.20));
+  const expect=Math.round(hitChance*(core*1.02)*(1+critChance));
+  const hpNow=Math.max(0,Math.round(f.hp)),maxHp=Math.max(1,Math.round(f.max||f.hp));
+  return {dist,rng,hitChance,critChance,rawMin,rawMax,expect,hpNow,maxHp,flabel:gunLoadLabel(fl),F};
+}
+function setAim(f){
+  if(!B||!f||!B.foes.includes(f))return false;
+  const flag=B.allies[0];
+  if(B.acted){B.aim=null;B.msg='이번 턴엔 이미 발포했습니다.';bdraw();bpanel();return false;}
+  if(!hasGuns()){B.aim=null;B.msg='대포가 없습니다! 조선소 → 포 구입·장착에서 배에 포를 실으세요';bdraw();bpanel();return false;}
+  if(!(S.ball>0)){B.aim=null;B.msg='포탄이 없습니다! 항구에서 포탄을 보급하세요.';bdraw();bpanel();return false;}
+  if(!inRange(flag,f)){B.aim=null;const d=mdis(flag,f),rng=Math.max(1,gunLoadRange(S.gunLoad));B.msg=`사거리 밖입니다 (거리 ${d}칸 / 사거리 ${rng}칸)`;bdraw();bpanel();return false;}
+  B.aim=f;B.target=f;
+  const pr=battleShotPreview(f);
+  B.msg=`🎯 조준 완료 — ${f.isLeader?'★적 대장선':'적 호위선'} Lv.${f.lv} · 거리 ${pr.dist}칸 / 사거리 ${pr.rng}칸 · 명중률 ${Math.round(pr.hitChance*100)}% · 예상 피해 약 ${pr.expect}. [💥 발사 확인] 또는 [✖ 조준 취소]를 누르세요.`;
+  bdraw();bpanel();return true;
+}
+function cancelAim(){
+  if(!B)return;
+  B.aim=null;
+  B.msg='✖ 조준을 취소했습니다. 포탄·이동력은 그대로 — 이동·다른 적 조준·턴 종료를 계속할 수 있습니다.';
+  bdraw();bpanel();
+}
+function confirmAim(){
+  if(!B)return;
+  if(!B.aim||!B.foes.includes(B.aim)){B.aim=null;bdraw();bpanel();return;}
+  const f=B.aim;B.aim=null;
+  fireAt(f);
 }
 function battleCompareHtml(){
   if(!B||!B.foes.length)return '';
@@ -1440,22 +1549,32 @@ function bpanel(){
   const escNames=B.allies.slice(1).map(a=>{const nm=a.name||(a.o?offName(a.o):'호위함');return (a.o&&a.o.ship!=null&&SHIPS[a.o.ship])?`${nm}(${SHIPS[a.o.ship][0]})`:nm;});
   const tradeOff=S.off.filter(o=>o&&isOnTrade(o)&&o.ship!=null&&SHIPS[o.ship]);
   const tradeNote=tradeOff.length?`<br>💰 자동무역 중 — <b>출전 제외</b>: ${tradeOff.map(o=>`${offName(o)}(${SHIPS[o.ship][0]})`).join(', ')}`:'';
-  const fleetLine=`⛵ 출전 ${B.allies.length}/5척 · 기함 ${ship()[0]}${escNames.length?` + 호위 ${escNames.join(', ')}`:''}${B.phase==='player'&&!B.acted&&B.moves>0&&tgt&&!inRng?` · 적선을 탭하거나 발포를 누르면 남은 이동 ${B.moves}칸으로 접근!`:''}`;
+  const fleetLine=`⛵ 출전 ${B.allies.length}/5척 · 기함 ${ship()[0]}${escNames.length?` + 호위 ${escNames.join(', ')}`:''}${B.phase==='player'&&!B.acted&&B.moves>0&&tgt&&!inRng?` · 적선을 탭하거나 조준을 누르면 남은 이동 ${B.moves}칸으로 접근!`:''}`;
+  // v90: 조준 상태(발사 확인 대기) — 사거리·명중률·예상 피해 미리보기와 발사/취소 버튼
+  const aimF=(B.aim&&B.foes.includes(B.aim))?B.aim:null;
+  const aimPr=aimF?battleShotPreview(aimF):null;
+  const aimHtml=aimF?`<div class="baim" id="baim-box"><b>🎯 발사 확인 — ${aimF.isLeader?'★적 대장선':'적 호위선'} Lv.${aimF.lv}</b> · 선체 ${aimPr.hpNow}/${aimPr.maxHp}<br>거리 <b>${aimPr.dist}칸</b> / 사거리 ${aimPr.rng}칸 · 명중률 <b>${Math.round(aimPr.hitChance*100)}%</b> · 치명타 ${Math.round(aimPr.critChance*100)}%<br>예상 피해 <b>약 ${aimPr.expect}</b> (명중 시 ${aimPr.rawMin}~${aimPr.rawMax} · 치명타 시 2배)<br><small>한 번 더 확인하면 포탄 1발을 써서 발사합니다. 취소해도 포탄·이동력은 그대로!</small></div>`:'';
   let fireLabel;
   if(!hasGuns())fireLabel='💥 대포 없음 (조선소 → 포 구입·장착)';
   else if(B.acted)fireLabel=`💥 발포 완료 (화력 ${gunLoadPower(S.gunLoad)})`;
   else if(!hasBall)fireLabel='💥 포탄 없음 (항구에서 보급)';
-  else if(!inRng)fireLabel=`💥 발포 — 사거리 밖 ${dist}칸 / 사거리 ${rng}칸${B.moves>0?` · 누르면 ${B.moves}칸 접근`:''}`;
-  else fireLabel=`💥 발포 (화력 ${gunLoadPower(S.gunLoad)} · 포탄 ${S.ball})`;
+  else if(aimF)fireLabel=`💥 발사 확인 (명중 ${Math.round(aimPr.hitChance*100)}% · 예상 피해 약 ${aimPr.expect})`;
+  else if(!inRng)fireLabel=`🎯 조준 — 사거리 밖 ${dist}칸 / 사거리 ${rng}칸${B.moves>0?` · 누르면 ${B.moves}칸 접근`:''}`;
+  else{const pr=battleShotPreview(tgt);fireLabel=`🎯 조준하기 (사거리 안 · 명중 ${Math.round(pr.hitChance*100)}% · 예상 피해 약 ${pr.expect})`;}
   const fireEnabled=!B.acted&&hasGuns()&&hasBall; // v87: 사거리 밖이어도 누르면 남은 이동력으로 접근 시도
-  panel(`${battleCompareHtml()}<h2>⚔ ${B.turn}턴 · ${B.wind} · 이동 ${B.moves}/2 · 아군 ${B.allies.length}/5척</h2><div class="bmsg">${B.msg}</div><div class="btarget">${tline}<br><small>${fleetLine}${tradeNote}</small></div>`,
-    ['🎯 타겟 전환',cycleTarget,B.foes.length<2],
-    [fireLabel,fire,!fireEnabled],
-    ['⚔ 일기토',()=>board(()=>duel(100,100,'손을 내세요')),!canBoard],
-    ['🗡 백병전',()=>board(f=>melee(f.crew,'손을 내세요')),!canBoard],
-    [`🏳 도주 (${escPct}%)`,()=>{if(Math.random()<escPct/100)finish('도주 성공! 교역품과 식량·물을 모두 지켰습니다.');else{B.msg='도주 실패! 턴이 넘어갑니다.';endTurn()}}],
-    ['⏭ 턴 종료',endTurn]
-  );
+  const btns=[];
+  if(aimF){
+    btns.push([fireLabel,confirmAim,false]);
+    btns.push(['✖ 조준 취소',cancelAim,false]);
+  }else{
+    btns.push(['🎯 타겟 전환',cycleTarget,B.foes.length<2]);
+    btns.push([fireLabel,fire,!fireEnabled]);
+  }
+  btns.push(['⚔ 일기토',()=>board(()=>duel(100,100,'손을 내세요')),!canBoard]);
+  btns.push(['🗡 백병전',()=>board(f=>melee(f.crew,'손을 내세요')),!canBoard]);
+  btns.push([`🏳 도주 (${escPct}%)`,()=>{if(Math.random()<escPct/100)finish('도주 성공! 교역품과 식량·물을 모두 지켰습니다.');else{B.msg='도주 실패! 턴이 넘어갑니다.';endTurn()}}]);
+  btns.push(['⏭ 턴 종료',endTurn]);
+  panel(`${battleCompareHtml()}<h2>⚔ ${B.turn}턴 · ${B.wind} · 이동 ${B.moves}/2 · 아군 ${B.allies.length}/5척</h2><div class="bmsg">${B.msg}</div>${aimHtml}<div class="btarget">${tline}<br><small>${fleetLine}${tradeNote}</small></div>`,...btns);
 }
 function flashShot(a,b,cb){
   B.shots=[{a:gCenter(a.gx,a.gy),b:gCenter(b.gx,b.gy),p:0}];
@@ -1463,6 +1582,7 @@ function flashShot(a,b,cb){
 }
 function fireAt(f){
   if(!B||!f||!B.foes.includes(f))return;
+  B.aim=null;
   const flag=B.allies[0];
   if(B.acted){B.msg='이번 턴엔 이미 발포했습니다.';bdraw();bpanel();return;}
   if(!hasGuns()){B.msg='대포가 없습니다! 조선소 → 포 구입·장착에서 배에 포를 실으세요';bdraw();bpanel();return;}
@@ -1494,18 +1614,25 @@ function fireAt(f){
     bdraw();bpanel();
   });
 }
-// v87: 남은 이동력으로 목표 적 방향 접근 (터치·발포 버튼 공용) — 사거리 안에 들면 멈춤
+// v87→v90: 남은 이동력으로 목표 적 방향 접근 (BFS 경로 — 다른 배를 건너뛰지 않고 돌아간다) · 사거리 안에 들면 멈춤
 function approachInMoves(t){
   if(!B||!t||B.moves<=0)return 0;
-  const u=B.allies[0],rng=Math.max(1,gunLoadRange(S.gunLoad));let moved=0;
-  while(B.moves>0&&mdis(u,t)>rng){
-    const cands=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[u.gx+dx,u.gy+dy])
-      .filter(([nx,ny])=>nx>=0&&nx<GCOLS&&ny>=0&&ny<GROWS&&!occupied(nx,ny))
-      .sort((p,q)=>(Math.abs(p[0]-t.gx)+Math.abs(p[1]-t.gy))-(Math.abs(q[0]-t.gx)+Math.abs(q[1]-t.gy)));
-    if(!cands.length)break;
-    const c=cands[0],nd=Math.abs(c[0]-t.gx)+Math.abs(c[1]-t.gy);
-    if(nd>=mdis(u,t))break;
-    u.dir=c[0]>=u.gx?1:-1;u.gx=c[0];u.gy=c[1];B.moves--;moved++;
+  const u=B.allies[0],rng=Math.max(1,gunLoadRange(S.gunLoad));
+  if(mdis(u,t)<=rng)return 0;
+  const info=battleBfsFrom(u,B.moves);
+  let best=null,bestD=mdis(u,t);
+  info.forEach((v,k)=>{
+    if(v.d<1)return;
+    const p=k.split(','),md=Math.abs(+p[0]-t.gx)+Math.abs(+p[1]-t.gy);
+    if(md<bestD||(md===bestD&&best&&v.d<best.d)){bestD=md;best={k,d:v.d};}
+  });
+  if(!best)return 0;
+  const path=battlePathFromInfo(info,best.k);
+  let moved=0;
+  for(let i=1;i<path.length;i++){
+    const nx=path[i][0],ny=path[i][1];
+    if(occupied(nx,ny))break;
+    u.dir=nx>=u.gx?1:-1;u.gx=nx;u.gy=ny;B.moves--;moved++;
   }
   return moved;
 }
@@ -1515,31 +1642,46 @@ function fire(){
   let f=(B.target&&B.foes.includes(B.target))?B.target:null;
   if(!f){f=B.foes.find(x=>x.isLeader)||nearest(flag,B.foes);B.target=f;}
   if(!f){B.msg='조준할 적이 없습니다.';bdraw();bpanel();return;}
-  if(B.acted){B.msg='이번 턴엔 이미 발포했습니다.';bdraw();bpanel();return;}
-  if(!hasGuns()){B.msg='대포가 없습니다! 조선소 → 포 구입·장착에서 배에 포를 실으세요';bdraw();bpanel();return;}
-  if(!(S.ball>0)){B.msg='포탄이 없습니다! 항구에서 포탄을 보급하세요.';bdraw();bpanel();return;}
+  if(B.acted){B.aim=null;B.msg='이번 턴엔 이미 발포했습니다.';bdraw();bpanel();return;}
+  if(!hasGuns()){B.aim=null;B.msg='대포가 없습니다! 조선소 → 포 구입·장착에서 배에 포를 실으세요';bdraw();bpanel();return;}
+  if(!(S.ball>0)){B.aim=null;B.msg='포탄이 없습니다! 항구에서 포탄을 보급하세요.';bdraw();bpanel();return;}
+  // v90: 같은 적을 이미 조준한 상태에서 다시 누르면 '발사 확인' → 실제 발사
+  if(B.aim===f&&inRange(flag,f))return confirmAim();
   if(!inRange(flag,f)){
     if(B.moves>0){const mv=approachInMoves(f);if(mv>0){B.msg=`⚓ 사거리 밖 → 적선 쪽으로 ${mv}칸 접근! (남은 이동 ${B.moves})`;bdraw();}}
     if(!inRange(flag,f)){
       const d=mdis(flag,f),rng=Math.max(1,gunLoadRange(S.gunLoad));
+      B.aim=null;
       B.msg=B.moves>0?`사거리 밖입니다 (거리 ${d}칸 / 사거리 ${rng}칸 · 남은 이동 ${B.moves}칸으로 더 접근할 수 있어요)`:`사거리 밖입니다 (거리 ${d}칸 / 사거리 ${rng}칸 · 이동력 소진 — 턴 종료하면 적이 접근합니다)`;
       bdraw();bpanel();return;
     }
   }
-  fireAt(f);
+  setAim(f); // v90: 첫 누름 = 조준(사거리·예상 피해 미리보기). 발사는 [💥 발사 확인]에서.
 }
 function stepToward(u,target,steps){
-  for(let s=0;s<steps;s++){
-    const cands=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[u.gx+dx,u.gy+dy])
-      .filter(([nx,ny])=>nx>=0&&nx<GCOLS&&ny>=0&&ny<GROWS&&!occupied(nx,ny))
-      .sort((p,q)=>(Math.abs(p[0]-target.gx)+Math.abs(p[1]-target.gy))-(Math.abs(q[0]-target.gx)+Math.abs(q[1]-target.gy)));
-    if(!cands.length)break;
-    const curD=mdis(u,target),nxtD=Math.abs(cands[0][0]-target.gx)+Math.abs(cands[0][1]-target.gy);
-    if(nxtD<curD){u.dir=cands[0][0]>=u.gx?1:-1;u.gx=cands[0][0];u.gy=cands[0][1];}
+  // v90: BFS 경로 — 다른 배가 있는 칸은 통과하지 않고 돌아간다
+  if(!u||!target||steps<=0)return 0;
+  const info=battleBfsFrom(u,steps);
+  const curD=mdis(u,target);
+  let best=null,bestD=curD;
+  info.forEach((v,k)=>{
+    if(v.d<1)return;
+    const p=k.split(','),md=Math.abs(+p[0]-target.gx)+Math.abs(+p[1]-target.gy);
+    if(md<bestD||(md===bestD&&best&&v.d<best.d)){bestD=md;best={k,d:v.d};}
+  });
+  if(!best)return 0;
+  const path=battlePathFromInfo(info,best.k);
+  let moved=0;
+  for(let i=1;i<path.length;i++){
+    const nx=path[i][0],ny=path[i][1];
+    if(occupied(nx,ny))break;
+    u.dir=nx>=u.gx?1:-1;u.gx=nx;u.gy=ny;moved++;
   }
+  return moved;
 }
 function endTurn(){
   if(!B||B.phase!=='player')return;
+  B.aim=null;
   B.phase='ai';
   const flag=B.allies[0];
   let allyLog='';
@@ -1648,10 +1790,11 @@ function bdraw(){
   c.strokeStyle='rgba(145,128,88,0.22)';c.lineWidth=1;
   for(let wy=68;wy<326;wy+=11){c.beginPath();for(let wx=12;wx<348;wx+=18){c.moveTo(wx,wy);c.quadraticCurveTo(wx+6,wy+(wy%22?2:-2),wx+12,wy);}c.stroke();}
   const flag=B.allies[0];
+  const _reach=(B.phase==='player'&&B.moves>0)?battleReachMap():null; // v90: BFS로 실제 닿는 칸만(다른 배 건너뛰기 금지)
   for(let gy=0;gy<GROWS;gy++)for(let gx=0;gx<GCOLS;gx++){
     const px=gx*GCELL,py=GTOP+gy*GCELL;
-    const d=Math.abs(gx-flag.gx)+Math.abs(gy-flag.gy);
-    const canMove=B.phase==='player'&&d>0&&d<=B.moves&&!occupied(gx,gy);
+    const _rv=_reach?_reach.get(gx+','+gy):null;
+    const canMove=!!_rv&&_rv.d>0;
     if(canMove){c.fillStyle='rgba(58,132,162,0.24)';c.fillRect(px+1,py+1,GCELL-2,GCELL-2);}
     c.strokeStyle=canMove?'rgba(38,108,140,0.85)':'rgba(130,112,76,0.20)';
     c.lineWidth=canMove?1.4:0.8;
@@ -1672,6 +1815,11 @@ function bdraw(){
   };
   B.allies.forEach((a,k)=>drawUnit(a,k?'ally':'player',k?a.hp:S.hp,k?(a.max||a.hp):S.max,k?`${Math.max(0,Math.round(a.hp))}`:`★${S.hp}/${S.max}`,k?'#255d34':'#5b3a08',false,false,k?(a.shipIdx!=null?a.shipIdx:16):S.ship));
   B.foes.forEach(f=>drawUnit(f,B.n.pirate?'pirate':'merchant',f.hp,f.max||f.hp,f.isLeader?`★대장${Math.max(0,Math.round(f.hp))}`:`Lv${f.lv}·${Math.max(0,Math.round(f.hp))}`,f.isLeader?'#8a1f1b':'#5e2420',B.phase==='player'&&!B.acted&&hasGuns()&&S.ball>0&&inRange(flag,f),B.target===f,f.type));
+  if(B.aim&&B.foes.includes(B.aim)){
+    const acx=gCenter(B.aim.gx,B.aim.gy)[0],acy=gCenter(B.aim.gx,B.aim.gy)[1];
+    c.save();c.strokeStyle='#ffd24d';c.lineWidth=2.4;c.setLineDash([4,3]);c.strokeRect(B.aim.gx*GCELL+1,GTOP+B.aim.gy*GCELL+1,GCELL-2,GCELL-2);c.setLineDash([]);
+    c.fillStyle='#2a1a05';c.fillRect(B.aim.gx*GCELL-4,GTOP+B.aim.gy*GCELL-13,GCELL+8,11);c.fillStyle='#ffd24d';c.font='bold 8.5px sans-serif';c.textAlign='center';c.fillText('발사 확인?',acx,acy-5);c.restore();
+  }
   B.shots.forEach(q=>{
     c.save();c.strokeStyle='rgba(255,214,102,.75)';c.lineWidth=1.6;c.setLineDash([4,3]);c.beginPath();
     for(let i=0;i<=24;i++){const u=i/24;const x=q.a[0]+(q.b[0]-q.a[0])*u,y=q.a[1]+(q.b[1]-q.a[1])*u-Math.sin(u*Math.PI)*18;if(i===0)c.moveTo(x,y);else c.lineTo(x,y);}
@@ -1690,7 +1838,7 @@ function bdraw(){
   c.fillStyle='#f5e7c4';c.font='bold 11px serif';c.fillText(B.msg,10,358);
   c.fillStyle='#d4bf92';c.font='10.5px serif';
   const gInfo=hasGuns()?`${gunLoadLabel(S.gunLoad)} (화력 ${gunLoadPower(S.gunLoad)} · 사거리 ${gunLoadRange(S.gunLoad)}칸)`:'대포 미장착 (조선소에서 포 장착)';
-  c.fillText(`청록 칸: 이동 · 적선 탭: 접근·포격  |  ${gInfo}`,10,382,340);
+  c.fillText(`청록 칸: 이동 · 적선 탭: 조준 → 💥 발사 확인 / ✖ 취소  |  ${gInfo}`,10,382,340);
   c.restore();
   renderHud();
 }
@@ -2099,6 +2247,7 @@ function info(back, tab){
     btns.push(['📜 발견물 보고 (왕궁·학회·교회·조합)',()=>sponsorView()]);
   }else{
     html=`<div class="icard"><h3>🎯 직업 목표 (추가 보상)</h3>${goalSummaryHtml()}</div>`;
+    html+=`<div class="icard"><h3>🏴‍☠️ 버전</h3><div class="istat"><span>현재 버전 <b>v90</b></span></div></div>`;
     html+=`<div class="icard"><h3>🎒 장비</h3><div class="istat"><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s,k)=>s+num(bagMap()[k]),0)}개</b></span></div></div>`;
     btns.push(['🎒 가방·장비 장착',()=>equipView(()=>info(back,'etc'))]);
     if(nextClaimableGoal()>=0)btns.push([`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back,'etc'))]);
@@ -3284,7 +3433,7 @@ function town(){
   const homeSlot=hasHomeHere?[['🏡 신혼집',homeView]]:(S.wife&&!S.wife.homeBought&&S.port===S.spouse?[['🏡 신혼집 (마련)',hostessView]]:[]);
   const storyHere=(currentStoryObj()&&currentStoryObj().port===S.port);
   const menu=[['⛵ 출항',()=>depart()],['📦 교역소',trade],['⚓ 조선소',yard],['🍺 주점',tavern],['🏦 은행',bank],['🧑‍🌾 보급',supply],['⚔️ 도구점',itemShop],['🏛️ 조합',guild],['📋 정보',()=>info(town)],...homeSlot,[storyHere?'✨ 스토리 이벤트!':'📖 스토리',storyView],['📜 발견물 보고',()=>sponsorView()],['📖 발견물 도감',()=>discoveriesView(town)]];
-  panel(`${portHeroHtml(S.port)}${S.ended?'🏆 ':''}${gLine}<br>${hasHomeHere?`🏡 이 항구에 <b>${S.wife.name}</b>와(과) 함께 사는 <b>신혼집</b>이 있습니다!<br>`:''}<small>지도에서 항구나 배를 누르면 출항합니다 · 적재 ${used()}/${S.cap}</small><br>`,
+  panel(`${portHeroHtml(S.port)}${firstVoyageGuideHtml()}${S.ended?'🏆 ':''}${gLine}<br>${hasHomeHere?`🏡 이 항구에 <b>${S.wife.name}</b>와(과) 함께 사는 <b>신혼집</b>이 있습니다!<br>`:''}<small>지도에서 항구나 배를 누르면 출항합니다 · 적재 ${used()}/${S.cap}</small><br>`,
     ...btns,...menu);
 }
 const AREAS=['🇪🇺 유럽','🌍 아프리카·중동','🌏 아시아·오세아니아','🌎 아메리카·태평양'];
@@ -3300,7 +3449,7 @@ function depart(a){
   const list=typeof a==='number'?all.filter(i=>area(i)===a):all.slice(0,10);
   if(typeof a!='number'&&goal!=null&&goal!==S.port&&!list.includes(goal))list.unshift(goal);
   const cNow=cargoParts(),sd=speedDetails();
-  panel(`<h2>⛵ 출항 · ${PORTS[S.port][0]}</h2>식량과 물로 약 <b>${days}일</b> 항해할 수 있어요.<br><small>하루 소비 ${dailyUse.toFixed(2)} · 현재 적재 ${cNow.total}/${cNow.max} · 항해 속도 ×${sd.mult.toFixed(2)} (하루 ${sailSpeedNow().toFixed(1)}칸)${sd.shipPen<1?' · 요구 레벨 미달 -30%':''}<br>예상 일수는 실제 항해 속도 공식과 바닷길 경로로 계산합니다. ⚠는 보급이 모자랄 수 있는 곳, 📜는 의뢰 목적지.</small><br>`,
+  panel(`<h2>⛵ 출항 · ${PORTS[S.port][0]}</h2>${firstVoyageGuideHtml()}식량과 물로 약 <b>${days}일</b> 항해할 수 있어요.<br><small>하루 소비 ${dailyUse.toFixed(2)} · 현재 적재 ${cNow.total}/${cNow.max} · 항해 속도 ×${sd.mult.toFixed(2)} (하루 ${sailSpeedNow().toFixed(1)}칸)${sd.shipPen<1?' · 요구 레벨 미달 -30%':''}<br>예상 일수는 실제 항해 속도 공식과 바닷길 경로로 계산합니다. ⚠는 보급이 모자랄 수 있는 곳, 📜는 의뢰 목적지.</small><br>`,
     ...AREAS.map((n,k)=>[n,()=>depart(k)]),['가까운 곳',()=>depart()],['뒤로',town],
     ...list.map(i=>{const d=sailDaysTo(i);return[`${i===goal?'📜 ':''}${d>=days?'⚠ ':''}${PORTS[i][0]} (약 ${d}일)`,()=>sail(i)]}));
 }
@@ -3322,7 +3471,7 @@ function supply(){
     },!canBuy]);
     rows.push([`${n} 5개 버리기`,()=>{S[k]=Math.max(0,num(S[k])-5);save();supply();},num(S[k])<=0]);
   });
-  panel(`<h2>🧑‍🌾 보급소 · ${PORTS[S.port][0]}</h2>${cargoLine()}<br><small>식량·물·자재·포탄·교역품 모두 <b>하나의 적재량(${c.max}칸)</b>을 함께 씁니다.${c.over?' <b style="color:#ff8a7a">⚠ 한도 초과 상태 — 팔거나 버려서 줄이면 추가 구매가 가능합니다.</b>':''}</small><br>`,
+  panel(`<h2>🧑‍🌾 보급소 · ${PORTS[S.port][0]}</h2>${firstVoyageGuideHtml()}${cargoLine()}<br><small>식량·물·자재·포탄·교역품 모두 <b>하나의 적재량(${c.max}칸)</b>을 함께 씁니다.${c.over?' <b style="color:#ff8a7a">⚠ 한도 초과 상태 — 팔거나 버려서 줄이면 추가 구매가 가능합니다.</b>':''}</small><br>`,
     ['⛵ 출항',()=>depart()],...rows,['나가기',town]);
 }
 // ===== v89: 첫 추천 교역 확정 흑자 보장 · 추천 교역 예상 매도가/순이익 =====
@@ -3416,6 +3565,98 @@ function bestHeldSaleOption(g){
   }
   return best;
 }
+// ===== v90: 항해 보급비(식량·물) 예상 · 첫 항해 4단계 안내 · 매입 후 시세 변동 안내 =====
+const PROV_FOOD_PRICE=5,PROV_WATER_PRICE=3; // 보급소 식량 5G · 물 3G
+function voyageSupplyEst(dest){
+  const from=(typeof S!=='undefined'&&S&&S.port!=null)?S.port:0;
+  let days=1;
+  try{
+    if(dest!=null&&dest!==from&&typeof me!=='undefined'&&me&&me.pos&&me.pos.length)days=Math.max(1,Math.ceil(sailDaysTo(dest)));
+  }catch(e){
+    try{days=Math.max(1,Math.ceil(dist(from,dest)/Math.max(.5,sailSpeedNow())));}catch(e2){days=1;}
+  }
+  if(!(days>0))days=1;
+  const units=Math.max(1,Math.ceil(days*dailySupplyUse())); // 식량·물 각 소비량(개)
+  return {days,units,cost:units*(PROV_FOOD_PRICE+PROV_WATER_PRICE)};
+}
+function firstVoyageTarget(){
+  const tr=tutorialFirstTrade();
+  if(tr)return {start:tr.start,good:tr.good,dest:tr.dest,isTut:true};
+  if(S.port===START_PORTS[S.job]){
+    const recs=tradeRecommendations();
+    if(recs.length)return {start:S.port,good:recs[0].g,dest:recs[0].dest,isTut:false};
+  }
+  return null;
+}
+function firstVoyageState(){
+  if(!S||S.firstTradeDone||S.firstSellDone)return null;
+  const r=firstVoyageTarget();
+  const foodN=Math.floor(num(S.food)),waterN=Math.floor(num(S.water));
+  if(r){
+    const est=voyageSupplyEst(r.dest);
+    const need=est.units;
+    const recNeed=Math.max(need*2,6); // 항해 소비량의 2배(최소 6개) 이상이면 보급 완료로 본다
+    const supplyOk=foodN>=recNeed&&waterN>=recNeed;
+    const held=Math.floor(num(S.cargo&&S.cargo[r.good]));
+    let step;
+    if(held>0&&S.port===r.dest)step=3;                 // 판매
+    else if(held>0)step=2;                             // 출항
+    else if(S.port!==r.start)step=2;                   // 출발 항구로 돌아가 매입
+    else if(!supplyOk)step=0;                          // 보급
+    else step=1;                                       // 매입
+    return {r,est,need,recNeed,foodN,waterN,supplyOk,held,step};
+  }
+  // 추천 노선이 없는 직업(해적 등) — 일반 4단계 안내
+  const heldAny=Object.keys(S.cargo||{}).some(k=>num(S.cargo[k])>0);
+  const supplyOk=foodN>=10&&waterN>=10;
+  let step;
+  if(!supplyOk)step=0;else if(!heldAny)step=1;else if(S.port===START_PORTS[S.job])step=2;else step=3;
+  return {r:null,est:null,need:0,recNeed:10,foodN,waterN,supplyOk,held:heldAny?1:0,step};
+}
+function firstVoyageGuideHtml(){
+  let g=null;
+  try{g=firstVoyageState();}catch(e){g=null;}
+  if(!g)return '';
+  const steps=[['🧑‍🌾','보급'],['📦','매입'],['⛵','출항'],['💰','판매']];
+  const chips=steps.map((s,i)=>{
+    const done=i<g.step,cur=i===g.step;
+    return `<span class="fv-step${cur?' on':''}${done?' done':''}"><span class="fv-ico">${done?'✓':s[0]}</span><span class="fv-lbl">${i+1} ${s[1]}</span></span>`;
+  }).join('<span class="fv-arrow">▶</span>');
+  const r=g.r;
+  let hint='',act='';
+  if(r){
+    const gn=GOODS[r.good],pn=PORTS[r.dest][0],gi=goodIcon(r.good);
+    if(g.step===0){
+      hint=`<b>보급</b>: 🧑‍🌾 보급소에서 식량·물을 채우세요. ${pn}까지 약 <b>${g.est.days}일</b> → 식량·물 각 <b>${g.recNeed}개 이상</b> 권장 (현재 식량 ${g.foodN} · 물 ${g.waterN})`;
+      act=`<button type="button" class="fv-go" data-fv-go="supply">🧑‍🌾 보급소 열기</button>`;
+    }else if(g.step===1){
+      hint=`<b>매입</b>: 📦 교역소에서 ${gi} <b>${gn}</b> 매입하세요. ${pn}에서 <b>+25% 확정 매도</b>! (남은 적재·금화에 맞게 최대한)`;
+      act=`<button type="button" class="fv-go" data-fv-go="trade">📦 교역소 열기</button>`;
+    }else if(g.step===2){
+      if(g.held>0){
+        hint=`<b>출항</b>: ${gi} ${gn} ${g.held}개 보유! 🧭 <b>${pn}</b>(으)로 출항하세요.${S.port!==r.start?` (현재 ${PORTS[S.port][0]})`:''}`;
+        act=canSailPort(r.dest)?`<button type="button" class="fv-go" data-fv-go="sail" data-dest="${r.dest}">🧭 ${pn}(으)로 출항</button>`:`<button type="button" class="fv-go" data-fv-go="depart">🚢 출항 화면 열기</button>`;
+      }else{
+        hint=`<b>매입</b>: 출발 항구 <b>${PORTS[r.start][0]}</b>로 돌아가 ${gi} <b>${gn}</b> 매입하세요.`;
+        act=`<button type="button" class="fv-go" data-fv-go="depart">🚢 출항 화면 열기</button>`;
+      }
+    }else{
+      hint=`<b>판매</b>: ${pn} 도착! 📦 교역소에서 ${gi} <b>${gn} ${g.held}개</b>를 팔면 첫 교역 완료 · <b>순이익 확정</b>!`;
+      act=`<button type="button" class="fv-go" data-fv-go="trade">📦 교역소 열기</button>`;
+    }
+  }else{
+    const hints=[
+      `🧑‍🌾 <b>보급</b>: 보급소에서 식량·물을 10개 이상 채우세요. (현재 식량 ${g.foodN} · 물 ${g.waterN})`,
+      `📦 <b>매입</b>: 교역소에서 이 항구의 특산품을 사서 다른 항구에 파세요.`,
+      `⛵ <b>출항</b>: 하단 🚢 출항 또는 지도에서 항구를 눌러 출항하세요.`,
+      `💰 <b>판매</b>: 도착한 항구의 📦 교역소에서 보유 교역품을 파세요.`
+    ];
+    hint=hints[g.step];
+    act=g.step===0?`<button type="button" class="fv-go" data-fv-go="supply">🧑‍🌾 보급소 열기</button>`:(g.step===1||g.step===3)?`<button type="button" class="fv-go" data-fv-go="trade">📦 교역소 열기</button>`:`<button type="button" class="fv-go" data-fv-go="depart">🚢 출항 화면 열기</button>`;
+  }
+  return `<div class="fv-guide" id="fv-guide"><div class="fv-title"><span>🎓 첫 항해 안내</span><small>${g.step+1}/4 단계</small></div><div class="fv-steps">${chips}</div><div class="fv-hint">${hint}</div>${act?`<div class="fv-act">${act}</div>`:''}</div>`;
+}
+let lastBuyNote=null; // v90: 직전 매입의 시세·재고 변동 기록(교역소에서 이유 안내)
 function trade(){
   draw();save();
   if(typeof price==='undefined'||!price||!price.length)market();
@@ -3428,17 +3669,25 @@ function trade(){
   const pct=m=>`${m>=0?'+':''}${Math.round(m*100)}%`;
   const signG=n=>`${n>=0?'+':'-'}${Math.abs(Math.round(n)).toLocaleString()}G`;
   let html=`<h2>📦 교역소 · ${pName}</h2>`;
+  html+=firstVoyageGuideHtml();
   html+=`<div class="mk-cargo">${cargoLine()}</div>`;
+  // v90: 방금 매입한 품목의 시세·재고 변동 이유 안내
+  if(lastBuyNote&&lastBuyNote.port===pi){
+    const lb=lastBuyNote,dp=lb.priceAfter-lb.priceBefore,dpPct=lb.priceBefore>0?Math.round(dp/lb.priceBefore*100):0;
+    html+=`<div class="mk-note" id="mk-buy-note">📈 방금 ${goodIcon(lb.g)} <b>${GOODS[lb.g]} ${lb.n}개</b> 매입 → 이 항구 매입가 <b>${fmtG(lb.priceBefore)} → ${fmtG(lb.priceAfter)}</b>${dp>0?` <span class="up">▲${dpPct}%</span>`:''} · 재고 ${lb.stockBefore} → <b>${lb.stockAfter}</b><br><small>대량으로 매입하면 <b>현지 시세가 올라가고(▲) 재고가 줄어</b> 다음 매입가가 비싸집니다. 재고·시세는 날이 지나면 서서히 회복됩니다.</small></div>`;
+  }
   // v89: 첫 교역 성공 배너
   if(S.firstTradeDone&&S.firstTradeResult&&S.firstTradeResult.port===pi&&!(num(S.cargo&&S.cargo[S.firstTradeResult.g])>0)){
     const tr=S.firstTradeResult;
-    html+=`<div class="mk-success">🎉 첫 교역 성공! ${goodIcon(tr.g)} ${GOODS[tr.g]} ${tr.n}개 → ${PORTS[tr.port][0]}<br>매입 ${fmtG(tr.buy)} → 판매 ${fmtG(tr.sell)} · <b>순이익 +${fmtG(tr.profit)} (${pct(tr.margin)})</b></div>`;
+    html+=`<div class="mk-success">🎉 첫 교역 성공! ${goodIcon(tr.g)} ${GOODS[tr.g]} ${tr.n}개 → ${PORTS[tr.port][0]}<br>매입 ${fmtG(tr.buy)} → 판매 ${fmtG(tr.sell)} · <b>순이익 +${fmtG(tr.profit)} (${pct(tr.margin)})</b><br><small>※ 위 순이익은 항해 보급비(식량·물) 별도 기준입니다.</small></div>`;
   }
   // v89: 추천 교역 — 예상 매도가·예상 순이익 미리보기 (손해·+15% 미만 항구는 추천하지 않음)
   const recs=tradeRecommendations();
   const recByGood={};recs.forEach(r=>{recByGood[r.g]=r});
   if(recs.length){
-    html+=`<div class="mk-sec"><span>🎯 추천 교역 <small>예상 순이익 +${Math.round(REC_MIN_MARGIN*100)}% 이상만</small></span><small>예상 매도가·순이익 미리보기</small></div>`;
+    html+=`<div class="mk-sec"><span>🎯 추천 교역 <small>+${Math.round(REC_MIN_MARGIN*100)}% 이상 · 보급비 별도</small></span><small>예상 매도가·순이익 미리보기</small></div>`;
+    const supCache={};
+    const supFor=d=>supCache[d]||(supCache[d]=voyageSupplyEst(d));
     recs.slice(0,3).forEach(r=>{
       const g=r.g,st=stockInfo(pi,g),nHeld=Math.floor(num(S.cargo[g]));
       const curBuyP=buyPriceAt(pi,g);
@@ -3449,20 +3698,27 @@ function trade(){
       const planSell=sellNow;
       const unitProfit=planSell-planBuyP;
       const unitMargin=planBuyP>0?unitProfit/planBuyP:0;
-      let plan;
+      let plan,planProfit;
       if(nHeld>0&&avg!=null){
         plan=`보유 ${nHeld}개(평단 ${fmtG(avg)}) → 예상 매도 ${fmtG(sellNow)}/개 · <b class="${unitProfit>=0?'up':'down'}">예상 순이익 ${signG(unitProfit*nHeld)} (${pct(unitMargin)})</b>`;
+        planProfit=unitProfit*nHeld;
       }else if(maxN>0){
         plan=`최대 ${maxN}개 매입 시 ${fmtG(curBuyP*maxN)} → 예상 매도 ${fmtG(sellNow*maxN)} · <b class="up">예상 순이익 +${fmtG((sellNow-curBuyP)*maxN)} (${pct((sellNow-curBuyP)/curBuyP)})</b>`;
+        planProfit=(sellNow-curBuyP)*maxN;
       }else{
         plan=`현재는 매입 불가(적재·금화 부족) · 1개당 예상 순이익 <b class="${unitProfit>=0?'up':'down'}">${signG(unitProfit)} (${pct(unitMargin)})</b>`;
+        planProfit=unitProfit;
       }
       let btns='';
       if(maxN>0)btns+=`<button type="button" data-act="buy" data-g="${g}" data-n="${maxN}">${goodIcon(g)} ${GOODS[g]} 최대 ${maxN}개 매입 · ${fmtG(curBuyP*maxN)}</button>`;
       if(r.dest!==pi&&canSailPort(r.dest))btns+=`<button type="button" data-act="sail" data-dest="${r.dest}">🧭 ${PORTS[r.dest][0]}로 출항</button>`;
       if(!btns)btns=`<button type="button" disabled>추천 교역 준비 중</button>`;
       const topMargin=nHeld>0&&avg!=null?unitMargin:r.margin;
-      html+=`<div class="mk-card mk-rec${r.isTut?' first':''}" data-rec="${g}"><div class="mk-head"><span class="mk-ico">${goodIcon(g)}</span><span class="mk-name">${GOODS[g]} → ${PORTS[r.dest][0]}</span>${r.isTut?'<span class="mk-tag">🎓 첫 교역 확정 보장</span>':''}<span class="mk-trend up">${pct(topMargin)}</span></div><div class="mk-est">매입 <b>${fmtG(planBuyP)}</b>/개 → <b>예상 매도 ${fmtG(planSell)}</b>/개 · 1개당 예상 순이익 <b class="${unitProfit>=0?'up':'down'}">${signG(unitProfit)}</b></div><div class="mk-est">${plan}</div><div class="mk-btns">${btns}</div></div>`;
+      // v90: 예상 순이익은 보급비 별도 — 항해 보급비(식량·물) 예상액과 보급비 반영 순이익을 함께 표시
+      const se=r.dest!==pi?supFor(r.dest):null;
+      const netProfit=se?planProfit-se.cost:null;
+      const supLine=se?`<div class="mk-est mk-sup">🚢 항해 약 <b>${se.days}일</b> · 예상 보급비 <b>-${fmtG(se.cost)}</b> (식량·물 각 ${se.units}개) → <b class="${netProfit>=0?'up':'down'}">보급비 반영 시 ${signG(netProfit)}</b></div>`:`<div class="mk-est mk-sup"><small>예상 순이익은 보급비 별도(같은 항구 매도 기준)</small></div>`;
+      html+=`<div class="mk-card mk-rec${r.isTut?' first':''}" data-rec="${g}"><div class="mk-head"><span class="mk-ico">${goodIcon(g)}</span><span class="mk-name">${GOODS[g]} → ${PORTS[r.dest][0]}</span>${r.isTut?'<span class="mk-tag">🎓 첫 교역 확정 보장</span>':''}<span class="mk-trend up">${pct(topMargin)}</span></div><div class="mk-est">매입 <b>${fmtG(planBuyP)}</b>/개 → <b>예상 매도 ${fmtG(planSell)}</b>/개 · 1개당 예상 순이익 <b class="${unitProfit>=0?'up':'down'}">${signG(unitProfit)}</b> <small>(보급비 별도)</small></div><div class="mk-est">${plan}</div>${supLine}<div class="mk-btns">${btns}</div></div>`;
     });
   }
   html+=`<div class="mk-sec"><span>🛒 ${pName} 특산품 <small>탭하면 바로 구매</small></span><small>판매가 시세×${sellRate}%</small></div>`;
@@ -3482,7 +3738,7 @@ function trade(){
     if(maxN>=2)btns+=`<button type="button" data-act="buy" data-g="${g}" data-n="${maxN}">${ic} ${nm} 최대 ${maxN}개 · ${fmtG(maxN*buyP)}</button>`;
     if(!btns)btns=`<button type="button" disabled>${ic} ${nm} 구매 불가</button>`;
     const rec=recByGood[g];
-    const estLine=rec?`<div class="mk-est">🎯 추천 매도 <b>${PORTS[rec.dest][0]}</b> · 예상 ${fmtG(rec.sell)}/개 → <b class="up">+${fmtG(rec.profit)} (${pct(rec.margin)})</b>${rec.isTut?' · 🎓 확정 보장':''}</div>`:'';
+    const estLine=rec?`<div class="mk-est">🎯 추천 매도 <b>${PORTS[rec.dest][0]}</b> · 예상 ${fmtG(rec.sell)}/개 → <b class="up">+${fmtG(rec.profit)} (${pct(rec.margin)})</b> <small>(보급비 별도)</small>${rec.isTut?' · 🎓 확정 보장':''}</div>`:'';
     html+=`<div class="mk-card" data-g="${g}"><div class="mk-head"><span class="mk-ico">${ic}</span><span class="mk-name">${nm}</span><span class="mk-trend">${trendHtml(rate)}</span><span class="mk-meta">매입 <b>${fmtG(buyP)}</b> · 재고 ${st.q}/${st.cap} · 보유 ${owned}</span></div>${estLine}<div class="mk-btns">${btns}</div></div>`;
   });
   if(goodsHere.length&&!canBuyAny)html+=`<div class="mk-warn">⚠ 적재 한도가 가득 찼거나 금화가 부족해 구매할 수 없습니다. 보유 교역품을 팔거나 보급을 줄여 공간을 만드세요.</div>`;
@@ -3514,9 +3770,9 @@ function trade(){
       const bo=bestHeldSaleOption(gid);
       if(bo&&bo.dest!==pi&&bo.margin>=REC_MIN_MARGIN&&margin!=null&&bo.margin>margin+0.05)advice=`<div class="mk-est">💡 더 남는 곳: <b>${PORTS[bo.dest][0]}</b> 예상 ${fmtG(bo.sell)}/개 (${pct(bo.margin)})</div>`;
     }
-    html+=`<div class="mk-card sell"><div class="mk-head"><span class="mk-ico">${ic}</span><span class="mk-name">${nm} <span class="mk-have">×${n}</span></span>${guaranteed?'<span class="mk-tag">🎓 첫 교역 확정 보장</span>':''}<span class="mk-meta">예상 매도 <b>${fmtG(v)}</b>/개</span></div><div class="mk-est">매입 ${avg!=null?fmtG(avg):'—'} → <b>예상 매도 ${fmtG(v)}</b>/개 · <b class="${plCls}">예상 순이익 ${plTxt}</b></div>${advice}<div class="mk-btns"><button type="button" data-act="sell" data-g="${gid}" data-n="1" data-v="${v}">${ic} ${nm} 1개 팔기 · ${fmtG(v)}</button>${n>1?`<button type="button" data-act="sell" data-g="${gid}" data-n="${n}" data-v="${v}">${ic} ${nm} ${n}개 팔기 · ${fmtG(total)}</button>`:''}</div></div>`;
+    html+=`<div class="mk-card sell"><div class="mk-head"><span class="mk-ico">${ic}</span><span class="mk-name">${nm} <span class="mk-have">×${n}</span></span>${guaranteed?'<span class="mk-tag">🎓 첫 교역 확정 보장</span>':''}<span class="mk-meta">예상 매도 <b>${fmtG(v)}</b>/개</span></div><div class="mk-est">매입 ${avg!=null?fmtG(avg):'—'} → <b>예상 매도 ${fmtG(v)}</b>/개 · <b class="${plCls}">예상 순이익 ${plTxt}</b> <small>(보급비 별도)</small></div>${advice}<div class="mk-btns"><button type="button" data-act="sell" data-g="${gid}" data-n="1" data-v="${v}">${ic} ${nm} 1개 팔기 · ${fmtG(v)}</button>${n>1?`<button type="button" data-act="sell" data-g="${gid}" data-n="${n}" data-v="${v}">${ic} ${nm} ${n}개 팔기 · ${fmtG(total)}</button>`:''}</div></div>`;
   });
-  html+=`<div class="mk-foot"><small>시세 ▲/▼는 기준가 대비 · 대량 거래 시 시세·재고가 변하고 날이 지나면 서서히 회복됩니다.<br>💡 추천 교역은 예상 순이익 +${Math.round(REC_MIN_MARGIN*100)}% 이상인 항구만 표시하며, 손해가 예상되는 항구는 추천하지 않습니다. 예상 매도가는 고정 시세·현재 시세 추세 기준입니다(대량 거래로 시세가 변하면 달라질 수 있음).</small></div>`;
+  html+=`<div class="mk-foot"><small>시세 ▲/▼는 기준가 대비 · <b>대량 매입하면 현지 시세 ▲·재고 감소</b>, 대량 판매하면 시세 ▼·재고 증가하며 날이 지나면 서서히 회복됩니다.<br>💡 추천 교역은 예상 순이익 +${Math.round(REC_MIN_MARGIN*100)}% 이상인 항구만 표시하며, 손해가 예상되는 항구는 추천하지 않습니다.<br>💡 <b>예상 순이익은 보급비(식량·물) 별도</b> — 카드에 항해일수 기준 예상 보급비와 보급비 반영 순이익을 함께 표시합니다. 예상 매도가는 고정 시세·현재 시세 추세 기준입니다(대량 거래로 시세가 변하면 달라질 수 있음).</small></div>`;
   html+=`<div class="mk-btns mk-backrow"><button type="button" id="mk-back">⬅ 교역소 나가기</button></div>`;
   const p=$('panel');p.innerHTML=html;
   p.querySelectorAll('button[data-act]').forEach(b=>b.onclick=()=>{const g=+b.dataset.g,n=+b.dataset.n;if(b.dataset.act==='buy')buyGood(g,n);else if(b.dataset.act==='sail')sail(+b.dataset.dest);else sellGood(g,n,+b.dataset.v);});
@@ -3533,7 +3789,10 @@ function buyGood(g,n){
   const ab=S.avgBuy||(S.avgBuy={});const oldAvg=ab[g]!=null?num(ab[g]):buyP;
   ab[g]=(oldAvg*oldN+buyP*n)/Math.max(1,oldN+n);
   S.gold=num(S.gold)-n*buyP;S.cargo[g]=oldN+n;st.q-=n;
+  const stockBefore=st.q+n;
   const T=mktTrendMap(),key=mktKey(pi,g);T[key]=Math.min(1.6,(num(T[key])||1)+0.006*n);
+  // v90: 매입 직후 시세·재고 변동을 안내하기 위한 기록 (대량 매입 → 현지 시세 상승·재고 감소)
+  lastBuyNote={port:pi,g,n,priceBefore:buyP,priceAfter:buyPriceAt(pi,g),stockBefore,stockAfter:st.q};
   save();trade();
 }
 function sellGood(g,n,v){
@@ -3554,7 +3813,7 @@ function sellGood(g,n,v){
       S.firstTradeAcc=null;
       say(`🎉 첫 교역 성공! ${GOODS[g]} ${acc.n}개 ${PORTS[pi][0]} 판매 · 순이익 +${(Math.round(acc.rev-acc.cost)).toLocaleString()}G (${Math.round((acc.rev-acc.cost)/Math.max(1,acc.cost)*100)}%)`);
     }
-  }else if(!S.cargo[g]){S.firstTradeAcc=null;}
+  }else{if(!S.firstSellDone)S.firstSellDone=true;if(!S.cargo[g]){S.firstTradeAcc=null;}}
   if(!S.cargo[g]){delete S.cargo[g];if(S.avgBuy)delete S.avgBuy[g];}
   const T=mktTrendMap(),key=mktKey(pi,g);T[key]=Math.max(0.6,(num(T[key])||1)-0.006*n);
   if((PORTS[pi][3]||[]).includes(g)){const st=stockInfo(pi,g);st.q=Math.min(st.cap,st.q+n);}
@@ -3841,6 +4100,8 @@ if(nvYard)nvYard.onclick=()=>{if(!navOk())return;atPortNow()?yard():say('조선�
 if(nvTavern)nvTavern.onclick=()=>{if(!navOk())return;atPortNow()?tavern():say('주점은 항구에서만 이용할 수 있습니다.');};
 if(nvInfo)nvInfo.onclick=()=>{if(!navOk())return;info(atPortNow()?town:()=>atSea());};
 if(nvDepart)nvDepart.onclick=()=>{if(!navOk())return;if(atPortNow())depart();else{if(timer)stop();atSea();}};
+// v90: 첫 항해 안내 배너의 바로가기 버튼 (보급소·교역소·출항)
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('.fv-go'):null;if(!b||!b.dataset)return;const a=b.dataset.fvGo;if(typeof S==='undefined'||!S||B)return;if(a==='supply')supply();else if(a==='trade')trade();else if(a==='depart')depart();else if(a==='sail'){const d=+b.dataset.dest;if(d>=0){if(timer)stop();sail(d);}}});
   $('mine').onclick=()=>{
     if(B){say('전투 중에는 노란 돛이 내 기함입니다! 바다를 터치해 이동하세요.');return}
     if(!me||!S)return;
@@ -4038,7 +4299,7 @@ function bindBattleKeys(){
     if(dx||dy){e.preventDefault();if(B.phase==='player')battleMove(dx,dy);return;}
     if(k==='q'||k==='tab'){e.preventDefault();cycleTarget();return;}
     if(k===' '||k==='enter'){e.preventDefault();if(B.phase==='player')fire();return;}
-    if(k==='escape'){e.preventDefault();if(B.phase==='player')endTurn();return;}
+    if(k==='escape'){e.preventDefault();if(B.phase==='player'){if(B.aim)cancelAim();else endTurn();}return;}
   });
 }
 bindBattleKeys();
