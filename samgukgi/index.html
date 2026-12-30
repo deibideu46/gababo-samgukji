@@ -247,8 +247,8 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 .mon-btn.oracle.empty{border-style:dashed;background:#2a3140;color:#d9d2ee}
 .mon-btn.skip{border-color:#ffd166;background:#4a3511;color:#fff2cc}
 .mon-btn.strat{border-color:#ff8a65;background:#4f2116;color:#ffe6dd}
-#shop-modal,#ad-modal,#revive-modal,#buy-modal,#prisoner-modal{position:fixed;inset:0;z-index:140;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);padding:14px}
-#shop-modal.open,#ad-modal.open,#revive-modal.open,#buy-modal.open,#prisoner-modal.open{display:flex}
+#shop-modal,#ad-modal,#revive-modal,#buy-modal,#prisoner-modal,#overwrite-modal{position:fixed;inset:0;z-index:140;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);padding:14px}
+#shop-modal.open,#ad-modal.open,#revive-modal.open,#buy-modal.open,#prisoner-modal.open,#overwrite-modal.open{display:flex}
 .shop-card{width:min(440px,100%);max-height:88vh;overflow:auto;background:#162530;border:2px solid #d4af37;border-radius:16px;padding:16px;color:#edf5fa;box-shadow:0 20px 60px rgba(0,0,0,.7)}
 .shop-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .shop-head h2{margin:0;font-size:1.2rem;color:#ffe28a}
@@ -276,10 +276,14 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 #guide-bar .gd-close{flex:0 0 auto;background:transparent;border:1px solid rgba(255,255,255,.35);color:#ffe9ad;font-size:.72rem;padding:4px 7px;border-radius:8px;margin:0}
 #guide-bar.done{border-color:#7df29c;background:linear-gradient(135deg,#1f6b3a,#2f9a55);color:#f0fff4}
 #guide-bar.done .gd-step{background:#d8ffe2;color:#0b3a1d}
+/* v4-8: 지명 라벨 레이어(#label-layer)는 지역 원(g.c circle)·성 마커(g#castles)보다 항상 뒤에(최상위 z순서) 그려지고, draw()에서 맨 끝으로 재배치해 가림을 막는다 */
+#label-layer{pointer-events:none}
+#label-layer .lbl{pointer-events:auto}
 #label-layer text{fill:#fff!important;stroke:none!important;stroke-width:0!important;paint-order:normal}
 #label-layer tspan{fill:#ffe38a!important;font-weight:700}
 #label-layer .lbl{pointer-events:auto;cursor:pointer}
 .auto-guide{font-size:.8rem;color:#ffe08a;background:rgba(20,35,43,.85);border:1px dashed rgba(255,209,102,.6);border-radius:8px;padding:6px 9px;margin:6px 0 0;text-align:center;line-height:1.4}
+.autosave-note{font-size:.8rem;color:#ffe9ad;background:rgba(20,35,43,.72);border:1px dashed rgba(255,209,102,.55);border-radius:8px;padding:6px 9px;margin:6px 0 0;line-height:1.5}
 .auto-bar.prominent{background:rgba(255,209,102,.08);border:1px solid rgba(255,209,102,.45);border-radius:12px;padding:8px 6px;margin-top:8px}
 .auto-btn{min-height:44px}
 .speed-btn{min-height:40px;padding:7px 13px!important}
@@ -328,7 +332,7 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 <div class="map-box"><svg id="map" viewBox="215 80 480 545"></svg></div>
 <div id="panel"></div>
 <div id="log"></div>
-<div class="footer-bar"><span class="version-tag">삼국기 v4-7</span><button id="reset">처음부터</button></div>
+<div class="footer-bar"><span class="version-tag">삼국기 v4-8</span><button id="reset">처음부터</button></div>
 <div id="shop-modal" role="dialog" aria-modal="true" aria-label="가바보삼국기 상점">
   <div class="shop-card">
     <div class="shop-head"><h2>🛒 군량·책략 상점</h2><button type="button" class="shop-close" id="shop-close">닫기</button></div>
@@ -373,6 +377,17 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
       <button type="button" class="shop-buy" id="prisoner-recruit">🤝 등용한다</button>
       <button type="button" class="shop-buy ad" id="prisoner-release">🕊️ 놔준다</button>
       <button type="button" class="shop-buy exec" id="prisoner-execute">⚔️ 처형한다</button>
+    </div>
+  </div>
+</div>
+<div id="overwrite-modal" role="dialog" aria-modal="true" aria-label="기존 저장 덮어쓰기 확인">
+  <div class="ad-box" style="border-color:#ffd166;width:min(420px,100%);text-align:left">
+    <div style="font-weight:900;font-size:1.15rem;color:#ffe28a;text-align:center">⚠️ 기존 저장이 있습니다</div>
+    <p id="overwrite-desc" style="font-size:.9rem;color:#eaf4fb;margin:10px 0 8px;line-height:1.55"></p>
+    <p class="prisoner-line" style="margin-bottom:10px">※ 자동 저장은 <b>내 차례가 시작되는 턴 경계</b>에서만 이루어집니다. 전투 중 상태는 저장되지 않아요.<br>※ 새 게임을 시작하면 기존 저장은 되돌릴 수 없습니다. 상점 아이템(천리안·부활권 등)은 그대로 유지됩니다.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
+      <button type="button" class="shop-buy exec" id="overwrite-ok">새 게임 시작 (덮어쓰기)</button>
+      <button type="button" class="shop-close" id="overwrite-cancel">취소 (기존 저장 유지)</button>
     </div>
   </div>
 </div>
@@ -429,9 +444,9 @@ function recruit(){
   const t=list[Math.random()*list.length|0],max=Math.max(2,Math.round(t.m/12));
   asking=true;draw();
   panel(`<h2>인재 발견</h2>${C[c].n}에서 <b>${t.n}</b> (무력 ${t.m}, 최대 ${max}만)을 찾았습니다.<br>`,
-    btn('등용',()=>{hired.add(t.n);G.push({n:t.n,m:t.m,c,f:me,t:1,max});say(`${t.n}, ${C[c].n}에서 합류`);recruit()}),btn('돌려보내기',recruit));
+    btn('등용',()=>{hired.add(t.n);G.push({n:t.n,m:t.m,c,f:me,t:1,max});mLog({t:'join',n:t.n,m:t.m,c});say(`${t.n}, ${C[c].n}에서 합류`);recruit()}),btn('돌려보내기',recruit));
 }
-const HELP=`<h2>게임 방법</h2><ol><li>★ 표시가 내 땅이고, 👑는 군주가 머무는 수도입니다.</li><li>내 땅을 누르고, 밝아진 옆 땅을 누릅니다.</li><li>장수를 고르고 ‘출진’ 또는 ‘이동’을 누릅니다. 한 달에 한 번 행동합니다.</li><li>먼저 일기토를 합니다. 무력이 크게 앞서면 비김을 우위로 돌리거나 상대의 승을 회심으로 뒤집고, 피해도 무력 차에 따라 커집니다. 체력이 0이 되면 잡힙니다.</li><li>병력 전투는 이긴 쪽이 상대 선봉 장수의 병력을 크게 깎습니다(병력·선봉 무력이 우세할수록 더 크게). 비기면 양쪽 병력이 함께 줄고 성벽이 1씩 무너집니다(최대 3회).</li><li>전투 중에는 <b>1× · 2× · 4× · 즉시</b> 속도를 골라 자동 전투를 돌릴 수 있습니다.</li><li>책사(을지문덕, 을파소, 성충 등)가 있으면 전투마다 한 번 화계나 수공을 쓸 수 있습니다.</li><li>빈 땅을 차지하면 인재를 만나고, 내 땅에서도 가끔 나타납니다.</li><li>다른 세력의 땅을 모두 없애면 승리합니다.</li></ol>`;
+const HELP=`<h2>게임 방법</h2><ol><li>★ 표시가 내 땅이고, 👑는 군주가 머무는 수도입니다.</li><li>내 땅을 누르고, 밝아진 옆 땅을 누릅니다.</li><li>장수를 고르고 ‘출진’ 또는 ‘이동’을 누릅니다. 한 달에 한 번 행동합니다. 성에 남는 장수가 없어도 그 성이 빈 땅으로 바뀌지는 않지만, 무방비가 되어 다음 적 차례에 방어 없이 그대로 빼앗길 수 있습니다. (👑 군주가 출진에 이기면 수도도 새 성으로 옮겨집니다.)</li><li>전투마다 먼저 일기토를 <b>한 번</b> 합니다 — 내 장수 중 <b>한 명</b>을 골라 적 선봉과 1대1 가위바위보로 맞붙습니다(일기토를 건너뛰면 아군 전체 병력 -1만). 무력이 크게 앞서면 비김을 우위로 돌리거나 상대의 승을 회심으로 뒤집고, 피해도 무력 차에 따라 커집니다. 체력이 0이 되면 잡힙니다.</li><li>병력 전투는 이긴 쪽이 상대 선봉 장수의 병력을 크게 깎습니다(병력·선봉 무력이 우세할수록 더 크게). 비기면 양쪽 병력이 함께 줄고 성벽이 1씩 무너집니다(최대 3회).</li><li>전투 중에는 <b>1× · 2× · 4× · 즉시</b> 속도를 골라 자동 전투를 돌릴 수 있습니다.</li><li>책사(을지문덕, 을파소, 성충 등)가 있으면 전투마다 한 번 화계나 수공을 쓸 수 있습니다.</li><li>빈 땅을 차지하면 인재를 만나고, 내 땅에서도 가끔 나타납니다.</li><li>다른 세력의 땅을 모두 없애면 승리합니다.</li><li><b>자동 저장</b>은 내 차례가 시작되는 <b>턴 경계</b>마다 됩니다. 전투·출진 도중에는 저장되지 않으므로 전투 중에 앱을 닫으면 전투 전(내 차례 시작) 시점으로 이어집니다. 첫 화면의 <b>▶ 이어하기</b>로 계속할 수 있고, 새 게임을 시작할 때 기존 저장이 있으면 먼저 확인을 받습니다.</li></ol>`;
 const HELP_KEY='gababo_help_off_v1';
 const helpOff=()=>{try{return localStorage.getItem(HELP_KEY)==='1'}catch(e){return false}};
 function help(back){
@@ -464,12 +479,12 @@ const near=[
 ];
 const shape=C.map(()=>'');
 function start(){
-  stopAuto();autoResumeAfterPrisoner=false;prisonerQueue=[];prisonerShowing=false;afterPrisoners=null;closePrisonerModal();me=fight=sel=scene=null;queue=[];found=[];asking=false;hired=new Set();F={'-':['공백','#b9b39a']};G=[];own=C.map(()=>'-');turn=1;logs=[];$('log').innerHTML='';monthSnap=null;pendingMonthSummary=null;guideStep='';renderGuide();draw();
+  stopAuto();autoResumeAfterPrisoner=false;prisonerQueue=[];prisonerShowing=false;afterPrisoners=null;closePrisonerModal();me=fight=sel=scene=null;queue=[];found=[];asking=false;hired=new Set();F={'-':['공백','#b9b39a']};G=[];own=C.map(()=>'-');turn=1;logs=[];$('log').innerHTML='';monthSnap=null;pendingMonthSummary=null;monthEvents=[];guideStep='';renderGuide();draw();
   const gWrap=document.createElement('div');gWrap.className='scene-grid';
   SC.forEach((x,i)=>gWrap.append(btn(`${i+1}. ${x[0]} (${x[1]}년)`,()=>load(i))));
   const fWrap=document.createElement('div');fWrap.className='scene-foot';fWrap.append(btn('📖 게임 방법',()=>help(start)));
   const sv=readSave();
-  const note='<div class="sub-muted" style="margin-top:4px">※ 시나리오별 장수는 각 시대를 대표하는 인물을 폭넓게 모은 것으로, 일부 장수·지명은 실제 활동 연도나 후대 명칭과 차이가 있을 수 있습니다.</div>';
+  const note='<div class="sub-muted" style="margin-top:4px">※ 시나리오별 장수는 각 시대를 대표하는 인물을 폭넓게 모은 것으로, 일부 장수·지명은 실제 활동 연도나 후대 명칭과 차이가 있을 수 있습니다.</div><div class="autosave-note">💾 <b>자동 저장</b>: 내 차례가 시작되는 <b>턴 경계</b>에서만 저장됩니다. 전투 중에 닫으면 전투 전 저장 시점으로 이어집니다.<br>⚠️ 새 게임을 시작할 때 기존 저장이 있으면 덮어쓰기 전에 확인을 받습니다.</div>';
   if(sv){const cb=btn(`▶ 이어하기 (${saveSummary(sv)})`,continueGame);cb.className='continue-title-btn';cb.id='title-continue-btn';panel('<b>시나리오를 고르세요</b>'+note,cb,gWrap,fWrap);}
   else panel('<b>시나리오를 고르세요</b>'+note,gWrap,fWrap);
   syncIntroContinue();
@@ -483,35 +498,69 @@ function load(k){
   // 475년 오국쟁패: 약소국(가야·탐라)의 초기 병력을 낮춰 역사적 세력 차이를 반영 (매달 징병으로 곧 회복)
   if(scene[0]==='오국쟁패'){G.filter(g=>g.f==='가야').forEach(g=>{g.t=Math.min(g.t,5)});G.filter(g=>g.f==='탐라').forEach(g=>{g.t=Math.min(g.t,6)});}
   draw();
-  panel(`<b>${scene[0]}</b>: 세력을 고르세요<br>`,...Object.keys(F).slice(1).map(f=>{const m=C.filter((c,i)=>own[i]==f);const ld=G.find(x=>x.f===f&&x.lord);return btn(m.length>1?`${f} · 👑 ${ld?ld.n:''} (${m.length}곳)`:`${f} · 👑 ${ld?ld.n:''} (${m[0].n})`,()=>{me=f;draw();if(helpOff())idle();else help(idle)})}),btn('뒤로',start));
+  panel(`<b>${scene[0]}</b>: 세력을 고르세요<br>`,...Object.keys(F).slice(1).map(f=>{const m=C.filter((c,i)=>own[i]==f);const ld=G.find(x=>x.f===f&&x.lord);return btn(m.length>1?`${f} · 👑 ${ld?ld.n:''} (${m.length}곳)`:`${f} · 👑 ${ld?ld.n:''} (${m[0].n})`,()=>{const go=()=>{me=f;draw();if(helpOff())idle();else help(idle)};const sv=readSave();if(sv)confirmOverwrite(`기존 저장: <b>${saveSummary(sv)}</b><br>새 게임(<b>${scene[0]} · ${f}</b>)으로 시작하면 이 저장을 덮어씁니다.`,go);else go()})}),btn('뒤로',start));
 }
-// === v4-7: 지도 지명 라벨(어두운 반투명 배경 + 흰 글자) 겹침 완화 자동 배치 ===
-const LBL_CFG={x0:216,y0:81,x1:694,y1:624,cy:-30,ch:23,nameF:10.8,troopF:8.6,h:14,pad:3.5,markW:9,
-  cands:[[0,4],[0,16],[0,-36],[30,4],[-30,4],[32,16],[-32,16],[32,-12],[-32,-12],[0,28],[0,-48],[44,0],[-44,0],[20,28],[-20,28],[0,40],[48,16],[-48,16]]};
+// === v4-8: 지도 지명 라벨 — 지역 원·성 마커·다른 라벨과 겹치지 않는 자동 배치 (남부 밀집 구역 포함 겹침 0건) ===
+// 라벨은 항상 g#label-layer(최상위 z순서)에 그려져 지역 원(g.c circle)·성 마커(g#castles)를 가리지 않는다.
+const LBL_CFG={x0:216,y0:81,x1:694,y1:624,cy:-30,ch:23,nameF:10.8,selF:11.6,troopF:8.6,h:14,pad:3.5,markW:9,
+  circleR:35,selR:38,
+  // 도시별 선호 오프셋 [dx,dy] — 라벨 중심을 (도시 x, y+4)에서 얼마나 옮길지. 남부 밀집 구역까지 겹침 0이 되도록 최적화한 기본값.
+  prefer:[[-2.4,-11.8],[14,-1.6],[-1.2,2.5],[-13.3,1],[-0.2,-17.8],[0.3,-1.8],[5.8,-7.3],[-3.7,8],[-10,6.1],[3.9,8.4],[8.4,1.6],[-4.9,-9.5],[-24,-3.2],[-12.3,-4.1],[13.1,-11.2],[15.8,-0.2],[12.3,12.9],[-19.2,-12.3],[0.5,-14.6],[28.4,-0.7],[-3,-5.4],[1.7,23],[0.3,-34],[37.1,11.4]],
+  ring:[12,20,28,36,44,52,60], dirs:[0,30,60,90,120,150,180,210,240,270,300,330]};
 function layoutLabels(){
-  const c=LBL_CFG,out=new Array(C.length),placed=[];
-  const castles=C.map(cc=>[cc.x-9,cc.y+c.cy,18,c.ch]);
-  const ov=(a,b)=>!(a[0]+a[2]<=b[0]||b[0]+b[2]<=a[0]||a[1]+a[3]<=b[1]||b[1]+b[3]<=a[1]);
-  const ao=(a,b)=>{const ox=Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0]),oy=Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1]);return Math.max(0,ox)*Math.max(0,oy);};
-  for(let i=C.length-1;i>=0;i--){
-    const {n,x,y}=C[i],t=sum(at(i));
+  const c=LBL_CFG,N=C.length;
+  const info=C.map((cc,i)=>{
+    const t=sum(at(i));
     const isMe=me&&own[i]===me,isCap=own[i]!=='-'&&G.some(g=>g.f===own[i]&&g.lord&&g.c===i);
     const mk=(isCap?1:0)+(isMe?1:0);
-    const w=n.length*c.nameF+mk*c.markW+(t?3+(String(t).length+1)*c.troopF:0)+c.pad*2,hh=c.h;
-    let best=null,bestPen=null;
-    for(const [dx,dy] of c.cands){
-      const bx=x+dx-w/2,by=y+dy-hh/2;
-      if(bx<c.x0||by<c.y0||bx+w>c.x1||by+hh>c.y1)continue;
-      const r=[bx,by,w,hh];let pen=0;
-      for(const p of placed)if(ov(r,p))pen+=ao(r,p)+100;
-      for(let k=0;k<castles.length;k++){if(k===i)continue;if(ov(r,castles[k]))pen+=ao(r,castles[k])+50;}
-      if(pen===0){best=r;bestPen=0;break;}
-      if(bestPen===null||pen<bestPen){best=r;bestPen=pen;}
+    const isSel=i===sel;
+    const nameLen=[...cc.n].length;
+    const w=nameLen*(isSel?c.selF:c.nameF)+mk*c.markW+(t?3+(String(t).length+1)*c.troopF:0)+c.pad*2;
+    return {x:cc.x,y:cc.y,ty:cc.y+4,w:w,h:c.h,R:isSel?c.selR:c.circleR}; // 다른 성의 원 반지름: 인접 강조 35 / 선택 38
+  });
+  const rectAt=(i,dx,dy)=>{const p=info[i];return [p.x+dx-p.w/2,p.ty+dy-p.h/2,p.w,p.h];};
+  const candsFor=i=>{
+    const pr=c.prefer[i]||[0,0],list=[],seen=new Set();
+    const push=(dx,dy)=>{
+      const r=rectAt(i,dx,dy),key=r[0].toFixed(1)+','+r[1].toFixed(1);
+      if(seen.has(key))return;
+      if(r[0]<c.x0||r[1]<c.y0||r[0]+r[2]>c.x1||r[1]+r[3]>c.y1)return;
+      seen.add(key);list.push({r:r,d:Math.hypot(dx,dy),pd:Math.hypot(dx-pr[0],dy-pr[1])});
+    };
+    push(pr[0],pr[1]);push(0,0);
+    for(const dist of c.ring)for(const ang of c.dirs){const a=ang*Math.PI/180;push(Math.round(dist*Math.sin(a)*10)/10,Math.round(-dist*Math.cos(a)*10)/10);}
+    return list;
+  };
+  const ovl=(a,b)=>{const ox=Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0]),oy=Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1]);return ox>0&&oy>0?ox*oy:0;};
+  const circleHit=(r,cx,cy,rad)=>{const px=Math.min(Math.max(cx,r[0]),r[0]+r[2]),py=Math.min(Math.max(cy,r[1]),r[1]+r[3]);return (px-cx)**2+(py-cy)**2<rad*rad;};
+  const castles=info.map(p=>[p.x-9,p.y+c.cy,18,c.ch]);
+  const pen=(i,cd,boxes)=>{
+    const r=cd.r;let p=cd.pd*1.2+Math.max(0,cd.d-20)*5;
+    for(let k=0;k<N;k++){
+      if(k===i)continue;
+      const q=boxes[k];if(!q)continue;
+      const a=ovl(r,q);if(a>0)p+=100000+a*100; // 라벨-라벨 겹침 최우선 회피
+      if(circleHit(r,info[k].x,info[k].y,info[k].R))p+=8000; // 다른 성의 지역 원과 겹침 회피
+      if(circleHit(q,info[i].x,info[i].y,info[i].R))p+=2000; // 내 원이 다른 라벨을 가리지 않게
+      if(ovl(r,castles[k])>0)p+=1500; // 다른 성 마커 가림 회피
     }
-    out[i]=best?{x:best[0],y:best[1],w:best[2],h:best[3]}:{x:x-w/2,y:y+4-hh/2,w:w,h:hh};
-    placed.push([out[i].x,out[i].y,out[i].w,out[i].h]);
+    return p;
+  };
+  const boxes=new Array(N).fill(null);
+  for(let i=0;i<N;i++){const cs=candsFor(i);boxes[i]=cs.length?cs[0].r:rectAt(i,0,0);}
+  const order=C.map((_,i)=>i).sort((a,b)=>C[b].y-C[a].y||a-b); // 남쪽(밀집)부터 배치
+  for(let sweep=0;sweep<8;sweep++){
+    let changed=false;
+    for(const i of order){
+      const cs=candsFor(i);let best=null,bp=Infinity;
+      for(const cd of cs){const v=pen(i,cd,boxes);if(v<bp){bp=v;best=cd;}}
+      if(!best)continue;
+      const cur=boxes[i],b=best.r;
+      if(Math.abs(cur[0]-b[0])>0.05||Math.abs(cur[1]-b[1])>0.05){boxes[i]=b;changed=true;}
+    }
+    if(!changed)break;
   }
-  return out;
+  return boxes.map(b=>({x:b[0],y:b[1],w:b[2],h:b[3]}));
 }
 function labelLayerSvg(){
   const labels=layoutLabels();
@@ -524,7 +573,7 @@ function labelLayerSvg(){
     const fill=isSel?'rgba(70,52,8,.94)':(isMe?'rgba(10,44,24,.88)':'rgba(8,16,24,.84)');
     const stroke=isSel?'#ffd23f':(isMe?'#ffe14d':(isCap?'#ffd98a':'rgba(255,255,255,.45)'));
     s+=`<g class="lbl" data-i="${i}" role="button" tabindex="0" aria-label="${n}"><rect x="${L.x.toFixed(1)}" y="${L.y.toFixed(1)}" width="${L.w.toFixed(1)}" height="${L.h}" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="${isSel?1.6:(isMe||isCap?1.2:0.8)}"/>`+
-      `<text x="${(L.x+L.w/2).toFixed(1)}" y="${(L.y+L.h/2+3.9).toFixed(1)}" style="font-size:${isSel?'11.6px':'10.8px'}">${isCap?'👑':''}${isMe?'★':''}${n}${t?`<tspan> ${t}만</tspan>`:''}</text></g>`;
+      `<text x="${(L.x+L.w/2).toFixed(1)}" y="${(L.y+L.h/2+3.9).toFixed(1)}" style="font-size:${isSel?LBL_CFG.selF+'px':LBL_CFG.nameF+'px'}">${isCap?'👑':''}${isMe?'★':''}${n}${t?`<tspan> ${t}만</tspan>`:''}</text></g>`;
   });
   return s+'</g>';
 }
@@ -578,7 +627,10 @@ function draw(){
   });
   h+='</g>'+labelLayerSvg();
   $('map').innerHTML=h;
-  const _svg=$('map'),_nearest=ev=>{let b=-1,bd=1e9;const pt=_svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const p=pt.matrixTransform(_svg.getScreenCTM().inverse());C.forEach((c,k)=>{const d=Math.hypot(c.x-p.x,c.y-p.y);if(d<bd){bd=d;b=k}});return b};
+  const _svg=$('map');
+  // v4-8: 라벨 레이어를 항상 SVG의 맨 마지막(최상위)으로 재배치 — 지역 원·성 마커에 가리지 않는다.
+  {const _ll=_svg.querySelector('#label-layer');if(_ll&&_svg.lastElementChild!==_ll)_svg.appendChild(_ll);}
+  const _nearest=ev=>{let b=-1,bd=1e9;const pt=_svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const p=pt.matrixTransform(_svg.getScreenCTM().inverse());C.forEach((c,k)=>{const d=Math.hypot(c.x-p.x,c.y-p.y);if(d<bd){bd=d;b=k}});return b};
   _svg.querySelectorAll('g.c').forEach(g=>{g.onclick=(ev)=>{const k=_nearest(ev);tap(k>=0?k:+g.dataset.i)};g.onkeydown=e=>{if(e.key=='Enter')tap(+g.dataset.i)}});
   _svg.querySelectorAll('g.city-castle, #label-layer .lbl').forEach(g=>{g.onclick=(ev)=>{if(ev)ev.stopPropagation();tap(+g.dataset.i)};g.onkeydown=e=>{if(e.key=='Enter')tap(+g.dataset.i)}});
   $('status').textContent=scene?`${scene[0]}, ${scene[1]+((turn-1)/12|0)}년 ${(turn-1)%12+1}월`+(me?`, ${me}의 땅 ${own.filter(o=>o==me).length}곳`:''):'';
@@ -594,8 +646,8 @@ function idle(){
   sel=fight=null;draw();
   if(!monthSnap)snapMonth();
   const ms=pendingMonthSummary||'';pendingMonthSummary=null;
-  panel(`${ms}<div class="info-line"><b>★ 내 땅:</b> ${C.filter((c,i)=>own[i]==me).map(c=>c.n).join(', ')}</div><div class="sub-muted">내 땅을 눌러 출진하거나 이동하세요.</div>`,btn('게임 방법',()=>help(idle)),btn('이번 달 쉬기',enemy));
-  saveGame();
+  panel(`${ms}<div class="info-line"><b>★ 내 땅:</b> ${C.filter((c,i)=>own[i]==me).map(c=>c.n).join(', ')}</div><div class="sub-muted">내 땅을 눌러 출진하거나 이동하세요.<br>💾 자동 저장: 내 차례 시작(<b>턴 경계</b>)마다 · 전투 중 상태는 저장되지 않음</div>`,btn('게임 방법',()=>help(idle)),btn('이번 달 쉬기',enemy));
+  saveGame(); // v4-8: 자동 저장은 이 지점(내 차례 시작 = 턴 경계)에서만 호출된다. 전투 중 상태는 저장하지 않는다.
   if(!guideDone&&!guideOff)setGuide('tap');
 }
 function tap(i){
@@ -629,11 +681,12 @@ function choose(){
   const mine=own[target]===me,list=mine?at(sel):ready(sel);
   const bs=list.map(g=>btn((pickd.has(g)?'✔ ':'')+tag(g),()=>{pickd.has(g)?pickd.delete(g):pickd.add(g);choose()}));
   const allPicked=list.length>0&&list.every(g=>pickd.has(g));
-  const lordLeaving=!mine&&list.some(g=>g.lord&&pickd.has(g));
-  const emptyWarn=(!mine&&allPicked)?`<div class="warn-line" id="leave-warn">⚠️ ${C[sel].n}에 남는 장수가 없어 빈 땅이 됩니다!${lordLeaving?' 군주가 떠나 수도도 비게 됩니다.':''}</div>`:'';
+  const lordLeaving=list.some(g=>g.lord&&pickd.has(g));
+  // v4-8: 실제 동작과 일치하도록 수정 — 전원 출진/이동해도 성은 빈 땅('-')이 되지 않고 소유는 유지되지만, 방어할 장수가 없는 '무방비' 상태가 된다.
+  const emptyWarn=allPicked?`<div class="warn-line" id="leave-warn">⚠️ ${C[sel].n}에 남는 장수가 없어 <b>무방비</b>가 됩니다! (빈 땅이 되지는 않지만, 다음 적 차례에 방어 없이 그대로 빼앗길 수 있어요.)${lordLeaving?(mine?' 👑 군주가 함께 이동합니다 — 수도도 옮겨진 성으로 바뀝니다.':' 👑 군주가 함께 출진합니다 — 이기면 새 성으로 수도가 옮겨지고, 실패하면 이 성에 남습니다. 포로가 되면 후방에서 새 군주를 옹립합니다.'):''}</div>`:'';
   panel(`<div class="info-line"><b>${C[sel].n} → ${C[target].n}</b> · 장수를 여러 명 고를 수 있어요.</div>${mine?'':'<div class="sub-muted" style="margin-bottom:4px">수비: '+(at(target).map(tag).join(', ')||'없음')+'</div>'}${emptyWarn}`,...bs,
     btn(allPicked?'선택 해제':'모두 선택',()=>{pickd=allPicked?new Set():new Set(list);choose()}),
-    btn(mine?'이동':'출진',()=>{const A=[...pickd];if(mine){A.forEach(g=>g.c=target);say(`${A.length}명 ${C[target].n} 이동`);return enemy()}offerAttack(A,sel,target)},!pickd.size),btn('취소',idle));
+    btn(mine?'이동':'출진',()=>{const A=[...pickd];if(mine){A.forEach(g=>{const fromC=g.c;g.c=target;mLog({t:'move',n:g.n,from:fromC,to:target,f:me});});say(`${A.length}명 ${C[target].n} 이동`);return enemy()}offerAttack(A,sel,target)},!pickd.size),btn('취소',idle));
 }
 function battle(A,from,c,attacking){
   A.sort((a,b)=>b.m-a.m);autoResumeAfterPrisoner=false;
@@ -645,7 +698,7 @@ function battle(A,from,c,attacking){
   draw();
   const rNote=rInfo.ok?`<div class="sub-muted" style="margin:2px 0 4px">🏳️ 퇴각 가능 — ${josaRo((attacking?C[from].n:C[rInfo.dest].n)+( !attacking&&rInfo.empty?'(빈 땅 점령)':''))} 이동</div>`:`<div class="warn-line" id="retreat-block">${RETREAT_BLOCK_MSG} — 퇴각할 수 없습니다.</div>`;
   setGuide('duel');
-  const preTips=`<div class="battle-tips"><b>⚔️ 초보자 전투 안내</b><ul><li>출진한 장수 <b>전원</b>이 일기토 → 병력전 순서로 차례로 싸웁니다.</li><li>일기토를 하지 않으면 아군 전체 장수 병력이 1만씩 줄어요.</li><li>🏳️ 퇴각하면 이번 달 행동이 끝나고 <b>바로 적의 차례</b>가 진행됩니다.</li><li>⛓️ 병력이 0이 된 장수는 20% 확률로 <b>포로</b> — 등용·석방·처형 중 고를 수 있어요.</li><li>🤖 전투 중 <b>자동 전투(2×·4×·⚡즉시)</b>로 빠르게 끝낼 수 있어요.</li></ul></div>`;
+  const preTips=`<div class="battle-tips"><b>⚔️ 초보자 전투 안내</b><ul><li>일기토는 전투마다 <b>한 번</b> — 내 장수 중 <b>한 명</b>을 골라 적 선봉과 1대1 가위바위보로 맞붙습니다.</li><li>일기토를 하지 않으면 아군 전체 장수 병력이 1만씩 줄어요.</li><li>일기토가 끝나면 남은 장수 <b>전원</b>이 선봉부터 차례로 병력전을 치릅니다.</li><li>🏳️ 퇴각하면 이번 달 행동이 끝나고 <b>바로 적의 차례</b>가 진행됩니다.</li><li>⛓️ 병력이 0이 된 장수는 20% 확률로 <b>포로</b> — 등용·석방·처형 중 고를 수 있어요.</li><li>🤖 전투 중 <b>자동 전투(2×·4×·⚡즉시)</b>로 빠르게 끝낼 수 있어요.</li></ul></div>`;
   panel(`<b>일기토!</b> 나설 장수를 고르세요.${preTips}${rNote}`,...mine.map(g=>btn(`${g.n} 무${g.m}`,()=>{
     const a=attacking?g:A[0],d=attacking?fight.D[0]:g;
     fight.duel={a,d,ha:a.m,hd:d.m,maxHa:a.m,maxHd:d.m};fight.lastFx=null;fight.duelEnd=null;show(`상대는 ${(attacking?d:a).n}. 손을 내세요.`);
@@ -747,7 +800,7 @@ let guideDone=(()=>{try{return localStorage.getItem(GUIDE_DONE_KEY)==='1'}catch(
 let guideOff=(()=>{try{return localStorage.getItem(GUIDE_OFF_KEY)==='1'}catch(e){return false}})();
 let guideStep='';
 const GUIDE_STEPS=['tap','target','pick','attack','duel','rps','army'];
-const GUIDE_TEXT={tap:'내 성(★)을 눌러 출진을 준비하세요',target:'밝게 빛나는 이웃 지역을 누르세요',pick:'출진할 장수를 고르고 [출진]을 누르세요',attack:'[⚔️ 맞서 싸우기]를 눌러 전투를 시작하세요',duel:'일기토! 나설 장수를 고르세요 (또는 [일기토 안 함])',rps:'✌️✊✋ 중 하나를 내거나 🤖 자동 전투를 켜세요',army:'병력전! 🤖 자동 전투 + 4×/⚡즉시로 빠르게 끝내요'};
+const GUIDE_TEXT={tap:'내 성(★)을 눌러 출진을 준비하세요',target:'밝게 빛나는 이웃 지역을 누르세요',pick:'출진할 장수를 고르고 [출진]을 누르세요',attack:'[⚔️ 맞서 싸우기]를 눌러 전투를 시작하세요',duel:'일기토! 나설 장수 한 명을 고르세요 (또는 [일기토 안 함])',rps:'✌️✊✋ 중 하나를 내거나 🤖 자동 전투를 켜세요',army:'병력전! 🤖 자동 전투 + 4×/⚡즉시로 빠르게 끝내요'};
 function setGuide(step){if(guideDone||guideOff)return;guideStep=step;renderGuide();}
 function finishGuide(){if(guideDone||guideOff)return;guideDone=true;guideStep='done';try{localStorage.setItem(GUIDE_DONE_KEY,'1')}catch(e){}renderGuide();setTimeout(()=>{if(guideStep==='done'){guideStep='';renderGuide();}},4500);}
 function renderGuide(){
@@ -764,7 +817,7 @@ function ensureLords(){
     if(!own.some(o=>o===f))return;
     if(G.some(g=>g.f===f&&g.lord&&g.c>=0))return;
     const moved=promoteCapital(f,null);
-    if(moved)say(`🏛 ${f} 새 군주 ${moved.lord.n} 옹립 · ${C[moved.city].n} 천도!`);
+    if(moved){say(`🏛 ${f} 새 군주 ${moved.lord.n} 옹립 · ${C[moved.city].n} 천도!`);mLog({t:'lord',f,n:moved.lord.n,c:moved.city});}
   });
 }
 function rollFieldCapture(){return Math.random()<FIELD_CAPTURE_RATE;}
@@ -774,17 +827,21 @@ function aiResolveCapture(g,byF,oldF,city,origC,wasLord){
   const r=Math.random(),joinProb=g.m>=85?0.6:0.4;
   if(r<joinProb){
     g.f=byF;g.c=city;g.t=0;g.lord=false;G.push(g);
+    mLog({t:'cap',n:g.n,from:oldF,to:byF,how:'등용',byAI:true,c:city});
     say(`⛓ ${g.n}${wasLord?'(구 군주)':''}, ${byName}군에 포획·등용`);
     if(oldF===me)toast(`⛓️ 아군 ${g.n}, ${byName}군에 포획되어 등용되었습니다.`);
   }else if(r<joinProb+0.25){
+    mLog({t:'cap',n:g.n,from:oldF,to:null,how:'처형',byAI:true});
     say(`💀 ${g.n}${wasLord?'(구 군주)':''}, ${byName}군에게 처형`);
     if(oldF===me)toast(`💀 아군 ${g.n}, ${byName}군에게 처형되었습니다.`);
   }else if(hasCity(oldF)){
     const dest=nearestOwnCity(oldF,origC,null);
     g.f=oldF;g.c=dest;g.t=0;g.lord=false;G.push(g);
+    mLog({t:'cap',n:g.n,from:oldF,to:oldF,how:'석방',byAI:true,c:dest});
     say(`🕊️ ${g.n}, 적이 석방하여 ${josaRo(C[dest].n)} 복귀`);
     if(oldF===me)toast(`🕊️ 아군 ${g.n}, 적이 석방하여 ${josaRo(C[dest].n)} 복귀했습니다.`);
   }else{
+    mLog({t:'cap',n:g.n,from:oldF,to:null,how:'석방(재야)',byAI:true});
     sendToWild(g);
     say(`🕊️ ${g.n}, 석방되어 재야로`);
     if(oldF===me)toast(`🕊️ 아군 ${g.n}, 석방되어 재야로 돌아갔습니다.`);
@@ -829,20 +886,24 @@ function resolvePrisoner(action){
   const item=prisonerQueue.shift(),g=item.g;
   if(action==='recruit'){
     g.f=me;g.c=item.city;g.t=0;g.lord=false;G.push(g);
+    mLog({t:'cap',n:g.n,from:item.oldF,to:me,how:'등용',c:item.city});
     say(`🤝 ${g.n}, 아군에 등용!`);
     toast(`🤝 ${g.n} 등용 완료`);
   }else if(action==='release'){
     if(hasCity(item.oldF)){
       const dest=nearestOwnCity(item.oldF,item.origC,item.city);
       g.f=item.oldF;g.c=dest;g.t=0;g.lord=false;G.push(g);
+      mLog({t:'cap',n:g.n,from:item.oldF,to:item.oldF,how:'석방',c:dest});
       say(`🕊️ ${g.n}, ${F[item.oldF][0]}군으로 석방 · ${C[dest].n} 복귀`);
       toast(`🕊️ ${g.n} 석방 — ${josaRo(C[dest].n)} 복귀`);
     }else{
+      mLog({t:'cap',n:g.n,from:item.oldF,to:null,how:'석방(재야)'});
       sendToWild(g);
       say(`🕊️ ${g.n}, 석방되어 재야로`);
       toast(`🕊️ ${g.n} 석방 — 재야로`);
     }
   }else if(action==='execute'){
+    mLog({t:'cap',n:g.n,from:item.oldF,to:null,how:'처형'});
     say(`⚔️ ${g.n}, 처형`);
     toast(`⚔️ ${g.n} 처형`);
   }
@@ -859,7 +920,7 @@ function resolvePrisoner(action){
 function retreatZeroTroop(g,fieldCity,isDefender){
   const f=g.f;
   if(!hasCity(f)){
-    G=G.filter(x=>x!==g);sendToWild(g);
+    G=G.filter(x=>x!==g);sendToWild(g);mLog({t:'gone',n:g.n,f,how:'병력 소진·재야'});
     say(`🍃 ${g.n} 부대, 병력 소진 · 갈 곳이 없어 재야로`);
     if(f===me)toast(`🍃 아군 ${g.n}, 병력 소진 후 갈 곳이 없어 재야로 돌아갔습니다.`);
     return null;
@@ -872,7 +933,7 @@ function retreatZeroTroop(g,fieldCity,isDefender){
     else dest=safeRearCity(f,fieldCity);
   }
   if(dest===null||dest===undefined)dest=own[fieldCity]===f?fieldCity:own.findIndex(o=>o===f);
-  g.c=dest;
+  {const fromC=g.c;g.c=dest;if(fromC!==dest)mLog({t:'move',n:g.n,from:fromC,to:dest,f});}
   say(`🏳️ ${g.n} 부대, 병력 소진으로 ${josaRo(C[dest].n)} 퇴각`);
   if(f===me)toast(`🏳️ 아군 ${g.n} 부대, 병력 소진으로 ${josaRo(C[dest].n)} 퇴각했습니다.`);
   return dest;
@@ -883,13 +944,13 @@ function retreatFromCity(c,atkF,attackers){
   const dest=info.dest;
   const movers=G.filter(g=>g.f===f&&g.c===c);
   const capHere=movers.some(g=>g.lord)||!!(fight&&fight.initCapOwner===f);
-  if(info.empty)own[dest]=f;
-  movers.forEach(g=>{g.c=dest;});
+  if(info.empty){own[dest]=f;mLog({t:'city',c:dest,from:'-',to:f});}
+  movers.forEach(g=>{const fromC=g.c;g.c=dest;if(fromC!==dest)mLog({t:'move',n:g.n,from:fromC,to:dest,f});});
   if(atkF&&atkF!==f){
-    own[c]=atkF;
-    if(attackers)attackers.forEach(g=>{if(G.includes(g))g.c=c;});
+    own[c]=atkF;mLog({t:'city',c,from:f,to:atkF});
+    if(attackers)attackers.forEach(g=>{if(G.includes(g)){const fromC=g.c;g.c=c;if(fromC!==c)mLog({t:'move',n:g.n,from:fromC,to:c,f:g.f});}});
   }else{
-    own[c]='-';
+    own[c]='-';mLog({t:'city',c,from:f,to:'-'});
   }
   say(`🏳️ ${C[c].n}에서 퇴각 · ${movers.length?movers.map(g=>g.n).join(', '):'병력'} → ${C[dest].n}${info.empty?'(빈 땅 점령)':''}`);
   if(capHere){
@@ -1295,12 +1356,13 @@ function finish(){
     const lostSet=new Set(fight.capLostFactions||[]);
     if(old!=='-'&&(fight.initCapOwner===old||G.some(g=>g.f===old&&g.lord&&g.c===c)))lostSet.add(old);
     if(f&&f!=='-')own[c]=f;
-    if(old=='-'&&f==me)found.push(c);
+    mLog({t:'city',c,from:old,to:f});
+    if(old==='-'&&f==me)found.push(c);
     at(c).filter(g=>g.f!=f).forEach(g=>{
       const home=safeRearCity(old,c);
-      if(home!==null){g.c=home;}else{captureGeneral(g,f,c);}
+      if(home!==null){const fromC=g.c;g.c=home;if(fromC!==home)mLog({t:'move',n:g.n,from:fromC,to:home,f:g.f});}else{captureGeneral(g,f,c);}
     });
-    A.forEach(g=>g.c=c);
+    A.forEach(g=>{const fromC=g.c;g.c=c;if(fromC!==c)mLog({t:'move',n:g.n,from:fromC,to:c,f:g.f});});
     const wasAnyCap=lostSet.size>0;
     say(`🏯 ${F[f]?.[0]||f}, ${C[c].n}${wasAnyCap?'(수도)':''} 점령`);
     let capMsg='';
@@ -1311,7 +1373,7 @@ function finish(){
       const moved=promoteCapital(lf,c);
       capMsg+=` (수도 함락! ${lf} 전 장수 -1만)`;
       say(`👑 ${lf} 수도 ${C[c].n} 함락! 사기 붕괴로 전 장수 병력 -1만 (${affected}명 감소)`);
-      if(moved)say(`🏛 ${lf} 새 군주 ${moved.lord.n} 옹립 · 후방 ${C[moved.city].n}으로 천도!`);
+      if(moved){say(`🏛 ${lf} 새 군주 ${moved.lord.n} 옹립 · 후방 ${C[moved.city].n}으로 천도!`);mLog({t:'lord',f:lf,n:moved.lord.n,c:moved.city});}
     });
     if(playerWasAtk)showBigResult(true,`${C[c].n} 점령!${capMsg}`);
     else if(playerWasDef)showBigResult(false,`${C[c].n} 함락${capMsg}`);
@@ -1320,6 +1382,7 @@ function finish(){
     if(playerWasAtk)showBigResult(false,`${C[c].n} 공략 실패`);
     else if(playerWasDef)showBigResult(true,`${C[c].n} 수성 성공!`);
   }
+  mLog({t:'battle',c,atk:atkF,def:defF,atkWin,role:playerWasAtk?'atk':(playerWasDef?'def':null),mine:playerWasAtk||playerWasDef});
   ensureLords();
   const adv=()=>{attacking?enemy():next();};
   if(prisonerQueue.length){afterPrisoners=adv;}else adv();
@@ -1355,17 +1418,18 @@ function runAiBattle(f, A, from, c){
   if(fight.D.length){const a=A[0],d=fight.D[0];fight.duel={a,d,ha:a.m,hd:d.m};while(!over1())resolve(Math.random()*3|0)}
   const old=fight.oldOwner,atkWin=!!(fight.A.length&&!fight.D.length);
   if(atkWin){
-    own[c]=f;
+    own[c]=f;mLog({t:'city',c,from:old,to:f});
     at(c).filter(g=>g.f!=f).forEach(g=>{
       const home=adj(c).find(k=>own[k]==old);
-      home!==undefined?g.c=home:captureGeneral(g,f,c);
+      if(home!==undefined){const fromC=g.c;g.c=home;if(fromC!==home)mLog({t:'move',n:g.n,from:fromC,to:home,f:g.f});}else{captureGeneral(g,f,c);}
     });
-    fight.A.forEach(g=>g.c=c);
+    fight.A.forEach(g=>{const fromC=g.c;g.c=c;if(fromC!==c)mLog({t:'move',n:g.n,from:fromC,to:c,f:g.f});});
     say(`🏯 ${F[f][0]}, ${C[c].n} 점령`);
     if(old===me)showBigResult(false,`${C[c].n} 함락`);
   }else{
     say(`${C[c].n} 수성 성공`);
   }
+  mLog({t:'battle',c,atk:f,def:old,atkWin,role:old===me?'def':(f===me?'atk':null),mine:old===me||f===me});
   ensureLords();
   fight=null;
   return null;
@@ -1396,7 +1460,7 @@ function next(){
     const mine=C.map((x,i)=>i).filter(i=>own[i]==me);
     if(Math.random()<.35)found.push(mine[Math.random()*mine.length|0]);
     const k=SC.indexOf(scene),[when,text,run]=EV[k];
-    if(turn==when){run();say(text);draw();asking=true;return panel(`<h2>사건 발생</h2>${text}<br>`,btn('확인',recruit))}
+    if(turn==when){run();mLog({t:'event',text});say(text);draw();asking=true;return panel(`<h2>사건 발생</h2>${text}<br>`,btn('확인',recruit))}
     return recruit();
   }
   const myCities=own.map((o,i)=>o===f?i:-1).filter(i=>i>=0);
@@ -1411,7 +1475,7 @@ function next(){
     if(!gList.length)continue;
     const hop=bfsDistToFront(f,i,frontSet);
     if(hop&&hop.next!==i){
-      gList.forEach(g=>{g.c=hop.next;moved.add(g);});
+      gList.forEach(g=>{const fromC=g.c;g.c=hop.next;moved.add(g);if(fromC!==hop.next)mLog({t:'move',n:g.n,from:fromC,to:hop.next,f});});
       say(`🚩 ${F[f][0]} 병력, ${C[i].n}→${C[hop.next].n} 전선 이동`);
     }
   }
@@ -1426,7 +1490,7 @@ function next(){
       if(!pool.length)break;
       // 빈 땅은 장수 1명씩 쪼개서 빠르게 확장
       const pick=pool.length>1?pool.pop():pool.shift();
-      own[t]=f;pick.c=t;moved.add(pick);
+      const fromC=pick.c;own[t]=f;pick.c=t;moved.add(pick);mLog({t:'city',c:t,from:'-',to:f});if(fromC!==t)mLog({t:'move',n:pick.n,from:fromC,to:t,f});
       say(`🏯 ${F[f][0]}, 빈 땅 ${C[t].n} 점령`);
       if(pool.length===0)break;
     }
@@ -1509,7 +1573,7 @@ function next(){
         threat:Math.max(0,...adj(n).filter(x=>own[x]!==f&&own[x]!=='-').map(x=>sum(ready(x))))
       })).sort((a,b)=>b.threat-a.threat)[0];
       if(allyTarget&&allyTarget.threat>myThreat){
-        pool.forEach(g=>{g.c=allyTarget.n;moved.add(g);});
+        pool.forEach(g=>{const fromC=g.c;g.c=allyTarget.n;moved.add(g);if(fromC!==allyTarget.n)mLog({t:'move',n:g.n,from:fromC,to:allyTarget.n,f});});
         say(`🛡️ ${F[f][0]}, ${C[i].n}→${C[allyTarget.n].n} 전선 지원`);
         break;
       }
@@ -1592,9 +1656,22 @@ function readSave(){
 }
 function saveSummary(o){
   const cities=o.own.filter(x=>x===o.me).length;
-  return `${o.me} · ${o.turn}턴 · ${cities}성`;
+  let when='';
+  if(o.ts){const d=new Date(o.ts);when=` · ${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} 저장`;}
+  return `${o.me} · ${o.turn}턴 · ${cities}성${when}`;
 }
 function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}}
+// === v4-8: 기존 저장 덮어쓰기 전 확인 모달 (취소 시 저장 보존) ===
+function confirmOverwrite(desc,onOk){
+  const m=$('overwrite-modal');
+  if(!m||!readSave()){if(onOk)onOk();return;}
+  $('overwrite-desc').innerHTML=desc;
+  const close=()=>{m.classList.remove('open');$('overwrite-ok').onclick=$('overwrite-cancel').onclick=m.onclick=null;};
+  $('overwrite-ok').onclick=()=>{close();if(onOk)onOk();};
+  $('overwrite-cancel').onclick=()=>{close();toast('기존 저장을 그대로 두었습니다. 이어하려면 첫 화면의 ▶ 이어하기를 누르세요.',3200);};
+  m.onclick=(e)=>{if(e.target===m)close();};
+  m.classList.add('open');
+}
 function continueGame(){
   const o=readSave();
   if(!o){start();return;}
@@ -1607,7 +1684,7 @@ function continueGame(){
     own.forEach(f=>{if(f!=='-'&&!F[f])F[f]=[f,(typeof COL!=='undefined'&&COL[f])||'#7a8a94'];});
     G.forEach(g=>{if(g.f&&g.f!=='-'&&!F[g.f])F[g.f]=[g.f,(typeof COL!=='undefined'&&COL[g.f])||'#7a8a94'];});
     me=o.me;turn=o.turn;found=(o.found||[]).slice();hired=new Set(o.hired||[]);logs=(o.logs||[]).slice();
-    queue=[];sel=null;target=null;pickd=new Set();fight=null;asking=false;monthSnap=null;pendingMonthSummary=null;
+    queue=[];sel=null;target=null;pickd=new Set();fight=null;asking=false;monthSnap=null;pendingMonthSummary=null;monthEvents=[];
     if(typeof closeIntro==='function')closeIntro();
     draw();
   }catch(e){start();return;}
@@ -1622,35 +1699,68 @@ function syncIntroContinue(){
   if(!b){b=document.createElement('button');b.type='button';b.id='intro-continue';b.className='start-btn continue-btn';b.onclick=()=>continueGame();acts.prepend(b);}
   b.textContent=`▶ 이어하기 (${saveSummary(sv)})`;
 }
-// === v4-7: 월 전환 요약 (점령·장수 이동·포로) ===
-let monthSnap=null,pendingMonthSummary=null;
-function snapMonth(){if(!own||!G)return;monthSnap={own:own.slice(),gens:G.map(g=>({n:g.n,m:g.m,f:g.f,c:g.c}))};}
+// === v4-8: 월간 사건 누적 배열(monthEvents) + 월 전환 요약 ===
+// 스냅샷 diff만으로는 같은 달에 점령했다가 다시 빼앗긴 성, 이동 후 돌아온 장수, 포로·등용·전투 결과가 빠지므로
+// 턴 진행 중 일어나는 주요 사건을 monthEvents에 그때그때 누적하고, 월말 요약은 누적 사건 + 스냅샷 diff 보정으로 만든다.
+let monthSnap=null,pendingMonthSummary=null,monthEvents=[];
+function mLog(e){if(monthSnap&&own&&G)monthEvents.push(e);}
+function snapMonth(){if(!own||!G)return;monthSnap={own:own.slice(),gens:G.map(g=>({n:g.n,m:g.m,f:g.f,c:g.c}))};monthEvents=[];}
 function buildMonthSummary(prevTurn){
-  if(!monthSnap||!own||!G)return;
-  const prev=monthSnap;
+  if(!own||!G)return;
+  const prev=monthSnap||{own:own.slice(),gens:G.map(g=>({n:g.n,m:g.m,f:g.f,c:g.c}))};
   const fname=f=>(!f||f==='-')?'공백':((F[f]&&F[f][0])||f);
-  const caps=[];
-  C.forEach((c,i)=>{if(prev.own[i]!==own[i])caps.push(`🏯 ${c.n}: ${fname(prev.own[i])} → ${fname(own[i])}`)});
-  const moves=[],captures=[],newG=[],gone=[];
+  const cname=i=>(C[i]?C[i].n:'?');
+  const ev=(monthEvents||[]).slice();
+  // 1) 성 변화 — 사건 순서대로 소유주 변화를 이어 붙인다 (점령→탈환→재점령도 그대로 표시)
+  const seq=new Map();
+  ev.forEach(e=>{if(e.t==='city'){if(!seq.has(e.c))seq.set(e.c,[e.from]);const s=seq.get(e.c);if(s[s.length-1]!==e.to)s.push(e.to);}});
+  C.forEach((cc,i)=>{if(!seq.has(i)&&prev.own[i]!==own[i])seq.set(i,[prev.own[i],own[i]]);});
+  const caps=[...seq.entries()].filter(([i,s])=>s.length>=2).sort((a,b)=>b[1].length-a[1].length||a[0]-b[0])
+    .map(([i,s])=>{const back=s.length>2&&s[0]===s[s.length-1];return `🏯 ${C[i].n}: ${s.map(fname).join(' → ')}${back?' (탈환)':''}`;});
+  // 2) 장수 이동 — 이동 경로 전체를 누적 (이동 후 돌아온 장수도 경로째 표시)
+  const gpath=new Map();
+  ev.forEach(e=>{if(e.t==='move'){let p=gpath.get(e.n);if(!p){p={path:[e.from],f:e.f};gpath.set(e.n,p);}if(p.path[p.path.length-1]!==e.to)p.path.push(e.to);if(!p.f&&e.f)p.f=e.f;}});
   const prevMap=new Map(prev.gens.map(g=>[g.n,g])),curMap=new Map(G.map(g=>[g.n,g]));
-  G.forEach(g=>{
-    const p=prevMap.get(g.n);
-    if(!p){newG.push(`${g.n}(무${g.m})`);return;}
-    if(p.f!==g.f)captures.push(`${g.n} (${fname(p.f)} → ${fname(g.f)})`);
-    else if(p.c!==g.c)moves.push(`${g.n} (${C[p.c]?C[p.c].n:'?'}→${C[g.c]?C[g.c].n:'?'})`);
-  });
-  prev.gens.forEach(g=>{if(!curMap.has(g.n))gone.push(g.n)});
+  G.forEach(g=>{const p=prevMap.get(g.n);if(p&&!gpath.has(g.n)&&p.f===g.f&&p.c!==g.c)gpath.set(g.n,{path:[p.c,g.c],f:g.f});});
+  const allMoves=[...gpath.entries()].filter(([n,p])=>p.path.length>1)
+    .sort((a,b)=>(b[1].path.length-a[1].path.length)||((b[1].f===me?1:0)-(a[1].f===me?1:0)));
+  const moves=allMoves.map(([n,p])=>{const back=p.path.length>2&&p.path[0]===p.path[p.path.length-1];return `${n} (${p.path.map(cname).join('→')}${back?', 복귀':''})`;});
+  // 3) 포로·등용·처형·석방
+  const recruits=[],exes=[],releases=[];
+  ev.forEach(e=>{if(e.t==='cap'){
+    if(e.how==='등용')recruits.push(`${e.n} (${fname(e.from)} → ${fname(e.to)})`);
+    else if(e.how==='처형')exes.push(`${e.n} (${fname(e.from)})`);
+    else releases.push(`${e.n} (${fname(e.from)})`);
+  }});
+  G.forEach(g=>{const p=prevMap.get(g.n);if(p&&p.f!==g.f&&!ev.some(e=>e.t==='cap'&&e.n===g.n))recruits.push(`${g.n} (${fname(p.f)} → ${fname(g.f)})`);});
+  // 4) 새로 합류·재야로·새 군주
+  const joins=[];ev.forEach(e=>{if(e.t==='join')joins.push(`${e.n}(무${e.m})`);});
+  const wild=[];ev.forEach(e=>{if(e.t==='gone'||(e.t==='cap'&&e.how&&e.how.indexOf('석방(재야)')===0))wild.push(e.n);});
+  prev.gens.forEach(g=>{if(!curMap.has(g.n)&&!ev.some(e=>(e.t==='cap'||e.t==='gone')&&e.n===g.n))wild.push(g.n);});
+  const lords=ev.filter(e=>e.t==='lord').map(e=>`🏛 ${fname(e.f)} 새 군주 ${e.n} 옹립 (${cname(e.c)})`);
+  // 5) 전투 결과
+  const battles=ev.filter(e=>e.t==='battle');
+  const myB=battles.filter(b=>b.mine),otherB=battles.filter(b=>!b.mine);
+  const myBtxt=myB.map(b=>`${C[b.c].n} ${b.atkWin?(b.role==='atk'?'공격 승리':'함락'):(b.role==='atk'?'공격 실패':'수성 성공')}`);
+  // 6) 시나리오 사건
+  const evtexts=ev.filter(e=>e.t==='event').map(e=>e.text);
   const yr=scene?scene[1]+((prevTurn-1)/12|0):0,mo=scene?((prevTurn-1)%12)+1:0;
   const lines=[];
-  if(caps.length)lines.push(`<li><b>성 변화 ${caps.length}곳</b><br>${caps.slice(0,8).join('<br>')}${caps.length>8?`<br>… 외 ${caps.length-8}곳`:''}</li>`);
-  if(captures.length)lines.push(`<li><b>포로·등용 ${captures.length}명</b><br>${captures.slice(0,8).join(', ')}${captures.length>8?` … 외 ${captures.length-8}명`:''}</li>`);
-  if(moves.length)lines.push(`<li><b>장수 이동 ${moves.length}명</b><br>${moves.slice(0,6).join(', ')}${moves.length>6?` … 외 ${moves.length-6}명`:''}</li>`);
-  if(newG.length)lines.push(`<li><b>새로 합류 ${newG.length}명</b>: ${newG.slice(0,8).join(', ')}${newG.length>8?` … 외 ${newG.length-8}명`:''}</li>`);
-  if(gone.length)lines.push(`<li><b>세력에서 이탈 ${gone.length}명</b>: ${gone.slice(0,8).join(', ')}${gone.length>8?` … 외 ${gone.length-8}명`:''}</li>`);
+  if(caps.length)lines.push(`<li><b>🏯 성 변화 ${caps.length}곳</b><br>${caps.slice(0,8).join('<br>')}${caps.length>8?`<br>… 외 ${caps.length-8}곳`:''}</li>`);
+  if(myB.length)lines.push(`<li><b>⚔️ 내 전투 ${myB.length}회</b>: ${myBtxt.slice(0,6).join(' · ')}${myB.length>6?` … 외 ${myB.length-6}회`:''}</li>`);
+  if(otherB.length)lines.push(`<li><b>⚔️ 다른 세력 전투 ${otherB.length}회</b>: 공격 승 ${otherB.filter(b=>b.atkWin).length} · 수성 성공 ${otherB.filter(b=>!b.atkWin).length}</li>`);
+  if(recruits.length)lines.push(`<li><b>⛓️ 포로·등용 ${recruits.length}명</b><br>${recruits.slice(0,8).join(', ')}${recruits.length>8?` … 외 ${recruits.length-8}명`:''}</li>`);
+  if(exes.length)lines.push(`<li><b>⚔️ 처형 ${exes.length}명</b>: ${exes.slice(0,8).join(', ')}</li>`);
+  if(releases.length)lines.push(`<li><b>🕊️ 석방 ${releases.length}명</b>: ${releases.slice(0,8).join(', ')}</li>`);
+  if(moves.length)lines.push(`<li><b>🚶 장수 이동 ${moves.length}명</b><br>${moves.slice(0,8).join(', ')}${moves.length>8?` … 외 ${moves.length-8}명`:''}</li>`);
+  if(joins.length)lines.push(`<li><b>🎉 새로 합류 ${joins.length}명</b>: ${joins.slice(0,8).join(', ')}${joins.length>8?` … 외 ${joins.length-8}명`:''}</li>`);
+  if(wild.length)lines.push(`<li><b>🍃 재야로 ${wild.length}명</b>: ${wild.slice(0,8).join(', ')}</li>`);
+  if(lords.length)lines.push(`<li>${lords.join('<br>')}</li>`);
+  if(evtexts.length)lines.push(`<li><b>📜 사건</b><br>${evtexts.join('<br>')}</li>`);
   const body=lines.length?`<ul>${lines.join('')}</ul>`:'<div>큰 변화 없이 지나간 달이었습니다.</div>';
   const nt=prevTurn+1,nyr=scene?scene[1]+((nt-1)/12|0):0,nmo=((nt-1)%12)+1;
   pendingMonthSummary=`<div class="month-summary" id="month-summary"><h3>📅 ${yr}년 ${mo}월 정산 → ${nyr}년 ${nmo}월 시작</h3>${body}</div>`;
-  say(`📅 ${mo}월 정산: 성 변화 ${caps.length}곳 · 포로·등용 ${captures.length}명 · 장수 이동 ${moves.length}명`);
+  say(`📅 ${mo}월 정산: 성 변화 ${caps.length}곳 · 전투 ${battles.length}회 · 포로·등용 ${recruits.length}명 · 장수 이동 ${moves.length}명`);
   snapMonth();
 }
 start();
@@ -1665,7 +1775,10 @@ $('prisoner-execute').onclick=()=>resolvePrisoner('execute');
 $('reset').onclick=()=>{
   const b=$('reset');clearTimeout(armed);
   if(b.textContent=='처음부터'){b.textContent='한 번 더 누르면 처음부터';armed=setTimeout(()=>b.textContent='처음부터',3000);return}
-  b.textContent='처음부터';clearSave();start();
+  b.textContent='처음부터';
+  const sv=readSave();
+  if(sv){confirmOverwrite(`기존 저장: <b>${saveSummary(sv)}</b><br>저장을 지우고 처음 화면으로 돌아갑니다.`,()=>{clearSave();start();});}
+  else{clearSave();start();}
 };
 
 // --- v1 BGM & Opening Intro Engine ---
