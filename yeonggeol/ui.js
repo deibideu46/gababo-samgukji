@@ -943,6 +943,8 @@
     UI.modal(html, { cls: 'atk-modal' });
     UI.bindModal(function (ev) {
       const b = ev.target.closest('[data-atk]'); if (!b || b.disabled) return;
+      const gchk = C.canAttackCastle(b.dataset.from, b.dataset.atk);
+      if (!gchk.ok) { UI.toast(gchk.why); return; }
       UI.closeModal(); openDeploy({ kind: 'castle', castleId: b.dataset.atk, fromCity: b.dataset.from });
     });
   }
@@ -970,6 +972,11 @@
   function openDeploy(cfg) {
     const kind = cfg.kind || 'castle';
     const S0 = C.state();
+    // v4.3 — 도로로 이어져 있지 않은 성은 공격 출진 자체를 막고 안내
+    if (kind === 'castle' && cfg.fromCity) {
+      const g = C.canAttackCastle(cfg.fromCity, cfg.castleId);
+      if (!g.ok) { C.sfx('error'); UI.toast(g.why); return; }
+    }
     let fromCity = cfg.fromCity || null;
     if (kind === 'castle' && !fromCity) {
       // 출격 성 미지정 → 목표 적성과 도로로 이어진 아군 성 중 주둔 장수가 있는 곳 우선

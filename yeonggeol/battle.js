@@ -272,6 +272,10 @@
     if (kind === 'castle') {
       targetCastle = cfg.castleId;
       fromCity = cfg.fromCity || null;
+      if (fromCity) {
+        const ag = C.canAttackCastle(fromCity, targetCastle);
+        if (!ag.ok) { toast(ag.why); return; }
+      }
       mapKey = V3.fieldMapForCastle(targetCastle);
       stage = 'field';
       const cd = C.castleDef(targetCastle);

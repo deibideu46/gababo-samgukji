@@ -577,6 +577,16 @@
     const pcs = Core.playerCastles(); if (!pcs.length) return null;
     return pcs.slice().sort(function (a, b) { return (YG.SIZES[b.size].rank - YG.SIZES[a.size].rank) || (YG.CASTLES.indexOf(a) - YG.CASTLES.indexOf(b)); })[0].id;
   };
+  // v4.3 — 성 공격은 도로(adj)로 실제로 이어진 인접한 성만 가능 (남해↔건녕 같은 비인접 도약 금지)
+  Core.canAttackCastle = function (fromCity, toCastle) {
+    if (!S) return { ok: false, why: '게임 상태가 없습니다' };
+    const a = fromCity ? YG.castleById[fromCity] : null, b = toCastle ? YG.castleById[toCastle] : null;
+    if (!a || !b) return { ok: false, why: '없는 성입니다' };
+    if (fromCity === toCastle || a.adj.indexOf(toCastle) < 0) return { ok: false, why: Core.josaFix(b.name + '은(는) ' + a.name + '과(와) 이어져 있지 않아 공격할 수 없습니다') };
+    if (S.castles[fromCity].owner !== S.playerFaction) return { ok: false, why: a.name + '은(는) 아군 성이 아닙니다' };
+    if (S.castles[toCastle].owner === S.playerFaction) return { ok: false, why: b.name + '은(는) 이미 아군 성입니다' };
+    return { ok: true };
+  };
   // v3.2 — 출격/수비 후보: 성(땅)별 주둔 장수만
   // v4.3 — 토벌 의뢰도 의뢰가 들어온 마을(성, request.castleId)에 주둔한 장수만 출전 (공략·수비와 동일 규칙)
   Core.deployCandidates = function (kind, castleId, fromCity) {
@@ -2740,6 +2750,12 @@
         if (d > maxEdge) { maxEdge = d; maxPair = c.name + '↔' + o.name; }
       }); });
       ok(maxEdge <= 23, 'v4.3 전체 도로 최장 거리 ' + maxEdge.toFixed(1) + ' (' + maxPair + ') — 남해↔건녕 40.3 삭제 후 최장은 무릉↔건녕/대현↔북평 수준');
+      Core.newGame('220', 'sunquan');
+      const atkBad = Core.canAttackCastle('nanhai', 'jianning');
+      const atkBad2 = Core.canAttackCastle('xiangyang', 'jianning');
+      const atkOk = Core.canAttackCastle('xiangyang', 'wancheng');
+      ok(!atkBad.ok && atkBad.why.indexOf('이어져 있지 않아 공격할 수 없습니다') >= 0 && !atkBad2.ok && atkOk.ok,
+        'v4.3 비인접 성 공격 거부 안내: "' + atkBad.why + '" · 인접 적성(양양→완)은 허용');
       // (3) 전 시나리오 빈땅(무소유 성 · 주둔 0명 성) 0곳
       let blankOwn = [], blankGarr = [];
       YG.SCENARIOS.forEach(function (sc) {
