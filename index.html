@@ -538,7 +538,7 @@ html[data-orient="landscape"] .side{flex:0 0 56%;width:56%;height:100%;max-heigh
 <div id="more-menu" class="more-menu" hidden>
   <button type="button" id="map-zoom-btn">🔍 지도 확대</button>
   <button type="button" id="intro-replay">🎬 오프닝 보기</button>
-  <button type="button" id="bgm-toggle">🔊 음악 켜기</button>
+  <button type="button" id="bgm-toggle">🔇 음악 켜기</button>
   <button type="button" id="top-net-btn">⚔️ 네트워크 대전</button>
   <button type="button" id="log-open">📜 기록</button>
   <button type="button" id="help-open">📖 게임 방법</button>
@@ -551,7 +551,7 @@ html[data-orient="landscape"] .side{flex:0 0 56%;width:56%;height:100%;max-heigh
     <div id="log" title="눌러서 기록 보기"></div>
   </div>
 </div>
-<footer class="footer-bar"><span class="version-tag">v2-21</span><div class="inv-bar" id="inv-bar"></div><button id="reset">처음부터</button></footer>
+<footer class="footer-bar"><span class="version-tag">v2-22</span><div class="inv-bar" id="inv-bar"></div><button id="reset">처음부터</button></footer>
 <div id="shop-modal" role="dialog" aria-modal="true" aria-label="가바보삼국지 상점">
   <div class="shop-card">
     <div class="shop-head"><h2>🛒 군량·책략 상점</h2><button type="button" class="shop-close" id="shop-close">닫기</button></div>
@@ -2032,49 +2032,88 @@ $('reset').onclick=()=>{
 $('overwrite-cancel').onclick=()=>{closeOverwriteModal();const p=pendingNewGame;pendingNewGame=null;if(p&&p.onCancel)p.onCancel();};
 $('overwrite-ok').onclick=()=>{closeOverwriteModal();const p=pendingNewGame;pendingNewGame=null;if(p&&p.proceed)p.proceed();};
 
-// --- v1 BGM & Opening Intro Engine ---
+// --- v1 BGM & Opening Intro Engine (v2-22: 즉시 재생 시도 · 첫 터치 원샷 언락 · 정직한 버튼 상태) ---
 const BGM_SRC = {
   title: './bgm-title.mp3',
   map: './bgm-map.mp3',
   battle: './bgm-battle.mp3'
 };
+const BGM_MUTE_KEY = 'gababo_bgm_muted_v1';
 const bgmAudio = new Audio();
 bgmAudio.loop = true;
 bgmAudio.preload = 'auto';
 bgmAudio.volume = 0.42;
-let bgmEnabled = true;
+let bgmEnabled = (()=>{try{return localStorage.getItem(BGM_MUTE_KEY)!=='1'}catch(e){return true}})();
 let bgmCurrent = '';
 let bgmUnlocked = false;
+let bgmPlaying = false;
+let bgmIntroSync = null;
 
+function bgmNow(){ return (typeof fight!=='undefined'&&fight) ? 'battle' : (me ? 'map' : 'title'); }
 function updateBgmBtn(){
   const b = $('bgm-toggle');
   if(!b) return;
-  b.textContent = bgmEnabled ? '🔊 음악 켜기' : '🔇 음악 끄기';
-  b.classList.toggle('off', !bgmEnabled);
+  if(!bgmEnabled){
+    b.textContent = '🔇 음악 꺼짐';
+    b.title = '누르면 음악을 켭니다';
+    b.setAttribute('aria-pressed','false');
+    b.classList.add('off');
+  } else if(bgmPlaying){
+    b.textContent = '🔊 음악 끄기';
+    b.title = '음악 재생 중 · 누르면 끕니다';
+    b.setAttribute('aria-pressed','true');
+    b.classList.remove('off');
+  } else {
+    b.textContent = '🔇 음악 켜기';
+    b.title = bgmUnlocked ? '음악을 재생할 수 없습니다 · 눌러서 다시 시도' : '브라우저가 자동 재생을 막고 있습니다 · 화면을 터치하면 재생됩니다';
+    b.setAttribute('aria-pressed','false');
+    b.classList.add('off');
+  }
+  if(bgmIntroSync) bgmIntroSync();
+}
+function setBgmMuted(muted){
+  bgmEnabled = !muted;
+  try{ localStorage.setItem(BGM_MUTE_KEY, muted ? '1' : '0'); }catch(e){}
+  updateBgmBtn();
 }
 function playBgm(kind){
-  if(!BGM_SRC[kind]) return;
-  bgmCurrent = kind;
-  if(!bgmEnabled || !bgmUnlocked) return;
-  if(!bgmAudio.src.endsWith(BGM_SRC[kind].slice(2))){
-    bgmAudio.src = BGM_SRC[kind];
+  if(kind && BGM_SRC[kind]) bgmCurrent = kind;
+  if(!bgmCurrent) bgmCurrent = bgmNow();
+  const src = BGM_SRC[bgmCurrent];
+  if(!src || !bgmEnabled) return;
+  if(!bgmAudio.src.endsWith(src.slice(2))) bgmAudio.src = src;
+  let p;
+  try{ p = bgmAudio.play(); }catch(e){ bgmPlaying = false; updateBgmBtn(); return; }
+  if(p && typeof p.then === 'function'){
+    updateBgmBtn();
+    p.then(()=>{ bgmUnlocked = true; bgmPlaying = !bgmAudio.paused; updateBgmBtn(); })
+     .catch(()=>{ bgmPlaying = false; updateBgmBtn(); });
+  } else {
+    bgmPlaying = !bgmAudio.paused;
+    updateBgmBtn();
   }
-  bgmAudio.play().catch(()=>{});
 }
+bgmAudio.addEventListener('playing', ()=>{ bgmPlaying = true; updateBgmBtn(); });
+bgmAudio.addEventListener('pause', ()=>{ bgmPlaying = false; updateBgmBtn(); });
 function unlockBgm(kind){
   bgmUnlocked = true;
-  if(kind) bgmCurrent = kind;
-  if(bgmEnabled && bgmCurrent) playBgm(bgmCurrent);
+  if(kind && BGM_SRC[kind]) bgmCurrent = kind;
+  if(!bgmCurrent) bgmCurrent = bgmNow();
+  if(bgmEnabled && !bgmPlaying) playBgm(bgmCurrent);
+  else updateBgmBtn();
 }
 $('bgm-toggle').onclick = () => {
-  bgmEnabled = !bgmEnabled;
   bgmUnlocked = true;
-  updateBgmBtn();
-  if(bgmEnabled){
-    playBgm(bgmCurrent || (fight ? 'battle' : (me ? 'map' : 'title')));
-  }else{
+  if(!bgmEnabled){
+    setBgmMuted(false);
+    playBgm(bgmCurrent || bgmNow());
+  } else if(bgmPlaying){
+    setBgmMuted(true);
     bgmAudio.pause();
+  } else {
+    playBgm(bgmCurrent || bgmNow());
   }
+  updateBgmBtn();
 };
 updateBgmBtn();
 
@@ -2101,14 +2140,15 @@ function tryPlayIntroSound(fromUser){
   if(fromUser) introUserMuted = false;
   introVid.muted = false;
   introVid.volume = 0.7;
-  const p = introVid.play();
+  let p;
+  try{ p = introVid.play(); }catch(e){ p = null; }
   if(p && typeof p.then === 'function'){
     syncIntroVidBtn();
     p.then(()=>{ syncIntroVidBtn(); })
      .catch(()=>{
        if(!fromUser){
          introVid.muted = true;
-         introVid.play().catch(()=>{});
+         try{ introVid.play().catch(()=>{}); }catch(e){}
        }
        syncIntroVidBtn();
      });
@@ -2119,7 +2159,7 @@ function tryPlayIntroSound(fromUser){
 function closeIntro(){
   introOv.classList.add('hide');
   introVid.pause();
-  unlockBgm(fight ? 'battle' : (me ? 'map' : 'title'));
+  unlockBgm(bgmNow());
 }
 $('intro-start').onclick = closeIntro;
 syncIntroContinue();
@@ -2133,17 +2173,26 @@ introSoundBtn.onclick = (e) => {
     syncIntroVidBtn();
   }
 };
-function unlockIntroOnGesture(e){
-  if(introUserMuted) return;
-  if(e && e.target && (e.target.id === 'intro-sound-btn' || e.target.id === 'intro-start')) return;
-  if(!introOv.classList.contains('hide') && (introVid.muted || introVid.paused)){
-    tryPlayIntroSound(false);
-  } else if(!bgmUnlocked && introOv.classList.contains('hide')){
-    unlockBgm(fight ? 'battle' : (me ? 'map' : 'title'));
+// 첫 사용자 제스처(화면 아무 곳이나 첫 터치·클릭·키)에서 즉시 소리 언락.
+// 한 번 실패해도 실제 재생이 확인될 때까지 다음 제스처에서 다시 시도한다.
+// 사용자가 직접 음악을 끈 상태(bgmEnabled=false)라면 강제로 다시 켜지 않는다.
+function unlockAudioOnGesture(e){
+  const t = e && e.target;
+  if(t && t.closest && t.closest('#bgm-toggle, #intro-sound-btn, #intro-start')) return; // 각 버튼이 직접 처리
+  const introVisible = !introOv.classList.contains('hide');
+  if(introVisible){
+    if(!introUserMuted && bgmEnabled && (introVid.muted || introVid.paused)) tryPlayIntroSound(false);
+  } else if(bgmEnabled && !bgmPlaying){
+    unlockBgm(bgmNow());
   }
 }
 ['pointerdown','touchstart','click','keydown'].forEach(ev => {
-  document.addEventListener(ev, unlockIntroOnGesture, {capture:true, passive:true});
+  document.addEventListener(ev, unlockAudioOnGesture, {capture:true, passive:true});
+});
+document.addEventListener('visibilitychange', () => {
+  if(document.hidden || !bgmEnabled) return;
+  if(!introOv.classList.contains('hide')) return;
+  if(!bgmPlaying) playBgm(bgmCurrent || bgmNow());
 });
 const introShade = introOv.querySelector('.intro-shade');
 function restartIntroTitle(){
@@ -2160,10 +2209,14 @@ $('intro-replay').onclick = () => {
   introOv.classList.remove('hide');
   restartIntroTitle();
   introVid.currentTime = 0;
-  tryPlayIntroSound(false);
+  if(bgmEnabled) tryPlayIntroSound(true);
+  else { introVid.muted = true; syncIntroVidBtn(); try{ introVid.play().catch(()=>{}); }catch(e){} }
 };
-// Attempt immediate unmuted playback on launch
-tryPlayIntroSound(false);
+// 페이지 로드 즉시 BGM 준비·재생 시도 (인트로가 떠 있으면 인트로 영상 소리가 먼저 담당)
+bgmCurrent = bgmNow();
+if(introOv.classList.contains('hide')) playBgm(bgmCurrent);
+if(bgmEnabled){ tryPlayIntroSound(false); }
+else { introVid.muted = true; try{ introVid.play().catch(()=>{}); }catch(e){} syncIntroVidBtn(); } // 음악 꺼짐 상태에서도 오프닝 영상은 무음 재생
 
 // === Monetization & StoreBridge SDK Adapter (v2-5) ===
 const IS_PRO_EDITION = new URLSearchParams(location.search).get('edition') === 'pro';
