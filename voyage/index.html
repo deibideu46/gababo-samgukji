@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>가바보대항해</title>
-<!-- 가바보대항해 v94 — Map-First 오버레이 UI: 지도가 화면 전체(100dvh) 배경 · 상단 표시줄/하단 탭바/줌 컨트롤 반투명 오버레이 · 세로=접이식 바텀시트(항구 도착 시 자동 열림, 출항 시 자동 접힘, ✕/탭 재클릭/지도 탭으로 닫기) · 가로=우측 접이식 오버레이 패널 · 해전판 전투 그리드 풀폭 확대 · 주점 등 전 탭 페이지 상태 유지 · 출항 지역 탭 빈 목록 수정 · 실제 지도 아트 픽셀 기반 바다 마스크(0.5° 720×376)로 116항구 정박 앵커 보정 + 경로 육지 관통 0 · 핀치줌/드래그 패닝 가드 · v93 시각 스타일·voyage5 저장 100% 보존 · (이전 v93) 지도 가독성 전면 개편: 절차형 미니어처 항구 아이콘(지역 양식 변주·수도 대형화) · 굵은 흰 글자+진한 갈색 외곽선 라벨(자동 겹침 회피) · 밝은 지중해빛 바다·연청 여울·고대비 육지 지도(world-v93.jpg) · 굵은 점선 항로(외곽선) · 나침반·바다 이름·컴팩트 줌 컨트롤 · 기본 시작 줌 확대(지중해) · v92 무스크롤/가로세로 전환/교역·첫 항해·해전·voyage5 저장 100% 보존 -->
+<!-- 가바보대항해 v95 — 몰입형 화면(신혼집·발견물·스토리·결혼) 자동 집중 모드(세로 86dvh 바텀시트·가로 중앙 2단 집중 카드·페이지 분할 없음·이미지 원형 비율 유지 object-fit:contain·텍스트 잘림 0) · 타 게임명 언급 전면 삭제(흡혈귀 등 순수 게임 세계관 텍스트) · (이전 v94) Map-First 오버레이 UI: 지도가 화면 전체(100dvh) 배경 · 상단 표시줄/하단 탭바/줌 컨트롤 반투명 오버레이 · 세로=접이식 바텀시트(항구 도착 시 자동 열림, 출항 시 자동 접힘, ✕/탭 재클릭/지도 탭으로 닫기) · 가로=우측 접이식 오버레이 패널 · 해전판 전투 그리드 풀폭 확대 · 주점 등 전 탭 페이지 상태 유지 · 출항 지역 탭 빈 목록 수정 · 실제 지도 아트 픽셀 기반 바다 마스크(0.5° 720×376)로 116항구 정박 앵커 보정 + 경로 육지 관통 0 · 핀치줌/드래그 패닝 가드 · v93 시각 스타일·voyage5 저장 100% 보존 · (이전 v93) 지도 가독성 전면 개편: 절차형 미니어처 항구 아이콘(지역 양식 변주·수도 대형화) · 굵은 흰 글자+진한 갈색 외곽선 라벨(자동 겹침 회피) · 밝은 지중해빛 바다·연청 여울·고대비 육지 지도(world-v93.jpg) · 굵은 점선 항로(외곽선) · 나침반·바다 이름·컴팩트 줌 컨트롤 · 기본 시작 줌 확대(지중해) · v92 무스크롤/가로세로 전환/교역·첫 항해·해전·voyage5 저장 100% 보존 -->
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#10273c">
 <meta name="claude:search" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
 <meta name="description" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
@@ -672,6 +672,77 @@ html[data-orient="portrait"] #panel{padding:0 8px 5px}
 #slot-overlay{z-index:91}
 #ending-overlay{z-index:92}
 #recruit-overlay{z-index:95}
+
+/* ================= v95: 몰입형 화면 집중 모드 (신혼집·발견물·스토리·결혼) =================
+   .focus-view = 몰입 화면 열림 · #side.focus = 세로 86dvh 바텀시트 / 가로 중앙 2단 집중 카드
+   이미지는 object-fit:contain(원형 비율 유지, 잘림 0), 페이지 분할(paginatePanel) 없음 */
+html[data-orient] #side.focus{height:86dvh;max-height:86dvh;min-height:0;border-top:2px solid var(--gold);border-radius:16px 16px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden;padding:0}
+#panel.fx{display:block;flex:1 1 auto;min-height:0;padding:0 8px 6px;overflow:hidden;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+#panel.fx .fx-grid{display:flex;flex-direction:column;height:100%;min-height:0;gap:5px}
+#panel.fx .fx-art{position:relative;flex:0 0 auto;height:34dvh;min-height:80px;border-radius:12px;overflow:hidden;border:2px solid #b8943f;background:radial-gradient(circle at 50% 42%,#183650 0%,#0a1a2c 62%,#050e18 100%);box-shadow:0 4px 14px rgba(0,0,0,.45),inset 0 0 26px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+#panel.fx .fx-art img{display:block;width:100%;height:100%;object-fit:contain;object-position:center center}
+#panel.fx .fx-badge{position:absolute;top:6px;left:6px;z-index:2;background:rgba(8,14,22,.86);color:#ffe47a;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:800;border:1px solid #ffd24d;letter-spacing:.01em;line-height:1.4}
+#panel.fx .fx-side{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:4px}
+#panel.fx .fx-main{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden}
+#panel.fx .fx-main h2{font-size:15.5px;font-weight:900;color:#ffe08a;margin:0 0 3px;display:flex;align-items:center;gap:5px;line-height:1.25}
+#panel.fx .fx-main p{margin:2px 0 4px;line-height:1.5;font-size:13px;color:#f6eddc}
+#panel.fx .fx-meta{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12.5px;line-height:1.3;color:#f4e8cd}
+#panel.fx .fx-meta span{color:#f4c96b;font-weight:800;white-space:nowrap}
+#panel.fx .fx-bar{height:7px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;margin:3px 0 5px}
+#panel.fx .fx-bar i{display:block;height:100%;background:linear-gradient(90deg,#d86a7c,#f4c96b);border-radius:99px}
+#panel.fx .fx-quote{display:flex;gap:8px;align-items:flex-start;background:rgba(42,26,14,.36);border:1px solid #c9a96e;border-radius:10px;padding:6px 8px;line-height:1.45;font-size:12.5px}
+#panel.fx .fx-quote>img{width:52px;height:66px;object-fit:cover;object-position:top center;border-radius:8px;border:2px solid #b8892d;flex:0 0 auto}
+#panel.fx .fx-qtx{flex:1 1 auto;min-width:0}
+#panel.fx .fx-qtx small{font-size:11.5px;line-height:1.35;color:var(--v92-sub)}
+#panel.fx .fx-reply{margin:3px 0 0;padding:5px 9px;border-radius:8px;background:rgba(230,190,99,.14);border:1px solid rgba(230,190,99,.38);font-size:12.5px;line-height:1.4}
+#panel.fx .fx-family{font-size:12.5px;line-height:1.4;color:#f0e6cf;margin-top:4px}
+#panel.fx .fx-lines{font-size:12.5px;line-height:1.45}
+#panel.fx .fx-lines small{font-size:11.5px;line-height:1.4}
+#panel.fx .fx-btns{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:4px;margin-top:auto}
+#panel.fx .fx-btns>button{flex:1 1 calc(50% - 2px);min-width:0;margin:0;text-align:center!important;min-height:36px;padding:4px 6px;font-size:12.5px;line-height:1.2;white-space:normal;word-break:keep-all}
+#panel.fx .fx-btns>button.fx-wide{flex:1 1 100%}
+#panel.fx .fx-btns>button:disabled{opacity:.42}
+/* 가로: 중앙 집중 카드 · 좌 이미지 / 우 대사·선택지 2단 */
+html[data-orient="landscape"] #side.focus{left:50%;right:auto;top:calc(var(--topbar-h) + 3px);bottom:calc(var(--navh) + 3px);width:min(96vw,820px);max-height:none;height:auto;transform:translateX(-50%);border:1.5px solid var(--v92-gold2);border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.65)}
+html[data-orient="landscape"] #side.focus.closed{transform:translate(-50%,calc(100% + 48px));opacity:0;pointer-events:none}
+html[data-orient="landscape"] #side.focus #sheethead{height:14px}
+html[data-orient="landscape"] #side.focus #sheetclose{min-height:18px!important;top:-2px}
+html[data-orient="landscape"] #panel.fx{padding:0 8px 5px}
+html[data-orient="landscape"] #panel.fx .fx-grid{flex-direction:row;gap:8px;height:100%}
+html[data-orient="landscape"] #panel.fx .fx-art{flex:0 0 37%;min-width:0;height:100%;max-height:none}
+html[data-orient="landscape"] #panel.fx .fx-side{flex:1 1 auto;min-width:0;min-height:0;gap:3px}
+html[data-orient="landscape"] #panel.fx .fx-main{flex:1 1 auto;min-height:0;overflow-y:auto}
+html[data-orient="landscape"] #panel.fx .fx-main h2{font-size:13.5px;margin-bottom:2px}
+html[data-orient="landscape"] #panel.fx .fx-main p{font-size:12px;line-height:1.4;margin:1px 0 3px}
+html[data-orient="landscape"] #panel.fx .fx-meta{font-size:11.5px}
+html[data-orient="landscape"] #panel.fx .fx-quote{padding:4px 6px;font-size:12px;line-height:1.35;gap:6px}
+html[data-orient="landscape"] #panel.fx .fx-quote>img{width:40px;height:50px}
+html[data-orient="landscape"] #panel.fx .fx-qtx small{font-size:11px;line-height:1.25}
+html[data-orient="landscape"] #panel.fx .fx-family,#panel.fx .fx-lines{font-size:12px}
+html[data-orient="landscape"] #panel.fx .fx-btns{margin-top:0}
+html[data-orient="landscape"] #panel.fx .fx-btns>button{flex:1 1 calc(33.33% - 3px);min-height:30px;font-size:11.5px;padding:2px 5px}
+html[data-orient="landscape"] #panel.fx .fx-btns>button.fx-wide{flex:1 1 100%}
+/* 내용이 많은 상태(사랑의 결실+대사 등) 자동 압축 */
+#panel.fx.fx-tight .fx-grid{gap:3px}
+#panel.fx.fx-tight .fx-art{height:28dvh}
+#panel.fx.fx-tight .fx-quote{padding:4px 6px;font-size:12px;line-height:1.38}
+#panel.fx.fx-tight .fx-qtx small{font-size:10.5px;line-height:1.28}
+#panel.fx.fx-tight .fx-btns{gap:3px}
+#panel.fx.fx-tight .fx-btns>button{min-height:32px;font-size:12px;padding:3px 5px}
+#panel.fx.fx-tight2 .fx-art{height:24dvh}
+#panel.fx.fx-tight2 .fx-qtx small{display:none}
+#panel.fx.fx-tight2 .fx-family{font-size:11.5px}
+#panel.fx.fx-tight2 .fx-btns>button{min-height:30px;font-size:11.5px}
+html[data-orient="landscape"] #panel.fx.fx-tight .fx-art{height:100%}
+html[data-orient="landscape"] #panel.fx.fx-tight2 .fx-art{height:100%}
+html[data-orient="landscape"] #panel.fx.fx-tight .fx-main p{font-size:11.5px}
+html[data-orient="landscape"] #panel.fx.fx-tight2 .fx-main p{font-size:11px;line-height:1.32}
+html[data-orient="landscape"] #panel.fx.fx-tight2 .fx-main h2{font-size:12.5px}
+html[data-orient="landscape"] #panel.fx.fx-tight2 .fx-quote{padding:2px 5px;line-height:1.28}
+html[data-orient="landscape"] #panel.fx.fx-tight2 .fx-btns>button{min-height:26px;font-size:11px;padding:1px 4px}
+html[data-orient="landscape"] #panel.fx.fx-tight2 .fx-bar{margin:1px 0 3px}
+html[data-orient="landscape"] #panel.fx.fx-tight2 .fx-family{font-size:11px;line-height:1.3;margin-top:1px}
+html[data-orient="landscape"] #panel.fx.fx-tight2 .fx-reply{padding:3px 6px;font-size:11px;line-height:1.3}
 </style></head><body>
 <script>try{var _vo=localStorage.getItem("voyage_orient");document.documentElement.setAttribute("data-orient",(_vo==="portrait"||_vo==="landscape")?_vo:(window.innerWidth>window.innerHeight?"landscape":"portrait"));}catch(e){document.documentElement.setAttribute("data-orient","portrait");}</script>
 <div id="intro-overlay">
@@ -683,7 +754,7 @@ html[data-orient="portrait"] #panel{padding:0 8px 5px}
     <p id="intro-sub">바람을 타고 세계의 항구를 누비세요</p>
   </div>
   <div id="intro-content">
-    <div id="intro-ver">버전 v94</div>
+    <div id="intro-ver">버전 v95</div>
     <div id="audio-hint" aria-live="polite">🔈 터치하면 음악이 시작돼요</div>
     <button id="btn-continue" class="intro-btn primary">이어하기</button>
     <button id="btn-new-start" class="intro-btn secondary">새 게임 시작</button>
@@ -806,7 +877,7 @@ const EXTRA_PORTS=[
 ];
 EXTRA_PORTS.forEach(p=>PORTS.push(p));
 
-// === 대항해시대 오리진 공식 지도 추가 40개 항구 (총 109개!) ===
+// === 먼바다 항구 40곳 추가 (총 109개!) ===
 const UWOGL_PORTS=[
   // 유럽·북해·발트해 (16)
   ['포르투',-8.6,41.1,[0,1,2,3]],['히혼',-5.7,43.5,[0,1,4,5]],['보르도',-0.6,44.8,[0,1,2,3]],
@@ -1582,10 +1653,49 @@ function repaginatePanel(p){
 }
 function panelFit(){
   const p=$('panel'); if(!p) return;
+  if(p.classList.contains('fx')){ focusFit(); return; }
   if(panelOverflow(p)){
     if(p.querySelector('#panel-pager')) repaginatePanel(p); else paginatePanel(p);
   }
   try{fitMap();}catch(e){}
+}
+// ===== v95: 몰입형 화면 집중 모드 — 신혼집·발견물·스토리·결혼 =====
+let FOCUS_MODE=false;
+function focusModeOff(){
+  FOCUS_MODE=false; de.classList.remove('focus-view');
+  const sd=$('side'); if(sd) sd.classList.remove('focus');
+  const p=$('panel'); if(p) p.classList.remove('fx','fx-tight','fx-tight2');
+}
+function focusFit(){
+  const p=$('panel'); if(!p||!p.classList.contains('fx')) return;
+  p.classList.remove('fx-tight','fx-tight2');
+  const over=()=>{
+    if(p.scrollHeight>p.clientHeight+1) return true;
+    const m=p.querySelector('.fx-main');
+    if(m&&m.scrollHeight>m.clientHeight+1) return true;
+    return false;
+  };
+  let guard=0;
+  while(over()&&guard<2){ p.classList.add(guard===0?'fx-tight':'fx-tight2'); guard++; }
+  try{fitMap();}catch(e){}
+}
+function focusPanel(artHtml, mainHtml, btns, opts){
+  const p=$('panel'); if(!p) return p;
+  opts=opts||{};
+  p.className='fx'+(opts.cls?' '+opts.cls:''); p.style.minHeight='';
+  p.innerHTML='<div class="fx-grid"><div class="fx-art">'+artHtml+'</div><div class="fx-side"><div class="fx-main">'+mainHtml+'</div><div class="fx-btns"></div></div></div>';
+  const pb=p.querySelector('.fx-btns');
+  (btns||[]).forEach(b=>{const t=b[0],f=b[1],off=b[2],wide=b[3];const el=document.createElement('button');el.type='button';el.textContent=t;el.onclick=f;el.disabled=!!off;if(wide)el.className='fx-wide';pb.append(el);});
+  panelKeyCur=panelKeyOf(p);
+  FOCUS_MODE=true; de.classList.add('focus-view'); const sd=$('side'); if(sd) sd.classList.add('focus');
+  if(!SHEET_HOLD)openSheet();
+  if(typeof renderHud==='function')renderHud();
+  if(typeof updateScene==='function')updateScene();
+  focusFit();
+  requestAnimationFrame(()=>{ try{focusFit();}catch(e){} });
+  updateNavOn();
+  if(typeof B!=='undefined'&&B)requestAnimationFrame(()=>{try{bdraw()}catch(e){}});
+  return p;
 }
 function panelKeyOf(p){
   const h=p.querySelector('h2'); let k=h?h.textContent.trim():'';
@@ -1595,6 +1705,7 @@ function panelKeyOf(p){
 }
 function setPanelHtml(html,btns,cls){
   const p=$('panel'); if(!p) return p;
+  if(FOCUS_MODE||p.classList.contains('fx')) focusModeOff();
   p.className=cls||''; p.style.minHeight='';
   p.innerHTML='<div class="pbody">'+html+'</div><div class="pbtns"></div>';
   const pb=p.querySelector('.pbtns');
@@ -1614,10 +1725,10 @@ function renderHud(){
   const el=$('stat');if(!el)return;
   const chip=(ic,val,cls)=>`<span class="chip${cls?' '+cls:''}"><span class="ic">${ic}</span><span class="val">${val}</span></span>`;
   if(typeof S==='undefined'||!S||!S.stats){
-    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v94</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
+    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v95</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
   }
   const c=cargoParts();
-  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v94</span>`
+  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v95</span>`
     +chip('💰',fmtG(S.gold))
     +chip('🍞',Math.max(0,Math.ceil(num(S.food))))
     +chip('💧',Math.max(0,Math.ceil(num(S.water))))
@@ -3271,7 +3382,7 @@ function info(back, tab){
     btns.push(['📜 발견물 보고',()=>sponsorView()]);
   }else{
     html+=`<div class="icard"><h3>🎯 직업 목표 (추가 보상)</h3><div class="goal-line">${goalSummaryHtml()}</div></div>`;
-    html+=`<div class="icard"><div class="istat"><span>버전 <b>v94</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
+    html+=`<div class="icard"><div class="istat"><span>버전 <b>v95</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
     btns.push(['🎒 가방·장비 장착',()=>equipView(()=>info(back,'etc'))]);
     if(nextClaimableGoal()>=0)btns.push([`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back,'etc'))]);
     btns.push((S.titleEndingSeen||S.admiralEnded||nobleTitle()==='대제독')?['👑 작위 엔딩 다시 보기',()=>openEnding('title',()=>info(back,'etc'))]:['👑 작위 엔딩 (대제독 달성 시)',()=>{},true]);
@@ -3335,7 +3446,7 @@ function ending(){
   panel(`<h2>🏆 엔딩: ${G[3]}</h2>${G[4]}<br>${JOBS[S.job][0]} Lv.${lv()}, ${Math.floor(S.day)}일 만에 달성!<br>최종 보상: ${GOAL_TIERS[S.job][2][1]}<br>`,['항해 계속하기',town]);
 }
 
-// === 대항해시대3 계승: 발견물 24종 · 주점 여급(정보·호감·결혼) · 블랙잭 ===
+// === 발견물 24종 · 주점 여급(정보·호감·결혼) · 블랙잭 ===
 const DISCOVERIES=[
   [0,'벨렘 탑',0,'건축',1200,120,'리스본 테주강 어귀에서 석양을 받는 하얀 석조 요새가 보입니다.'],
   [1,'스톤헨지',1,'유적',1500,140,'런던 서쪽 평원에 거대한 선돌이 원을 이루고 있습니다.'],
@@ -3395,20 +3506,20 @@ const DISCOVERIES=[
 const HOSTESSES=['소피아','클라라','줄리아','레이나','아미나','나디아','에바','엘리','사라','미라','메이린','링링','유키','루시','마리아','이사벨','엠마','카밀라','발렌티나'];
 const hostName=pi=>HOSTESSES[pi%HOSTESSES.length];
 
-// === 대항해시대 3 공식 발견물 30종 추가 (총 84종!) ===
+// === 발견물 30종 추가 (총 84종!) ===
 DISCOVERIES.push(
-  [54,'제로니모 수도원',0,'건축',1200,150,'리스본 항구에 자리한 마누엘 양식의 대수도원. 대항해시대 탐험가들이 출항 전 기도를 올리던 성지다.'],
+  [54,'제로니모 수도원',0,'건축',1200,150,'리스본 항구에 자리한 마누엘 양식의 대수도원. 먼바다로 나서는 항해사들이 출항 전 기도를 올리던 성지다.'],
   [55,'산티아고 대성당',70,'건축',1600,200,'이베리아 북부 성지순례의 종착지. 수백 년간 순례자들의 발길이 끊이지 않는 장엄한 대성당이다.'],
   [56,'피사의 사탑',87,'건축',1800,220,'기울어진 채 수백 년을 버텨온 피사의 종탑. 물리 법칙을 거스르는 듯한 기묘한 아름다움을 지녔다.'],
   [57,'콜로세움',23,'유적',2400,280,'로마 제국의 거대한 원형 경기장. 수만 명의 함성이 깃든 돌벽이 고대의 영광을 증언한다.'],
-  [58,'델포이 성지',29,'유적',2200,260,'고대 그리스인들이 신탁을 구하던 아폴론의 성소. 대항해시대 3에서는 반려자의 운명을 점치는 곳으로도 유명하다.'],
+  [58,'델포이 성지',29,'유적',2200,260,'고대 그리스인들이 신탁을 구하던 아폴론의 성소. 이곳의 신탁은 사랑과 운명의 길흉까지 점쳐 주었다고 전해진다.'],
   [59,'아가멤논의 마스크',29,'보물',3800,420,'미케네 유적 깊은 곳에서 출토된 황금 데스마스크. 전설의 트로이 전쟁 총사령관의 유물로 전해진다.'],
   [60,'크노소스 미궁과 미노타우로스',29,'유적',3200,360,'크레타 섬에 잠든 거대한 미궁 유적. 소의 머리를 한 괴물 미노타우로스의 전설이 서려 있다.'],
   [61,'트로이 유적',3,'유적',2900,320,'아나톨리아 서단에 묻혀 있던 서사시의 무대. 헬레네의 보석이 숨겨졌다는 전설을 품고 있다.'],
-  [62,'드라큘라의 성(흡혈귀)',3,'유적',3500,400,'어두운 밤에만 문이 열리는 동유럽 백작의 저택. 대항해시대 3의 가장 아찔한 밤의 탐험지로 꼽힌다.'],
+  [62,'드라큘라의 성(흡혈귀)',3,'유적',3500,400,'어두운 밤에만 문이 열린다는 동유럽 백작의 고성. 핏빛 달이 뜨는 밤이면 망토를 두른 흡혈귀의 그림자가 성탑을 거닌다는 전설이 전해진다.'],
   [63,'노트르담 대성당',21,'건축',2100,250,'고딕 양식의 정수로 불리는 대성당. 하늘로 뻗은 첨탑과 장미창이 경외감을 자아낸다.'],
   [64,'몽생미셸 수도원',72,'건축',2500,300,'밀물 때면 바다 위 섬으로 변하는 신비한 수도원. 순례자의 십자가가 잠들어 있다고 전해진다.'],
-  [65,'네스호의 괴수 네시',84,'동물',3600,420,'안개 낀 스코틀랜드 호수에서 목격된다는 거대한 수생 괴수. 대항해시대 3에선 성검 엑스칼리버의 전설과 맞닿아 있다.'],
+  [65,'네스호의 괴수 네시',84,'동물',3600,420,'안개 낀 스코틀랜드 호수에서 목격된다는 거대한 수생 괴수. 고대 성검 엑스칼리버의 전설이 잠든 호수로도 전해진다.'],
   [66,'북극곰',82,'동물',2800,320,'극지방 얼음 바다를 지배하는 순백의 거대 곰. 영하의 혹한에서도 거침없이 사냥한다.'],
   [67,'오로라(천상의 커튼)',83,'자연',4500,520,'극북 밤하늘을 수놓는 녹빛과 보랏빛 빛의 장막. 항해사들이 평생 한 번 볼까 말까 한 신비한 기상 현상이다.'],
   [68,'크라켄',82,'동물',4200,480,'북해의 어둠 속에서 범선을 통째로 휘감는다는 전설의 거대 두족류 괴물이다.'],
@@ -3421,7 +3532,7 @@ DISCOVERIES.push(
   [75,'바벨탑 유적',42,'유적',4800,550,'하늘에 닿으려 했던 인류 최초의 거탑 전설. 메소포타미아 평원의 거대한 유적으로 남아 있다.'],
   [76,'노아의 방주',92,'유적',5500,640,'대홍수에서 생명을 구했다는 전설의 방주. 험준한 산맥 어딘가에 흔적이 남아 있다 전해진다.'],
   [77,'페르세폴리스',42,'유적',3600,410,'고대 페르시아 제국의 화려한 수도 폐허. 무너진 석주마다 제국의 영화가 아로새겨져 있다.'],
-  [78,'유니콘의 전설',42,'동물',4400,500,'순백의 몸에 나선형 뿔을 지닌 신화의 짐승. 대항해시대 3에선 발견 시 소원을 하나 들어준다.'],
+  [78,'유니콘의 전설',42,'동물',4400,500,'순백의 몸에 나선형 뿔을 지닌 신화의 짐승. 순백의 유니콘을 눈으로 목격한 자는 소원을 하나 이루게 된다는 전설이 있다.'],
   [79,'젠네 진흙 모스크',5,'건축',2600,300,'햇볕에 말린 진흙 벽돌로 세운 아프리카 최대의 사원. 황금빛 석양 아래 비현실적인 위용을 뽐낸다.'],
   [80,'짐바브웨 석조 신전',7,'유적',3100,350,'남부 아프리카 내륙의 거대한 석조 요새 유적. 모르타르 없이 쌓아 올린 정교한 돌벽이 놀랍다.'],
   [81,'성 게오르기 암굴 교회',8,'건축',3300,380,'단단한 바위를 통째로 파내어 만든 십자가 모양의 신비한 교회다.'],
@@ -3597,7 +3708,7 @@ function finishDiscovery(d,backFn){
   save();
   const nextSea=isFieldDisc(d)?seaUndiscovered():[];
   const moreBtn=nextSea.length?[`🧭 다음 호감작 (${nextSea[0][1]})`,()=>tribeNegotiate(nextSea[0],backFn)]:null;
-  panel(`<div class="disc-hero"><img src="${discImg(d)}" alt="${d[1]}"><span class="disc-badge">✨ 짜잔! 발견! · ${d[3]}</span></div><h2>🎉 ${d[1]} 발견!</h2><p>${d[6]}</p>🏆 발견 경험치: <b>+${xp}</b> <small>(큰 금화 보상은 왕궁·학자·조합·교회에 보고 시 지급!)</small>${dropMsg}<br>도감 달성: <b>${discCount()}/${DISCOVERIES.length}</b><br>`,...(moreBtn?[moreBtn]:[]),['📜 지금 바로 보고하기',()=>pickDiscoveryToReport(d)],['돌아가기',backFn||town],['📖 발견물 도감',()=>discoveriesView(backFn||town)]);
+  focusPanel(`<span class="fx-badge">✨ 짜잔! 발견! · ${d[3]}</span><img src="${discImg(d)}" alt="${d[1]}">`,`<h2>🎉 ${d[1]} 발견!</h2><p class="fx-p">${d[6]}</p><div class="fx-lines">🏆 발견 경험치: <b>+${xp}</b> <small>(큰 금화 보상은 왕궁·학자·조합·교회에 보고 시 지급!)</small>${dropMsg}<br>도감 달성: <b>${discCount()}/${DISCOVERIES.length}</b></div>`,[...(moreBtn?[moreBtn]:[]),['📜 지금 바로 보고하기',()=>pickDiscoveryToReport(d)],['돌아가기',backFn||town],['📖 발견물 도감',()=>discoveriesView(backFn||town)]],{kind:'discovery'});
 }
 function tribeNegotiate(d,backFn,msg){
   if(far(me.pos,fieldPos(d))>FIELD_REACH){
@@ -3643,9 +3754,8 @@ function explorePort(){
 function discoveryDetailView(d,back,filterReg){
   const rep=!!reportedSet()[d[0]];
   const rTag=REG_NAMES[portRegion(d[2])];
-  panel(`<div class="disc-hero"><img src="${discImg(d)}" alt="${d[1]}"><span class="disc-badge">${d[3]} · ${rep?'보고 완료':'미보고'}</span></div><h2>📖 ${d[1]}</h2><p>${d[6]}</p><small>지역: <b>${rTag}</b> · 인근 항구: <b>${PORTS[d[2]][0]}</b> · 유형: <b>${isFieldDisc(d)?'항구 밖(호감작)':'항구 안'}</b><br>발견 보상: <b>${d[4].toLocaleString()}G</b> · 경험치 +${d[5]}</small><br>`,
-    ...(!rep?[['📜 지금 바로 보고하기',()=>pickDiscoveryToReport(d)]]:[]),
-    ['← 도감 목록으로',()=>discoveriesView(back,filterReg)],['닫기',back||town]);
+  focusPanel(`<span class="fx-badge">${d[3]} · ${rep?'보고 완료':'미보고'}</span><img src="${discImg(d)}" alt="${d[1]}">`,`<h2>📖 ${d[1]}</h2><p class="fx-p">${d[6]}</p><div class="fx-lines"><small>지역: <b>${rTag}</b> · 인근 항구: <b>${PORTS[d[2]][0]}</b> · 유형: <b>${isFieldDisc(d)?'항구 밖(호감작)':'항구 안'}</b><br>발견 보상: <b>${d[4].toLocaleString()}G</b> · 경험치 +${d[5]}</small></div>`,
+    [...(!rep?[['📜 지금 바로 보고하기',()=>pickDiscoveryToReport(d)]]:[]),['← 도감 목록으로',()=>discoveriesView(back,filterReg)],['닫기',back||town]],{kind:'discovery'});
 }
 function discoveriesView(back,filterReg){
   const f=filterReg===undefined?-1:filterReg;
@@ -3714,7 +3824,7 @@ function homeView(lastMsg,tab){
   const kids=w.kids||(w.kids=[]);
   const cdLeft=w.lastTryDay!=null?Math.max(0,30-Math.floor(S.day-w.lastTryDay)):0;
   const kidsHtml=kids.length
-    ? kids.map(k=>{const age=Math.max(0,Math.floor((S.day-k.bornDay)/365));return `• <b>${k.name}</b> (${k.gender}) — ${kidStage(age)}${k.hired?' · [항해사 합류]':''}`;}).join('<br>')
+    ? kids.map(k=>{const age=Math.max(0,Math.floor((S.day-k.bornDay)/365));return `• <b>${k.name}</b> (${k.gender}) — ${kidStage(age)}${k.hired?' · [항해사 합류]':''}`;}).join(' · ')
     : '아직 자녀가 없습니다.';
   const isAnnivMonth=(curMonth===w.wedMonth);
   const annivReady=isAnnivMonth && (w.lastAnnivYear||0)<curYear;
@@ -3722,7 +3832,7 @@ function homeView(lastMsg,tab){
     [curTab==='heart'?'✔ 💖 하트 (호감·사랑의 결실)':'💖 하트 (호감·사랑의 결실)',()=>homeView('','heart')],
     [curTab==='info'?'✔ 💬 정보·대화 (기념일 선물)':'💬 정보·대화 (기념일 선물)',()=>homeView('','info')]
   ];
-  let bodyHtml='';
+  let mainHtml='';
   if(curTab==='heart'){
     if(kids.length<3&&mood>=100){
       btns.push([cdLeft>0?`✨ 사랑의 결실 (${cdLeft}일 후 가능)`:'✨ 사랑의 결실 (확률 50%)',()=>{
@@ -3735,11 +3845,11 @@ function homeView(lastMsg,tab){
           kids.push({name,gender:isBoy?'아들':'딸',bornDay:Math.floor(S.day)});
           gain(60);save();
           if(typeof playFanfare==='function')playFanfare('discovery');
-          panel(`<div class="home-mood"><img src="home-birth.jpg" alt="새 생명 탄생" style="width:100%;border-radius:10px;margin-bottom:10px;border:1px solid rgba(230,190,99,.45)"><div class="host-card"><img class="host-pic" src="${w.img}" alt="${w.name}"><div><b>🎉 축하합니다! 새 생명이 찾아왔어요!</b><br>사랑스러운 ${isBoy?'아들':'딸'} <b>${name}</b>을(를) 얻었습니다! (+경험치 60)<br><small>💖 호감도 100 달성으로 두 사람의 사랑이 결실을 맺었습니다. (다음 아이를 위해 호감도가 20으로 재시작됩니다)</small></div></div></div>`,['🏡 집으로',()=>homeView('','heart')]);
+          focusPanel(`<img src="home-birth.jpg" alt="새 생명 탄생">`,`<h2>🎉 축하합니다! 새 생명이 찾아왔어요!</h2><div class="fx-quote"><img src="${w.img}" alt="${w.name}"><div class="fx-qtx">사랑스러운 ${isBoy?'아들':'딸'} <b>${name}</b>을(를) 얻었습니다! (+경험치 60)<br><small>💖 호감도 100 달성으로 두 사람의 사랑이 결실을 맺었습니다. (다음 아이를 위해 호감도가 20으로 재시작됩니다)</small></div></div>`,[['🏡 집으로',()=>homeView('','heart'),false,true]],{kind:'home'});
         }else{
           save();
           if(typeof playFanfare==='function')playFanfare('story');
-          panel(`<div class="home-mood"><img src="home-stage3.jpg" alt="따뜻한 밤" style="width:100%;border-radius:10px;margin-bottom:10px;border:1px solid rgba(230,190,99,.45)"><div class="host-card"><img class="host-pic" src="${w.img}" alt="${w.name}"><div><b>🌙 따뜻한 밤을 함께 보냈습니다</b><br>"조금 아쉽지만… 당신과 함께한 오늘 밤이 정말 행복했어요."<br><small>※ 아직 새 생명 소식이 없습니다. <b>30일 뒤</b> 호감도를 다시 100으로 채우면 사랑의 결실을 다시 맺을 수 있어요!</small></div></div></div>`,['🏡 집으로',()=>homeView('','heart')]);
+          focusPanel(`<img src="home-stage3.jpg" alt="따뜻한 밤">`,`<h2>🌙 따뜻한 밤을 함께 보냈습니다</h2><div class="fx-quote"><img src="${w.img}" alt="${w.name}"><div class="fx-qtx">"조금 아쉽지만… 당신과 함께한 오늘 밤이 정말 행복했어요."<br><small>※ 아직 새 생명 소식이 없습니다. <b>30일 뒤</b> 호감도를 다시 100으로 채우면 사랑의 결실을 다시 맺을 수 있어요!</small></div></div>`,[['🏡 집으로',()=>homeView('','heart'),false,true]],{kind:'home'});
         }
       },cdLeft>0]);
     }
@@ -3755,8 +3865,8 @@ function homeView(lastMsg,tab){
       }]);
     });
     const barW=mood;
-    const replyBox=msgStr?`<div style="margin:6px 0 8px;padding:7px 10px;border-radius:8px;background:rgba(230,190,99,.14);border:1px solid rgba(230,190,99,.35);font-size:12px">${msgStr}</div>`:'';
-    bodyHtml=`<div class="home-mood"><img src="${sc.img}" alt="${sc.stage}" style="width:100%;border-radius:10px;margin-bottom:8px;border:1px solid rgba(230,190,99,.45)"><div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:4px"><span><b>${sc.stage}</b></span><span style="color:#f4c96b"><b>💖 호감도 ${mood}/100</b></span></div><div style="height:7px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;margin-bottom:8px"><div style="height:100%;width:${barW}%;background:linear-gradient(90deg,#d86a7c,#f4c96b)"></div></div><div class="host-card"><img class="host-pic" src="${w.img}" alt="${w.name}"><div><b>💍 아내 ${w.name}</b><br>${sc.line}<br><small>※ 선택에 따라 호감도가 오르며 <b>40 · 80</b>에서 컷신이 바뀝니다. <b>100 달성 시 사랑의 결실(50% · 30일 주기)</b> 개방!</small></div></div>${replyBox}</div><b>👨‍👩‍👧 우리 가족 (${kids.length}/3명)</b><br>${kidsHtml}<br>`;
+    const replyBox=msgStr?`<div class="fx-reply">${msgStr}</div>`:'';
+    mainHtml=`<h2>🏡 ${PORTS[w.homePort][0]} 신혼집</h2><div class="fx-meta"><b>${sc.stage}</b><span>💖 호감도 ${mood}/100</span></div><div class="fx-bar"><i style="width:${barW}%"></i></div><div class="fx-quote"><img src="${w.img}" alt="${w.name}"><div class="fx-qtx"><b>💍 아내 ${w.name}</b><br>${sc.line}<br><small>※ 선택에 따라 호감도가 오르며 <b>40 · 80</b>에서 컷신이 바뀝니다. <b>100 달성 시 사랑의 결실(50% · 30일 주기)</b> 개방!</small></div></div>${replyBox}<div class="fx-family"><b>👨‍👩‍👧 우리 가족 (${kids.length}/3명)</b> ${kidsHtml}</div>`;
   }else{
     btns.push(['🎁 결혼기념일 선물 받기'+(annivReady?' (지금 가능!)':` (${w.wedMonth}월)`),()=>{
       if(!annivReady)return;
@@ -3775,8 +3885,8 @@ function homeView(lastMsg,tab){
       clueSet()[d[0]]=1;save();
       homeView(`"이웃 상인에게 들었는데, <b>${PORTS[d[2]][0]}</b> 근처에 <b>${d[3]}</b> 계열의 귀한 흔적이 있대요! (${d[1]})"`,'info');
     }]);
-    const replyBox=msgStr?`<div style="margin:6px 0 8px;padding:7px 10px;border-radius:8px;background:rgba(230,190,99,.14);border:1px solid rgba(230,190,99,.35);font-size:12px">${msgStr}</div>`:'';
-    bodyHtml=`<div class="host-card"><img class="host-pic" src="${w.img}" alt="${w.name}"><div><b>💬 아내 ${w.name}의 소식</b><br><small>• 결혼기념월: <b>매년 ${w.wedMonth}월</b> (현재 ${curMonth}월 · ${annivReady?'<b style="color:#f4c96b">선물 수령 가능!</b>':'기념월에 방문하면 선물 증정'})<br>• 집에서 대화하면 새로운 <b>발견물 정밀 단서</b>를 알려줍니다.</small></div></div>${replyBox}<b>👨‍👩‍👧 우리 가족 (${kids.length}/3명)</b><br>${kidsHtml}<br>`;
+    const replyBox=msgStr?`<div class="fx-reply">${msgStr}</div>`:'';
+    mainHtml=`<h2>🏡 ${PORTS[w.homePort][0]} 신혼집</h2><div class="fx-quote"><img src="${w.img}" alt="${w.name}"><div class="fx-qtx"><b>💬 아내 ${w.name}의 소식</b><br><small>• 결혼기념월: <b>매년 ${w.wedMonth}월</b> (현재 ${curMonth}월 · ${annivReady?'<b style="color:#f4c96b">선물 수령 가능!</b>':'기념월에 방문하면 선물 증정'})<br>• 집에서 대화하면 새로운 <b>발견물 정밀 단서</b>를 알려줍니다.</small></div></div>${replyBox}<div class="fx-family"><b>👨‍👩‍👧 우리 가족 (${kids.length}/3명)</b> ${kidsHtml}</div>`;
   }
   kids.forEach(k=>{
     const age=Math.max(0,Math.floor((S.day-k.bornDay)/365));
@@ -3813,8 +3923,8 @@ function homeView(lastMsg,tab){
       }]);
     }
   });
-  btns.push(['항구로',town]);
-  panel(`<h2>🏡 ${PORTS[w.homePort][0]} 신혼집</h2>${bodyHtml}`,...btns);
+  btns.push(['항구로',town,false,true]);
+  focusPanel(`<img src="${sc.img}" alt="${sc.stage}">`,mainHtml,btns,{kind:'home'});
 }
 function hostessView(){
   draw();save();
@@ -3902,7 +4012,7 @@ function hostessView(){
       S.hostGen[pi]=(S.hostGen[pi]||0)+1;
       affMap()[pi]=0;
       save();
-      panel(`<div class="host-card"><img class="host-pic" src="${S.wife.img}" alt="${S.wife.name}"><div><b>🏡 신혼집 마련 완료!</b><br><b>${S.wife.name}</b>와(과) ${PORTS[pi][0]}의 새 보금자리로 이사했습니다!<br><small>• 항구 메뉴 <b>[주점] 바로 옆</b>에 <b>[🏡 신혼집]</b> 탭이 열렸어요!<br>• 주점에는 <b>새 여급 ${currentHostName(pi)}</b>이(가) 새로 부임했습니다!</small></div></div>`,['🏡 신혼집으로 가기',homeView],['항구로',town]);
+      focusPanel(`<img src="home-candle.jpg" alt="신혼집">`,`<h2>🏡 ${PORTS[pi][0]} 신혼집 마련 완료!</h2><div class="fx-quote"><img src="${S.wife.img}" alt="${S.wife.name}"><div class="fx-qtx"><b>${S.wife.name}</b>와(과) ${PORTS[pi][0]}의 새 보금자리로 이사했습니다!<br><small>• 항구 메뉴 <b>[주점] 바로 옆</b>에 <b>[🏡 신혼집]</b> 탭이 열렸어요!<br>• 주점에는 <b>새 여급 ${currentHostName(pi)}</b>이(가) 새로 부임했습니다!</small></div></div>`,[['🏡 신혼집으로 가기',homeView],['항구로',town]],{kind:'home'});
     },S.gold<15000]);
   }else if(S.spouse==null && v>=85){
     const canMarry=discCount()>=3 || S.gold>=5000;
@@ -3914,7 +4024,7 @@ function hostessView(){
         const _d=new Date(1492,4,1+Math.floor(S.day||0));
         S.wife={pi,name:n,img:hImg,style:hSty,homeBought:false,homePort:null,wedMonth:_d.getMonth()+1,wedYear:_d.getFullYear(),kids:[],lastTryDay:null};
         gain(120); save();
-        panel(`<div class="host-card"><img class="host-pic" src="${hImg}" style="${hSty}" alt="${n}"><div><b>💍 결혼 축하합니다!</b><br>${PORTS[pi][0]}의 ${n}와(과) 부부가 되었습니다!<br><small>• 이제 다른 여급과는 결혼할 수 없고 정보만 얻을 수 있어요.<br>• <b>15,000G</b>로 신혼집을 마련하기 전까지 아내는 주점에 머무릅니다.<br>• 매년 <b>${_d.getMonth()+1}월</b>이 결혼기념월입니다!</small></div></div>`,['행복하게 항해하기',town]);
+        focusPanel(`<img src="${hImg}" style="${hSty}" alt="${n}">`,`<h2>💍 결혼 축하합니다!</h2><div class="fx-quote"><img src="${hImg}" style="${hSty}" alt="${n}"><div class="fx-qtx"><b>${PORTS[pi][0]}의 ${n}</b>와(과) 부부가 되었습니다!<br><small>• 이제 다른 여급과는 결혼할 수 없고 정보만 얻을 수 있어요.<br>• <b>15,000G</b>로 신혼집을 마련하기 전까지 아내는 주점에 머무릅니다.<br>• 매년 <b>${_d.getMonth()+1}월</b>이 결혼기념월입니다!</small></div></div>`,[['행복하게 항해하기',town,false,true]],{kind:'home'});
       }else{
         affMap()[pi]=Math.max(0,v-10); save();
         say(`💔 ${n}이(가) 아직 마음의 준비가 안 됐다고 합니다… (호감도 -10 → ${affMap()[pi]}/100)`);
@@ -4000,7 +4110,7 @@ function blackjackMenu(){
 
 
 
-// === 1492년 대항해시대 실시간 날짜 ===
+// === 1492년 실시간 날짜 ===
 function date1492(d){
   const total=Math.max(0,Math.floor(d||1)-1);
   const start=new Date(Date.UTC(1492,3,1)); // 1492년 4월 1일 시작
@@ -4128,7 +4238,7 @@ function pickDiscoveryToReport(d,focusMode){
   btns.push([`🏛️ 조합 보고 (+${fmtG(gGuild)} · 경험치 +22 · 보급)`,()=>reportOneDiscovery(d[0],'guild')]);
   btns.push([`⛪ 교회 보고 (+${fmtG(gChurch)} · 경험치 +40 · 축복)`,()=>reportOneDiscovery(d[0],'church')]);
   btns.push(['목록으로',()=>sponsorView(focusMode)]);
-  panel(`<div class="disc-hero"><img src="${discImg(d)}" alt="${d[1]}"><span class="disc-badge">${d[3]} · ${d[2]!=null&&PORTS[d[2]]?PORTS[d[2]][0]:''}</span></div><h2>🔭 ${d[1]}</h2><p>${d[6]||''}</p><b>보고할 기관을 선택하세요!</b><br><small>왕궁은 <b>왕궁 전용 · 백작 이상</b>(발견물 ${ROYAL_MIN_REPORTS}건 보고) · 학자·조합·교회는 제한 없음</small><br>`,...btns);
+  focusPanel(`<span class="fx-badge">${d[3]} · ${d[2]!=null&&PORTS[d[2]]?PORTS[d[2]][0]:''}</span><img src="${discImg(d)}" alt="${d[1]}">`,`<h2>🔭 ${d[1]}</h2><p class="fx-p">${d[6]||''}</p><div class="fx-lines"><b>보고할 기관을 선택하세요!</b><br><small>왕궁은 <b>왕궁 전용 · 백작 이상</b>(발견물 ${ROYAL_MIN_REPORTS}건 보고) · 학자·조합·교회는 제한 없음</small></div>`,btns,{kind:'discovery'});
 }
 function sponsorView(focusMode){
   const unreported=Object.keys(discSet()).map(id=>DISCOVERIES[+id]).filter(d=>d&&!reportedSet()[d[0]]);
@@ -4143,7 +4253,7 @@ function sponsorView(focusMode){
   btns.push(['항구로',town]);
   panel(`${portHeroHtml(S.port)}<h2>📜 발견물 보고 (${unreported.length}건)</h2>하나씩 선택해 <b>왕궁·학자 저택·조합·교회</b> 중 보고하세요!<br>현재 작위: <b>${nobleTitle()}</b> · ${nxtLine}<br><small>${castleLine}<br>작위 기준: ${nobleRuleText()}</small><br>`,...btns);
 }
-// === 6인 주인공 교차 스토리 (대항해시대2 계승) ===
+// === 6인 주인공 교차 스토리 ===
 const HERO_NAMES=['상인 마르코','해적 카탈리나','모험가 데이빗','지도제작자 엘레나','치료사 나디아','군인 코난'];
 const HERO_PROFILES=[
   {sum:'전쟁 없는 자유 무역망을 설계하며 판을 읽는 베네치아의 책략가.', ability:'[구매가 10% 할인]', syn:'치료사와 인연 2단계 시 교역품 구매 시 선체 회복', ship:'초기: 바지선(소형) · 추천: 코그·플류트 → 대형 갤리온'},
@@ -4321,13 +4431,15 @@ function storyView(cutIdx){
   const list=storyList();
   const st=storyProg(), cur=currentStoryObj();
   if(!cur){
-    return panel(`${portHeroHtml(S.port)}<div class="story-cast"><img src="job-${S.job}.jpg" alt="${HERO_NAMES[S.job]||''}"><span>🏆</span></div><h2>📖 ${HERO_NAMES[S.job]||''} 스토리 완결!</h2><b>모든 ${list.length}장 대서사시를 완수했습니다!</b><br><small>✓ ${list.map(x=>x.title).join('<br>✓ ')}</small><br><p>이제 대항해의 전설로 자유롭게 항해하세요!</p>`,['항구로',town]);
+    return focusPanel(`<img src="job-${S.job}.jpg" alt="${HERO_NAMES[S.job]||''}">`,
+      `<h2>🏆 ${HERO_NAMES[S.job]||''} 스토리 완결!</h2><div class="fx-lines"><b>모든 ${list.length}장 대서사시를 완수했습니다!</b><br><small>✓ ${list.map(x=>x.title).join('<br>✓ ')}</small><br>이제 대항해의 전설로 자유롭게 항해하세요!</div>`,
+      [['항구로',town,false,true]],{kind:'story'});
   }
   const atTarget=(S.port===cur.port);
   const rq=storyReq(S.job,cur.ch);
   const meetTag=cur.meet!=null?`<br>🤝 <b>주요 인물:</b> ${HERO_NAMES[cur.meet]}`:'';
   const castHtml=cur.meet!=null?`<div class="story-cast"><img src="job-${S.job}.jpg" alt="${HERO_NAMES[S.job]||''}"><span>🤝</span><img src="job-${cur.meet}.jpg" alt="${HERO_NAMES[cur.meet]||''}"></div>`:`<div class="story-cast"><img src="job-${S.job}.jpg" alt="${HERO_NAMES[S.job]||''}"></div>`;
-  const sceneBg=`<div class="disc-hero"><img src="${portRegionBg(cur.port)}" alt="${PORTS[cur.port][0]}"><span class="disc-badge">${cur.title} · ${PORTS[cur.port][0]}</span></div>`;
+  const sceneArt=`<span class="fx-badge">${cur.title} · ${PORTS[cur.port][0]}</span><img src="${portRegionBg(cur.port)}" alt="${PORTS[cur.port][0]}">`;
   if(atTarget){
     const cuts=storyCuts(cur);
     const ci=Math.max(0,Math.min(cuts.length-1,typeof cutIdx==='number'?cutIdx:0));
@@ -4335,7 +4447,6 @@ function storyView(cutIdx){
     const isLast=(ci===cuts.length-1);
     const statTxt=storyStatText(cur.stat);
     if(typeof playFanfare==='function')playFanfare('story');
-    const cutHero=`<div class="disc-hero"><img src="${cut.img}" alt="${cut.tag}"><span class="disc-badge">${cut.tag} (${ci+1}/${cuts.length}컷)</span></div>`;
     const reqLine=(isLast&&rq.txt)?`<br>${rq.ok?'✅':'🔒'} <b>완료 조건:</b> ${rq.txt}`:'';
     const ambushTag=(isLast&&cur.ambush)?`<br>⚔ <b>전투 이벤트:</b> ${cur.ambush.name} (적 ${cur.ambush.enemyCount}척${cur.ambush.allies?` · 지원군 ${cur.ambush.allies.length}척 위임 참전!`:''})`:'';
     const completeChapter=()=>{
@@ -4345,7 +4456,9 @@ function storyView(cutIdx){
       save();
       say(`📖 스토리 완료! [${cur.title}] +${fmtG(cur.gold)}${statTxt?` · ${statTxt}`:''}`);
       const isFinal=(S.storyStep>=list.length);
-      panel(`${sceneBg}${castHtml}<h2>✨ ${cur.title} 완료!</h2><p style="line-height:1.5">${cur.text}</p>🏆 보상: <b>+${fmtG(cur.gold)}</b> · 경험치 +${cur.xp}${statTxt?` · 능력치 상승: ${statTxt}`:''}<br>`,['다음 장으로 →',()=>storyView(0)],['항구로',town]);
+      focusPanel(`<span class="fx-badge">${cur.title} · ${PORTS[cur.port][0]}</span><img src="${portRegionBg(cur.port)}" alt="${PORTS[cur.port][0]}">`,
+        `${castHtml}<h2>✨ ${cur.title} 완료!</h2><p class="fx-p">${cur.text}</p><div class="fx-lines">🏆 보상: <b>+${fmtG(cur.gold)}</b> · 경험치 +${cur.xp}${statTxt?` · 능력치 상승: ${statTxt}`:''}</div>`,
+        [['다음 장으로 →',()=>storyView(0)],['항구로',town]],{kind:'story'});
       if(isFinal&&!S.questEndingSeen)openEnding('quest',null);
     };
     const navBtns=[];
@@ -4363,23 +4476,17 @@ function storyView(cutIdx){
       },!rq.ok]);
     }
     navBtns.push(['나중에',town]);
-    return panel(
-      `${cutHero}${castHtml}<h2>📖 ${cur.title}</h2>`+
-      `<p style="line-height:1.58">${cut.text}</p>`+
-      `${isLast?meetTag+ambushTag+reqLine+`<br>🎁 보상: <b>+${fmtG(cur.gold)}</b> · 경험치 +${cur.xp}${statTxt?` · ${statTxt}`:''}<br>`:''}`,
-      ...navBtns
-    );
+    return focusPanel(`<span class="fx-badge">${cut.tag} (${ci+1}/${cuts.length}컷)</span><img src="${cut.img}" alt="${cut.tag}">`,
+      `<h2>📖 ${cur.title}</h2><p class="fx-p">${cut.text}</p>`+
+      (isLast?`<div class="fx-lines">${meetTag}${ambushTag}${reqLine}<br>🎁 보상: <b>+${fmtG(cur.gold)}</b> · 경험치 +${cur.xp}${statTxt?` · ${statTxt}`:''}</div>`:''),
+      navBtns,{kind:'story'});
   }
-  panel(
-    `${sceneBg}${castHtml}<h2>📖 ${cur.title}</h2>`+
-    `진행 단계: <b>${st+1} / ${list.length}장</b><br>`+
-    `다음 목적지: <b>${PORTS[cur.port][0]}</b> 항구${meetTag}<br>`+
-    `<small>※ 지도 위 <b>📍 목적지</b> 버튼을 누르면 스토리 항구 위치가 바로 표시됩니다!</small><br>`,
+  focusPanel(sceneArt,
+    `${castHtml}<h2>📖 ${cur.title}</h2><div class="fx-lines">진행 단계: <b>${st+1} / ${list.length}장</b><br>다음 목적지: <b>${PORTS[cur.port][0]}</b> 항구${meetTag}<br><small>※ 지도 위 <b>📍 목적지</b> 버튼을 누르면 스토리 항구 위치가 바로 표시됩니다!</small></div>`,
     [`📍 ${PORTS[cur.port][0]} 위치 보기`,()=>{destPortIdx=cur.port;cam=P(cur.port).slice();if(Z<15)Z=15;destPulse=Date.now()+2600;say(`📍 스토리 목적지: ${PORTS[cur.port][0]}`);draw();let t=0;const iv=setInterval(()=>{t++;if(B||Date.now()>destPulse||t>32){clearInterval(iv);if(!B)draw();return}draw()},80);town();}],
     ['항구로',town]
   );
 }
-
 // === v82: 엔딩 3컷 슬라이드 (작위 엔딩 · 퀘스트 엔딩) — 어떤 엔딩을 봐도 항해는 그대로 이어집니다 ===
 const ENDINGS={
   title:{
