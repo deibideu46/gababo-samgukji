@@ -1,5 +1,5 @@
 // 가바보영걸삼국 — Service Worker (오프라인 · 버전 캐시 · ./ 기준 상대경로)
-const CACHE = 'gababo-yeonggeol-v4-0';
+const CACHE = 'gababo-yeonggeol-v4-1';
 const CORE = [
   './',
   './index.html',
@@ -31,6 +31,12 @@ const CORE = [
   './assets/portraits-atlas-4.jpg',
   './assets/portraits-atlas-5.jpg',
   './assets/portraits-atlas-6.jpg',
+  './assets/duel/riders_sheet_1.webp',
+  './assets/duel/riders_sheet_2.webp',
+  './assets/duel/riders_sheet_3.webp',
+  './assets/duel/riders_sheet_4.webp',
+  './assets/duel/riders_sheet_5.webp',
+  './assets/duel/riders_sheet_6.webp',
   './assets/portraits-atlas-7.jpg',
   './assets/portraits/generic_infantry.webp',
   './assets/portraits/generic_spear.webp',

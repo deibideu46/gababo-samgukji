@@ -2133,7 +2133,7 @@
       ok(detourMaps.length >= 3, 'v3.5 굽이진 우회로: 대각선 최단경로보다 더 돌아가는 전장 ' + detourMaps.length + '곳 (' + detourMaps.join(',') + ')');
       const midBad = diag.filter(function (k) { const a = V3.audit(k); return a.mid_obs < 4; });
       ok(midBad.length === 0, 'v3.5 대각선 20개 전장 모두 중앙(열 8~15·행 5~9)에 장애물 4칸 이상 (우회 강제)');
-      ok(V3.version === '4.0' && YG.VERSION === 'v4.0', 'v4.0 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
+      ok(V3.version === '4.1' && YG.VERSION === 'v4.1', 'v4.1 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
     }
     {
       const added = YG.V35_ADDED || [];
@@ -2147,9 +2147,9 @@
       ok(badAdd.length === 0, 'v3.5 신규 장수 데이터 무결성(이름·한자·세력·계열·능력치 1~100·중복 없음)', badAdd.slice(0, 5).join(','));
       const port2 = root.YG_ART && root.YG_ART.portraits;
       const emb = added.filter(function (id) { return port2 && typeof port2[id] === 'string' && port2[id].indexOf('emblem:') === 0; });
-      ok(emb.length === added.length, 'v3.5 신규 장수 전원 전용 엠블럼 초상화 매핑 (세력색+한자+이름 카드, 빈 칸 0)', emb.length + '/' + added.length);
-      const sansPortrait = added.filter(function (id) { const o = OFF[id]; const html = root.YGArt ? root.YGArt.portraitSVG(id, o) : ''; return !((html.indexOf('<svg') >= 0 && html.indexOf('pt-emblem') >= 0 && html.indexOf(o.name) >= 0) || /<img[^>]+generic_[a-z]+\.webp/.test(html)); });
-      ok(sansPortrait.length === 0, 'v3.5 신규 장수 전원 초상화 렌더 (v3.9: 엠블럼 카드 대신 병종별 회화풍 초상화로 표시)', sansPortrait.slice(0, 4).join(','));
+      ok(emb.length === added.length - 9, 'v3.5 신규 장수 엠블럼 초상화 매핑 (v4.1: 무력 80+ 9명은 아틀라스 회화 초상화로 승격)', emb.length + '/' + added.length);
+      const sansPortrait = added.filter(function (id) { const o = OFF[id]; const html = root.YGArt ? root.YGArt.portraitSVG(id, o) : ''; return !((html.indexOf('<svg') >= 0 && html.indexOf('pt-emblem') >= 0 && html.indexOf(o.name) >= 0) || /<img[^>]+generic_[a-z]+\.webp/.test(html) || /pt-atlas/.test(html)); });
+      ok(sansPortrait.length === 0, 'v3.5 신규 장수 전원 초상화 렌더 (v3.9: 회화풍 초상 / v4.1: 무력 80+ 9명은 아틀라스 회화 초상)', sansPortrait.slice(0, 4).join(','));
       // 세력별 인원 보강 (약세 세력 포함)
       const cnt = {};
       YG.OFFICER_IDS.forEach(function (id) { const o = OFF[id]; if (o.type === 'faction') cnt[o.faction] = (cnt[o.faction] || 0) + 1; });
@@ -2566,6 +2566,67 @@
       }
       // (8) 시뮬레이션/디버그 훅
       ok(typeof BT.simulateDuel === 'function' && typeof BT.debug.simulateDuel === 'function' && typeof BT.debug.duelCustom === 'function' && typeof BT.duelQuote === 'function', 'v4.0 ⑧ 일기토 시뮬레이션·디버그 훅 노출 (simulateDuel · duelCustom · duelQuote)');
+    }
+    // ================= v4.1: 사료·연의 기반 초상화 134명 + 무력 80+ 기마 일기토 일러스트 72명 =================
+    {
+      const BT = YG.Battle, ART = root.YG_ART || {};
+      // (1) 초상화 134명 전원 매핑 — 아틀라스 좌표 유효 / 개별 이미지 4명
+      const pmap = ART.portraits || {};
+      const isEmblem = function (id) { const v = pmap[id]; return typeof v === 'string' && v.indexOf('emblem:') === 0; };
+      const pids = Object.keys(pmap).filter(function (id) { return !isEmblem(id); });
+      ok(pids.length >= 134, 'v4.1 ① 회화 초상화 매핑 ' + pids.length + '명 (≥134명: 기존 125 + 손견·손책·조창·관평·관색·학소·두예·손소·능조)');
+      const atlasN = (ART.atlas && ART.atlas.files || []).length;
+      const badP = [];
+      pids.forEach(function (id) {
+        const v = pmap[id];
+        if (typeof v === 'string') { if (v.indexOf('emblem:') === 0) badP.push(id + ':emblem'); return; }
+        if (!Array.isArray(v) || v.length !== 3) { badP.push(id); return; }
+        if (v[0] < 0 || v[0] >= atlasN || v[1] < 0 || v[1] >= ART.atlas.cols || v[2] < 0 || v[2] >= ART.atlas.rows) badP.push(id);
+      });
+      ok(badP.length === 0, 'v4.1 ① 초상화 134명 전원 아틀라스(7장·5×4) 좌표 또는 개별 이미지에 유효 매핑 (엠블럼 0)', badP.join(','));
+      const seenSlot = {}, dupSlot = [];
+      pids.forEach(function (id) { const v = pmap[id]; if (Array.isArray(v)) { const k = v.join(','); if (seenSlot[k]) dupSlot.push(k + ':' + seenSlot[k] + '/' + id); seenSlot[k] = id; } });
+      ok(dupSlot.length === 0, 'v4.1 ① 아틀라스 슬롯 좌표 중복 0', dupSlot.slice(0, 5).join(','));
+      ok(Object.keys(seenSlot).length === 130 && atlasN === 7 && ART.atlas.imageW === 1500 && ART.atlas.imageH === 1440 && ART.atlas.tileW === 300 && ART.atlas.tileH === 360,
+        'v4.1 ① 아틀라스 7장(1500×1440·300×360 타일)에 130명 + 개별 4명 = 134명');
+      const keyNew = ['huaxiong', 'dongzhuo', 'lvbu', 'guanyu', 'zhangfei', 'zhaoyun', 'machao', 'huangzhong', 'xiahoudun', 'xuzhu', 'dianwei', 'ganning', 'sunjian', 'sunce', 'zhugeliang', 'simayi'];
+      ok(keyNew.every(function (id) { return pmap[id] && !isEmblem(id); }), 'v4.1 ① 핵심 재제작 장수 16명(화웅·동탁·여포·관우·장비·조운·마초·황충·하후돈·허저·전위·감녕·손견·손책·제갈량·사마의) 전원 새 초상화');
+      ok(pmap.sunjian && pmap.sunjian[0] === 3 && pmap.sunce && pmap.sunce[0] === 3 && pmap.duyu && pmap.duyu[0] === 6, 'v4.1 ① 손견·손책·조창·관평·관색·학소·두예·손소·능조 9명 — 빈 아틀라스 슬롯(3·6번)에 회화 초상화 신규 배치');
+      const GA41 = root.YGArt;
+      ok(GA41 && /pt-over/.test(GA41.portraitSVG('huaxiong', OFF.huaxiong)) && /pt-atlas/.test(GA41.portraitSVG('sunjian', OFF.sunjian)) && /pt-atlas/.test(GA41.portraitSVG('sunce', OFF.sunce)), 'v4.1 ① 화웅 개별 이미지 · 손견·손책 아틀라스 초상으로 렌더 (엠블럼 폴백 아님)');
+      const war80Emb = YG.OFFICER_IDS.filter(function (id) { return OFF[id] && OFF[id].war >= 80 && isEmblem(id); });
+      ok(war80Emb.length === 0, 'v4.1 ① 무력 80+ 네임드 72명 전원 회화 초상화 보유 (엠블럼 폴백 0)', war80Emb.join(','));
+      // (2) 무력 80+ 네임드 72명 기마 매핑 완전성
+      const war80 = YG.OFFICER_IDS.filter(function (id) { return OFF[id] && OFF[id].war >= 80; });
+      const rmap = ART.riders || {}, DA = ART.duelAtlas || {};
+      const missR = war80.filter(function (id) { return !rmap[id]; });
+      ok(war80.length === 72 && missR.length === 0, 'v4.1 ② 무력 80+ 네임드 ' + war80.length + '명 전원 전용 기마 일러스트 매핑 (누락 ' + missR.length + ')', missR.join(','));
+      const rkeys = Object.keys(rmap), extraR = rkeys.filter(function (id) { return !OFF[id] || OFF[id].war < 80; });
+      ok(rkeys.length === 72 && extraR.length === 0, 'v4.1 ② 기마 매핑은 정확히 무력 80+ 72명만 (초과·80 미만 ' + extraR.length + ')', extraR.join(','));
+      const badR = [];
+      rkeys.forEach(function (id) { const v = rmap[id]; if (!Array.isArray(v) || v.length !== 3 || v[0] < 0 || v[0] >= (DA.files || []).length || v[1] < 0 || v[1] >= DA.cols || v[2] < 0 || v[2] >= DA.rows) badR.push(id); });
+      ok(badR.length === 0 && (DA.files || []).length === 6 && DA.cols === 4 && DA.rows === 3 && DA.tileW === 480 && DA.tileH === 320,
+        'v4.1 ② 기마 아틀라스 6장(1920×960 · 4×3 · 타일 480×320) 좌표 전원 유효', badR.join(','));
+      const rSeen = {}, rDup = [];
+      rkeys.forEach(function (id) { const k = rmap[id].join(','); if (rSeen[k]) rDup.push(k); rSeen[k] = id; });
+      ok(rDup.length === 0 && Object.keys(rSeen).length === 72, 'v4.1 ② 기마 슬롯 72칸 = 72명, 중복 0', rDup.join(','));
+      // (3) 렌더 헬퍼 — 관우/화웅 전용 기마 + 적군 좌우 반전, 무명/80 미만은 병종 스프라이트 폴백
+      const gH = BT.duelRiderHTML({ officerId: 'guanyu', line: 3, tier: 1 }, 'ally');
+      const hH = BT.duelRiderHTML({ officerId: 'huaxiong', line: 4, tier: 1 }, 'enemy');
+      ok(/duel-rider-img/.test(gH) && gH.indexOf('riders_sheet_') >= 0 && gH.indexOf('background-size:400% 300%') >= 0 && gH.indexOf('flip') < 0, 'v4.1 ③ 관우 기마 — 전용 아틀라스 타일·아군은 우측(정면) 향함');
+      ok(/duel-rider-img/.test(hH) && /flip/.test(hH) && /data-rider="huaxiong"/.test(hH), 'v4.1 ③ 화웅 기마 — 적군은 좌우 반전(우→좌)으로 마주 봄');
+      const gI = BT.riderInfo('guanyu'), hI = BT.riderInfo('huaxiong');
+      ok(!!gI && !!hI && (gI.file !== hI.file || gI.col !== hI.col || gI.row !== hI.row), 'v4.1 ③ 관우·화웅은 서로 다른 기마 타일 (' + (gI && gI.file) + ' · ' + (hI && hI.file) + ')');
+      const fb = BT.duelRiderHTML({ officerId: 'chendeng', line: 0, tier: 1 }, 'ally');
+      const fb2 = BT.duelRiderHTML({ officerId: null, line: 3, tier: 1 }, 'enemy');
+      ok(fb.indexOf('class="spr') >= 0 && fb2.indexOf('class="spr') >= 0 && BT.riderInfo('chendeng') === null && BT.riderInfo(null) === null, 'v4.1 ③ 무명 병사·무력 80 미만 장수는 기존 병종 스프라이트 폴백');
+      // (4) CSS 정의
+      const hasDom = typeof document !== 'undefined' && !!document.getElementById('ov-duel');
+      if (hasDom) {
+        let cssText = '';
+        try { for (let i = 0; i < document.styleSheets.length; i++) { const ss = document.styleSheets[i]; for (let j = 0; j < ss.cssRules.length; j++) cssText += ss.cssRules[j].cssText; } } catch (e) { cssText = ''; }
+        ok(cssText.indexOf('.duel-rider-img') >= 0 && cssText.indexOf('.duel-rider-img.flip') >= 0, 'v4.1 ④ 기마 이미지 CSS(.duel-rider-img · flip 좌우반전) 정의');
+      }
     }
     if (backup) {
       (S && S.genericIds ? S.genericIds : []).forEach(function (gid) { if (backupGen.indexOf(gid) < 0) delete OFF[gid]; });

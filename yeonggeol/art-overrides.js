@@ -1,7 +1,8 @@
 /* ============================================================
-   가바보영걸삼국 — 에셋 교체 슬롯 (v2.1 · 전체 125명 HD 초상화)
+   가바보영걸삼국 — 에셋 교체 슬롯 (v4.1 · 전체 134명 사료/연의 기반 HD 초상화 + 무력 80+ 기마 72명)
    ------------------------------------------------------------
-   [1] 장수 초상화 — 78명 전원 HD (제미나이 생성 + 레퍼런스 크롭)
+   [1] 장수 초상화 — 134명 전원 v4.1 신규 제작 (연의·정사·코에이 감성) + 4명 개별 이미지
+   [1b] 무력 80+ 네임드 72명 기마 일기토 이미지 — assets/duel/riders_sheet_1..6.webp (4×3, 480×320)
        · 문자열: 개별 이미지 (assets/p-liubei.jpg 등 레퍼런스 크롭 4명)
        · 배열 [atlas, col, row]: 스프라이트 아틀라스 타일 좌표 (74명)
          assets/portraits-atlas-1..7.jpg — 5열×4행, 타일 300×360 (5:6)
@@ -144,13 +145,101 @@ window.YG_ART = {
     shixie: [6, 3, 0],
     huatuo: [6, 4, 0],
     weixu: [6, 0, 1],
-    yangsong: [6, 1, 1]
+    yangsong: [6, 1, 1],
+    sunjian: [3, 4, 2],
+    sunce: [3, 0, 3],
+    caozhang: [3, 1, 3],
+    guanping: [3, 2, 3],
+    guansuo: [3, 3, 3],
+    haozhao: [3, 4, 3],
+    duyu: [6, 2, 1],
+    sunshao: [6, 3, 1],
+    lingcao: [6, 4, 1]
+  },
+  // v4.1 — 무력 80+ 네임드 72명 전용 기마 일기토 일러스트 (아틀라스 6장, 4열×3행, 타일 480×320, 투명 배경 WebP)
+  duelAtlas: {
+    files: ['assets/duel/riders_sheet_1.webp', 'assets/duel/riders_sheet_2.webp', 'assets/duel/riders_sheet_3.webp', 'assets/duel/riders_sheet_4.webp', 'assets/duel/riders_sheet_5.webp', 'assets/duel/riders_sheet_6.webp'],
+    cols: 4, rows: 3, tileW: 480, tileH: 320
+  },
+  riders: {
+    lvbu: [0, 0, 0],
+    zhangfei: [0, 1, 0],
+    guanyu: [0, 2, 0],
+    machao: [0, 3, 0],
+    zhaoyun: [0, 0, 1],
+    xuzhu: [0, 1, 1],
+    dianwei: [0, 2, 1],
+    sunce: [0, 3, 1],
+    ganning: [0, 0, 2],
+    sunjian: [0, 1, 2],
+    yanliang: [0, 2, 2],
+    taishici: [0, 3, 2],
+    pangde: [1, 0, 0],
+    huangzhong: [1, 1, 0],
+    wenchou: [1, 2, 0],
+    zhangliao: [1, 3, 0],
+    zhoutai: [1, 0, 1],
+    xuhuang: [1, 1, 1],
+    weiyan: [1, 2, 1],
+    xiahouyuan: [1, 3, 1],
+    huaxiong: [1, 0, 2],
+    menghuo: [1, 1, 2],
+    xiahoudun: [1, 2, 2],
+    caoren: [1, 3, 2],
+    jiangwei: [2, 0, 0],
+    zhanghe: [2, 1, 0],
+    gaoshun: [2, 2, 0],
+    yanan: [2, 3, 0],
+    dingfeng: [2, 0, 1],
+    guanxing: [2, 1, 1],
+    dengai: [2, 2, 1],
+    mateng: [2, 3, 1],
+    zhouchang: [2, 0, 2],
+    caozhang: [2, 1, 2],
+    gongsunzan: [2, 2, 2],
+    lvmeng: [2, 3, 2],
+    lingtong: [3, 0, 0],
+    zhangren: [3, 1, 0],
+    panzhang: [3, 2, 0],
+    zhuheng: [3, 3, 0],
+    madai: [3, 0, 1],
+    zhangbao: [3, 1, 1],
+    caozhen: [3, 2, 1],
+    jiling: [3, 3, 1],
+    guanhai: [3, 0, 2],
+    guansuo: [3, 1, 2],
+    dongzhuo: [3, 2, 2],
+    huanggai: [3, 3, 2],
+    chengpu: [4, 0, 0],
+    handang: [4, 1, 0],
+    wangping: [4, 2, 0],
+    yujin: [4, 3, 0],
+    zhurong: [4, 0, 1],
+    yuejin: [4, 1, 1],
+    gaolan: [4, 2, 1],
+    lijue: [4, 3, 1],
+    wenpin: [4, 0, 2],
+    zhuran: [4, 1, 2],
+    caohong: [4, 2, 2],
+    guosi: [4, 3, 2],
+    haozhao: [5, 0, 0],
+    houjin: [5, 1, 0],
+    quancong: [5, 2, 0],
+    jianyong: [5, 3, 0],
+    zhangxun: [5, 0, 1],
+    weixu: [5, 1, 1],
+    liaohua: [5, 2, 1],
+    yanbaihu: [5, 3, 1],
+    duyu: [5, 0, 2],
+    guanping: [5, 1, 2],
+    sunshao: [5, 2, 2],
+    lingcao: [5, 3, 2]
   }
 };
 
 // v3.5 — 삼국지6 DB 추가 장수 98명: 전용 엠블럼 초상화(세력색 + 한자 문양 + 이름 카드)
 (function () {
   var P = window.YG_ART.portraits;
-  var N = {"zhangyun": "liubiao", "liuqi": "liubiao", "sufei": "liubiao", "wangwei": "liubiao", "caixun": "liubiao", "xingdaorong": "liubiao", "baolong": "liubiao", "liuxian": "liubiao", "yangfeng": "yuanshu", "yuanyin": "yuanshu", "leibo": "yuanshu", "hanxian2": "yuanshu", "hansui": "mateng", "matie": "mateng", "maxiu": "mateng", "liangxing": "mateng", "chengyin": "mateng", "chengyi": "mateng", "zhangheng": "mateng", "mawan": "mateng", "liuyan": "liuzhang", "wanglu": "liuzhang", "zhangsong": "liuzhang", "yanghuai": "liuzhang", "gaopei": "liuzhang", "liru": "dongzhuo", "caiyong": "dongzhuo", "xurong": "dongzhuo", "dongmin": "dongzhuo", "zhangji": "dongzhuo", "fanchou": "dongzhuo", "danjing": "gongsun", "gongsunxu": "gongsun", "tiankai": "gongsun", "gongsunkang": "gongsun", "gongsunyeon": "gongsun", "gongsundu": "gongsun", "jiafan": "gongsun", "caoxing": "lvbu", "yangbo": "zhanglu", "haozhao": "caocao", "simashi": "caocao", "simazhao": "caocao", "zhonghui": "caocao", "yanghu": "caocao", "duyu": "caocao", "guohuai": "caocao", "chentai": "caocao", "caozhang": "caocao", "zhangxiu": "caocao", "xiahoushang": "caocao", "caochun": "caocao", "caoang": "caocao", "jiachong": "caocao", "dongzhao": "caocao", "liuye": "caocao", "guanping": "liubei", "guansuo": "liubei", "maliang": "liubei", "chendeng": "liubei", "huangquan": "liubei", "lihui": "liubei", "zhangyi": "liubei", "huojun": "liubei", "xiangchong": "liubei", "liaoli": "liubei", "liufeng": "liubei", "mengda": "liubei", "zhugezhan": "liubei", "dengzhi": "liubei", "sunjian": "sunquan", "sunce": "sunquan", "lusu": "sunquan", "lukang": "sunquan", "zhugeke": "sunquan", "sunshao": "sunquan", "sunhuan": "sunquan", "zumao": "sunquan", "kanze": "sunquan", "zhuju": "sunquan", "chenwu": "sunquan", "heqi": "sunquan", "jiangqin": "sunquan", "lingcao": "sunquan", "jushou": "yuanshao", "xinping": "yuanshao", "yuanxi": "yuanshao", "chunyuqiong": "yuanshao", "fengji": "yuanshao", "yuantan": "yuanshao", "huangfusong": "free", "zhujun": "free", "luzhi": "free", "wangyun": "free", "kongrong": "free", "panfeng": "free", "liuyao": "free", "zhangying": "free"};
+  var N = {"zhangyun": "liubiao", "liuqi": "liubiao", "sufei": "liubiao", "wangwei": "liubiao", "caixun": "liubiao", "xingdaorong": "liubiao", "baolong": "liubiao", "liuxian": "liubiao", "yangfeng": "yuanshu", "yuanyin": "yuanshu", "leibo": "yuanshu", "hanxian2": "yuanshu", "hansui": "mateng", "matie": "mateng", "maxiu": "mateng", "liangxing": "mateng", "chengyin": "mateng", "chengyi": "mateng", "zhangheng": "mateng", "mawan": "mateng", "liuyan": "liuzhang", "wanglu": "liuzhang", "zhangsong": "liuzhang", "yanghuai": "liuzhang", "gaopei": "liuzhang", "liru": "dongzhuo", "caiyong": "dongzhuo", "xurong": "dongzhuo", "dongmin": "dongzhuo", "zhangji": "dongzhuo", "fanchou": "dongzhuo", "danjing": "gongsun", "gongsunxu": "gongsun", "tiankai": "gongsun", "gongsunkang": "gongsun", "gongsunyeon": "gongsun", "gongsundu": "gongsun", "jiafan": "gongsun", "caoxing": "lvbu", "yangbo": "zhanglu", "simashi": "caocao", "simazhao": "caocao", "zhonghui": "caocao", "yanghu": "caocao", "guohuai": "caocao", "chentai": "caocao", "zhangxiu": "caocao", "xiahoushang": "caocao", "caochun": "caocao", "caoang": "caocao", "jiachong": "caocao", "dongzhao": "caocao", "liuye": "caocao", "maliang": "liubei", "chendeng": "liubei", "huangquan": "liubei", "lihui": "liubei", "zhangyi": "liubei", "huojun": "liubei", "xiangchong": "liubei", "liaoli": "liubei", "liufeng": "liubei", "mengda": "liubei", "zhugezhan": "liubei", "dengzhi": "liubei", "lusu": "sunquan", "lukang": "sunquan", "zhugeke": "sunquan", "sunhuan": "sunquan", "zumao": "sunquan", "kanze": "sunquan", "zhuju": "sunquan", "chenwu": "sunquan", "heqi": "sunquan", "jiangqin": "sunquan", "jushou": "yuanshao", "xinping": "yuanshao", "yuanxi": "yuanshao", "chunyuqiong": "yuanshao", "fengji": "yuanshao", "yuantan": "yuanshao", "huangfusong": "free", "zhujun": "free", "luzhi": "free", "wangyun": "free", "kongrong": "free", "panfeng": "free", "liuyao": "free", "zhangying": "free"};
   Object.keys(N).forEach(function (id) { P[id] = 'emblem:' + N[id]; });
 })();

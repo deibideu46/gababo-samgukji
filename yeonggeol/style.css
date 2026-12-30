@@ -349,14 +349,17 @@ svg.pt-svg{display:block;width:100%;height:100%}
 .dp-hp-num small{font-size:9.5px;opacity:.85;font-weight:700}
 .duel-plate.right .dp-hp-num{right:auto;left:7px}
 .duel-stage{position:absolute;inset:0;z-index:2}
-.duel-rider{position:absolute;bottom:11%;width:24%;aspect-ratio:1;transition:transform .18s ease-out;filter:drop-shadow(0 8px 8px rgba(0,0,0,.65))}
+.duel-rider{position:absolute;bottom:13%;width:33%;aspect-ratio:3/2;transition:transform .18s ease-out;filter:drop-shadow(0 8px 8px rgba(0,0,0,.65))}
 .duel-rider svg{width:100%;height:100%}
-.duel-rider.left{left:16%}
-.duel-rider.right{right:16%}
-.duel-rider.clash-l{transform:translateX(72%) scale(1.16)}
-.duel-rider.clash-r{transform:translateX(-72%) scale(1.16)}
-.duel-rider.lunge-l{transform:translateX(60%) scale(1.12) rotate(-3deg)}
-.duel-rider.lunge-r{transform:translateX(-60%) scale(1.12) rotate(3deg)}
+.duel-rider .duel-rider-img{display:block;width:100%;height:100%;background-repeat:no-repeat;background-position:0 0;filter:drop-shadow(0 10px 8px rgba(0,0,0,.6));will-change:transform}
+.duel-rider .duel-rider-img.flip{transform:scaleX(-1)}
+.duel-rider .spr{width:auto;height:100%;aspect-ratio:1;margin:0 auto;display:block}
+.duel-rider.left{left:13%}
+.duel-rider.right{right:13%}
+.duel-rider.clash-l{transform:translateX(62%) scale(1.14)}
+.duel-rider.clash-r{transform:translateX(-62%) scale(1.14)}
+.duel-rider.lunge-l{transform:translateX(54%) scale(1.1) rotate(-3deg)}
+.duel-rider.lunge-r{transform:translateX(-54%) scale(1.1) rotate(3deg)}
 .duel-rider.hit-l{transform:translateX(-12%) scale(.96) rotate(4deg)}
 .duel-rider.hit-r{transform:translateX(12%) scale(.96) rotate(-4deg)}
 .duel-rider.evade-l{transform:translateX(-14%) scale(.98) rotate(5deg)}
@@ -687,9 +690,9 @@ svg.pt-svg{display:block;width:100%;height:100%}
   .duel-round{top:78px;font-size:19px}
   .duel-pips{top:106px}
   .duel-vs{top:44%;font-size:54px}
-  .duel-rider{bottom:22%;width:34%}
-  .duel-rider.left{left:8%}
-  .duel-rider.right{right:8%}
+  .duel-rider{bottom:23%;width:46%}
+  .duel-rider.left{left:5%}
+  .duel-rider.right{right:5%}
   .duel-cutin{top:112px;width:calc(100% - 14px);padding:7px 10px 7px 7px;gap:8px}
   .duel-cutin.from-left{left:0;border-radius:0 8px 8px 0}
   .duel-cutin.from-right{right:0;padding:7px 7px 7px 10px;border-radius:8px 0 0 8px}

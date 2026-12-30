@@ -86,6 +86,24 @@
     const flip = (flipRight != null) ? !!flipRight : (u.side === 'enemy');
     return sprHTML(u.line, u.tier || 1, frame || 0, flip ? 'flip' : '');
   }
+  // v4.1 — 무력 80+ 네임드 전용 기마 일기토 일러스트 (assets/duel/riders_sheet_1..6.webp · 4×3 아틀라스 · 타일 480×320)
+  function riderInfo(officerId) {
+    const art = root.YG_ART || {};
+    const rv = officerId && art.riders && art.riders[officerId];
+    const A = art.duelAtlas;
+    if (!rv || !A || !A.files || !A.files[rv[0]]) return null;
+    const cols = A.cols || 4, rows = A.rows || 3;
+    if (rv[1] < 0 || rv[1] >= cols || rv[2] < 0 || rv[2] >= rows) return null;
+    return { file: A.files[rv[0]], col: rv[1], row: rv[2], cols: cols, rows: rows, tileW: A.tileW || 480, tileH: A.tileH || 320 };
+  }
+  function duelRiderHTML(u, side) {
+    const r = riderInfo(u && u.officerId);
+    if (!r) return spriteOfUnit(u, side, true);   // 무명·병사·80 미만은 기존 병종 스프라이트 폴백
+    const bx = r.cols > 1 ? (r.col * 100 / (r.cols - 1)).toFixed(3) : '0';
+    const by = r.rows > 1 ? (r.row * 100 / (r.rows - 1)).toFixed(3) : '0';
+    const st = 'background-image:url(' + r.file + ');background-size:' + (r.cols * 100) + '% ' + (r.rows * 100) + '%;background-position:' + bx + '% ' + by + '%';
+    return '<i class="duel-rider-img' + (side === 'enemy' ? ' flip' : '') + '" data-rider="' + (u.officerId || '') + '" style="' + st + '"></i>';
+  }
 
   // ---------- 이미지 캐시 (캔버스 초상화 썸네일·유닛 스프라이트) ----------
   const IMG = {};
@@ -118,7 +136,7 @@
     B.units.forEach(function (u) {
       const lineId = (YG.CLASS_LINES[u.line] || YG.CLASS_LINES[0]).id;
       preloadImg(YG.V25.sprite(lineId, u.tier || 1, 0).file);
-      if (u.officerId) { const ps = portraitSrc(u.officerId); if (ps) preloadImg(ps.file); }
+      if (u.officerId) { const ps = portraitSrc(u.officerId); if (ps) preloadImg(ps.file); const rd = riderInfo(u.officerId); if (rd) preloadImg(rd.file); }
     });
   }
   function drawPortraitThumb(ctx, officerId, x, y, w, h, fallbackName, ally) {
@@ -1054,6 +1072,8 @@
     };
   }
   Battle.duelOpeningLines = duelOpeningLines;
+  Battle.riderInfo = riderInfo;
+  Battle.duelRiderHTML = duelRiderHTML;
 
   // 실시간 HP 일기토 시뮬레이션 — 합마다 HP가 깎이고 0이 되면 즉시 결착, 7합이 지나면 남은 HP가 많은 쪽 승리
   function simulateDuel(ua, ub, rng) {
@@ -1200,8 +1220,8 @@
     const fast = (B.fx <= 0);
     el('duel-left-plate').innerHTML = duelPlateHTML(ally, 'ally');
     el('duel-right-plate').innerHTML = duelPlateHTML(enemy, 'enemy');
-    el('duel-rider-a').innerHTML = spriteOfUnit(ally, 'ally', true);
-    el('duel-rider-b').innerHTML = spriteOfUnit(enemy, 'enemy', true);
+    el('duel-rider-a').innerHTML = duelRiderHTML(ally, 'ally');
+    el('duel-rider-b').innerHTML = duelRiderHTML(enemy, 'enemy');
     el('duel-round').textContent = '';
     el('duel-text').textContent = '';
     el('duel-text').style.visibility = 'hidden';
@@ -3207,6 +3227,7 @@
     attack: doAttack, strategy: doStrategy, duel: startDuel, endAllyPhase: endAllyPhase, selectUnit: selectUnit, computeReach: computeReach,
     tileClick: handleClickTile, render: renderBattle, finishUnitTurn: finishUnitTurn, fitField: resizeStage, duelWinProb: duelWinProb,
     simulateDuel: simulateDuel, duelQuote: duelQuote, duelVoiceOf: duelVoiceOf, duelRivalPair: duelRivalPair, duelOpeningLines: duelOpeningLines,
+    riderInfo: riderInfo, duelRiderHTML: duelRiderHTML,
     duelCustom: function (allyUid, enemyUid, challengerSide, sim) { const a = unitByUid(allyUid), e = unitByUid(enemyUid); if (!a || !e) return Promise.resolve(null); return startDuel(a, e, challengerSide || 'ally', sim || null); },
     calcDamage: calcDamage, computeStratTiles: computeStratTiles, stratTargetsFromSelect: stratTargetsFromSelect, beginSiegeStage: beginSiegeStage,
     computeAttackMap: computeAttackMap, attackTargetsFrom: attackTargetsFrom, stratTargets: stratCanTarget,
