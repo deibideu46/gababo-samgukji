@@ -61,6 +61,56 @@
   function effMinRange(u) { return Math.max(1, (u.minRng || 1)); }
   function attackDistOk(u, d) { return d >= effMinRange(u) && d <= effRange(u); }
   function inAttackRange(att, target) { return attackDistOk(att, mdist(att.x, att.y, target.x, target.y)); }
+  // v4.8 — 공격이 안 되는 이유 1줄 안내 (적 탭 무반응 금지)
+  function attackBlockReason(att, def) {
+    if (!att || !def || !def.alive) return '';
+    const dx = Math.abs(att.x - def.x), dy = Math.abs(att.y - def.y), d = dx + dy;
+    const minR = effMinRange(att), maxR = effRange(att);
+    if (d >= minR && d <= maxR) return '';
+    if (d < minR) return '너무 가까워 공격 불가 (최소 ' + minR + '칸)';
+    if (dx === 1 && dy === 1 && maxR === 1) return '대각선 공격 불가 (상하좌우 인접 1칸)';
+    return '사거리 밖 (거리 ' + d + '칸 / 사거리 ' + C.rangeLabel(minR, maxR) + '칸)';
+  }
+  Battle.attackBlockReason = attackBlockReason;
+  // v4.8 — 장애물·강·절벽·유닛을 돌아가는 실제 이동 비용 거리장(다익스트라). goalKeys에서 전 맵으로 역방향 탐색.
+  function moveField(mt, goalKeys, blockKeys) {
+    const d = {}; const open = [];
+    for (let i = 0; i < goalKeys.length; i++) { d[goalKeys[i]] = 0; open.push([goalKeys[i], 0]); }
+    while (open.length) {
+      let bi = 0; for (let i = 1; i < open.length; i++) if (open[i][1] < open[bi][1]) bi = i;
+      const cur = open.splice(bi, 1)[0]; const k = cur[0], c = cur[1];
+      if (c > d[k]) continue;
+      const p = k.split(','), x = +p[0], y = +p[1];
+      const nbs = V3.neighbors(x, y);
+      for (let j = 0; j < nbs.length; j++) {
+        const nx = nbs[j][0], ny = nbs[j][1], nk = nx + ',' + ny;
+        const tc = V3.terr(B.grid[ny][nx]).cost[mt];
+        if (tc >= 9) continue;
+        if (blockKeys && blockKeys[nk]) continue;
+        const nc = c + tc;
+        if (d[nk] == null || nc < d[nk]) { d[nk] = nc; open.push([nk, nc]); }
+      }
+    }
+    return d;
+  }
+  // 목표에게 공격이 닿는 칸들 — 사거리 [minR..maxR] · 통행 가능 · 다른 유닛이 점유하지 않은 칸
+  function attackGoalKeys(u, target, blockKeys) {
+    const out = []; const minR = effMinRange(u), maxR = effRange(u);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!V3.walkable(B.grid[y][x])) continue;
+      const d = mdist(x, y, target.x, target.y);
+      if (d < minR || d > maxR) continue;
+      const k = x + ',' + y;
+      if (blockKeys && blockKeys[k]) continue;
+      out.push(k);
+    }
+    return out;
+  }
+  function occupiedKeys(u, extraSkip) {
+    const set = {};
+    B.units.forEach(function (o) { if (o.alive && o.uid !== u.uid && !(extraSkip && o.uid === extraSkip)) set[o.x + ',' + o.y] = 1; });
+    return set;
+  }
   function canCounterFrom(def, dd) { return attackDistOk(def, dd) && def.role !== 'strategist' && def.role !== 'siege' && def.role !== 'supply' && !(def.confuse > 0); }
   // v3.7 + v3.8 — mv=1 병종(발석차·수송병·보급대·군수대)도 숲·계단에 최소 1칸은 진입하도록 한 걸음 비용을 maxMove로 상한
   function moveStepCost(tc, maxMove) { return tc >= 9 ? 9 : Math.min(tc, maxMove); }
@@ -377,7 +427,7 @@
       sel: null, inspect: null, mode: 'idle', reach: null, moveSet: {}, atkMap: {}, atkTiles: {}, stratTiles: {}, stratTargets: [], cameFromSelect: false,
       stratId: null, hover: null, hoverTarget: null, pathPreview: null, hoverRangeTiles: null, targetTiles: null,
       capturedOfficers: [], freedAllies: [], result: null, retreat: false,
-      weather: V3.weatherOfTurn(1), fx: fx0, dangerOn: false, dangerSet: {}, enemyActiveId: null, aiLog: [], _allyThreat: null, _threatSig: '',
+      weather: V3.weatherOfTurn(1), fx: fx0, dangerOn: false, auto: false, dangerSet: {}, enemyActiveId: null, aiLog: [], _allyThreat: null, _threatSig: '',
       floats: [], particles: [], rings: [], slashes: [], shake: null,
       anims: null, fieldSeq: (++battleSeq), ready: false, terrainCanvas: null, waterTiles: [],
       cam: { cx: W * TILE / 2, cy: H * TILE / 2, zoom: 1, fit: 1, minZoom: 1, maxZoom: 1 },
@@ -550,34 +600,43 @@
     return YGArt.portraitSVG('gen_' + u.name + '_' + u.line, { name: u.name, line: u.line, faction: 'free', type: u.type || 'bandit' });
   }
   Battle.portraitOfUnit = portraitOfUnit;
+  // v4.8 — 전투 카드(컷신 카드·장수 카드 패널)가 같이 쓰는 단일 스탯 스냅샷 (레벨업 후 두 곳 수치 불일치 방지)
+  function unitStatSnap(u) {
+    const need = C.expNeed(u.lv);
+    return {
+      lv: u.lv, cls: (u.cls ? u.cls.name : ''), atk: u.atk, def: u.def, move: effMove(u), range: effRange(u), minRng: effMinRange(u),
+      hp: u.hp, maxHp: u.maxHp, mp: u.mp, maxMp: u.maxMp, morale: u.morale,
+      exp: u.rt ? (u.rt.exp || 0) : 0, need: need, hasRt: !!u.rt
+    };
+  }
+  Battle.unitStatSnap = unitStatSnap;
   function csCardHTML(u, side, terrDef) {
     const isAlly = u.side === 'ally';
-    const expPct = (u.rt ? Math.floor((u.rt.exp || 0) / C.expNeed(u.lv) * 100) : 0);
-    const expNum = u.rt ? (u.rt.exp || 0) : 0;
+    const s = unitStatSnap(u);
+    const expPct = s.hasRt ? Math.floor(s.exp / s.need * 100) : 0;
+    const expNum = s.exp;
     const port = '<div class="cs-port">' + portraitOfUnit(u) + '</div>';
     if (side === 'att') {
       return port + '<div class="cs-info">' +
-        '<div class="cs-head"><span class="cs-name">' + C.esc(u.name) + '</span><span class="cs-lv">Lv ' + u.lv + ' ' + u.cls.name + '</span></div>' +
-        '<div class="cs-row"><label>공격</label><div class="bar"><i style="width:' + C.clamp(u.atk / 700 * 100, 5, 100) + '%"></i></div><b>' + u.atk + '</b></div>' +
-        '<div class="cs-row"><label>병력</label><div class="bar"><i class="hp" id="cs-att-hpbar" style="width:' + (u.hp / u.maxHp * 100) + '%"></i></div><b id="cs-att-hp">' + u.hp + '/' + u.maxHp + '</b></div>' +
-        '<div class="cs-row"><label>사기</label><div class="bar"><i class="mor" id="cs-att-morbar" style="width:' + u.morale + '%"></i></div><b id="cs-att-mor">' + u.morale + '</b></div>' +
+        '<div class="cs-head"><span class="cs-name">' + C.esc(u.name) + '</span><span class="cs-lv">Lv ' + s.lv + ' ' + s.cls + '</span></div>' +
+        '<div class="cs-row"><label>공격</label><div class="bar"><i style="width:' + C.clamp(s.atk / 700 * 100, 5, 100) + '%"></i></div><b id="cs-att-atk">' + s.atk + '</b></div>' +
+        '<div class="cs-row"><label>병력</label><div class="bar"><i class="hp" id="cs-att-hpbar" style="width:' + (s.hp / s.maxHp * 100) + '%"></i></div><b id="cs-att-hp">' + s.hp + '/' + s.maxHp + '</b></div>' +
+        '<div class="cs-row"><label>사기</label><div class="bar"><i class="mor" id="cs-att-morbar" style="width:' + s.morale + '%"></i></div><b id="cs-att-mor">' + s.morale + '</b></div>' +
         '<div class="cs-row"><label>' + (isAlly ? '경험' : '지형') + '</label>' + (isAlly ? '<div class="bar"><i class="exp" id="cs-att-expbar" style="width:' + expPct + '%"></i></div><b id="cs-att-exp">' + expNum + '</b>' : '<b class="cs-terr">+' + (terrDef || 0) + '%</b>') + '</div>' +
         '</div>';
     }
     return '<div class="cs-info">' +
-      '<div class="cs-head"><span class="cs-lv">Lv ' + u.lv + ' ' + u.cls.name + '</span><span class="cs-name">' + C.esc(u.name) + '</span></div>' +
-      '<div class="cs-row"><label>방어</label><div class="bar"><i style="width:' + C.clamp(u.def / 600 * 100, 5, 100) + '%"></i></div><b>' + u.def + '</b></div>' +
-      '<div class="cs-row"><label>병력</label><div class="bar"><i class="hp" id="cs-def-hpbar" style="width:' + (u.hp / u.maxHp * 100) + '%"></i></div><b id="cs-def-hp">' + u.hp + '/' + u.maxHp + '</b></div>' +
-      '<div class="cs-row"><label>사기</label><div class="bar"><i class="mor" id="cs-def-morbar" style="width:' + u.morale + '%"></i></div><b id="cs-def-mor">' + u.morale + '</b></div>' +
+      '<div class="cs-head"><span class="cs-lv">Lv ' + s.lv + ' ' + s.cls + '</span><span class="cs-name">' + C.esc(u.name) + '</span></div>' +
+      '<div class="cs-row"><label>방어</label><div class="bar"><i style="width:' + C.clamp(s.def / 600 * 100, 5, 100) + '%"></i></div><b id="cs-def-def">' + s.def + '</b></div>' +
+      '<div class="cs-row"><label>병력</label><div class="bar"><i class="hp" id="cs-def-hpbar" style="width:' + (s.hp / s.maxHp * 100) + '%"></i></div><b id="cs-def-hp">' + s.hp + '/' + s.maxHp + '</b></div>' +
+      '<div class="cs-row"><label>사기</label><div class="bar"><i class="mor" id="cs-def-morbar" style="width:' + s.morale + '%"></i></div><b id="cs-def-mor">' + s.morale + '</b></div>' +
       '<div class="cs-row"><label>지형</label><b class="cs-terr">+' + (terrDef || 0) + '%</b></div>' +
       '</div>' + port;
   }
   function csUpdate(side, u) {
-    const hp = el('cs-' + side + '-hp'), hpb = el('cs-' + side + '-hpbar'), mor = el('cs-' + side + '-mor'), morb = el('cs-' + side + '-morbar');
-    if (hp) hp.textContent = u.hp + '/' + u.maxHp;
-    if (hpb) hpb.style.width = (u.hp / u.maxHp * 100) + '%';
-    if (mor) mor.textContent = u.morale;
-    if (morb) morb.style.width = u.morale + '%';
+    // v4.8 — 같은 스탯 스냅샷으로 컷신 카드를 통째로 다시 그린다 (레벨업 후 공격·병력·경험 표기 즉시 반영)
+    const host = el('cs-card-' + side);
+    if (host) { host.innerHTML = csCardHTML(u, side, terrAt(u.x, u.y).def); return; }
   }
   function csUpdateExp(side, u) {
     if (!u.rt || side !== 'att') return;
@@ -1453,7 +1512,22 @@
     if (!B) return;
     measureHud();
     computeCamera();
-    if (isMobileLayout()) { B.cam.zoom = mobileZoom(); const hq = B.isDefense ? B.hqAlly : B.hqAlly; B.cam.cx = (hq ? hq.x + 2.2 : 4.4) * TILE; B.cam.cy = (hq ? hq.y : 7) * TILE; }
+    if (isMobileLayout()) {
+      // v4.8 — 선봉 전초 배치에 맞춰 시작 카메라를 아군 선봉(중심)에서 적 방향으로 1.6칸 앞에 맞춘다 (아군 부대가 화면 끝에 걸리지 않게)
+      B.cam.zoom = mobileZoom();
+      const al = alive('ally'), en = alive('enemy');
+      let cx, cy;
+      if (al.length) {
+        cx = al.reduce(function (s, u) { return s + u.x; }, 0) / al.length;
+        cy = al.reduce(function (s, u) { return s + u.y; }, 0) / al.length;
+        if (en.length) {
+          const ex = en.reduce(function (s, u) { return s + u.x; }, 0) / en.length, ey = en.reduce(function (s, u) { return s + u.y; }, 0) / en.length;
+          const dx = ex - cx, dy = ey - cy, len = Math.hypot(dx, dy) || 1;
+          cx += dx / len * 1.6; cy += dy / len * 1.6;
+        }
+      } else { const hq = B.hqAlly; cx = hq ? hq.x + 2.2 : 4.4; cy = hq ? hq.y : 7; }
+      B.cam.cx = cx * TILE; B.cam.cy = cy * TILE;
+    }
     else { B.cam.zoom = B.cam.fit; B.cam.cx = W * TILE / 2; B.cam.cy = H * TILE / 2; }  // 데스크톱은 전장 전체가 한눈에(양 진영 모두 보이게)
     clampCam(); snapView();
   }
@@ -1783,6 +1857,12 @@
       ctx.restore();
     }
     if (sel && !B.ended) drawTileBrackets(ctx, sel.x, sel.y, '#ffd977', 3.2, 0);
+    // v4.8 — 선택 시 가장 가까운 적 방향 '추천 이동' 칸을 금색 점선 테두리로 표시
+    if (sel && B.mode === 'select' && B.suggestTile && !B.ended) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 5);
+      drawTileBrackets(ctx, B.suggestTile.x, B.suggestTile.y, '#ffe27a', 3.4, pulse);
+      drawTag(ctx, (B.suggestTile.x + 0.5) * TILE, B.suggestTile.y * TILE - 8, '추천 이동', '#ffe27a');
+    }
   }
   function drawTargetMarkers(ctx, now) {
     if (B.ended) return;
@@ -2461,8 +2541,9 @@
   function unitCardHTML(u) {
     // v4.3 — 아무 장수도 선택/조회하지 않았을 때는 정보 패널을 띄우지 않는다(전투 시작 직후 아군 유닛·이동 칸 가림 방지)
     if (!u) return '';
-    const hpPct = u.hp / u.maxHp * 100, mpPct = u.mp / Math.max(1, u.maxMp) * 100;
-    const need = C.expNeed(u.lv), exp = u.rt ? (u.rt.exp || 0) : 0, expPct = u.rt ? exp / need * 100 : 0;
+    const s = unitStatSnap(u);   // v4.8 — 컷신 카드와 같은 스탯 스냅샷
+    const hpPct = s.hp / s.maxHp * 100, mpPct = s.mp / Math.max(1, s.maxMp) * 100;
+    const need = s.need, exp = s.exp, expPct = s.hasRt ? exp / need * 100 : 0;
     const cond = [];
     if (u.side === 'ally' && u.acted) cond.push('행동 완료');
     if (u.confuse > 0) cond.push('혼란 ' + u.confuse + '턴');
@@ -2472,8 +2553,8 @@
     if (u.hp / u.maxHp < 0.35) cond.push('병력 위태');
     if (u.morale < 40) cond.push('사기 저하');
     const chips = (u.skills || []).map(function (sid) {
-      const s = YG.STRATEGIES[sid]; if (!s) return '';
-      return '<span class="bt3-chip-sk' + (u.mp < s.mp ? ' dis' : '') + '" title="' + C.esc(s.desc) + '">' + C.esc(s.name) + ' <small>' + C.esc(stratRangeText(u, s)) + ' · MP ' + s.mp + '</small></span>';
+      const st = YG.STRATEGIES[sid]; if (!st) return '';
+      return '<span class="bt3-chip-sk' + (u.mp < st.mp ? ' dis' : '') + '" title="' + C.esc(st.desc) + '">' + C.esc(st.name) + ' <small>' + C.esc(stratRangeText(u, st)) + ' · MP ' + st.mp + '</small></span>';
     }).join('');
     let toolsHtml = '';
     if (u.side === 'ally' && u.rt) {
@@ -2482,17 +2563,18 @@
     }
     return '<div class="bt3-port"><div class="bt3-port-in">' + portraitOfUnit(u) + '</div><span class="bt3-side ' + u.side + '">' + (u.side === 'ally' ? '아군' : '적군') + (u.commander ? ' ★대장' : '') + '</span></div>' +
       '<div class="bt3-cbody">' +
-      '<div class="bt3-chead"><b>' + C.esc(u.name) + '</b><span class="bt3-lv">Lv ' + u.lv + '</span><span class="bt3-cls">' + u.cls.name + '</span></div>' +
-      '<div class="bt3-gauge"><span class="gl">병력</span>' + barHTML(hpPct, 'hp') + '<b>' + u.hp + '/' + u.maxHp + '</b></div>' +
-      '<div class="bt3-gauge"><span class="gl">MP</span>' + barHTML(mpPct, 'mp') + '<b>' + u.mp + '/' + u.maxMp + '</b></div>' +
-      '<div class="bt3-gauge"><span class="gl">사기</span>' + barHTML(u.morale, 'mor') + '<b>' + u.morale + '</b></div>' +
-      '<div class="bt3-gauge exp"><span class="gl">경험치</span>' + barHTML(expPct, 'exp') + '<b>' + (u.rt ? exp + '/' + need : '—') + '</b></div>' +
-      '<div class="bt3-stats"><div><span>공격</span><b>' + u.atk + '</b></div><div><span>방어</span><b>' + u.def + '</b></div><div><span>이동</span><b>' + effMove(u) + '칸</b></div><div><span>사거리</span><b>' + rangeText(u) + '</b></div></div>' +
+      '<div class="bt3-chead"><b>' + C.esc(u.name) + '</b><span class="bt3-lv" id="bt-card-lv">Lv ' + s.lv + '</span><span class="bt3-cls">' + s.cls + '</span></div>' +
+      '<div class="bt3-gauge"><span class="gl">병력</span>' + barHTML(hpPct, 'hp') + '<b>' + s.hp + '/' + s.maxHp + '</b></div>' +
+      '<div class="bt3-gauge"><span class="gl">MP</span>' + barHTML(mpPct, 'mp') + '<b>' + s.mp + '/' + s.maxMp + '</b></div>' +
+      '<div class="bt3-gauge"><span class="gl">사기</span>' + barHTML(s.morale, 'mor') + '<b>' + s.morale + '</b></div>' +
+      '<div class="bt3-gauge exp"><span class="gl">경험치</span>' + barHTML(expPct, 'exp') + '<b>' + (s.hasRt ? exp + '/' + need : '—') + '</b></div>' +
+      '<div class="bt3-stats"><div><span>공격</span><b id="bt-card-atk">' + s.atk + '</b></div><div><span>방어</span><b id="bt-card-def">' + s.def + '</b></div><div><span>이동</span><b>' + s.move + '칸</b></div><div><span>사거리</span><b>' + C.rangeLabel(s.minRng, s.range) + '</b></div></div>' +
       (chips ? '<div class="bt3-strats"><span class="bs-l">책략</span>' + chips + '</div>' : '') +
       toolsHtml +
       (cond.length ? '<div class="bt3-cond">' + cond.join(' · ') + '</div>' : '') +
       '</div>';
   }
+  Battle._unitCardHTML = unitCardHTML; Battle._csCardHTML = csCardHTML;
   function hintText() {
     if (!B) return '';
     if (B.ended) return '';
@@ -2553,7 +2635,9 @@
         return '<button class="btn" data-item="' + t.id + '">' + YG.ITEMS[t.id].name + ' <small>×' + t.n + '</small></button>';
       }).join('') + '</div><button class="btn red cancel-btn" data-act="back">✖ 취소</button>';
     }
-    box.innerHTML = html + (html ? '<button class="bt3-btn bt3-fold" data-act="fold-bottom" title="하단 바 접기 (B)">▼ 접기</button>' : '');
+    // v4.8 — 자동 전투 토글 버튼 (모든 아군 페이즈 모드에서 항상 노출 · 다시 누르면 즉시 수동 복귀)
+    const autoBtn = (!B.ended && B.phase === 'ally') ? '<button class="btn bt3-auto' + (B.auto ? ' on' : '') + '" data-act="auto" aria-pressed="' + (B.auto ? 'true' : 'false') + '" title="아군 남은 부대가 스마트 AI로 자동 이동·공격·책략 (다시 누르면 즉시 수동 복귀)">' + (B.auto ? '⏸ 자동 전투 중' : '⏩ 자동 전투') + '</button>' : '';
+    box.innerHTML = html + autoBtn + ((html || autoBtn) ? '<button class="bt3-btn bt3-fold" data-act="fold-bottom" title="하단 바 접기 (B)">▼ 접기</button>' : '');
     renderCancelWrap();
     positionCancelWrap();
   }
@@ -2715,15 +2799,18 @@
     const q = function (id) { return el(id); };
     if (q('bt-battle-name')) q('bt-battle-name').textContent = B.title;
     if (q('bt-sub')) q('bt-sub').textContent = B.sub || '';
-    if (q('bt-turn')) q('bt-turn').textContent = '제 ' + B.turn + '턴 / ' + B.maxTurns;
-    const ph = q('bt-phase'); if (ph) { ph.textContent = B.phase === 'ally' ? '아군 페이즈' : '적군 페이즈'; ph.className = 'bt3-phase ' + B.phase; }
+    // v4.8 — 좁은 폭(≤520px)에서는 짧은 라벨로 바꿔 '적 N'까지 전 항목이 잘리지 않게 한다
+    if (q('bt-turn')) q('bt-turn').innerHTML = '<span class="tt-full">제 ' + B.turn + '턴 / ' + B.maxTurns + '</span><span class="tt-mini">' + B.turn + '/' + B.maxTurns + '</span>';
+    const ph = q('bt-phase'); if (ph) { ph.innerHTML = '<span class="pf-full">' + (B.phase === 'ally' ? '아군 페이즈' : '적군 페이즈') + '</span><span class="pf-mini">' + (B.phase === 'ally' ? '아군' : '적군') + '</span>'; ph.className = 'bt3-phase ' + B.phase; }
     const w = weatherNow();
     const wb = q('bt-weather');
     if (wb) {
-      wb.textContent = w.icon + ' ' + w.name;
+      wb.innerHTML = '<span class="wx-ic">' + w.icon + '</span><span class="wx-nm"> ' + w.name + '</span>';
       wb.title = '날씨: ' + w.name + ' · ' + V3.weatherLeft(B.turn) + '턴 뒤 ' + V3.weather[V3.nextWeather(B.turn)].name + ' · 화계 ×' + w.fire.toFixed(2) + ' · 수계 ×' + w.water.toFixed(2);
       wb.className = 'bt3-chip weather w-' + w.key;
     }
+    // v4.8 — 턴/페이즈/자동전투 상태가 바뀌면 이전 상태의 토스트(예: '이미 행동 완료')를 즉시 걷어낸다
+    if (YG.UI && YG.UI._toastCtx != null && YG.UI._toastCtx !== autoCtxKey() && YG.UI.hideToast) YG.UI.hideToast();
     if (q('bt-ally-count')) q('bt-ally-count').textContent = String(alive('ally').length);
     if (q('bt-enemy-count')) q('bt-enemy-count').textContent = String(alive('enemy').length);
     const db = q('bt-danger'); if (db) db.setAttribute('aria-pressed', B.dangerOn ? 'true' : 'false');
@@ -2836,7 +2923,7 @@
   }
 
   // ---------- 선택/이동/입력 ----------
-  function clearSel() { B.sel = null; B.mode = 'idle'; B.reach = null; B.moveSet = {}; B.atkMap = {}; B.atkTiles = {}; B.stratTiles = {}; B.stratId = null; B.stratTargets = []; B.hoverTarget = null; B.pathPreview = null; B.hoverRangeTiles = null; B.targetTiles = null; }
+  function clearSel() { B.sel = null; B.mode = 'idle'; B.reach = null; B.moveSet = {}; B.atkMap = {}; B.atkTiles = {}; B.stratTiles = {}; B.stratId = null; B.stratTargets = []; B.hoverTarget = null; B.pathPreview = null; B.hoverRangeTiles = null; B.targetTiles = null; B.suggestTile = null; }
   function attackTileSetOf(u) {
     const set = {}; const rng = effRange(u), minR = effMinRange(u);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = mdist(x, y, u.x, u.y); if (d >= minR && d <= rng) set[x + ',' + y] = 1; }
@@ -2850,11 +2937,14 @@
     Object.keys(B.atkMap).forEach(function (uid) { const t = B.atkMap[uid]; const tu = unitByUid(uid); if (tu) B.atkTiles[tu.x + ',' + tu.y] = 1; });
     B.stratTiles = computeStratTiles(u, B.reach);
     B.targetTiles = attackTileSetOf(u);
+    // v4.8 — 가장 가까운 적 방향 추천 이동 칸(실제 이동 비용 거리장 기준)
+    B.suggestTile = null;
+    try { const sg = bestAllyAdvance(u, B.reach); if (sg && (sg.x !== u.x || sg.y !== u.y)) B.suggestTile = { x: sg.x, y: sg.y }; } catch (e) { B.suggestTile = null; }
   }
   function selectUnit(u) {
     if (!u || u.side !== 'ally' || u.acted || u.confuse > 0) {
       if (u && u.side === 'ally' && u.confuse > 0) toast(u.name + '은(는) 혼란 상태라 움직일 수 없다');
-      if (u && u.side === 'ally' && u.acted) toast(u.name + '은(는) 이번 턴 이미 행동했다');
+      if (u && u.side === 'ally' && u.acted) toast('⏳ ' + u.name + ' — 이번 턴 이미 행동 완료 (다음 턴에 다시 움직일 수 있음)');
       if (u) { B.inspect = u.uid; renderBattle(); }
       return;
     }
@@ -2885,6 +2975,8 @@
   Battle.undoMove = undoMove;
   function handleClickTile(x, y) {
     if (!B || B.busy || B.ended || B.phase !== 'ally') return;
+    // v4.8 — 자동 전투 중 사용자가 직접 눌러 조작하면 즉시 수동 복귀
+    if (B.auto) { B.auto = false; clearAutoTimer(); toast('⏸ 자동 전투 해제 — 수동 조작'); }
     if (!inBounds(x, y)) { return; }
     const u = unitAt(x, y);
     B.hover = { x: x, y: y };
@@ -2898,7 +2990,7 @@
       if (u && u.side === 'ally' && u.uid !== sel.uid) { selectUnit(u); return; }
       if (u && u.side === 'enemy') {
         if (B.atkMap[u.uid]) { const t = B.atkMap[u.uid]; openAttackPreview(sel, u, { tx: t.tx, ty: t.ty }); }
-        else toast('사거리 밖입니다 — 파란 칸으로 이동한 뒤 공격하세요');
+        else toast(attackBlockReason(sel, u) || '사거리 밖입니다 — 파란 칸으로 이동한 뒤 공격하세요');
         return;
       }
       const kk = x + ',' + y;
@@ -2911,17 +3003,21 @@
     }
     if (B.mode === 'moved') {
       if (u && u.side === 'enemy' && inAttackRange(sel, u)) { openAttackPreview(sel, u, null); return; }
+      if (u && u.side === 'enemy' && !inAttackRange(sel, u)) { toast(attackBlockReason(sel, u)); return; }
       if (u && u.side === 'ally' && u.uid !== sel.uid) { selectUnit(u); return; }
       return;
     }
     if (B.mode === 'attack') {
       if (u && u.side === 'enemy' && inAttackRange(sel, u)) openAttackPreview(sel, u, null);
+      else if (u && u.side === 'enemy') toast(attackBlockReason(sel, u));
       return;
     }
     if (B.mode === 'duel') {
       if (u && u.side === 'enemy' && dist(u, sel) === 1) {
         B.mode = 'busy'; B.busy = true; renderBattle();
         (async function () { await startDuel(sel, u, 'ally'); finishUnitTurn(sel); })();
+      } else if (u && u.side === 'enemy') {
+        toast('일기토는 상하좌우 인접 1칸에 적이 있을 때만 가능합니다' + (Math.abs(u.x - sel.x) === 1 && Math.abs(u.y - sel.y) === 1 ? ' (대각선 불가)' : ' (거리 ' + dist(u, sel) + '칸)'));
       }
       return;
     }
@@ -3079,6 +3175,8 @@
       ab.addEventListener('click', function (ev) {
         const b = ev.target.closest ? ev.target.closest('button') : null; if (!b) return;
         if (b.dataset.act === 'fold-bottom') { setBarCollapsed('bottom', true); return; }
+        // v4.8 — 자동 전투 토글은 진행 중(busy)에도 항상 눌러 즉시 수동 복귀할 수 있다
+        if (b.dataset.act === 'auto') { if (B && !B.ended) toggleAuto(); return; }
         if (!B || B.busy || B.ended) return;
         const sel = selUnit();
         if (b.dataset.act) {
@@ -3177,6 +3275,7 @@
         else if (kk === 'e') { if (B.phase === 'ally' && !B.busy && !B.ended) endAllyPhase(); }
         else if (kk === 'b') { const p = loadBarPref(); setBarCollapsed('bottom', !p.bottom); }
         else if (kk === 't') { const p = loadBarPref(); setBarCollapsed('top', !p.top); }
+        else if (kk === 'a') { toggleAuto(); }
       });
       window.addEventListener('resize', function () { if (B && YG.UI.currentScreen() === 'battle') { resizeStage(); } });
       if (root.ResizeObserver) {
@@ -3244,6 +3343,7 @@
     resizeStage(); resetCamera(); refreshDanger(); renderBattle();
     loadTerrainFor(B).then(function () { if (B) { B.ready = true; renderBattle(); } });
     if (YG.BGM) YG.BGM.play('battle');
+    if (B.auto) scheduleAuto(700);   // v4.8 — 자동 전투 중 공성전 진입도 이어서
   }
   Battle.beginSiegeStage = beginSiegeStage;
   Battle.captureHQ = function (side) {
@@ -3279,6 +3379,7 @@
   // ---------- 적군 페이즈 ----------
   async function endAllyPhase() {
     if (!B || B.busy || B.ended) return;
+    clearAutoTimer();
     clearSel(); B.phase = 'enemy'; B.busy = true; renderBattle();
     if (B.fx >= 1) await wait(280);
     const list = alive('enemy').slice();
@@ -3307,7 +3408,8 @@
     blog('— 제 ' + B.turn + '턴, 아군 페이즈 —');
     refreshDanger();
     renderBattle();
-    if (alive('ally').every(function (x) { return x.acted; })) { if (B.fx >= 1) await wait(320); if (B && B.phase === 'ally' && !B.busy && !B.ended) endAllyPhase(); }
+    if (alive('ally').every(function (x) { return x.acted; })) { if (B.fx >= 1) await wait(320); if (B && B.phase === 'ally' && !B.busy && !B.ended) endAllyPhase(); return; }
+    if (B.auto) scheduleAuto(320);   // v4.8 — 자동 전투 중이면 새 아군 턴도 자동으로
   }
 
   function findStratSpot(u, reach, target, range) {
@@ -3456,77 +3558,290 @@
     if (!spot) return null;
     return { sid: healSkill, tg: tg, spot: spot };
   }
+  // v4.8 — 적 AI 이동: 직선 맨해튼 탐욕 대신 '실제 이동 비용 거리장(다익스트라)'으로 산·강·성벽·유닛을 돌아 최단으로 접근한다.
+  //   · 보병/기병/공성 이동 타입별 지형 비용 · 다른 유닛이 막은 칸은 우회 · 목표 칸에 못 서면 가장 가까운 도달 가능 칸으로 전진
+  //   · 제자리 고수보다 전진이 가능하면 반드시 한 칸이라도 나아간다(무행동 방지 안전장치)
   function pickSoldierMoveTile(eu, reach, cmd) {
     const rng = effRange(eu), minR = effMinRange(eu); const ranged = !!RANGED_ROLES[eu.role];
-    const allies = alive('ally'); if (!allies.length) return null;
+    const allies = alive('ally'); if (!allies.length || !reach.stand.length) return null;
+    const mt = moveType(eu);
+    const block = occupiedKeys(eu);
+    const fieldTo = function (a) {
+      const goals = attackGoalKeys(eu, a, block);
+      if (!goals.length) return null;
+      return moveField(mt, goals, block);
+    };
     let best = null;
-    if (ranged && eu.role !== 'supply') {
-      // 원거리·책사·공성: 우선 타겟을 향해 반격 없는 사거리(2~rng) 유지, 아군 위협 범위 회피
-      let bestT = null, bestTS = -1e9;
-      allies.forEach(function (a) {
-        const ratio = a.hp / a.maxHp, aff = YG.affinityMul(eu.role, a.role, 1);
-        const sc = (1 - ratio) * 200 + (ratio <= 0.5 ? 100 : 0) + (aff >= 1.19 ? 150 : 0) + (a.commander ? 60 : 0) - mdist(eu.x, eu.y, a.x, a.y) * 5;
-        if (sc > bestTS) { bestTS = sc; bestT = a; }
-      });
-      reach.stand.forEach(function (t) {
-        const x = t[0], y = t[1]; const dT = mdist(x, y, bestT.x, bestT.y);
-        let sc = 0;
-        if (dT >= minR && dT <= rng) sc += 190;              // 반격 없는 사거리 (최소~최대)
-        else if (dT < minR) sc -= 60 + (minR - dT) * 70;     // 최소 사거리 사각지대(궁병·발석차 인접) 회피
-        else sc -= (dT - rng) * 18;
-        if (threatenedByAlly(x, y)) sc -= 260;            // 아군 위협 사거리 회피
-        if (isHqAlly(x, y)) sc += 500;
-        sc += terrAt(x, y).def * 1.0 - t[2] * 0.3;
-        if (cmd && cmd.uid !== eu.uid) sc -= Math.max(0, mdist(x, y, cmd.x, cmd.y) - 6) * 3;
-        if (!best || sc > best.sc) best = { x: x, y: y, sc: sc, mode: 'skirmish-move', targetName: bestT.name };
-      });
-      return best;
-    }
     if (eu.role === 'supply') {
-      // 수송대: 대장 곁(2칸)에서 안전하게 대기·치유
+      // 수송대: 대장 곁(2칸)에서 안전하게 대기·치유 — 거리장으로 대장 주변 2칸 확보
+      const cpos = cmd || { x: eu.x, y: eu.y }; const goals = [];
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (V3.walkable(B.grid[y][x]) && mdist(x, y, cpos.x, cpos.y) === 2 && !block[x + ',' + y]) goals.push(x + ',' + y); }
+      const field = goals.length ? moveField(mt, goals, block) : null;
       reach.stand.forEach(function (t) {
-        const x = t[0], y = t[1];
-        let sc = (cmd ? -Math.abs(mdist(x, y, cmd.x, cmd.y) - 2) * 26 : 0) - t[2] * 0.3 + terrAt(x, y).def * 1.1;
+        const x = t[0], y = t[1]; const k = x + ',' + y;
+        let sc = -t[2] * 0.3 + terrAt(x, y).def * 1.1;
+        if (field && field[k] != null) sc -= field[k] * 9; else sc -= Math.abs(mdist(x, y, cpos.x, cpos.y) - 2) * 16;
         if (threatenedByAlly(x, y)) sc -= 300;
         if (!best || sc > best.sc) best = { x: x, y: y, sc: sc, mode: 'escort' };
       });
       return best;
     }
-    // 근접(assault): 대장을 노리는 아군이 가까우면 → 그 아군과 대장 사이로 끼어들어 가로막는다. 아니면 → 우선 타겟으로 돌격.
+    if (ranged && eu.role !== 'supply') {
+      // 원거리·책사·공성: 우선 타겟의 '반격 없는 사거리 칸'까지 실제 경로로 접근 (막히면 우회)
+      let bestT = null, bestTS = -1e9;
+      allies.forEach(function (a) {
+        const ratio = a.hp / a.maxHp, aff = YG.affinityMul(eu.role, a.role, 1);
+        const sc = (1 - ratio) * 200 + (ratio <= 0.5 ? 100 : 0) + (aff >= 1.19 ? 150 : 0) + (a.commander ? 60 : 0) - mdist(eu.x, eu.y, a.x, a.y) * 1.5;
+        if (sc > bestTS) { bestTS = sc; bestT = a; }
+      });
+      const field = fieldTo(bestT) || {};
+      reach.stand.forEach(function (t) {
+        const x = t[0], y = t[1], k = x + ',' + y; const fd = field[k];
+        let sc = 0;
+        if (fd === 0) sc += 190;                            // 지금 서면 바로 사거리 (반격 없는 거리)
+        else if (fd != null) sc -= Math.min(fd, 60) * 16;     // 사거리 칸까지 실제 이동 코스트 — 장애물·강·유닛은 자연히 우회
+        else sc -= mdist(x, y, bestT.x, bestT.y) * 4;        // 도달 불가(고립)일 때만 직선 폴백
+        if (threatenedByAlly(x, y)) sc -= (fd === 0 ? 60 : 22);
+        if (isHqAlly(x, y)) sc += 500;
+        sc += terrAt(x, y).def * 0.5 - t[2] * 0.3;
+        if (cmd && cmd.uid !== eu.uid) sc -= Math.max(0, Math.min(20, mdist(x, y, cmd.x, cmd.y) - 6)) * 3;
+        if (!best || sc > best.sc) best = { x: x, y: y, sc: sc, fd: fd == null ? 999 : fd, mode: 'skirmish-move', targetName: bestT.name };
+      });
+      // 안전장치: 점수상 제자리여도 더 가까이 갈 수 있는 칸이 있으면 그쪽으로
+      const ck0 = eu.x + ',' + eu.y; const cf0 = field[ck0] != null ? field[ck0] : 999;
+      if (best && best.x === eu.x && best.y === eu.y) {
+        let mv = null;
+        reach.stand.forEach(function (t) { const k = t[0] + ',' + t[1]; const fd = field[k]; if (fd == null || fd >= cf0) return; if (!mv || fd < mv.fd || (fd === mv.fd && terrAt(t[0], t[1]).def > terrAt(mv.x, mv.y).def)) mv = { x: t[0], y: t[1], fd: fd, sc: -fd * 16, mode: 'skirmish-move', targetName: bestT.name }; });
+        if (mv) best = mv;
+      }
+      return best;
+    }
+    // 근접(assault): 대장을 노리는 아군(nearCmd)이 가까우면 그 아군을, 아니면 약해/상성 우위/가까운 아군을 노린다
     const nearCmd = cmd ? allies.filter(function (a) { return mdist(a.x, a.y, cmd.x, cmd.y) <= 7; }) : [];
+    const pool = nearCmd.length ? nearCmd : allies;
+    const targets = pool.slice().sort(function (a, b) {
+      const sa = (a.commander ? 30 : 0) + (1 - a.hp / a.maxHp) * 120 + (a.role === 'supply' || a.role === 'strategist' ? 40 : 0) - mdist(eu.x, eu.y, a.x, a.y) * 2;
+      const sb = (b.commander ? 30 : 0) + (1 - b.hp / b.maxHp) * 120 + (b.role === 'supply' || b.role === 'strategist' ? 40 : 0) - mdist(eu.x, eu.y, b.x, b.y) * 2;
+      return sb - sa;
+    }).slice(0, 4);
+    let bestField = null, bestA = null, bestM = 999;
+    targets.forEach(function (a) {
+      const field = fieldTo(a); if (!field) return;
+      let m = 999;
+      reach.stand.forEach(function (t) { const v = field[t[0] + ',' + t[1]]; if (v != null && v < m) m = v; });
+      const rank = m + mdist(eu.x, eu.y, a.x, a.y) * 0.2 + (a.commander ? -2 : 0) - (nearCmd.indexOf(a) >= 0 ? 3 : 0);
+      if (!bestField || rank < bestM) { bestM = rank; bestField = field; bestA = a; }
+    });
+    if (bestField) {
+      const a0 = bestA;
+      reach.stand.forEach(function (t) {
+        const x = t[0], y = t[1], k = x + ',' + y; const fd = bestField[k];
+        let sc = 0;
+        if (fd === 0) sc += 140;                          // 지금 서면 바로 칠 수 있는 칸
+        else if (fd != null) sc -= Math.min(fd, 60) * 16;  // 실제 이동 코스트 최소화 (산·강·성벽·유닛 우회)
+        else sc -= mdist(x, y, a0.x, a0.y) * 5;
+        sc += terrAt(x, y).def * 0.5 - t[2] * 0.35;
+        if (threatenedByAlly(x, y)) sc -= 10;
+        if (isHqAlly(x, y)) sc += 600;
+        if (nearCmd.length && cmd) {
+          const dC = mdist(x, y, cmd.x, cmd.y), aToC = mdist(a0.x, a0.y, cmd.x, cmd.y);
+          if (mdist(x, y, a0.x, a0.y) < aToC) sc += 8;    // 대장과 아군 사이(앞)에 서서 가로막는다
+          if (dC <= 1) sc -= 8;
+          sc -= Math.max(0, Math.min(20, dC - 5)) * 0.6;
+        } else if (cmd && cmd.uid !== eu.uid) {
+          sc -= Math.max(0, Math.min(20, mdist(x, y, cmd.x, cmd.y) - 8)) * 0.6;
+        }
+        if (!best || sc > best.sc) best = { x: x, y: y, sc: sc, fd: fd == null ? 999 : fd, mode: nearCmd.length ? 'screen' : 'assault-move', targetName: a0.name };
+      });
+      // 안전장치: 제자리 고수보다 전진 가능한 칸이 있으면 반드시 전진
+      const ck = eu.x + ',' + eu.y; const cf = bestField[ck] != null ? bestField[ck] : 999;
+      if (best && best.x === eu.x && best.y === eu.y) {
+        let mv = null;
+        reach.stand.forEach(function (t) { const k = t[0] + ',' + t[1]; const fd = bestField[k]; if (fd == null || fd >= cf) return; if (!mv || fd < mv.fd || (fd === mv.fd && terrAt(t[0], t[1]).def > terrAt(mv.x, mv.y).def)) mv = { x: t[0], y: t[1], fd: fd, sc: -fd * 16, mode: nearCmd.length ? 'screen' : 'assault-move', targetName: a0.name }; });
+        if (mv) best = mv;
+      }
+      return best;
+    }
+    // 거리장을 만들 수 없는 극단 상황: 가장 가까운 아군 쪽으로 리치 내 최선의 전진
     reach.stand.forEach(function (t) {
       const x = t[0], y = t[1];
-      let sc = terrAt(x, y).def * 0.7 - t[2] * 0.35;
-      if (threatenedByAlly(x, y)) sc -= 40;
-      if (isHqAlly(x, y)) sc += 600;                       // 아군 본진 점령 기회
-      if (nearCmd.length) {
-        let dA = 999, na = null;
-        nearCmd.forEach(function (a) { const d = mdist(x, y, a.x, a.y); if (d < dA) { dA = d; na = a; } });
-        sc -= dA * 16;
-        if (cmd) {
-          const dC = mdist(x, y, cmd.x, cmd.y);
-          const aToC = mdist(na.x, na.y, cmd.x, cmd.y);
-          if (dA < aToC) sc += 45;                         // 대장보다 아군 쪽(앞)에 선다
-          if (dC <= 1) sc -= 24;                           // 대장 바로 옆은 비우고 앞으로 나가 막는다
-          sc -= Math.max(0, dC - 5) * 4;
-        }
-        if (dA <= rng + 1) sc += 60;                       // 다음 턴 바로 요격 가능
-        if (!best || sc > best.sc) best = { x: x, y: y, sc: sc, mode: 'screen', targetName: na.name };
-      } else {
-        let bs = -1e9, bt = null;
-        allies.forEach(function (a) {
-          const ratio = a.hp / a.maxHp, aff = YG.affinityMul(eu.role, a.role, 1);
-          let as = -mdist(x, y, a.x, a.y) * 11 + (1 - ratio) * 160 + (ratio <= 0.5 ? 70 : 0) + (aff >= 1.19 ? 90 : 0) + (a.commander ? 40 : 0);
-          if (mdist(x, y, a.x, a.y) <= rng + 1) as += 70;
-          if (as > bs) { bs = as; bt = a; }
-        });
-        sc += bs;
-        if (cmd && cmd.uid !== eu.uid) sc -= Math.max(0, mdist(x, y, cmd.x, cmd.y) - 8) * 3;
-        if (!best || sc > best.sc) best = { x: x, y: y, sc: sc, mode: 'assault-move', targetName: bt.name };
-      }
+      let bs = -1e9, bt = null;
+      allies.forEach(function (a) {
+        const ratio = a.hp / a.maxHp, aff = YG.affinityMul(eu.role, a.role, 1);
+        const as = -mdist(x, y, a.x, a.y) * 11 + (1 - ratio) * 160 + (ratio <= 0.5 ? 70 : 0) + (aff >= 1.19 ? 90 : 0) + (a.commander ? 40 : 0);
+        if (as > bs) { bs = as; bt = a; }
+      });
+      let sc = bs + terrAt(x, y).def * 0.5 - t[2] * 0.3;
+      if (threatenedByAlly(x, y)) sc -= 20;
+      if (isHqAlly(x, y)) sc += 600;
+      if (!best || sc > best.sc) best = { x: x, y: y, sc: sc, mode: 'assault-move', targetName: bt ? bt.name : null };
     });
     return best;
   }
+  // ============================================================
+  //  v4.8 — 아군 자동 전투 (토글): 남은 아군이 스마트 AI로 이동·공격·책략 수행, 다시 누르면 즉시 수동 복귀
+  // ============================================================
+  let autoTimer = null;
+  function clearAutoTimer() { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } }
+  function autoCtxKey() { return B ? (B.turn + '|' + B.phase + '|' + (B.auto ? 'auto' : 'man') + '|' + (B.stage || '')) : ''; }
+  Battle.toastCtx = autoCtxKey;
+  function scheduleAuto(ms) {
+    clearAutoTimer();
+    if (!B || !B.auto || B.ended) return;
+    autoTimer = setTimeout(runAutoAlly, ms == null ? 240 : ms);
+  }
+  // 아군이 적을 칠 때의 점수 (격파각 → 약한 적 → 상성 우위 → 반격 위험 → 대장)
+  function allyTargetScore(att, t, tx, ty) {
+    const d = mdist(tx, ty, t.x, t.y);
+    const tdef = terrAt(t.x, t.y).def, adef = terrAt(tx, ty).def;
+    const ratio = t.hp / t.maxHp;
+    const dmg = estimateDamage(att, t, tdef, { dist: d });
+    const aff = YG.affinityMul(att.role, t.role, d);
+    let sc = 0;
+    if (dmg >= t.hp) sc += 1000 + Math.round(ratio * 100); else sc += Math.round(dmg * 1.4);
+    sc += Math.round((1 - ratio) * 320) + (ratio <= 0.5 ? 220 : 0);
+    if (aff >= 1.19) sc += Math.round((aff - 1) * 600); else if (aff < 1) sc -= Math.round((1 - aff) * 500);
+    const canCounter = canCounterFrom(t, d);
+    if (canCounter) {
+      const cd = Math.round(estimateDamage(t, att, adef, { dist: d }) * 0.7);
+      sc -= cd * 1.1;
+      if (cd >= att.hp) sc -= att.commander ? 3000 : 800;
+    } else if (RANGED_ROLES[att.role]) sc += 90;
+    if (t.commander) sc += 140;
+    sc += adef * 1.2; sc -= d * 2;
+    return Math.round(sc);
+  }
+  function allyAttackOptions(u, reach) {
+    const out = []; const bestByTarget = {};
+    const enemies = alive('enemy'); if (!enemies.length) return out;
+    reach.stand.forEach(function (t) {
+      const tx = t[0], ty = t[1];
+      enemies.forEach(function (e) {
+        const d = mdist(tx, ty, e.x, e.y);
+        if (!attackDistOk(u, d)) return;
+        const sc = allyTargetScore(u, e, tx, ty) - t[2] * 0.3;
+        const cur = bestByTarget[e.uid];
+        if (!cur || sc > cur.score) bestByTarget[e.uid] = { t: e, tx: tx, ty: ty, score: sc, cost: t[2] };
+      });
+    });
+    Object.keys(bestByTarget).forEach(function (k) { out.push(bestByTarget[k]); });
+    out.sort(function (a, b) { return b.score - a.score; });
+    return out;
+  }
+  // 가장 가까운 적의 '공격 가능 위치'까지 실제 이동 비용 거리장으로 최선의 전진 칸을 고른다 (아군 자동 전투·추천 이동)
+  function bestAllyAdvance(u, reach) {
+    const enemies = alive('enemy'); if (!enemies.length || !reach || !reach.stand || !reach.stand.length) return null;
+    const mt = moveType(u); const block = occupiedKeys(u);
+    let best = null;
+    enemies.forEach(function (e) {
+      const goals = attackGoalKeys(u, e, block); if (!goals.length) return;
+      const field = moveField(mt, goals, block);
+      reach.stand.forEach(function (t) {
+        const x = t[0], y = t[1], k = x + ',' + y; const fd = field[k]; if (fd == null) return;
+        const sc = -Math.min(fd, 60) * 20 + terrAt(x, y).def * 0.45 - t[2] * 0.2 - (e.commander ? 2 : 0);
+        if (!best || sc > best.sc) best = { x: x, y: y, sc: sc, fd: fd, targetName: e.name };
+      });
+    });
+    return best;
+  }
+  // 자동 전투 토글 — 언제든 다시 누르면 즉시 수동 복귀
+  function toggleAuto(force) {
+    if (!B || B.ended) return false;
+    const on = (force == null) ? !B.auto : !!force;
+    B.auto = on;
+    clearAutoTimer();
+    if (B.auto && B.mode !== 'idle' && B.mode !== 'busy') clearSel();
+    toast(B.auto ? '⏩ 자동 전투 ON — 남은 아군이 스스로 싸웁니다 (다시 누르면 수동 복귀)' : '⏸ 자동 전투 OFF — 수동 조작');
+    renderBattle();
+    if (B.auto) scheduleAuto(160);
+    return B.auto;
+  }
+  Battle.toggleAuto = toggleAuto;
+  Battle.setAuto = function (on) { return toggleAuto(!!on); };
+  Battle.isAuto = function () { return !!(B && B.auto); };
+  async function allyAutoAct(u) {
+    const reach = computeReach(u);
+    const enemies = alive('enemy');
+    if (!enemies.length) { finishUnitTurn(u); return; }
+    // ① 공격: 닿는 적이 있으면 최선의 한 수
+    const opts = allyAttackOptions(u, reach);
+    if (opts.length) {
+      const p = opts[0];
+      if (p.tx !== u.x || p.ty !== u.y) await moveUnitAnimated(u, p.tx, p.ty);
+      blog('⏩ ' + u.name + ' → ' + p.t.name + ' 공격');
+      await doAttack(u, p.t, { auto: true });
+      finishUnitTurn(u); return;
+    }
+    // ② 책략: 아군 회복 → 적 책략 → 자기 강화
+    if (u.skills && u.skills.length) {
+      const healSkill = u.skills.filter(function (s) { const d = YG.STRATEGIES[s]; return d && d.base === 'resupply' && d.target === 'ally' && u.mp >= d.mp; }).sort(function (a, b) { return YG.STRATEGIES[b].pow - YG.STRATEGIES[a].pow; })[0];
+      if (healSkill) {
+        const hurt = alive('ally').filter(function (a) { return a.hp < a.maxHp * (a.commander ? 0.75 : 0.55); });
+        if (hurt.length) {
+          hurt.sort(function (a, b) { return (b.commander ? 1 : 0) - (a.commander ? 1 : 0) || (a.hp / a.maxHp) - (b.hp / b.maxHp); });
+          const tg = hurt[0]; const spot = findStratSpot(u, reach, tg, YG.STRATEGIES[healSkill].range + stratRangeAdd(u));
+          if (spot) {
+            if (spot.x !== u.x || spot.y !== u.y) await moveUnitAnimated(u, spot.x, spot.y);
+            blog('⏩ ' + u.name + ' → ' + tg.name + ' 회복 책략');
+            await doStrategy(u, healSkill, tg, { auto: true });
+            finishUnitTurn(u); return;
+          }
+        }
+      }
+      const atkSkills = u.skills.filter(function (s) { const d = YG.STRATEGIES[s]; return d && d.target === 'enemy' && u.mp >= d.mp; });
+      if (atkSkills.length) {
+        let bestF = null, bestSpot = null, bestSc = -1e9, bestSid = null;
+        atkSkills.forEach(function (sid) {
+          const rng = YG.STRATEGIES[sid].range + stratRangeAdd(u);
+          enemies.forEach(function (f) {
+            const spot = findStratSpot(u, reach, f, rng); if (!spot) return;
+            const sc = allyTargetScore(u, f, spot.x, spot.y);
+            if (sc > bestSc) { bestSc = sc; bestF = f; bestSpot = spot; bestSid = sid; }
+          });
+        });
+        if (bestF && bestSpot && bestSc > 80) {
+          if (bestSpot.x !== u.x || bestSpot.y !== u.y) await moveUnitAnimated(u, bestSpot.x, bestSpot.y);
+          blog('⏩ ' + u.name + ' → ' + bestF.name + ' 책략');
+          await doStrategy(u, bestSid, bestF, { auto: true });
+          finishUnitTurn(u); return;
+        }
+      }
+      const selfBuff = u.skills.filter(function (s) { const d = YG.STRATEGIES[s]; return d && d.target === 'self' && u.mp >= d.mp; })[0];
+      if (selfBuff && !(u.buff && (u.buff.turns > 0 || u.buff.charge || u.buff.powder))) {
+        const mv0 = bestAllyAdvance(u, reach);
+        if (mv0 && mv0.fd <= 6) {
+          await doStrategy(u, selfBuff, u, { auto: true });
+          blog('⏩ ' + u.name + ' → ' + YG.STRATEGIES[selfBuff].name);
+          finishUnitTurn(u); return;
+        }
+      }
+    }
+    // ③ 이동: 실제 이동 비용 거리장으로 가장 가까운 적 쪽으로 접근
+    const mv = bestAllyAdvance(u, reach);
+    if (mv && (mv.x !== u.x || mv.y !== u.y)) {
+      await moveUnitAnimated(u, mv.x, mv.y);
+      blog('⏩ ' + u.name + ' 이동 → ' + String.fromCharCode(65 + mv.x) + (mv.y + 1));
+    }
+    finishUnitTurn(u);
+  }
+  async function runAutoAlly() {
+    autoTimer = null;
+    if (!B || !B.auto || B.ended) return;
+    if (YG.UI.currentScreen && YG.UI.currentScreen() !== 'battle') return;
+    if (B.phase !== 'ally') return;
+    if (B.busy) { scheduleAuto(180); return; }
+    const u = alive('ally').filter(function (x) { return !x.acted && !(x.confuse > 0); })[0];
+    if (!u) {
+      if (alive('ally').every(function (x) { return x.acted || x.confuse > 0; })) endAllyPhase();
+      return;
+    }
+    clearSel(); B.sel = u.uid; B.busy = true; B.mode = 'busy'; renderBattle();
+    try { await allyAutoAct(u); } catch (e) { u.acted = true; }
+    if (!B || B.ended) return;
+    if (B.busy && B.phase === 'ally') B.busy = false;
+    if (B.auto && B.phase === 'ally' && !B.ended) scheduleAuto(200);
+  }
+  Battle.runAutoAlly = runAutoAlly;
   async function enemyAct(eu) {
     const reach = computeReach(eu);
     if (eu.commander && (eu.stance || 'hold') === 'hold') return await enemyCommanderAct(eu, reach);
@@ -3730,6 +4045,7 @@
   }
   async function finishBattle(result, reason) {
     if (!B || B.ended) return;
+    clearAutoTimer(); B.auto = false;
     B.ended = true; B.busy = true; clearSel(); renderBattle();
     const S = C.state();
     S.stats.battles++;
@@ -3977,6 +4293,7 @@
   Battle.showSuccessorModal = showSuccessorModal;
 
   function cleanupBattle() {
+    clearAutoTimer();
     B = null; uidSeq = uidSeq; pointers.clear(); drag = null; pinch = null;
     YG.UI.showScreen('map');
     YG.UI.renderMap();
@@ -3998,6 +4315,37 @@
   Battle.canCounterFrom = canCounterFrom;
   Battle.moveStepCost = moveStepCost;
 
+  // v4.8 검증용 — 전장 하나에 적 1기·아군 목표 1기를 놓고 pickSoldierMoveTile의 선택을 돌려준다 (실제 전투 중이 아닐 때만)
+  Battle.aiProbe = function (mapId, opts) {
+    opts = opts || {};
+    const m = V3.maps[mapId]; if (!m) return null;
+    const prevB = B;
+    const grid = m.rows;
+    const mk = function (side, x, y, role, extra) {
+      return Object.assign({
+        uid: 'probe_' + side, side: side, name: side, x: x, y: y, px: 0, py: 0, alive: true, hp: 100, maxHp: 100, mp: 20, maxMp: 20, morale: 80, lv: 5,
+        role: role, line: 0, tier: 1, cls: { name: role }, mounted: !!opts.mounted, move: opts.move != null ? opts.move : 2,
+        range: opts.range != null ? opts.range : (role === 'archer' ? 3 : (role === 'spear' ? 2 : 1)), minRng: opts.minRng != null ? opts.minRng : (role === 'archer' ? 2 : 1),
+        buff: {}, confuse: 0, skills: [], war: 70, int: 50, lead: 60, atk: 200, def: 150, crit: 5, stratMul: 1, commander: false, acted: false, rt: null
+      }, extra || {});
+    };
+    try {
+      const eu = mk(opts.unitSide || 'enemy', opts.ux, opts.uy, opts.role || 'infantry');
+      const al = mk('ally', opts.tx, opts.ty, 'infantry');
+      const cmd = opts.cmdPos ? mk('enemy', opts.cmdPos[0], opts.cmdPos[1], 'infantry', { uid: 'probe_cmd', commander: true }) : null;
+      B = { grid: grid, units: [eu, al].concat(cmd ? [cmd] : []), hqAlly: { x: m.hqA[0], y: m.hqA[1] }, hqEnemy: { x: m.hqE[0], y: m.hqE[1] }, stage: 'field', aiLog: [], logs: [], weather: 'cloud', _allyThreat: null, _threatSig: '' };
+      const reach = computeReach(eu);
+      const pick = pickSoldierMoveTile(eu, reach, cmd);
+      const block = occupiedKeys(eu);
+      const goals = attackGoalKeys(eu, al, block);
+      const field = moveField(moveType(eu), goals, block);
+      const cur = eu.x + ',' + eu.y;
+      const curF = field[cur] != null ? field[cur] : 999;
+      const pickF = pick ? (field[pick.x + ',' + pick.y] != null ? field[pick.x + ',' + pick.y] : 999) : 999;
+      return { x: pick ? pick.x : null, y: pick ? pick.y : null, mode: pick ? pick.mode : null, moved: !!(pick && (pick.x !== eu.x || pick.y !== eu.y)), curF: curF, pickF: pickF, reachN: reach.stand.length, goals: goals.length };
+    } catch (e) { return { error: String(e) }; }
+    finally { B = prevB; }
+  };
   // ---------- 테스트/디버그 훅 ----------
   Battle.debug = {
     autoWin: function () {
@@ -4027,6 +4375,30 @@
     setTroops: function (uid, hp) { const u = unitByUid(uid); if (u) { u.hp = clamp(hp, 1, u.maxHp); renderBattle(); } },
     teleport: function (uid, x, y) { const u = unitByUid(uid); if (u && inBounds(x, y) && V3.walkable(B.grid[y][x]) && !unitAt(x, y)) { u.x = x; u.y = y; syncPx(u); if (B.sel === uid) refreshTiles(u); renderBattle(); return true; } return false; },
     skipPhase: async function () { if (B && B.phase === 'ally' && !B.busy) { alive('ally').forEach(function (u) { u.acted = true; }); await endAllyPhase(); } },
+    // v4.8 검증용: 컷신 카드를 띄우고 경험치를 줘 레벨업 후 컷신 카드·장수 카드 수치가 같은지 비교
+    csLevelProbe: function (uid, expAmt, keepOpen) {
+      if (!B) return null; const u = unitByUid(uid); if (!u || !u.rt) return null;
+      const host = el('cs-card-att'); if (!host) return null;
+      el('ov-cutscene').classList.add('on');
+      host.innerHTML = csCardHTML(u, 'att', terrAt(u.x, u.y).def);
+      const beforeAtk = (host.querySelector('#cs-att-atk') || {}).textContent;
+      const beforeLv = u.lv;
+      const info = expAmt ? grantExp(u, expAmt) : null;
+      csUpdate('att', u); csUpdateExp('att', u);
+      B.sel = null; B.inspect = uid; renderBattle();
+      const csAtk = (el('cs-card-att').querySelector('#cs-att-atk') || {}).textContent;
+      const csHp = (el('cs-card-att').querySelector('#cs-att-hp') || {}).textContent;
+      const csLvTxt = (el('cs-card-att').querySelector('.cs-lv') || {}).textContent || '';
+      const btAtk = (el('bt-card').querySelector('#bt-card-atk') || {}).textContent;
+      const btLv = (el('bt-card').querySelector('#bt-card-lv') || {}).textContent;
+      const btHpEl = el('bt-card') ? el('bt-card').querySelector('.bt3-gauge b') : null;
+      const btHp = btHpEl ? btHpEl.textContent : '';
+      const lvOk = csLvTxt.indexOf('Lv ' + u.lv + ' ') === 0 && btLv === ('Lv ' + u.lv);
+      if (!keepOpen) { el('ov-cutscene').classList.remove('on'); B.inspect = null; renderBattle(); }
+      return { beforeAtk: beforeAtk, beforeLv: beforeLv, csAtk: csAtk, btAtk: btAtk, csHp: csHp, btHp: btHp, csLv: csLvTxt, btLv: btLv, lv: u.lv, atk: u.atk, ups: info && info.ups ? info.ups.length : 0, match: csAtk === btAtk && csHp === btHp && lvOk };
+    },
+    setAuto: function (on) { return Battle.setAuto(on); }, isAuto: function () { return Battle.isAuto(); }, toggleAuto: toggleAuto,
+    allyAttackOptions: allyAttackOptions, bestAllyAdvance: bestAllyAdvance, moveField: moveField, attackGoalKeys: attackGoalKeys, attackBlockReason: attackBlockReason,
     camera: function () { return B ? { cam: B.cam, view: B.view, cw: B.cw, ch: B.ch, ready: B.ready, fx: B.fx, weather: B.weather, dangerOn: B.dangerOn, mode: B.mode } : null; },
     minimise: function (z, cx, cy) { if (B) { B.cam.zoom = z != null ? z : B.cam.fit; B.cam.cx = cx != null ? cx : W * TILE / 2; B.cam.cy = cy != null ? cy : H * TILE / 2; clampCam(); snapView(); renderMinimap(); } }
   };

@@ -1000,13 +1000,23 @@
 
   // ---------- 개발도 ----------
   Core.DEV_AMOUNTS = [200, 500, 1000];
+  // v4.8 — 개발 보상 체감 상향: 기본 상승폭(200→6 · 500→7.6 · 1000→9.6) + 장수 보너스(지력·통솔·인망=충성) + 성 규모 보정
+  //   → 평균 장수 200G 투자 시 +8~+10 (최대 +12 내외), 1000G 시 +12~+16. 개발도 100까지 10회 내외의 의미 있는 템포.
+  Core.DEV_BASE = { 200: 6.0, 500: 7.6, 1000: 9.6 };
+  Core.devOfficerBonus = function (rt) {
+    const o = OFF[rt.id]; if (!o) return 0;
+    const int = o.int + (rt.intBonus || 0) + Core.equipBonus(rt, 'int');
+    const lead = (o.lead || 0) + (Core.equipBonus(rt, 'lead') || 0);
+    const loy = (o.loy != null ? o.loy : 60);   // 데이터에 매력 수치가 없어 '인망(충성)'을 매력 대용으로 쓴다
+    return (int / 100) * 2.2 + (lead / 100) * 0.9 + (loy / 100) * 0.9;
+  };
   Core.devGainRange = function (rt, amount, castleId) {
-    const o = OFF[rt.id], int = o.int + (rt.intBonus || 0) + Core.equipBonus(rt, 'int');
-    const base = { 200: 2.6, 500: 4.6, 1000: 7.6 }[amount] || 4.6;
-    const intF = 0.65 + (int / 100) * 1.0;
+    const base = Core.DEV_BASE[amount] || 7.6;
+    const lvBonus = Math.min(0.6, (rt.lv || 1) * 0.03);
     const sizeF = YG.SIZES[YG.castleById[castleId].size].devFactor;
-    const mid = base * intF * sizeF;
-    return { min: Math.max(1, Math.floor(mid * 0.85)), max: Math.max(1, Math.ceil(mid * 1.15)) };
+    const sizeMul = 0.9 + sizeF * 0.2;   // 소 1.14 · 중소 1.10 · 중 1.056 · 대 1.024 (소도시가 조금 더 빠름)
+    const mid = (base + Core.devOfficerBonus(rt) + lvBonus) * sizeMul;
+    return { min: Math.max(1, Math.floor(mid * 0.88)), max: Math.max(1, Math.ceil(mid * 1.12)) };
   };
   Core.investDev = function (castleId, rt, amount) {
     const cst = S.castles[castleId];
@@ -1015,16 +1025,20 @@
     const sp = Core.spendAction(); if (!sp.ok) return sp;
     S.gold -= amount;
     const r = Core.devGainRange(rt, amount, castleId);
-    const gain = Core.clamp(Core.ri(r.min, r.max), 1, 100 - cst.dev);
     const before = cst.dev;
-    cst.dev = Math.min(100, cst.dev + gain);
+    const incBefore = Core.incomeOf(castleId);
+    const gain = Core.clamp(Core.ri(r.min, r.max), 1, 100 - before);
+    cst.dev = Math.min(100, before + gain);
+    const incAfter = Core.incomeOf(castleId);
     const unlocked = before < 100 && cst.dev >= 100;
     if (unlocked) {
       S.stats.dev100 = (S.stats.dev100 || 0) + 1;
       const legId = YG.LEGEND_BY_CASTLE[castleId];
       Core.addLog(S, YG.castleById[castleId].name + ' 개발도 100 달성! 전설 아이템 「' + ITEMS[legId].name + '」 이 상점에 해금되었다.', 'good');
+    } else {
+      Core.addLog(S, YG.castleById[castleId].name + ' 개발도 +' + gain + ' (' + before + '→' + cst.dev + ') · 다음 달 수입 +' + (incAfter - incBefore) + '금화', 'good');
     }
-    return { ok: true, gain: gain, dev: cst.dev, unlocked: unlocked, legId: unlocked ? YG.LEGEND_BY_CASTLE[castleId] : null };
+    return { ok: true, gain: gain, before: before, dev: cst.dev, incBefore: incBefore, incAfter: incAfter, incNext: incAfter - incBefore, unlocked: unlocked, legId: unlocked ? YG.LEGEND_BY_CASTLE[castleId] : null };
   };
 
   // ---------- 포로 등용 · 군주 포로 · 감옥(1년) ----------
@@ -2524,7 +2538,7 @@
       ok(detourMaps.length >= 3, 'v3.5 굽이진 우회로: 대각선 최단경로보다 더 돌아가는 전장 ' + detourMaps.length + '곳 (' + detourMaps.join(',') + ')');
       const midBad = diag.filter(function (k) { const a = V3.audit(k); return a.mid_obs < 4; });
       ok(midBad.length === 0, 'v3.5 대각선 20개 전장 모두 중앙(열 8~15·행 5~9)에 장애물 4칸 이상 (우회 강제)');
-      ok(V3.version === '4.7' && YG.VERSION === 'v4.7', 'v4.7 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
+      ok(V3.version === '4.8' && YG.VERSION === 'v4.8', 'v4.8 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
     }
     {
       const added = YG.V35_ADDED || [];
@@ -3698,6 +3712,118 @@
       const po47 = Core.playerOfficers();
       const sumG = YG.CASTLES.filter(function (c) { return S.castles[c.id].owner === S.playerFaction; }).reduce(function (n, c) { return n + Core.playerGarrison(c.id).length; }, 0);
       ok(po47.every(function (r) { return r.status === 'player' && S.castles[r.cityId] && S.castles[r.cityId].owner === S.playerFaction; }) && sumG === po47.length && S.actions.left >= 0, 'v4.7 ⑦ 상태 무결성: 아군 장수 ' + po47.length + '명 전원 유효 주둔 · 성별 주둔 합계 ' + sumG + ' · 남은 행동 ' + S.actions.left);
+    }
+    // ================= v4.8: 전투 템포(선봉 전초)·사거리 안내·내정 상향·AI 우회·스탯 단일화 =================
+    {
+      // ① 선봉 전초 배치 — 30개 전장 전부 첫 교전 2~3턴 (이전 5~9턴)
+      const B8 = YG.Battle;
+      const fcBad = [], fcTurns = [], fcCosts = [];
+      Object.keys(V3.maps).forEach(function (k) {
+        const a = V3.audit(k), fc = V3.firstContact(k);
+        fcTurns.push(fc.turn); fcCosts.push(fc.cost);
+        if (!a.ok || fc.turn < 2 || fc.turn > 3) fcBad.push(k + ':T' + fc.turn + (a.ok ? '' : '|' + a.errors.join(',')));
+      });
+      ok(fcBad.length === 0 && fcTurns.length === 30, 'v4.8 ① 선봉 전초 배치 — 30/30 전장 첫 교전 2~3턴 (이동 코스트 ' + Math.min.apply(null, fcCosts) + '~' + Math.max.apply(null, fcCosts) + ' · 평균 ' + (fcTurns.reduce(function (a, b) { return a + b; }, 0) / 30).toFixed(2) + '턴)', fcBad.slice(0, 4).join(','));
+      ok(Object.keys(V3.maps).every(function (k) { const m = V3.maps[k]; return m.atkCamp && m.defCamp && m.atkCamp.length === 10 && m.defCamp.length === 10 && m.atk.length === 10 && m.def.length === 10; }), 'v4.8 ① 양측 스폰 10칸 + 원래 본진 곁 배치(atkCamp/defCamp) 보존');
+      ok(Object.keys(V3.maps).every(function (k) { const m = V3.maps[k]; return m.rows[m.hqA[1]][m.hqA[0]] === 'A' && m.rows[m.hqE[1]][m.hqE[0]] === 'E'; }), 'v4.8 ① 본진(A/E) 좌표·타일과 중앙 지형 보존');
+      const campDist = Object.keys(V3.maps).map(function (k) { const m = V3.maps[k]; return V3.dist(m.atkCamp[0][0], m.atkCamp[0][1], m.defCamp[0][0], m.defCamp[0][1]); });
+      ok(campDist.every(function (d) { return d >= 10; }), 'v4.8 ① 이전 본진 곁 배치는 양측 선봉 맨해튼 ' + Math.min.apply(null, campDist) + '~' + Math.max.apply(null, campDist) + '칸이었음 (지금은 이동 코스트 ' + Math.min.apply(null, fcCosts) + '~' + Math.max.apply(null, fcCosts) + ')' );
+
+      // ② 사거리 판정 사유 메시지 (순수 함수)
+      const melee8 = { x: 5, y: 5, minRng: 1, range: 1, buff: {} };
+      const arch8 = { x: 5, y: 5, minRng: 2, range: 3, buff: {} };
+      const spear8 = { x: 5, y: 5, minRng: 1, range: 2, buff: {} };
+      const tg8 = function (x, y) { return { x: x, y: y, alive: true }; };
+      ok(B8.attackBlockReason(melee8, tg8(6, 6)) === '대각선 공격 불가 (상하좌우 인접 1칸)', 'v4.8 ② 대각선 인접(맨해튼 2·체비쇼프 1) 근접 공격 불가 사유: ' + B8.attackBlockReason(melee8, tg8(6, 6)));
+      ok(B8.attackBlockReason(melee8, tg8(9, 5)) === '사거리 밖 (거리 4칸 / 사거리 1칸)', 'v4.8 ② 사거리 밖 사유: ' + B8.attackBlockReason(melee8, tg8(9, 5)));
+      ok(B8.attackBlockReason(arch8, tg8(6, 5)) === '너무 가까워 공격 불가 (최소 2칸)', 'v4.8 ② 궁병 최소 사거리 안쪽 사유: ' + B8.attackBlockReason(arch8, tg8(6, 5)));
+      ok(B8.attackBlockReason(melee8, tg8(6, 5)) === '' && B8.attackBlockReason(spear8, tg8(7, 5)) === '' && B8.attackBlockReason(arch8, tg8(8, 5)) === '', 'v4.8 ② 사거리 안이면 빈 문자열 (근접 인접·창병 2칸·궁병 3칸)');
+
+      // ③ 내정 보상 상향 (+6 이상 + 월 수입 증가 예고)
+      Core.newGame('194', 'liubei');
+      const S8 = Core.state();
+      const g200 = Core.devGainRange(S8.officers.guanyu, 200, 'xuzhou');
+      const g500 = Core.devGainRange(S8.officers.guanyu, 500, 'xuzhou');
+      const g1000 = Core.devGainRange(S8.officers.guanyu, 1000, 'xuzhou');
+      ok(g200.min >= 6, 'v4.8 ③ 200G 투자 기본 상승폭 +6 이상 (관우 서주 ' + g200.min + '~' + g200.max + ')');
+      ok(g200.max <= 12 && g500.max <= 14 && g1000.max <= 16 && g500.max > g200.max && g1000.max > g500.max, 'v4.8 ③ 상승폭 밸런스 — 200→' + g200.min + '~' + g200.max + ' · 500→' + g500.min + '~' + g500.max + ' · 1000→' + g1000.min + '~' + g1000.max);
+      const gWeak = Core.devGainRange(S8.officers.zhangfei, 200, 'xuzhou');
+      ok(g200.max > gWeak.max && g200.min >= gWeak.min, 'v4.8 ③ 장수 보너스(지력·통솔·인망) 반영 — 관우 +' + g200.min + '~' + g200.max + ' ≥ 장비 +' + gWeak.min + '~' + gWeak.max);
+      S8.castles.xuzhou.dev = 32; S8.gold = 5000; S8.actions.left = YG.ACTIONS_PER_MONTH;
+      const inv8 = Core.investDev('xuzhou', S8.officers.guanyu, 200);
+      ok(inv8.ok && inv8.gain >= 6 && inv8.before === 32 && inv8.dev === 32 + inv8.gain, 'v4.8 ③ 개발 투자 200G → 개발도 +' + inv8.gain + ' (' + inv8.before + '→' + inv8.dev + ')');
+      ok(inv8.incNext === inv8.incAfter - inv8.incBefore && inv8.incNext === inv8.gain * YG.SIZES['대도시'].incomeDev && inv8.incNext > 0, 'v4.8 ③ 월 수입 증가 예고 — 개발 1당 +' + YG.SIZES['대도시'].incomeDev + 'G → 다음 달 수입 +' + inv8.incNext + 'G');
+      ok(S8.log[0].text.indexOf('개발도 +' + inv8.gain) >= 0 && S8.log[0].text.indexOf('수입 +' + inv8.incNext) >= 0, 'v4.8 ③ 기록에 개발도·수입 증가 요약 「' + S8.log[0].text + '」');
+      ok(Core.incomeOf('xuzhou') === inv8.incAfter, 'v4.8 ③ 개발 후 마을 수입이 즉시 반영 (' + inv8.incBefore + '→' + inv8.incAfter + 'G)');
+      S8.castles.xuzhou.dev = 97; S8.gold = 5000; S8.actions.left = YG.ACTIONS_PER_MONTH;
+      const inv8b = Core.investDev('xuzhou', S8.officers.guanyu, 200);
+      ok(inv8b.ok && inv8b.dev === 100 && inv8b.unlocked && inv8b.gain === 3, 'v4.8 ③ 개발도 100 상한 처리 (97 + +' + inv8b.gain + ' = ' + inv8b.dev + ' · 전설 해금 ' + inv8b.unlocked + ')');
+
+      // ④ 컷신 카드·장수 카드가 같은 스탯 스냅샷으로 렌더 (레벨업 후 수치 불일치 방지)
+      const fakeU = { side: 'ally', name: '관우', lv: 5, cls: { name: '중기병' }, atk: 321, def: 210, maxHp: 900, hp: 700, maxMp: 40, mp: 30, morale: 80,
+        move: 3, range: 1, minRng: 1, buff: {}, confuse: 0, skills: [], acted: false, commander: false, rt: { id: 'guanyu', exp: 12 }, officerId: 'guanyu', line: 3, tier: 1 };
+      const sn8 = B8.unitStatSnap(fakeU);
+      const cardU8 = B8._unitCardHTML(fakeU), cardC8 = B8._csCardHTML(fakeU, 'att', 0), cardD8 = B8._csCardHTML(fakeU, 'def', 0);
+      ok(sn8.atk === 321 && cardU8.indexOf('id="bt-card-atk">321<') >= 0 && cardC8.indexOf('id="cs-att-atk">321<') >= 0 && cardD8.indexOf('id="cs-def-def">210<') >= 0, 'v4.8 ④ 장수 카드·컷신 카드가 같은 스탯 스냅샷(공격 321·방어 210)으로 렌더');
+
+      // ⑤ 적 AI 지형 우회 — 30개 전장 양방향에서 실제 이동 비용 거리장이 줄어드는 칸으로 전진 (무행동 0)
+      let aiCases = 0, aiProg = 0, aiBad = 0; const aiBadList = [];
+      Object.keys(V3.maps).forEach(function (k) {
+        const m = V3.maps[k]; const a0 = m.atk[0], d0 = m.def[0];
+        [[a0, d0], [d0, a0]].forEach(function (pair) {
+          const r = B8.aiProbe(k, { ux: pair[0][0], uy: pair[0][1], tx: pair[1][0], ty: pair[1][1], role: 'infantry', move: 2 });
+          if (!r) return;
+          aiCases++;
+          if (r.moved && r.pickF < r.curF) aiProg++;
+          else { aiBad++; aiBadList.push(k + ':' + r.mode + ':m' + r.moved + ':' + r.curF + '→' + r.pickF); }
+        });
+      });
+      ok(aiCases === 60 && aiBad === 0, 'v4.8 ⑤ 적 AI 지형 우회 — 30전장 양방향 ' + aiCases + '건 전부 거리장이 줄어드는 칸으로 전진 (' + aiProg + ' 전진 · 무행동 ' + aiBad + ')', aiBadList.slice(0, 5).join(','));
+      // 직선 경로가 강·절벽에 막힌 대표 전장에서도 우회 전진
+      const probeMaps = ['mountain_canyon', 'river_crossing', 'moat_gate', 'lake_keep', 'citadel', 'marsh', 'coastal_canyon', 'stone_forest', 'gate_siege', 'mountain_path'];
+      let prOk = 0; const prBad = [];
+      probeMaps.forEach(function (k) {
+        const r = B8.aiProbe(k, { ux: V3.maps[k].atk[0][0], uy: V3.maps[k].atk[0][1], tx: V3.maps[k].def[0][0], ty: V3.maps[k].def[0][1], role: 'infantry', move: 2 });
+        if (r && r.moved && r.pickF < r.curF) prOk++; else prBad.push(k);
+      });
+      ok(prOk === probeMaps.length, 'v4.8 ⑤ 장애물 대표 전장 ' + probeMaps.length + '곳(산악 협곡·강 건너기·해자 성문·호숫가 성채·내성·습지 등) 전부 우회 전진', prBad.join(','));
+      // 원거리(궁병)도 반격 없는 사거리 칸까지 거리장으로 접근
+      const rArch8 = B8.aiProbe('mountain_canyon', { ux: V3.maps.mountain_canyon.atk[0][0], uy: V3.maps.mountain_canyon.atk[0][1], tx: V3.maps.mountain_canyon.def[0][0], ty: V3.maps.mountain_canyon.def[0][1], role: 'archer', move: 2 });
+      ok(!!rArch8 && rArch8.moved && rArch8.pickF < rArch8.curF, 'v4.8 ⑤ 궁병 AI도 거리장으로 전진 (거리 코스트 ' + (rArch8 ? rArch8.curF + '→' + rArch8.pickF : '?') + ')');
+      // 자동 전투 토글·수동 복귀 (실제 전투 인스턴스)
+      Core.newGame('194', 'liubei');
+      const S8b = Core.state();
+      let ct8 = null;
+      for (let ci = 0; ci < Core.playerCastles().length && !ct8; ci++) {
+        const pc = Core.playerCastles()[ci].id;
+        for (let ai = 0; ai < YG.castleById[pc].adj.length && !ct8; ai++) {
+          const tc = YG.castleById[pc].adj[ai];
+          if (S8b.castles[tc].owner !== S8b.playerFaction && Core.canAttackCastle(pc, tc).ok && Core.playerGarrison(pc).length) ct8 = { from: pc, to: tc };
+        }
+      }
+      if (ct8) {
+        const prevScr8 = YG.UI.currentScreen();
+        YG.Battle.start({ kind: 'castle', castleId: ct8.to, fromCity: ct8.from, allyIds: Core.playerGarrison(ct8.from).slice(0, 6), commanderId: Core.playerGarrison(ct8.from)[0] });
+        const bst8 = YG.Battle.debug.state();
+        ok(!!bst8 && bst8.auto === false && YG.Battle.isAuto() === false, 'v4.8 ⑥ 자동 전투 기본 OFF — 새 전투는 수동으로 시작');
+        ok(YG.Battle.setAuto(true) === true && YG.Battle.isAuto() === true && !!document.querySelector('#bt-actions [data-act="auto"][aria-pressed="true"]'), 'v4.8 ⑥ 자동 전투 토글 ON — 버튼 aria-pressed=true · 남은 아군 자동 수행 예약');
+        ok(YG.Battle.setAuto(false) === false && YG.Battle.isAuto() === false && !!document.querySelector('#bt-actions [data-act="auto"][aria-pressed="false"]'), 'v4.8 ⑥ 자동 전투 토글 OFF — 즉시 수동 복귀 (aria-pressed=false)');
+        // 사거리 피드백: 선택 상태에서 사거리 밖 적을 탭하면 토스트
+        const su8 = bst8.units.filter(function (u) { return u.side === 'ally' && u.alive; })[0];
+        const eu8 = bst8.units.filter(function (u) { return u.side === 'enemy' && u.alive; })[0];
+        if (su8 && eu8) {
+          YG.Battle.debug.selectUnit(su8);
+          YG.Battle.debug.tileClick(eu8.x, eu8.y);
+          const tst8 = document.getElementById('toast');
+          const msg8 = tst8 ? tst8.textContent : '';
+          const pv8 = !!bst8.pendingAttack || (document.getElementById('ov-modal') && document.getElementById('ov-modal').classList.contains('on'));
+          const why8 = msg8.indexOf('사거리') >= 0 || msg8.indexOf('대각선') >= 0 || msg8.indexOf('가까워') >= 0 || msg8.indexOf('행동') >= 0;
+          ok(pv8 || why8, 'v4.8 ② 사거리 밖 적 탭 → 무반응 없이 공격 예측 또는 안내 토스트 「' + String(msg8).slice(0, 40) + '」');
+          if (pv8) { try { YG.UI.closeModal(); } catch (e) { } bst8.pendingAttack = null; }
+        }
+        YG.Battle.cleanup();
+        YG.UI.showScreen(prevScr8);
+      } else { ok(false, 'v4.8 ⑥ 자동 전투 검증용 공격 가능 성을 찾지 못함'); }
     }
     if (backup) {
       (S && S.genericIds ? S.genericIds : []).forEach(function (gid) { if (backupGen.indexOf(gid) < 0) delete OFF[gid]; });

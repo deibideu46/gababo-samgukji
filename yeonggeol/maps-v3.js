@@ -187,6 +187,99 @@
       def: [[21, 7], [22, 6], [22, 8], [20, 7], [21, 6], [21, 8], [22, 5], [22, 9], [19, 7], [20, 6]] }
   };
 
+  // ============================================================
+  //  v4.8 — 선봉 전초 배치(배치 거리 축소)
+  //   · 본진(A/E)과 전장 중앙 지형은 그대로 두고, A→E 최단 경로(지형 이동 비용)의 28% / 72% 지점을 중심으로
+  //     양측 10칸 스폰 클러스터를 옮겨 첫 교전이 2~3턴 안에 벌어지게 한다.
+  //   · 원래 본진 곁 배치(10칸)는 m.atkCamp / m.defCamp 에 보존한다.
+  // ============================================================
+  const DEPLOY_FRAC = 0.27;
+  function spawnOK(ch) { return 'prfsb'.indexOf(ch) >= 0; }
+  function footDijkstra(m, src) {
+    const dist = {}, prev = {};
+    const sk = src[0] + ',' + src[1]; dist[sk] = 0;
+    const open = [[sk, 0]];
+    while (open.length) {
+      let bi = 0; for (let i = 1; i < open.length; i++) if (open[i][1] < open[bi][1]) bi = i;
+      const cur = open.splice(bi, 1)[0]; const k = cur[0], c = cur[1];
+      if (c > dist[k]) continue;
+      const p = k.split(','), x = +p[0], y = +p[1];
+      neighbors(x, y).forEach(function (nb) {
+        const nx = nb[0], ny = nb[1], ch = m.rows[ny][nx];
+        if (!walkable(ch)) return;
+        const nc = c + terr(ch).cost.foot; const nk = nx + ',' + ny;
+        if (dist[nk] == null || nc < dist[nk]) { dist[nk] = nc; prev[nk] = [x, y]; open.push([nk, nc]); }
+      });
+    }
+    return { dist: dist, prev: prev };
+  }
+  function deployCluster(m, center) {
+    const seen = {}; const q = [[center[0], center[1], 0]]; seen[center[0] + ',' + center[1]] = 1;
+    const cand = [];
+    while (q.length) {
+      const cur = q.shift(); const x = cur[0], y = cur[1], d = cur[2];
+      const ch = m.rows[y][x];
+      const isHq = (x === m.hqA[0] && y === m.hqA[1]) || (x === m.hqE[0] && y === m.hqE[1]);
+      if (spawnOK(ch) && !isHq) cand.push({ x: x, y: y, d: d, pref: ('prs'.indexOf(ch) >= 0 ? 0 : (ch === 'b' ? 1 : 2)) });
+      neighbors(x, y).forEach(function (nb) {
+        const nk = nb[0] + ',' + nb[1]; if (seen[nk]) return; if (!walkable(m.rows[nb[1]][nb[0]])) return;
+        seen[nk] = 1; q.push([nb[0], nb[1], d + 1]);
+      });
+    }
+    cand.sort(function (a, b) { return (a.d - b.d) || (a.pref - b.pref) || (a.x - b.x) || (a.y - b.y); });
+    return cand.slice(0, 10).map(function (t) { return [t.x, t.y]; });
+  }
+  function layoutDeploy() {
+    Object.keys(MAPS).forEach(function (id) {
+      const m = MAPS[id];
+      if (m.atkCamp) return;
+      m.atkCamp = m.atk; m.defCamp = m.def;
+      const dj = footDijkstra(m, m.hqA); const ak = m.hqA[0] + ',' + m.hqA[1], ek = m.hqE[0] + ',' + m.hqE[1];
+      if (dj.dist[ek] == null) return;
+      const path = []; let cur = ek; let guard = 0;
+      while (cur !== ak && guard++ < 500) {
+        const p = cur.split(','); path.unshift([+p[0], +p[1]]);
+        const pv = dj.prev[cur]; if (!pv) break; cur = pv[0] + ',' + pv[1];
+      }
+      path.unshift([m.hqA[0], m.hqA[1]]);
+      const cum = [0];
+      for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + terr(m.rows[path[i][1]][path[i][0]]).cost.foot);
+      const total = cum[cum.length - 1];
+      const centerAt = function (f) { const tgt = f * total; for (let i = 0; i < path.length; i++) if (cum[i] >= tgt - 1e-9) return path[i]; return path[path.length - 1]; };
+      let ca = null, ce = null, ok = false;
+      // 첫 교전이 1턴에 너무 빨리 붙지 않도록(2~3턴 목표) 양측 클러스터를 0.02씩 뒤로 물러나며 다시 잡는다
+      for (let step = 0; step <= 4 && !ok; step++) {
+        const f = DEPLOY_FRAC - step * 0.02;
+        ca = deployCluster(m, centerAt(f)); ce = deployCluster(m, centerAt(1 - f));
+        if (ca.length !== 10 || ce.length !== 10) continue;
+        ok = contactTurnOf(contactCost(m, ca, ce)) >= 2;
+        if (step === 4) ok = ca.length === 10 && ce.length === 10;
+      }
+      if (ca && ca.length === 10 && ce && ce.length === 10) { m.atk = ca; m.def = ce; m.deployShifted = true; }
+      else { m.atk = m.atkCamp; m.def = m.defCamp; }
+    });
+  }
+  layoutDeploy();
+  // 첫 교전 코스트: 공격측 스폰 → 수비측 스폰(또는 그 상하좌우 인접 1칸)까지의 최소 이동 코스트(보병 기준)
+  function contactCost(m, atkTiles, defTiles) {
+    const goals = {};
+    defTiles.forEach(function (p) {
+      const js = [[p[0], p[1]]].concat(neighbors(p[0], p[1]));
+      js.forEach(function (q) { if (q[0] >= 0 && q[1] >= 0 && q[0] < COLS && q[1] < ROWS && walkable(m.rows[q[1]][q[0]])) goals[q[0] + ',' + q[1]] = 1; });
+    });
+    let best = 999;
+    atkTiles.forEach(function (p) {
+      const dj = footDijkstra(m, p);
+      Object.keys(goals).forEach(function (g) { if (dj.dist[g] != null && dj.dist[g] < best) best = dj.dist[g]; });
+    });
+    return best;
+  }
+  // 양측이 턴마다 보병 이동 2칸씩 접근한다고 볼 때 첫 교전 턴(공격측 턴 기준): c ≤ (T-1)*4 + 3
+  function contactTurnOf(cost) {
+    for (let T = 1; T <= 9; T++) if (cost <= (T - 1) * 4 + 3) return T;
+    return 99;
+  }
+
   const CASTLE_FIELD = {"beiping": "mountain_canyon", "yangping": "snow_fortress", "daixian": "gate_siege", "jinyang": "plateau", "nanpi": "tea_field", "up": "grassland", "pingyuan": "farmland", "beihai": "coast", "fuyang": "river_valley", "jinliu": "farmland", "luoyang": "stone_forest", "xuchang": "farmland", "wancheng": "forest_highland", "xuzhou": "terrace_village", "xiabi": "river_crossing", "xiaopei": "farmland", "shouchun": "marsh", "hefei": "marsh", "lujiang": "river_valley", "jianye": "river_crossing", "wujun": "tea_field", "kuaiji": "bamboo_forest", "xiangyang": "river_valley", "xinye": "forest_highland", "jiangxia": "marsh", "jiangling": "bamboo_forest", "shishang": "coast", "yuzhang": "bamboo_forest", "changsha": "tea_field", "wuling": "mountain_canyon", "lingling": "forest_highland", "guiyang": "terrace_village", "changan": "stone_forest", "anding": "plateau", "tianshui": "oasis", "xiliang": "oasis", "hanzhong": "mountain_path", "chengdu": "terrace_village", "yongan": "stone_forest", "jiangzhou": "river_crossing", "jianning": "bamboo_forest", "nanhai": "coastal_canyon"};
   const CASTLE_SIEGE = {"beiping": "mountain_fortress", "yangping": "mountain_fortress", "daixian": "mountain_fortress", "jinyang": "moat_gate", "nanpi": "inner_barracks", "up": "palace_market", "pingyuan": "outer_wall_siege", "beihai": "coastal_keep", "fuyang": "inner_barracks", "jinliu": "outer_wall_siege", "luoyang": "palace_market", "xuchang": "citadel", "wancheng": "moat_gate", "xuzhou": "outer_wall_siege", "xiabi": "inner_port", "xiaopei": "moat_gate", "shouchun": "inner_barracks", "hefei": "outer_wall_siege", "lujiang": "inner_port", "jianye": "inner_port", "wujun": "coastal_keep", "kuaiji": "coastal_keep", "xiangyang": "moat_gate", "xinye": "moat_gate", "jiangxia": "lake_keep", "jiangling": "lake_keep", "shishang": "inner_port", "yuzhang": "lake_keep", "changsha": "lake_keep", "wuling": "mountain_fortress", "lingling": "mountain_fortress", "guiyang": "mountain_fortress", "changan": "citadel", "anding": "mountain_fortress", "tianshui": "mountain_fortress", "xiliang": "mountain_fortress", "hanzhong": "mountain_fortress", "chengdu": "inner_garden", "yongan": "mountain_fortress", "jiangzhou": "mountain_fortress", "jianning": "mountain_fortress", "nanhai": "coastal_keep"};
   const REQUEST_MAP = {"bandit": "bandit_camp", "pirate": "pirate_cove", "tribal": "grassland"};
@@ -258,21 +351,31 @@
     }
     checkSpots(m.atk, 'atk'); checkSpots(m.def, 'def');
     if (m.ap < 0) {}
-    m.atk.forEach(function (p) { if (dist(p[0], p[1], A[0], A[1]) > 5) errors.push('atk far'); if (p[0] === E[0] && p[1] === E[1]) errors.push('atk on E'); });
+    m.atk.forEach(function (p) { if (p[0] === E[0] && p[1] === E[1]) errors.push('atk on E'); });
     m.def.forEach(function (p) { if (dist(p[0], p[1], E[0], E[1]) >= dist(p[0], p[1], A[0], A[1])) errors.push('def side@' + p[0] + ',' + p[1]); });
     const nearE = m.def.filter(function (p) { return dist(p[0], p[1], E[0], E[1]) < dist(p[0], p[1], A[0], A[1]); }).length;
     if (nearE < 4) errors.push('defNearE ' + nearE);
+    // v4.8 — 선봉 전초 배치: 공격측 스폰은 적 본진보다 아군 본진에, 수비측 스폰은 아군 본진보다 적 본진에 가깝다
+    m.atk.forEach(function (p) { if (dist(p[0], p[1], E[0], E[1]) <= dist(p[0], p[1], A[0], A[1])) errors.push('atk side@' + p[0] + ',' + p[1]); });
+    const cCost = contactCost(m, m.atk, m.def);
+    const cTurn = contactTurnOf(cCost);
+    if (cTurn > 3) errors.push('firstContact T' + cTurn + ' c' + cCost);
     // 겹침
     m.atk.forEach(function (a) { m.def.forEach(function (b) { if (a[0] === b[0] && a[1] === b[1]) errors.push('atk/def overlap'); }); });
     let blocked = 0;
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (!walkable(m.rows[y][x])) blocked++;
     if (blocked < 1) errors.push('noBlock');
-    return { ok: errors.length === 0, errors: errors, path: d[E[0] + ',' + E[1]], blocked: blocked, reach: Object.keys(d).length };
+    return { ok: errors.length === 0, errors: errors, path: d[E[0] + ',' + E[1]], blocked: blocked, reach: Object.keys(d).length, contactCost: cCost, contactTurn: cTurn };
   }
 
   YG.V3 = {
-    version: '4.7', cols: COLS, rows: ROWS, tile: 64, tsTerr: 128,
+    version: '4.8', cols: COLS, rows: ROWS, tile: 64, tsTerr: 128,
     terrain: TERRAIN, maps: MAPS, mapOrder: Object.keys(MAPS),
+    deployFrac: DEPLOY_FRAC,
+    deploySpots: function (mapId, side) { const m = MAPS[mapId]; if (!m) return []; return (side === 'def' ? m.def : m.atk) || []; },
+    firstContact: function (mapId) { const m = MAPS[mapId]; if (!m) return { cost: 999, turn: 99 }; const cost = contactCost(m, m.atk, m.def); return { cost: cost, turn: contactTurnOf(cost) }; },
+    contactTurnOf: contactTurnOf,
+    contactCost: contactCost,
     castleField: CASTLE_FIELD, castleSiege: CASTLE_SIEGE, requestMapTable: REQUEST_MAP,
     weather: WEATHER, weatherOrder: WORDER,
     weatherOfTurn: function (t) { return WORDER[Math.floor((Math.max(1, t) - 1) / 4) % 3]; },

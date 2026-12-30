@@ -34,9 +34,17 @@
   UI.currentScreen = function () { return curScreen; };
 
   let toastTimer = null;
+  UI._toastCtx = null;
+  UI.hideToast = function () {
+    const t = $('#toast'); if (t) t.classList.remove('on');
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    UI._toastCtx = null;
+  };
   UI.toast = function (msg) {
     const t = $('#toast'); if (!t) return;
     t.innerHTML = C.josaFix(msg); t.classList.add('on');
+    // v4.8 — 토스트가 어느 전투 상태(턴·페이즈·자동전투)에서 떴는지 기록 — 상태가 바뀌면 자동으로 숨긴다
+    UI._toastCtx = (typeof YG.Battle !== 'undefined' && YG.Battle.toastCtx) ? YG.Battle.toastCtx() : null;
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2600);
   };
@@ -422,7 +430,7 @@
   function mapGeom() { return MAP_SQ; }
   function isPortraitOrient() { return (document.documentElement.getAttribute('data-orient') || 'portrait') === 'portrait'; }
   function mapAreaEl() { return $('#map-area'); }
-  const MAP_FIT_PAD = 8;   // '전체' 보기 좌우·상하 여백(px) — 끝 성의 이름표·점까지 프레임 안쪽에 들어오게
+  const MAP_FIT_PAD = 2;   // v4.8 — '전체' 보기 좌우·상하 여백을 8→2px로 타이트하게 줄여 지도를 최대한 크게
   function mapFitScale() {
     const a = mapAreaEl(); if (!a) return 1;
     const w = a.clientWidth, h = a.clientHeight; if (!w || !h) return 1;
@@ -1020,10 +1028,14 @@
     const selRt = devSel.off ? S.officers[devSel.off] : null;
     const rng = selRt ? C.devGainRange(selRt, devSel.amount, townCastle) : { min: 1, max: 1 };
     const legId = YG.LEGEND_BY_CASTLE[townCastle];
+    const szD = YG.SIZES[cd.size], ownD = cs.owner === S.playerFaction ? 1 : 0;
+    const incNow = Math.round((szD.income + cs.dev * szD.incomeDev) * ownD);
+    const incMin = Math.round((szD.income + Math.min(100, cs.dev + rng.min) * szD.incomeDev) * ownD);
+    const incMax = Math.round((szD.income + Math.min(100, cs.dev + rng.max) * szD.incomeDev) * ownD);
     const head = '<div class="shop-head"><h2 class="m-title">🏗 개발소 · ' + cd.name + '</h2><span class="shop-gold">💰 <b>' + comma(S.gold) + '</b> · ⚡ <b>' + S.actions.left + '/' + S.actions.max + '</b></span></div>' +
       '<div class="dev-top"><div class="dev-bar">' + bar(cs.dev, 'dev') + '<b>' + cs.dev + ' / 100</b></div>' +
-      '<div class="dev-note">' + (cs.dev >= 100 ? '개발 완료! 전설 「' + ITEMS[legId].name + '」 해금' : '100 달성 시 전설 「' + ITEMS[legId].name + '」 해금') + '</div></div>' +
-      '<div class="dev-formula">상승폭 = 투자금 × 지력 × 성 규모 보정(소 1.20 · 중소 1.00 · 중 0.78 · 대 0.62) · 투자 1회 = 행동 1</div>';
+      '<div class="dev-note">' + (cs.dev >= 100 ? '개발 완료! 전설 「' + ITEMS[legId].name + '」 해금' : '100 달성 시 전설 「' + ITEMS[legId].name + '」 해금 · 월 수입 ' + comma(incNow) + 'G → 개발도 1당 +' + szD.incomeDev + 'G') + '</div></div>' +
+      '<div class="dev-formula">상승폭 = 기본(200→6 · 500→8 · 1000→10) + 장수 보너스(지력·통솔·인망) + 성 규모 보정(소 1.20 · 중소 1.00 · 중 0.78 · 대 0.62를 완만하게) · 투자 1회 = 행동 1</div>';
     if (cs.dev >= 100) {
       UI.modal(head + '<div class="m-btns"><button class="btn" data-close="1">닫기</button></div>', { cls: 'dev-modal' });
       return;
@@ -1034,7 +1046,7 @@
       return '<button class="dev-off' + (rt.id === devSel.off ? ' sel' : '') + '" data-doff="' + rt.id + '">' +
         '<span class="do-port">' + YGArt.portraitSVG(rt.id, o) + '</span><b>' + o.name + '</b><small>지력 ' + int + '</small><i>+' + r.min + '~' + r.max + '</i></button>';
     });
-    const foot = '<span class="dev-preview"><span>예상</span><b>+' + rng.min + ' ~ +' + rng.max + '</b></span>' +
+    const foot = '<span class="dev-preview"><span>예상</span><b>+' + rng.min + ' ~ +' + rng.max + '</b>' + (ownD ? '<small class="dev-inc">수입 +' + (incMin - incNow) + '~' + (incMax - incNow) + 'G</small>' : '') + '</span>' +
       '<button class="btn gold" id="btn-invest"' + (S.gold < devSel.amount || S.actions.left <= 0 ? ' disabled' : '') + '>투자 ' + comma(devSel.amount) + ' 💰</button>' +
       '<button class="btn" data-close="1">닫기</button>';
     const tabs = '<div class="pg-tabs dev-amts">' + C.DEV_AMOUNTS.map(function (a) {
@@ -1056,7 +1068,8 @@
           UI.modal('<div class="unlock-banner"><div class="ub-title">⚜ 개발도 100 달성!</div><div class="ub-name">' + cd.name + ' 전설 아이템<br><b>「' + ITEMS[r.legId].name + '」</b> 해금!</div><p>' + esc(ITEMS[r.legId].desc) + '</p></div><div class="m-btns"><button class="btn gold" id="ub-go">무기상점 보기</button><button class="btn" data-close="1">닫기</button></div>');
           UI.bindModal(function (ev2) { if (ev2.target.closest('#ub-go')) { UI.closeModal(); openShop('weapon'); } });
         } else {
-          UI.toast(cd.name + ' 개발도 +' + r.gain + ' → ' + r.dev + ' / 100 (행동 -1)');
+          C.sfx('levelup');
+          UI.toast(cd.name + ' 개발도 +' + r.gain + '! (' + r.before + '→' + r.dev + (r.incNext > 0 ? ' · 다음 달 수입 +' + r.incNext + 'G' : '') + ')');
           openDev(UI._pager ? UI._pager.page : 0);
         }
       }
@@ -1522,9 +1535,9 @@
       return '<button class="dp-card' + (on ? ' on' : '') + (isCmd ? ' cmd' : '') + '" data-pick="' + rt.id + '">' +
         '<span class="dp-check">' + (on ? (isCmd ? '★' : '✔') : '') + '</span>' +
         '<span class="dp-port">' + YGArt.portraitSVG(rt.id, o) + '</span>' +
-        '<b>' + o.name + '</b><small>Lv' + rt.lv + ' ' + st.cls.name + '</small><small>지' + st.int + ' · MP' + st.maxMp + ' · 병' + st.maxHp + '</small>' +
-        (on && !isCmd ? '<i class="dp-cmd-btn" data-cmd="' + rt.id + '">★ 대장</i>' : '') +
-        (isCmd ? '<i class="dp-cmd">★ 대장</i>' : '') + '</button>';
+        '<span class="dp-namerow"><b>' + o.name + '</b>' + (isCmd ? '<i class="dp-cmd">★ 대장</i>' : '') + '</span>' +
+        '<small>Lv' + rt.lv + ' ' + st.cls.name + '</small><small class="dp-stats">지' + st.int + '·MP' + st.maxMp + '·병' + st.maxHp + '</small>' +
+        (on && !isCmd ? '<i class="dp-cmd-btn" data-cmd="' + rt.id + '">★ 대장</i>' : '') + '</button>';
     });
     const cmdOff = deploySel.commanderId ? OFF[deploySel.commanderId] : null;
     const srcName = deploySourceName();
@@ -1734,7 +1747,7 @@
   }
   function S_yearMonth() { const S = C.state(); return S.year + '년 ' + S.month + '월'; }
 
-  const HELP_HTML = '<div class="help-top"><h2 class="m-title">📖 가바보영걸삼국 v4.7 — 게임 방법</h2><button class="btn sm help-close" data-close="1" aria-label="도움말 닫기">✕ 닫기</button></div>' +
+  const HELP_HTML = '<div class="help-top"><h2 class="m-title">📖 가바보영걸삼국 v4.8 — 게임 방법</h2><button class="btn sm help-close" data-close="1" aria-label="도움말 닫기">✕ 닫기</button></div>' +
     '<div class="help">' +
     '<h4>흐름 (한 턴 = 한 달)</h4><ol><li>타이틀 <b>새로 시작</b> → 오프닝 → <b>시나리오 7종</b>(184 황건의 난 · 190 반동탁 연합 · 194 군웅할거 · 200 관도대전 · 208 적벽대전 · 214 익주 평정 · 220 삼국정립) → <b>세력(군주) 선택</b> → 중국지도(42성).</li>' +
     '<li><b>v2.8 모든 군주 선택 해금</b>: 시나리오마다 성을 가진 <b>모든 세력의 군주</b>를 고를 수 있습니다 — 184·190·194년은 12~13세력 전부(유비·조조·원소·공손찬·동탁·유표·손권·원술·마등·장로·유장·사섭, 194년은 여포·이각군 포함), 200년 9세력, 208년 7세력, 214년 5세력, 220년 위·촉·오 3세력. 세력이 작으면 성·장수가 적어 난도가 높습니다(예: 사섭군 1성 1명, 동탁군 194년은 이각이 군주 승계).</li>' +
@@ -1812,10 +1825,19 @@
     '<li><b>표기·고증</b>: 기능 메뉴의 「삼국정립 220년 3월」 날짜 표기, 200년 시나리오 설명 「손책은 강동에서」, 220년 설명 「조비의 위」로 수정. 관도대전(200년 1월)의 <b>장합·고람</b>은 조조군이 아니라 <b>원소군</b> 소속으로 바로잡았습니다.</li>' +
     '<li><b>시나리오 제외 장수 차단</b>: 그 시나리오 연월에 등장하지 않는 장수(적벽의 요화 등)는 세력·재야·주점·마을 의뢰·포로·감옥 어디에도 나오지 않습니다.</li>' +
     '<li><b>v4.2 저장 호환</b>: 이전 v4.2 형식의 저장(장수 223명·아이템·장비·도구·전환서)도 손실 없이 불러올 수 있습니다.</li></ul>' +
+    '<h4>v4.8 전투 템포 · 자동 전투 · 사거리 안내 · 내정 상향 · AI 우회 · UI 수정</h4><ul>' +
+    '<li><b>선봉 전초 배치 (배치 거리 축소)</b>: 본진(깃발)과 전장 중앙 지형은 그대로 두고, 양측 부대가 최단 경로의 27%·73% 지점에 선봉 전초로 배치됩니다. 첫 교전이 <b>2~3턴</b> 안에 벌어집니다(30개 전장 전부 · 이전 5~9턴).</li>' +
+    '<li><b>⏩ 자동 전투 토글</b>: 하단 조작 바의 <b>⏩ 자동 전투</b>를 누르면 남은 아군 부대가 스마트 AI로 최선의 공격·책략(회복·공격 책략·자기 강화)·이동을 차례대로 수행합니다. <b>다시 누르면(또는 화면을 탭하면) 즉시 수동 복귀</b>. 단축키 <b>A</b>.</li>' +
+    '<li><b>추천 이동 표시</b>: 아군을 선택하면 가장 가까운 적에게 실제 이동 비용으로 가장 빨리 닿을 수 있는 칸에 금색 <b>추천 이동</b> 테두리가 표시됩니다.</li>' +
+    '<li><b>사거리 판정 안내</b>: 공격이 안 되는 적을 탭하면 이유를 1줄 토스트로 알려 줍니다 — <b>대각선 공격 불가 (상하좌우 인접 1칸)</b> · <b>사거리 밖 (거리 N칸 / 사거리 min~max칸)</b> · <b>너무 가까워 공격 불가 (최소 N칸)</b> · 이미 행동을 마친 부대는 <b>이번 턴 이미 행동 완료</b>.</li>' +
+    '<li><b>내정(개발) 보상 상향</b>: 200G 투자 시 기본 +6(500→+8 · 1000→+10)에 장수 보너스(지력·통솔·인망)가 더해져 보통 <b>+8~+12</b>가 오릅니다. 개발 1당 월 수입이 4~7G 늘어나며, 투자 직후 <b>개발도 +9! (32→41 · 다음 달 수입 +45G)</b>처럼 알려 줍니다.</li>' +
+    '<li><b>적 AI 지형 우회</b>: 적 병사가 직선 맨해튼 거리가 아니라 <b>실제 이동 비용 거리장(다익스트라)</b>으로 산·강·성벽·유닛을 돌아 최단으로 접근합니다. 전진이 가능한데 제자리에서 멈추는 무행동을 없앴습니다.</li>' +
+    '<li><b>월드맵 「전체」 보기</b>: 좌우 여백을 2px로 줄여 지도를 최대한 크게 보여 주고, 위아래 여백은 검은색 대신 지도가 이어지는 듯한 바다·초원·양피지 그라데이션으로 채웠습니다.</li>' +
+    '<li><b>자잘한 수정</b>: 전투 상단바 390px에서도 <b>적 N</b>까지 전 항목 노출 · 출진 카드 <b>★ 대장</b> 배지를 이름 옆으로 옮겨 능력치 가림 해소 · 레벨업 카드(컷신)와 장수 카드가 <b>같은 스탯 스냅샷</b>으로 동시 갱신 · 턴/페이즈/자동 전투가 바뀌면 이전 토스트(이미 행동 완료 등) 자동 소멸.</li></ul>' +
     '<h4>경험치 · 이달의 의뢰 · 일기토 · BGM</h4><p>일반 타격 +10 EXP, 레벨 차이로 격파 경험치가 달라집니다. 의뢰 두목을 토벌하면 주점에 등장해 금화로 등용합니다. 연고지 네임드가 없는 마을의 의뢰에는 <b>고유 성명을 가진 무명 장수</b>(예: 장호 · 이웅)가 대신 나타납니다. 계절별 지도 BGM 4곡과 마을·전투·공성·일기토·오프닝·엔딩 음악(총 10곡 · MP3 루핑 재생)이 흐르며, 42성을 모두 점령하면 엔딩이 재생됩니다. v4.7 전투 음악은 더 긴박하고 웅장한 오케스트라 군악으로 리마스터했습니다 — 야전 144 BPM · 공성 137 BPM · 일기토 155 BPM, 팀파니·전쟁북 16분 오스티나토 + 금관 파워코드 멜로디 + 단조 현악 스타카토 + 심벌즈·리버브(-14 LUFS). 자동재생이 막힌 기기에서는 화면을 한 번 누르면(어디든) ♪ 표시와 함께 즉시 음악이 재생됩니다.</p>' +
     '</div><div class="m-btns"><button class="btn gold" data-close="1">알겠습니다</button></div>';
   // v4.4 — 도움말을 주제 서브탭 + 페이지(◀ 1/N ▶)로 (스크롤 0)
-  const HELP_TABS = [['기초 흐름', [0, 1]], ['병종·상성', [2, 3, 4]], ['책략·MP', [5]], ['출진·본진', [6]], ['운영·승급', [7, 8]], ['v4.4', [9]], ['v4.5', [10]], ['의뢰·일기토', [11]]];
+  const HELP_TABS = [['기초 흐름', [0, 1]], ['병종·상성', [2, 3, 4]], ['책략·MP', [5]], ['출진·본진', [6]], ['운영·승급', [7, 8]], ['v4.4', [9]], ['v4.5', [10]], ['v4.8', [11]], ['의뢰·일기토', [12]]];
   let helpTab = 0;
   function helpBlocks(tabIdx) {
     const raw = HELP_HTML;
@@ -1856,7 +1878,7 @@
     if (typeof tab === 'number') helpTab = tab;
     const tabsDef = HELP_TABS;
     const tabsHtml = '<div class="pg-tabs tabs help-tabs">' + tabsDef.map(function (t, i) { return '<button class="tab' + (i === helpTab ? ' on' : '') + '" data-help-tab="' + i + '">' + t[0] + '</button>'; }).join('') + '</div>';
-    const head = '<div class="help-top"><h2 class="m-title">📖 가바보영걸삼국 v4.7 — 게임 방법</h2><button class="btn sm help-close" data-close="1" aria-label="도움말 닫기">✕ 닫기</button></div>';
+    const head = '<div class="help-top"><h2 class="m-title">📖 가바보영걸삼국 v4.8 — 게임 방법</h2><button class="btn sm help-close" data-close="1" aria-label="도움말 닫기">✕ 닫기</button></div>';
     openPaged({ cls: 'help-modal', head: head, tabs: tabsHtml, listClass: 'help-list', items: helpBlocks(helpTab), foot: '<button class="btn gold" data-close="1">알겠습니다</button>' });
     UI.bindModal(function (ev) {
       const tb = ev.target.closest('[data-help-tab]'); if (tb) { C.sfx('click'); showHelp(Number(tb.dataset.helpTab)); }
