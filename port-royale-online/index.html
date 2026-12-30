@@ -62,21 +62,27 @@ button{font-family:inherit; cursor:pointer;}
 .sh-sailbtns button.on{background:linear-gradient(180deg,#f0c569,#c9983f); color:#221605; border-color:#ffe6a8;}
 #sh-prog{display:block; height:4px; border-radius:2px; background:rgba(255,255,255,.14); margin-top:6px; overflow:hidden;}
 #sh-prog i{display:block; height:100%; width:0%; background:linear-gradient(90deg,#2bb5a8,#ffe6a8);}
-#btn-center{position:fixed; right:12px; bottom:104px; z-index:27; width:42px; height:42px; border-radius:50%; background:rgba(9,24,34,.88); color:var(--gold2); border:1px solid var(--line); font-size:18px; box-shadow:0 4px 12px rgba(0,0,0,.45);}
+#zoomCtl{position:fixed; right:12px; bottom:104px; z-index:27; display:flex; flex-direction:column; gap:6px;}
+#zoomCtl button{width:42px; height:42px; border-radius:50%; background:rgba(9,24,34,.88); color:var(--gold2); border:1px solid var(--line); font-size:17px; font-weight:800; box-shadow:0 4px 12px rgba(0,0,0,.45); line-height:1; display:flex; align-items:center; justify-content:center; padding:0;}
+#zoomCtl button:active{transform:scale(.94);}
+#zoomCtl button.wide{font-size:15px;}
+.tb-btns button.paused{background:linear-gradient(180deg,#f0c569,#c9983f); color:#221605; border-color:#ffe6a8;}
 
 /* ---------- sheet ---------- */
 #sheet{position:fixed; z-index:40; display:flex; flex-direction:column; color:var(--text); background:linear-gradient(180deg, rgba(15,33,46,.96), rgba(8,21,30,.975)); border:1px solid var(--line); box-shadow:0 -8px 34px rgba(0,0,0,.55); transition:transform .28s ease, opacity .22s;}
 @media (max-aspect-ratio: 1/1){
   #sheet{left:0; right:0; bottom:0; height:60dvh; max-height:560px; border-radius:18px 18px 0 0;}
   #sheet.closed{transform:translateY(106%); opacity:0; pointer-events:none;}
-  #btn-center{bottom:auto; top:150px;}
+  #zoomCtl{right:8px; bottom:92px; gap:5px;}
+  #zoomCtl button{width:38px; height:38px; font-size:15px;}
+  body.sheet-open #zoomCtl{bottom:calc(min(60dvh, 560px) + 10px);}
 }
 @media (min-aspect-ratio: 1/1){
   #sheet{top:46px; right:0; bottom:0; width:var(--panelW); border-radius:0; border-left:1px solid var(--line);}
   #sheet.closed{transform:translateX(104%); opacity:0; pointer-events:none;}
   body.sheet-open #compass, body.sheet-open #windText{left:calc((100vw - var(--panelW))/2);}
   body.sheet-open #sailHud{right:calc(var(--panelW) + 12px);}
-  body.sheet-open #btn-center{right:calc(var(--panelW) + 12px);}
+  body.sheet-open #zoomCtl{right:calc(var(--panelW) + 12px);}
 }
 .sheet-head{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 12px 7px; border-bottom:1px solid var(--line);}
 .sh-title{display:flex; align-items:baseline; gap:7px; min-width:0;}
@@ -100,9 +106,17 @@ button{font-family:inherit; cursor:pointer;}
 .chips b{color:var(--text);}
 #btn-sellall{margin-left:auto; background:linear-gradient(180deg,#e9b45e,#b5772c); color:#1d1204; border:0; border-radius:8px; padding:5px 9px; font-size:11.5px; font-weight:800;}
 #btn-sellall:disabled{opacity:.35;}
-.grow{display:grid; grid-template-columns:28px 1fr auto; grid-template-areas:"ic nm pr" "ic hint bt"; column-gap:6px; row-gap:3px; padding:6px 5px; border-bottom:1px solid rgba(255,255,255,.055); align-items:center;}
+.grow{display:grid; grid-template-columns:28px 1fr auto; grid-template-areas:"ic nm pr" "ic hint bt" "imp imp imp"; column-gap:6px; row-gap:3px; padding:6px 5px; border-bottom:1px solid rgba(255,255,255,.055); align-items:center;}
+.gimp{grid-area:imp; font-size:10.5px; color:#bfe3dd; line-height:1.45; padding:2px 5px; border-radius:6px; background:rgba(43,181,168,.10); border:1px solid rgba(43,181,168,.22); white-space:normal;}
+.gimp b{color:#ffe08a; font-weight:800;}
+.gimp.loss{color:#ffd7c9; background:rgba(224,104,79,.16); border-color:rgba(224,104,79,.6);}
+.gimp.loss b{color:#ffb199;}
+.gwarn{display:inline-block; font-weight:900; color:#fff; background:#c9452b; border-radius:5px; padding:0 5px; margin-right:3px; font-size:10px;}
+.gsmall{color:#9fb4be;}
+.mkt-note{font-size:10.5px; color:#9fd8cc; margin:0 0 5px; line-height:1.45;}
 .grow.has{background:rgba(242,201,107,.07); border-radius:6px;}
 .grow.boom{background:linear-gradient(90deg, rgba(224,104,79,.16), rgba(224,104,79,.03)); border-radius:6px;}
+.grow.lossrow{background:linear-gradient(90deg, rgba(224,104,79,.13), rgba(224,104,79,.02)); border-radius:6px;}
 .gi{grid-area:ic; font-size:20px; text-align:center; line-height:1;}
 .gname{grid-area:nm; font-size:13px; font-weight:700; display:flex; align-items:center; gap:5px; flex-wrap:wrap; min-width:0;}
 .gname .tag{font-size:9.5px; padding:1px 4px; border-radius:4px; font-weight:700;}
@@ -314,6 +328,7 @@ button{font-family:inherit; cursor:pointer;}
     <span id="tb-title">🎖️ <em id="tb-tname" style="font-style:normal">자유상인</em> <i id="tb-ren"><i></i></i></span>
   </div>
   <div class="tb-btns">
+    <button id="btn-pause" title="시간 일시정지/재생" aria-pressed="false">⏸</button>
     <button id="btn-convoy" title="자동 무역 호송대">🚚 <span>호송대</span></button>
     <button id="btn-admiral" title="제독 정보">👤 <span>제독</span></button>
     <button id="btn-audio" title="소리" class="off">🔇</button>
@@ -333,7 +348,12 @@ button{font-family:inherit; cursor:pointer;}
   </div>
   <span id="sh-prog"><i></i></span>
 </div>
-<button id="btn-center" title="내 배">🎯</button>
+<div id="zoomCtl" aria-label="지도 확대·축소">
+  <button id="btn-zoom-in" title="확대" aria-label="확대">＋</button>
+  <button id="btn-zoom-out" title="축소" aria-label="축소">－</button>
+  <button id="btn-center" title="내 배 위치로" aria-label="내 배">◎</button>
+  <button id="btn-zoom-all" title="전체 세계 지도" aria-label="전체 지도">⤢</button>
+</div>
 
 <aside id="sheet" class="closed">
   <div class="sheet-head">
@@ -439,7 +459,7 @@ button{font-family:inherit; cursor:pointer;}
       <button id="btn-continue" class="ts-btn primary">⚓ 항해 시작</button>
       <button id="btn-newgame" class="ts-btn ghost hidden">새 항해 시작</button>
     </div>
-    <div class="ts-foot">v1.1 · BGM 5곡 · 자동 저장 · 40개 항구 · 교역품 20종 · 발견물 16종</div>
+    <div class="ts-foot">v1.2 · BGM 5곡 · 자동 저장 · 40개 항구 · 교역품 20종 · 발견물 16종</div>
   </div>
 </div>
 
@@ -456,7 +476,8 @@ button{font-family:inherit; cursor:pointer;}
 const DAY_SEC = 2.0;          // 1일 = 2초
 const BASE_KM_DAY = 300;      // 기준 항속(km/일)
 const SAVE_KEY = 'port_royale_save_v1';
-const MW = 720, MH = 376;     // 바다 마스크 0.5° 셀 (720×376)
+const MW = 1440, MH = 752;    // 바다 마스크 0.25° 셀 (1440×752) — v1.2: 0.5°→0.25° 해상도 2배(이탈리아 반도·지브롤터 등 좁은 지형 보존)
+const CELL_UV = 0.25, CELL_INV = 4; // 셀 1칸 = 0.25 uv
 const LAT_TOP = 75, LAT_BOT = -59.29;
 const VPERDEG = 1.4;          // 위도 1° = 1.4 uv 단위 (u = lon+180, v = (75-lat)*1.4)
 
@@ -611,11 +632,12 @@ const RT = {
   cam:{u:180, v:94, s:24, tu:180, tv:94, ts:24},
   anchors:[], zonesUV:[],
   ship:{docked:true, port:0, u:0, v:0, dest:-1, path:null, cum:null, total:0, km:0, moving:false, heading:0, face:1, sail:2, windFactor:1, wake:[]},
-  wind:{dir:0.5, curDir:0.5, speed:0.8, t:0},
+  wind:{dir:0.5, curDir:0.5, speed:0.8, t:0, spin:0.7},
   floats:[], follow:true,
   screen:'title', modal:null, titleT:0, discPending:-1, promoQueue:[],
   draft:null, battle:null, sheetOpen:false, tab:'market',
   followCam:false, lastDayInt:1, hudT:0, wakeAcc:0, encAcc:0,
+  manualPause:false, autoPause:false, overview:false,
 };
 let S = null;
 let pathCache = new Map();
@@ -898,95 +920,137 @@ function buildMaskFrom(drawable){
     const r=data[i*4], g=data[i*4+1], b=data[i*4+2];
     sea[i] = (b - r > 25 && b - g > -10 && b > 105) ? 1 : 0;
   }
-  // 해안 발광(밝은 청록) 1셀을 바다로 넓혀 좁은 해협(지브롤터·카테가트·호르무즈)을 잇는다
-  const out = new Uint8Array(sea);
-  for(let y=1;y<MH-1;y++) for(let x=1;x<MW-1;x++){
-    const i = y*MW+x; if(sea[i]) continue;
-    if(sea[i-1]||sea[i+1]||sea[i-MW]||sea[i+MW]||sea[i-MW-1]||sea[i-MW+1]||sea[i+MW-1]||sea[i+MW+1]) out[i] = 1;
-  }
-  // 가장 큰 바다 연결요소를 찾아 표시 (고립 항구는 운하를 뚫어 연결)
-  const comp = new Int32Array(MW*MH).fill(0);
-  let bestId=0, bestSize=0, cid=0;
+  // v1.2: 해안 1셀 팽창 제거. 0.5° 시절의 팽창이 이탈리아 반도(살렌토)·지브롤터·덴마크 해협처럼 좁은 육지를
+  // 전부 바다로 먹어버려, BFS가 육지 한가운데를 직선으로 가로지르는 경로를 만들던 근본 원인이었다.
+  // 이제 0.25° 원본 픽셀 판정만 사용한다.
+  return sea;
+}
+let _seaQ = null;
+function labelSeaComponents(sea){
+  if(!_seaQ) _seaQ = new Int32Array(MW*MH);
+  const q = _seaQ; const comp = new Int32Array(MW*MH); const sizes = [0]; let cid = 0;
   for(let i=0;i<MW*MH;i++){
-    if(!out[i] || comp[i]) continue;
-    cid++; const q=[i]; comp[i]=cid; let n=0;
-    while(q.length){ const cur=q.pop(); n++; const cx=cur%MW, cy=(cur-cx)/MW;
-      if(cx+1<MW && out[cur+1] && !comp[cur+1]){ comp[cur+1]=cid; q.push(cur+1); }
-      if(cx-1>=0 && out[cur-1] && !comp[cur-1]){ comp[cur-1]=cid; q.push(cur-1); }
-      if(cy+1<MH && out[cur+MW] && !comp[cur+MW]){ comp[cur+MW]=cid; q.push(cur+MW); }
-      if(cy-1>=0 && out[cur-MW] && !comp[cur-MW]){ comp[cur-MW]=cid; q.push(cur-MW); }
+    if(!sea[i] || comp[i]) continue;
+    cid++; let qh=0, qt=0, n=0; q[qt++]=i; comp[i]=cid;
+    while(qh<qt){
+      const cur=q[qh++]; n++; const cx=cur%MW, cy=(cur-cx)/MW;
+      if(cx+1<MW){ const ni=cur+1; if(sea[ni] && !comp[ni]){ comp[ni]=cid; q[qt++]=ni; } }
+      if(cx>0){ const ni=cur-1; if(sea[ni] && !comp[ni]){ comp[ni]=cid; q[qt++]=ni; } }
+      if(cy+1<MH){ const ni=cur+MW; if(sea[ni] && !comp[ni]){ comp[ni]=cid; q[qt++]=ni; } }
+      if(cy>0){ const ni=cur-MW; if(sea[ni] && !comp[ni]){ comp[ni]=cid; q[qt++]=ni; } }
     }
-    if(n>bestSize){ bestSize=n; bestId=cid; }
+    sizes.push(n);
   }
-  out._comp = comp; out._mainId = bestId;
-  return out;
+  let mainId=1; for(let c=2;c<sizes.length;c++) if(sizes[c]>sizes[mainId]) mainId=c;
+  return {comp, sizes, cid, mainId};
+}
+function nearestSeaComp(comp, cx, cy, maxR){
+  for(let r=0;r<=maxR;r++){
+    for(let dy=-r; dy<=r; dy++) for(let dx=-r; dx<=r; dx++){
+      if(Math.max(Math.abs(dx),Math.abs(dy))!==r) continue;
+      const nx=cx+dx, ny=cy+dy; if(nx<0||nx>=MW||ny<0||ny>=MH) continue;
+      const c = comp[ny*MW+nx]; if(c) return c;
+    }
+  }
+  return 0;
+}
+// 항구가 속한 고립 바다(지중해·흑해·발트해)를 '가장 가까운 두 셀 사이'에 1~3칸짜리 해협 운하를 뚫어 주요 바다와 잇는다.
+// 예전처럼 항구에서 대양까지 직선으로 육지를 갈아엎지 않고, 실제 해협(지브롤터·보스포러스·외레순드) 자리에서만 연결된다.
+function connectSeaComponents(sea){
+  let lab = labelSeaComponents(sea);
+  for(let iter=0; iter<12; iter++){
+    const need = new Set();
+    for(const p of PORTS){
+      const cx = clamp(Math.floor(p.u*CELL_INV),0,MW-1), cy = clamp(Math.floor(p.v*CELL_INV),0,MH-1);
+      const c = nearestSeaComp(lab.comp, cx, cy, 24);
+      if(c && c !== lab.mainId) need.add(c);
+    }
+    if(!need.size) break;
+    // 다중 소스 BFS: need 컴포넌트의 모든 셀에서 출발해 육지를 건너 가장 가까운 main 셀에 닿는 최단 틈을 찾는다
+    const prev = new Int32Array(MW*MH).fill(-2);
+    const q = _seaQ; let qh=0, qt=0;
+    for(let i=0;i<MW*MH;i++){ const c = lab.comp[i]; if(c && c!==lab.mainId && need.has(c)){ prev[i]=-1; q[qt++]=i; } }
+    let hit=-1;
+    while(qh<qt){
+      const cur=q[qh++]; const cx=cur%MW, cy=(cur-cx)/MW;
+      if(lab.comp[cur]===lab.mainId){ hit=cur; break; }
+      if(cx+1<MW && prev[cur+1]===-2){ prev[cur+1]=cur; q[qt++]=cur+1; }
+      if(cx>0 && prev[cur-1]===-2){ prev[cur-1]=cur; q[qt++]=cur-1; }
+      if(cy+1<MH && prev[cur+MW]===-2){ prev[cur+MW]=cur; q[qt++]=cur+MW; }
+      if(cy>0 && prev[cur-MW]===-2){ prev[cur-MW]=cur; q[qt++]=cur-MW; }
+    }
+    if(hit<0) break;
+    let c = hit; while(c>=0){ sea[c]=1; c = prev[c]; }
+    lab = labelSeaComponents(sea);
+  }
+  return lab;
+}
+// v1.2: 지도 아트에서 좁아 픽셀 판정으로는 닫히는 실존 해협만 1~2칸 폭 물길로 뚫어 준다(육지 한가운데 직선 관통 금지).
+//  · 보스포러스·마르마라해·다르다넬스: 흑해 ↔ 에게해
+//  · 외레순드·카테가트: 발트해 ↔ 북해(스카게라크)
+//  (지브롤터·스카게라크의 1~5칸 틈은 connectSeaComponents가 가장 가까운 실제 틈에서 자동으로 연결)
+const STRAIT_LANES = [
+  [[29.25,41.50],[29.10,41.10],[28.70,40.80],[27.60,40.72],[26.70,40.55],[26.35,40.20],[25.90,40.05],[25.30,40.20]],
+  [[13.30,54.95],[12.65,55.45],[12.60,55.95],[11.90,56.60],[11.20,57.45]],
+];
+function carveSeaLine(sea, pts){
+  const toCell = p=>[clamp(Math.floor((p[0]+180)*CELL_INV),0,MW-1), clamp(Math.floor((75-p[1])*VPERDEG*CELL_INV),0,MH-1)];
+  let prev=null;
+  for(let i=0;i<pts.length-1;i++){
+    const a=toCell(pts[i]), b=toCell(pts[i+1]); const n=Math.max(Math.abs(b[0]-a[0]), Math.abs(b[1]-a[1]), 1);
+    for(let k=0;k<=n;k++){
+      const x=Math.round(a[0]+(b[0]-a[0])*k/n), y=Math.round(a[1]+(b[1]-a[1])*k/n);
+      const put=(qx,qy)=>{ if(qx>=0&&qx<MW&&qy>=0&&qy<MH) sea[qy*MW+qx]=1; };
+      put(x,y);
+      if(prev && prev[0]!==x && prev[1]!==y){ put(prev[0],y); put(x,prev[1]); }   // 대각 이동도 4-연결 보장
+      prev=[x,y];
+    }
+  }
 }
 function initAnchors(){
-  const comp = RT.sea._comp, mainId = RT.sea._mainId;
-  // 주요 항구 셀을 기준으로 고립된 바다(발트해·마르마라해 등)에 좁은 운하를 뚫어 연결
-  const mainCells = [];
-  // 최대 연결요소 대표 셀 목록(샘플링) 구축: 모든 셀을 탐색하면 비싸므로 해안 항구 검색 시 온디맨드
-  const isMain = (nx, ny)=> nx>=0 && nx<MW && ny>=0 && ny<MH && RT.sea[ny*MW+nx] === 1 && comp[ny*MW+nx] === mainId;
-  const carve = (ax, ay)=>{
-    // 가장 가까운 주요 바다 셀 링 검색
-    for(let r=0;r<=90;r++){
-      for(let dy=-r; dy<=r; dy++) for(let dx=-r; dx<=r; dx++){
-        if(Math.max(Math.abs(dx),Math.abs(dy))!==r) continue;
-        const nx=ax+dx, ny=ay+dy;
-        if(!isMain(nx, ny)) continue;
-        // 앵커 → 주요 바다 셀 직선 운하 (4-연결 보장: 대각 이동 시 두 방향 셀 모두 뚫음)
-        const steps = Math.max(Math.abs(dx), Math.abs(dy), 1);
-        let px=-1, py=-1;
-        for(let k=0;k<=steps;k++){
-          const cx=Math.round(ax+dx*k/steps), cy=Math.round(ay+dy*k/steps);
-          const put=(qx,qy)=>{ if(qx>=0&&qx<MW&&qy>=0&&qy<MH){ RT.sea[qy*MW+qx]=1; comp[qy*MW+qx]=mainId; } };
-          put(cx,cy); put(cx,cy+1); put(cx+1,cy);
-          if(px>=0 && px!==cx && py!==cy){ put(px,cy); put(cx,py); }
-          px=cx; py=cy;
-        }
-        return true;
-      }
-    }
-    return false;
-  };
+  const sea = RT.sea;
+  for(const lane of STRAIT_LANES) carveSeaLine(sea, lane);
+  const lab = connectSeaComponents(sea);
+  RT.seaComp = lab.comp; RT.seaMain = lab.mainId;
+  const N8 = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]];
   RT.anchors = PORTS.map(p=>{
-    let cx = clamp(Math.floor(p.u*2), 0, MW-1), cy = clamp(Math.floor(p.v*2), 0, MH-1);
-    let best = null, bestScore = -1;
-    for(let r=0; r<=18; r++){
+    const cx0 = clamp(Math.floor(p.u*CELL_INV), 0, MW-1), cy0 = clamp(Math.floor(p.v*CELL_INV), 0, MH-1);
+    let best=null, bestScore=-1e9;
+    for(let r=0; r<=24 && !best; r++){
       for(let dy=-r; dy<=r; dy++) for(let dx=-r; dx<=r; dx++){
         if(Math.max(Math.abs(dx),Math.abs(dy))!==r) continue;
-        const nx = cx+dx, ny = cy+dy; if(nx<0||nx>=MW||ny<0||ny>=MH) continue;
-        if(!RT.sea[ny*MW+nx]) continue;
-        // 주변 바다 이웃 수(해안 개방도) 점수 + 주요 연결요소 우선
-        let nb = 0; for(const [ax,ay] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){ const mx=nx+ax, my=ny+ay; if(mx>=0&&mx<MW&&my>=0&&my<MH&&RT.sea[my*MW+mx]) nb++; }
-        const inMain = comp && comp[ny*MW+nx] === mainId;
-        const score = nb*100 - r + (inMain ? 1000 : 0);
-        if(nb>=4 && score>bestScore){ bestScore=score; best=[nx,ny]; }
-        if(r===18 && !best){ return [(cx+0.5)*0.5, (cy+0.5)*0.5]; }
+        const nx=cx0+dx, ny=cy0+dy; if(nx<0||nx>=MW||ny<0||ny>=MH) continue;
+        const ci = ny*MW+nx; if(!sea[ci] || lab.comp[ci]!==lab.mainId) continue;
+        let nb=0; for(const [ax,ay] of N8){ const mx=nx+ax, my=ny+ay; if(mx>=0&&mx<MW&&my>=0&&my<MH&&sea[my*MW+mx]) nb++; }
+        if(nb < 5) continue;   // 1칸 운하·모서리 물길은 정박지로 쓰지 않는다
+        const score = nb*100 - r*12;
+        if(score > bestScore){ bestScore = score; best = [nx, ny]; }
       }
-      if(r>=3 && best && bestScore >= 700) break;
+      if(best && r>=2 && bestScore >= 500) break;   // 가장 가까운 링에서 '열린 바다'를 만나면 채택
     }
-    if(!best){ // 낙관적 폴백: 가장 가까운 바다 셀
-      for(let r=0;r<60 && !best;r++) for(let dy=-r;dy<=r && !best;dy++) for(let dx=-r;dx<=r && !best;dx++){ const nx=cx+dx, ny=cy+dy; if(nx>=0&&nx<MW&&ny>=0&&ny<MH&&RT.sea[ny*MW+nx]) best=[nx,ny]; }
+    if(!best){ // 낙관적 폴백: 주요 바다에서 가장 가까운 바다 셀
+      for(let r=0;r<60 && !best;r++) for(let dy=-r;dy<=r && !best;dy++) for(let dx=-r;dx<=r && !best;dx++){
+        const nx=cx0+dx, ny=cy0+dy; if(nx<0||nx>=MW||ny<0||ny>=MH) continue;
+        const ci=ny*MW+nx; if(sea[ci] && lab.comp[ci]===lab.mainId) best=[nx,ny];
+      }
     }
-    if(!best) best=[cx,cy];
-    if(comp && comp[best[1]*MW+best[0]] !== mainId){ carve(best[0], best[1]); }
-    return [(best[0]+0.5)*0.5, (best[1]+0.5)*0.5];
+    if(!best) best=[cx0,cy0];
+    return [(best[0]+0.5)*CELL_UV, (best[1]+0.5)*CELL_UV];
   });
   RT.zonesUV = ZONES.map(z=>uvOf(z.lon, z.lat));
 }
 function isSeaUV(u, v){
-  const x = Math.floor(u*2), y = Math.floor(v*2);
+  const x = Math.floor(u*CELL_INV), y = Math.floor(v*CELL_INV);
   if(x<0||x>=MW||y<0||y>=MH) return false;
   return RT.sea[y*MW+x] === 1;
 }
 function cellSea(cx, cy){ return cx>=0 && cx<MW && cy>=0 && cy<MH && RT.sea[cy*MW+cx] === 1; }
 function losSea(a, b){
-  // 수퍼커버 격자 순회(Amanatides–Woo): 선분이 스치는 모든 0.5° 셀을 검사 — 육지 모서리 관통 금지
-  let cx = Math.floor(a[0]*2), cy = Math.floor(a[1]*2);
-  const tx = Math.floor(b[0]*2), ty = Math.floor(b[1]*2);
+  // 수퍼커버 격자 순회(Amanatides–Woo): 선분이 스치는 모든 0.25° 셀을 검사 — 육지 모서리 관통 금지
+  let cx = Math.floor(a[0]*CELL_INV), cy = Math.floor(a[1]*CELL_INV);
+  const tx = Math.floor(b[0]*CELL_INV), ty = Math.floor(b[1]*CELL_INV);
   if(!cellSea(cx,cy) || !cellSea(tx,ty)) return false;
-  const ax = a[0]*2, ay = a[1]*2, bx = b[0]*2, by = b[1]*2;
+  const ax = a[0]*CELL_INV, ay = a[1]*CELL_INV, bx = b[0]*CELL_INV, by = b[1]*CELL_INV;
   const dx = bx - ax, dy = by - ay;
   const stepX = dx > 0 ? 1 : -1, stepY = dy > 0 ? 1 : -1;
   const tDeltaX = dx !== 0 ? Math.abs(1/dx) : Infinity;
@@ -1006,15 +1070,15 @@ function losSea(a, b){
   }
   return guard < 4000;
 }
-function cellOf(u, v){ return [clamp(Math.floor(u*2),0,MW-1), clamp(Math.floor(v*2),0,MH-1)]; }
+function cellOf(u, v){ return [clamp(Math.floor(u*CELL_INV),0,MW-1), clamp(Math.floor(v*CELL_INV),0,MH-1)]; }
 function snapSeaPoint(uv, maxR){
   let [cx,cy] = cellOf(uv[0], uv[1]);
   if(RT.sea[cy*MW+cx]) return uv;
-  for(let r=1;r<=(maxR||6);r++){
+  for(let r=1;r<=(maxR||8);r++){
     for(let dy=-r; dy<=r; dy++) for(let dx=-r; dx<=r; dx++){
       if(Math.max(Math.abs(dx),Math.abs(dy))!==r) continue;
       const nx=cx+dx, ny=cy+dy; if(nx<0||nx>=MW||ny<0||ny>=MH) continue;
-      if(RT.sea[ny*MW+nx]) return [(nx+0.5)*0.5, (ny+0.5)*0.5];
+      if(RT.sea[ny*MW+nx]) return [(nx+0.5)*CELL_UV, (ny+0.5)*CELL_UV];
     }
   }
   return uv;
@@ -1049,21 +1113,21 @@ function smoothPath(pts){
   const n = pts.length; if(n<=2) return pts;
   const out=[pts[0]]; let i=0;
   while(i < n-1){
-    let j = Math.min(n-1, i+70);
+    let j = Math.min(n-1, i+90);
     while(j > i+1 && !losSea(pts[i], pts[j])) j--;
     out.push(pts[j]); i = j;
   }
   return out;
 }
 function findPath(from, to){
-  const f = snapSeaPoint(from, 6), t = snapSeaPoint(to, 6);
+  const f = snapSeaPoint(from, 8), t = snapSeaPoint(to, 8);
   const [sx,sy] = cellOf(f[0], f[1]); const [tx,ty] = cellOf(t[0], t[1]);
   const key = sx+','+sy+'>'+tx+','+ty;
   if(pathCache.has(key)) return pathCache.get(key);
   const cells = bfsCells(sx, sy, tx, ty);
   if(!cells) return null;
   const pts = [f];
-  for(const c of cells){ const cx = c % MW, cy = (c - cx) / MW; pts.push([(cx+0.5)*0.5, (cy+0.5)*0.5]); }
+  for(const c of cells){ const cx = c % MW, cy = (c - cx) / MW; pts.push([(cx+0.5)*CELL_UV, (cy+0.5)*CELL_UV]); }
   pts.push(t);
   const sm = smoothPath(pts);
   pathCache.set(key, sm);
@@ -1175,7 +1239,8 @@ function depart(pi){
   RT.ship.u = path[0][0]; RT.ship.v = path[0][1];
   RT.follow = true;
   closeSheet(); setBgm('sea'); AudioMgr.sfx('wave');
-  toast(`⛵ ${PORTS[pi].name}로 출항!`);
+  { const eta = RT.ship.total / Math.max(1, shipBaseSpeed()*sailFactor());
+    toast(`⛵ ${PORTS[pi].name}로 출항! · 해상 ${fmt(RT.ship.total)}km · 예상 ${eta<1 ? (eta*24).toFixed(0)+'시간' : eta.toFixed(1)+'일'}`); }
   RT.encAcc = 0;
   saveSoon();
 }
@@ -1554,6 +1619,7 @@ function updateTopbar(){
   $('tb-ren').firstElementChild.style.width = pct.toFixed(1) + '%';
   const sp = $('sp-gold'); if(sp) sp.textContent = '💰 ' + fmt(S.gold);
   const st = $('tb-title'); if(st) st.title = `작위 ${TITLES[S.title].name} · 명성 ${fmt(S.renown)} / 다음 작위 ${S.title+1<TITLES.length ? fmt(next) : '최고'}`;
+  updatePauseBtn();
 }
 function updateHud(dt){
   RT.hudT += dt; if(RT.hudT < 0.12) return; RT.hudT = 0;
@@ -1579,17 +1645,47 @@ function updateHud(dt){
 }
 
 // ---------- 시트 렌더 ----------
+function sheetSize(){
+  // CSS(--panelW: min(420px,44vw) / 세로 바텀시트 60dvh·max 560px)와 동일한 실제 패널 크기
+  if(RT.cw >= RT.ch) return {w: Math.min(420, RT.cw*0.44), h: RT.ch};
+  return {w: RT.cw, h: Math.min(RT.ch*0.6, 560)};
+}
+function portCamTarget(pi){
+  // v1.2: 항구 패널을 제외한 실제 가시 지도 영역의 정확한 중앙에 입항 항구가 오도록 카메라 목표점 보정
+  const P = PORTS[pi]; const a = [P.u, P.v]; const s = clampCamS(RT.cw < RT.ch ? 17 : 24);
+  if(!RT.sheetOpen) return [a[0], a[1], s];
+  const ss = sheetSize();
+  if(RT.cw >= RT.ch) return [a[0] + (ss.w/2)/s, a[1], s];   // 가로: 우측 패널 폭/2 만큼 +u(동쪽)로 이동
+  return [a[0], a[1] + (ss.h/2)/s, s];                       // 세로: 바텀시트 높이/2 만큼 +v(남쪽)로 이동
+}
+function centerOnPort(pi){ if(!RT.maskReady) return; const t = portCamTarget(pi); setCam(t[0], t[1], t[2]); RT.overview = false; RT.follow = true; }
+function updatePauseBtn(){
+  const b = $('btn-pause'); if(!b) return;
+  const paused = RT.manualPause || RT.autoPause;
+  b.textContent = paused ? '▶' : '⏸';
+  b.title = paused ? (RT.autoPause && !RT.manualPause ? '항구 패널 열림 — 시간 일시정지 (누르면 재개)' : '일시정지 — 누르면 재개') : '시간 흐름 — 누르면 일시정지';
+  b.classList.toggle('paused', paused);
+  b.setAttribute('aria-pressed', paused ? 'true' : 'false');
+}
+function togglePause(){
+  if(RT.manualPause || RT.autoPause){ RT.manualPause = false; RT.autoPause = false; }
+  else RT.manualPause = true;
+  AudioMgr.sfx('click'); updatePauseBtn();
+}
 function openSheet(pi, tab){
-  S.dockedPort = pi; RT.sheetOpen = true;
+  S.dockedPort = pi; RT.sheetOpen = true; RT.autoPause = true;   // v1.2: 항구 패널이 열려 있는 동안 실시간 시간 자동 일시정지
   if(tab) RT.tab = tab;
   $('sheet').classList.remove('closed'); document.body.classList.add('sheet-open');
   const sh = RT.ship; if(sh.docked && sh.port!==pi){ sh.port = pi; }
   renderSheet(); updateTopbar();
-  if(RT.maskReady) setCam(RT.anchors[pi][0], RT.anchors[pi][1], dockZoom());
-  updateTabs();
+  if(RT.maskReady) centerOnPort(pi);
+  updateTabs(); updatePauseBtn();
 }
 function closeSheet(){
-  RT.sheetOpen = false; $('sheet').classList.add('closed'); document.body.classList.remove('sheet-open');
+  RT.sheetOpen = false; RT.autoPause = false; $('sheet').classList.add('closed'); document.body.classList.remove('sheet-open');
+  // 패널을 닫으면(출항 직전 depart()는 이미 docked=false) 정박 항구를 다시 화면 중앙으로
+  if(RT.ship.docked && RT.maskReady && RT.screen==='game') centerOnPort(RT.ship.port);
+  updatePauseBtn();
 }
 function updateTabs(){
   document.querySelectorAll('#portTabs button').forEach(b=> b.classList.toggle('on', b.dataset.tab === RT.tab));
@@ -1619,6 +1715,46 @@ function bestDest(pi, gi){
   for(let q=0; q<PORTS.length; q++){ if(q===pi) continue; const pr = curSell(q, gi); if(pr > bp){ bp = pr; best = q; } }
   return {port:best, price:bp};
 }
+// ---------- v1.2: 대량 거래 가격충격 시뮬레이션 (하드코딩 금지 — 실제 동적 가격 함수 buyPrice/sellPrice를 상태 복사 없이 그대로 순회) ----------
+function simBuyCost(pi, gi, maxN){
+  let st = S.portState[pi].stock[gi], cost = 0, qty = 0;
+  const lim = Math.min(maxN, Math.floor(st), cargoCap()-holdUsed());
+  for(let k=0;k<lim;k++){
+    const pr = buyPrice(pi, gi, st);
+    if(S.gold - cost < pr) break;
+    cost += pr; st -= 1; qty++;
+  }
+  return {qty, cost, avg: qty ? cost/qty : 0};
+}
+function simSellRev(pi, gi, qty){
+  let st = S.portState[pi].stock[gi], rev = 0;
+  for(let k=0;k<qty;k++){ rev += sellPrice(pi, gi, st); st += 1; }
+  return {rev, avg: qty ? rev/qty : 0};
+}
+function tradeImpact(pi, gi, maxQty){
+  // pi에서 maxQty개를 매입할 때의 평균 매입가·총액 → 가장 유리한 항구(가격충격 반영 매출 최대)에서 같은 수량 매도 시 평균 매도가·순손익
+  const b = simBuyCost(pi, gi, maxQty);
+  if(b.qty <= 0) return null;
+  let bestQ = -1, bestRev = -1, bestAvg = 0;
+  for(let q=0; q<PORTS.length; q++){
+    if(q === pi) continue;
+    const s = simSellRev(q, gi, b.qty);
+    if(s.rev > bestRev){ bestRev = s.rev; bestAvg = s.avg; bestQ = q; }
+  }
+  if(bestQ < 0) return null;
+  return {qty:b.qty, cost:b.cost, buyAvg:b.avg, dest:bestQ, sellAvg:bestAvg, rev:bestRev, net:bestRev-b.cost};
+}
+function impactHTML(pi, gi, imp){
+  if(!imp) return '';
+  const net = Math.round(imp.net), loss = net < 0;
+  const badge = loss ? `<span class="gwarn">⚠ 대량 매입 손실 주의</span>` : '';
+  let ten = '';
+  if(imp.qty > 10){
+    const t = tradeImpact(pi, gi, 10);
+    if(t){ const tn = Math.round(t.net); ten = ` · <span class="gsmall">10개 ${tn>=0?'+':''}${fmt(tn)}G</span>`; }
+  }
+  return `<div class="gimp${loss?' loss':''}">${badge}최대 ${imp.qty}개 평균 <b>${Math.round(imp.buyAvg)}G</b>·총 <b>${fmt(imp.cost)}G</b> → ${PORTS[imp.dest].name} ${Math.round(imp.sellAvg)}G · 순 <b>${net>=0?'+':''}${fmt(net)}G</b>${ten}</div>`;
+}
 function marketHTML(pi){
   const P = PORTS[pi];
   const order = GOODS.map((g,gi)=>gi).sort((a,b)=>{
@@ -1630,9 +1766,14 @@ function marketHTML(pi){
   for(const gi of order){
     const g = GOODS[gi]; const r = roleOf(pi, gi); const st = Math.floor(S.portState[pi].stock[gi]);
     const bp = Math.round(curBuy(pi, gi)); const ev = evOf(pi, gi); const hold = S.hold[gi];
-    const bd = bestDest(pi, gi); const gainPct = Math.round((bd.price - bp)/bp*100);
-    const hint = gainPct > 12 ? `📈 ${PORTS[bd.port].name} ${Math.round(bd.price)}G (+${gainPct}%)` : `—`;
-    rows += `<div class="grow${hold>0?' has':''}${ev&&ev.type==='boom'?' boom':''}">
+    const bd = bestDest(pi, gi);
+    // v1.2: '최대' 버튼과 같은 수량(현재 자금·선창에서 매입 가능한 최대)으로 가격충격을 실제 시뮬레이션
+    const maxN = (hold>=cargoCap() || st<1) ? 0 : maxAffordable(pi, gi, cargoCap()-holdUsed());
+    const imp = maxN > 0 ? tradeImpact(pi, gi, maxN) : null;
+    let hint;
+    if(imp){ const pct = Math.round(imp.net/Math.max(1, imp.cost)*100); hint = `📈 ${PORTS[imp.dest].name} ${Math.round(imp.sellAvg)}G (${pct>=0?'+':''}${pct}%)`; }
+    else { const gainPct = Math.round((bd.price - bp)/Math.max(1,bp)*100); hint = gainPct > 12 ? `📈 ${PORTS[bd.port].name} ${Math.round(bd.price)}G (+${gainPct}%)` : `—`; }
+    rows += `<div class="grow${hold>0?' has':''}${ev&&ev.type==='boom'?' boom':''}${imp&&imp.net<0?' lossrow':''}">
       <span class="gi">${g.icon}</span>
       <div class="gname">${g.name} <span class="tag ${r===0?'prod':r===1?'dem':'neu'}">${roleName(r)}</span></div>
       <div class="gprice">${bp}G <small>재고 ${st}</small>${ev?`<em class="${ev.type==='boom'?'bo':'cr'}">${ev.type==='boom'?'🔥':'❄️'} ${ev.type==='boom'?'+':'-'}${ev.pct}%</em>`:''}</div>
@@ -1641,14 +1782,15 @@ function marketHTML(pi){
         <button class="b-buy" data-act="buy" data-gi="${gi}" data-n="10" ${(hold>=cargoCap())||st<1?'disabled':''}>매입10</button>
         <button class="b-max" data-act="buymax" data-gi="${gi}" ${(hold>=cargoCap())||st<1?'disabled':''}>최대</button>
         <button class="b-sell" data-act="sell" data-gi="${gi}" data-n="10" ${hold<1?'disabled':''}>매도10</button>
-      </div>
+      </div>${impactHTML(pi, gi, imp)}
     </div>`;
   }
   return `<div class="mkt-top">
       <div class="chips">특산 <b>${P.prod.map(gi=>GOODS[gi].icon+GOODS[gi].name).join(' · ')}</b></div>
       <div class="chips">선내 <b>${holdUsed()}/${cargoCap()}</b></div>
       <button id="btn-sellall" data-act="sellall" ${holdUsed()<1?'disabled':''}>⚡ 전량 매도</button>
-    </div>${rows}`;
+    </div>
+    <div class="mkt-note">💹 매입 시세 충격 반영 — 최대 매입 평균 단가·총액과 도착지 매도 평균가·예상 순손익을 실제 동적 가격(재고 연동)으로 미리 계산합니다.</div>${rows}`;
 }
 function yardHTML(pi){
   const s = S.ships[S.flagship]; const C = SHIPS[s.cls]; const up = s.up;
@@ -1713,15 +1855,20 @@ function routeHTML(pi){
     }
   }
   if(!evs) evs = `<div class="empty">진행 중인 시세 이벤트가 없습니다. 4일마다 새로운 급등·폭락 소식이 들립니다.</div>`;
-  const base = PORTS[pi]; const spd = shipBaseSpeed();
+  const base = PORTS[pi]; const spd = shipBaseSpeed() * sailFactor();
+  // v1.2: 직선거리×1.25 추정 대신 실제 해상 경로(BFS+스무딩 polyline) 총 길이로 ETA 계산
   const list = PORTS.filter(p=>p.i!==pi).map(p=>{
-    const km = haversineKm([base.lon,base.lat],[p.lon,p.lat]) * 1.25;
-    return {p, days: km/Math.max(1,spd)};
+    const path = findPath(RT.anchors[pi], RT.anchors[p.i]);
+    let km;
+    if(path){ const cum = pathKm(path); km = cum[cum.length-1]; }
+    else km = haversineKm([base.lon,base.lat],[p.lon,p.lat]) * 1.3;
+    return {p, km, days: km/Math.max(1,spd)};
   }).sort((a,b)=>a.days-b.days).slice(0, 14);
-  let dest = list.map(o=>`<button data-act="dest" data-port="${o.p.i}">${o.p.name} <span class="regd">${o.p.region}</span><small>${o.days<1?(o.days*24).toFixed(0)+'시간':o.days.toFixed(1)+'일'}</small></button>`).join('');
+  let dest = list.map(o=>`<button data-act="dest" data-port="${o.p.i}" title="해상 항로 ${Math.round(o.km)}km">${o.p.name} <span class="regd">${o.p.region}</span><small>${o.days<1?(o.days*24).toFixed(0)+'시간':o.days.toFixed(1)+'일'}</small></button>`).join('');
   const disc = S.discovered.filter(Boolean).length;
   return `<div class="sec-title">🧭 황금 무역로 · 실시간 시세 <small>갱신 4일 주기</small></div>${evs}
     <div class="sec-title">⚓ 출항 — 인근 항구 <small>예상 ${(spd/300).toFixed(2)}배 속도</small></div>
+    <div class="mkt-note">🧭 예상 일수 = 실제 해상 항로 거리 ÷ 평균 항속(현재 돛 ${RT.ship.sail}단·평균 풍속 기준). 항해 중 HUD는 남은 거리로 실시간 갱신</div>
     <div class="destgrid">${dest}</div>
     <div class="sec-title">🗺️ 탐험 기록 <small>발견물 ${disc} / ${DISCOVERIES.length}</small></div>
     <div class="empty">항해 중 발견물 근처를 지나면 발굴 기회가 찾아옵니다. 🪙 발견물은 왕실 보고(명성) 또는 보물 확보(금화)를 선택할 수 있습니다.</div>`;
@@ -1907,12 +2054,50 @@ function closeAdmiral(){ hide($('modalAdmiral')); RT.modal = null; }
 
 // ---------- 지도 렌더 ----------
 function setCam(u, v, s){ RT.cam.tu = u; RT.cam.tv = v; if(s) RT.cam.ts = s; }
+// v1.2: 지도 경계 클램핑 — world(360×188 uv) 밖 빈 공간이 보이지 않게 카메라를 안으로 잡는다.
+//  · 기본 최소 줌 = 화면을 지도가 가득 채우는 cover 스케일(빈 바다 여백 없음)
+//  · ⤢ 전체 지도(overview)일 때만 fit 스케일 허용
+//  · 항구 패널이 열려 있으면 가시 영역(패널 제외)이 지도 밖으로 나가지 않도록 경계를 보정
+function camFitScale(){ return Math.min(RT.cw/360, RT.ch/188); }
+function camCoverScale(){ return Math.max(RT.cw/360, RT.ch/188); }
+function camMinScale(){ return RT.overview ? camFitScale() : camCoverScale(); }
+function clampCamS(s){ return clamp(s, camMinScale(), 70); }
 function clampCam(){
-  const c = RT.cam; const halfU = Math.min(180, RT.cw/(2*c.ts)), halfV = Math.min(94, RT.ch/(2*c.ts));
-  c.tu = clamp(c.tu, halfU, 360-halfU); c.tv = clamp(c.tv, halfV, 188-halfV);
-  const minS = Math.min(RT.cw/360, RT.ch/188)*0.985;
-  c.ts = clamp(c.ts, minS, 70);
-  c.u = clamp(c.u, halfU, 360-halfU); c.v = clamp(c.v, halfV, 188-halfV);
+  const c = RT.cam;
+  c.ts = clamp(c.ts, camMinScale(), 70);
+  const s = c.ts, cw = RT.cw, ch = RT.ch;
+  let rightW = cw, botH = ch;
+  if(RT.sheetOpen){ const ss = sheetSize(); if(cw >= ch) rightW = cw - ss.w; else botH = ch - ss.h; }
+  const loU = Math.min(180, cw/(2*s)), hiU = Math.max(loU, Math.min(360-loU, 360 - (rightW - cw/2)/s));
+  const loV = Math.min(94, ch/(2*s)),  hiV = Math.max(loV, Math.min(188-loV, 188 - (botH - ch/2)/s));
+  c.tu = clamp(c.tu, loU, hiU); c.tv = clamp(c.tv, loV, hiV);
+  c.u = clamp(c.u, loU, hiU); c.v = clamp(c.v, loV, hiV);
+}
+function visibleCenter(){ // 패널을 제외한 실제 가시 지도 영역의 중심(화면 px)
+  if(RT.sheetOpen){ const ss = sheetSize(); if(RT.cw >= RT.ch) return [(RT.cw - ss.w)/2, RT.ch/2]; return [RT.cw/2, (RT.ch - ss.h)/2]; }
+  return [RT.cw/2, RT.ch/2];
+}
+function zoomBy(f, cx, cy, instant){
+  const c = RT.cam;
+  if(cx == null){ const vc = visibleCenter(); cx = vc[0]; cy = vc[1]; }
+  RT.overview = false;
+  const before = mapScreenToUV(cx, cy);
+  c.ts = clamp(c.ts * f, camMinScale(), 70);
+  const after = mapScreenToUV(cx, cy);
+  c.tu += before[0] - after[0]; c.tv += before[1] - after[1];
+  if(instant){ c.u = c.tu; c.v = c.tv; c.s = c.ts; }
+  RT.follow = false; clampCam();
+}
+function zoomAll(){ // ⤢ 전체 세계 지도
+  RT.overview = true; RT.follow = false;
+  RT.cam.ts = camFitScale(); RT.cam.tu = 180; RT.cam.tv = 94;
+  AudioMgr.sfx('click');
+}
+function centerOnShip(){ // ◎ 내 배
+  RT.overview = false; RT.follow = true;
+  if(RT.ship.moving){ const s = clampCamS(Math.min(24, Math.max(camCoverScale(), RT.cw < RT.ch ? 17 : 22))); setCam(RT.ship.u, RT.ship.v, s); }
+  else if(RT.ship.docked) centerOnPort(RT.ship.port);
+  AudioMgr.sfx('click');
 }
 function updateCam(dt){
   const c = RT.cam; const k = 1 - Math.pow(0.001, dt);
@@ -1931,7 +2116,9 @@ function render(){
   const cvs = RT.cvs, ctx = RT.ctx; if(!ctx) return;
   const W = RT.cw, H = RT.ch; const cam = RT.cam;
   ctx.setTransform(RT.dpr, 0, 0, RT.dpr, 0, 0);
-  ctx.fillStyle = '#0a2c3f'; ctx.fillRect(0, 0, W, H);
+  // 배경 = 지도 가장자리 바다색과 이어지도록 물빛 그라데이션(⤢ 전체 지도에서 생기는 상·하 여백이 바다로 보이게)
+  if(!RT._bgGrad || RT._bgH !== H){ const g0 = ctx.createLinearGradient(0,0,0,H); g0.addColorStop(0,'#4a93a6'); g0.addColorStop(0.5,'#2f85a3'); g0.addColorStop(1,'#2a7f9f'); RT._bgGrad = g0; RT._bgH = H; }
+  ctx.fillStyle = RT._bgGrad; ctx.fillRect(0, 0, W, H);
   const X = u => (u - cam.u)*cam.s + W/2, Y = v => (v - cam.v)*cam.s + H/2;
   if(RT.world){
     const x0 = X(0), y0 = Y(0), w = 360*cam.s, h = 188*cam.s;
@@ -2087,6 +2274,12 @@ const SHIP_IMGS = {};
 function loadImages(){
   ['player','ally','merchant','pirate'].forEach(k=>{ const im = new Image(); im.src = '../voyage/ship-'+k+'.png'; SHIP_IMGS[k] = im; });
 }
+// v1.2: 북향/남향 항해 보정용 기울기(rad). |cos|이 작을수록(동·서 성분이 약할수록) 수직 성분 sin(heading)만큼 ±18° clamp 기울기.
+function shipTilt(heading, dir){
+  const hc = Math.cos(heading || 0), hs = Math.sin(heading || 0);
+  const vertW = clamp((0.5 - Math.abs(hc)) / 0.5, 0, 1);
+  return (dir || 1) * clamp(hs, -1, 1) * vertW * (18 * Math.PI / 180);
+}
 function drawShip(ctx, img, x, y, size, heading, alpha, bobPhase, faceDir){
   if(!img || !img.complete || !img.naturalWidth){ ctx.save(); ctx.fillStyle = '#f2c96b'; ctx.beginPath(); ctx.arc(x, y, size*0.3, 0, Math.PI*2); ctx.fill(); ctx.restore(); return; }
   const bob = Math.sin(performance.now()/420 + (bobPhase||0)*7) * size*0.03;
@@ -2094,7 +2287,10 @@ function drawShip(ctx, img, x, y, size, heading, alpha, bobPhase, faceDir){
   // voyage/ship-*.png 스프라이트는 뱃머리가 오른쪽(동쪽)을 향한 측면도.
   // v1.0은 heading만큼 회전시켜 서향(π)에서 배가 뒤집혀 거꾸로 보였다 → 회전 대신 진행 방향의 동/서(x 성분)에 따라 좌우 반전(ctx.scale)만 한다.
   const dir = faceDir || (Math.cos(heading || 0) >= 0 ? 1 : -1);
-  ctx.save(); ctx.globalAlpha = alpha==null?1:alpha; ctx.translate(x, y + bob); ctx.scale(dir, 1);
+  // v1.2: 북향/남향 항해 보정 — |cos(heading)|이 작을수록(동·서 성분이 약할수록) 진행 방향의 수직 성분 sin(heading)에 맞춰
+  //  뱃머리를 ±18° 범위에서 부드럽게 기울인다. 동/서 항해일 땐 기울기 0, 북향·남향은 좌우 반전 상태를 유지한 채 위·아래로 기울어 자연스럽다.
+  const tilt = shipTilt(heading, dir);
+  ctx.save(); ctx.globalAlpha = alpha==null?1:alpha; ctx.translate(x, y + bob); ctx.rotate(tilt); ctx.scale(dir, 1);
   ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
   ctx.drawImage(img, -size/2, -h/2, size, h);
   ctx.restore();
@@ -2244,7 +2440,7 @@ function frame(now){
     RT.cam.tu = 186 + Math.sin(RT.titleT*0.12)*10; RT.cam.tv = 52 + Math.sin(RT.titleT*0.09)*3; RT.cam.ts = 17;
   } else if(RT.battle){
     updateBattle(dt);
-  } else if(!RT.modal && RT.ready){
+  } else if(!RT.modal && RT.ready && !RT.manualPause && !RT.autoPause){
     update(dt);
   }
   // 카메라
@@ -2266,8 +2462,11 @@ function update(dt){
   const di = Math.floor(S.day);
   if(di !== RT.lastDayInt){ RT.lastDayInt = di; dayTick(); }
   // 바람
-  RT.wind.t += dt;
-  if(RT.wind.t > 9){ RT.wind.t = 0; RT.wind.dir += (Math.random()-0.5)*1.7; RT.wind.speed = 0.45 + Math.random()*0.55; }
+  // 바람: v1.2 — 방향이 일정 주기(약 8~10초)로 천천히 돌고(한 바퀴에 순풍·역풍을 고루 거침) 풍속은 9초마다 바뀐다.
+  //  이전의 무작위 방향 랜덤워크는 항해 한 번 동안 순풍만 계속 불어 실제 일수가 ETA와 ±15% 이상 벌어졌다.
+  //  회전 바람은 항해 평균 풍속 보정이 1에 수렴하도록 해 ETA(평균 풍속 기준)와 실제 항해 일수가 ±10% 안에 들게 한다.
+  RT.wind.t += dt; RT.wind.dir += RT.wind.spin * dt;
+  if(RT.wind.t > 9){ RT.wind.t = 0; RT.wind.speed = 0.45 + Math.random()*0.55; RT.wind.spin = (Math.random() < 0.5 ? 1 : -1) * (2*Math.PI/(8 + Math.random()*3)); }
   let dd = RT.wind.dir - RT.wind.curDir; while(dd > Math.PI) dd -= Math.PI*2; while(dd < -Math.PI) dd += Math.PI*2;
   RT.wind.curDir += dd * Math.min(1, dt*0.6);
   updateShip(dtDays);
@@ -2295,7 +2494,9 @@ function onPointerMove(e){
   ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
   if(pinchInfo && ptrs.size >= 2){
     const arr = [...ptrs.values()]; const d = Math.hypot(arr[0].x-arr[1].x, arr[0].y-arr[1].y);
-    RT.cam.ts = clamp(pinchInfo.s * d / Math.max(10, pinchInfo.d), Math.min(RT.cw/360, RT.ch/188)*0.985, 70);
+    const ns = pinchInfo.s * d / Math.max(10, pinchInfo.d);
+    if(ns >= camCoverScale()*0.999) RT.overview = false;
+    RT.cam.ts = clamp(ns, camMinScale(), 70);
     RT.follow = false; clampCam(); return;
   }
   if(dragInfo && e.pointerId === dragInfo.id){
@@ -2320,7 +2521,8 @@ function onWheel(e){
   e.preventDefault();
   const f = e.deltaY < 0 ? 1.14 : 1/1.14;
   const before = mapScreenToUV(e.clientX, e.clientY);
-  RT.cam.ts = clamp(RT.cam.ts * f, Math.min(RT.cw/360, RT.ch/188)*0.985, 70);
+  if(f > 1) RT.overview = false;
+  RT.cam.ts = clamp(RT.cam.ts * f, camMinScale(), 70);
   const after = mapScreenToUV(e.clientX, e.clientY);
   RT.cam.tu += before[0] - after[0]; RT.cam.tv += before[1] - after[1];
   RT.cam.u = RT.cam.tu; RT.cam.v = RT.cam.tv;
@@ -2351,8 +2553,8 @@ function onResize(){
   cvs.style.width = RT.cw + 'px'; cvs.style.height = RT.ch + 'px';
   clampCam();
   if(RT.cam.ts === 24 || !RT.cam.ts) RT.cam.s = clampCamS(RT.cw < RT.ch ? 17 : 24);
+  if(RT.sheetOpen && RT.ship && RT.ship.docked && RT.maskReady && RT.screen==='game') centerOnPort(RT.ship.port);
 }
-function clampCamS(s){ return clamp(s, Math.min(RT.cw/360, RT.ch/188)*0.985, 70); }
 
 function placeShipAtPort(pi){
   RT.ship.docked = true; RT.ship.port = pi; RT.ship.moving = false; RT.ship.path = null; RT.ship.dest = -1;
@@ -2373,12 +2575,11 @@ function startGame(continueSave){
   if(!S.events) S.events = [];
   S.convoys.forEach(c=>{ S.captains[c.capIdx].busy = true; if(!c.path || !c.cum){ /* 경로 재계산 */ c.path = [RT.anchors[convoyTarget(c)], RT.anchors[convoyTarget(c)]]; c.cum = [0, 0]; c.totalKm = 0.001; c.doneKm = 0; } });
   RT.lastDayInt = Math.floor(S.day);
-  RT.screen = 'game';
+  RT.screen = 'game'; RT.overview = false; RT.manualPause = false; RT.autoPause = false;
   hide($('titleScreen'));
   placeShipAtPort(clamp(S.dockedPort||0, 0, PORTS.length-1));
   RT.tab = 'market';
-  openSheet(S.dockedPort, 'market');
-  setCam(RT.anchors[S.dockedPort][0], RT.anchors[S.dockedPort][1], clampCamS(RT.cw < RT.ch ? 17 : 24));
+  openSheet(S.dockedPort, 'market');   // 패널 제외 가시 영역 중앙으로 카메라 보정(centerOnPort) + 시간 자동 일시정지
   RT.cam.u = RT.cam.tu; RT.cam.v = RT.cam.tv; RT.cam.s = RT.cam.ts;
   RT.follow = true;
   setBgm('port');
@@ -2411,7 +2612,11 @@ function boot(){
   };
   function S_peekEvents(){ const s = loadSave() || {events:[{port:2, good:GOOD.tobacco, type:'boom', pct:52, endDay:10}]}; return s.events||[]; }
   const img = new Image();
-  img.onload = ()=>{ finishWorld(img, false); };
+  img.onload = ()=>{
+    // v1.2: 이미지 디코딩 완료 후 마스크 생성 (초기 drawImage의 저해상도 디코드로 마스크가 미세하게 달라지지 않게)
+    if(img.decode) img.decode().then(()=>finishWorld(img, false), ()=>finishWorld(img, false));
+    else finishWorld(img, false);
+  };
   img.onerror = ()=>{ try{ finishWorld(buildFallbackWorld(), true); }catch(e){ RT.sea = new Uint8Array(MW*MH).fill(1); initAnchors(); RT.maskReady = true; RT.ready = true; } };
   img.src = '../voyage/world-v93.jpg';
 }
@@ -2426,7 +2631,7 @@ function bindUI(){
   cvs.addEventListener('wheel', onWheel, {passive:false});
   window.addEventListener('resize', ()=>{ onResize(); if(RT.battle) resizeBattleCanvas(); });
   window.addEventListener('pointerdown', ()=>AudioMgr.unlock(), {capture:true});
-  window.addEventListener('keydown', e=>{ if(!AudioMgr.unlocked) AudioMgr.unlock(); if(e.key==='Escape'){ if(RT.modal==='convoy') closeConvoy(); else if(RT.modal==='admiral') closeAdmiral(); } });
+  window.addEventListener('keydown', e=>{ if(!AudioMgr.unlocked) AudioMgr.unlock(); if(e.key==='Escape'){ if(RT.modal==='convoy') closeConvoy(); else if(RT.modal==='admiral') closeAdmiral(); } else if(e.key===' ' && RT.screen==='game' && !RT.modal && !RT.battle){ e.preventDefault(); togglePause(); } });
 
   $('btn-continue').addEventListener('click', ()=>{ AudioMgr.unlock(); AudioMgr.sfx('click'); startGame(!!loadSave()); });
   $('btn-newgame').addEventListener('click', ()=>{ AudioMgr.unlock(); AudioMgr.sfx('click'); try{ localStorage.removeItem(SAVE_KEY); }catch(e){} startGame(false); });
@@ -2449,7 +2654,11 @@ function bindUI(){
   $('convoyBody').addEventListener('click', onConvoyClick);
   $('convoyBody').addEventListener('change', onConvoyChange);
   $('sailBtns').addEventListener('click', e=>{ const b = e.target.closest('button'); if(!b) return; RT.ship.sail = +b.dataset.sail; AudioMgr.sfx('click'); });
-  $('btn-center').addEventListener('click', ()=>{ RT.follow = true; if(RT.ship.moving) RT.cam.ts = clampCamS(RT.cw < RT.ch ? 17 : 22); else setCam(RT.anchors[RT.ship.port][0], RT.anchors[RT.ship.port][1], dockZoom()); AudioMgr.sfx('click'); });
+  $('btn-center').addEventListener('click', centerOnShip);
+  $('btn-zoom-in').addEventListener('click', ()=>{ zoomBy(1.4); AudioMgr.sfx('click'); });
+  $('btn-zoom-out').addEventListener('click', ()=>{ zoomBy(1/1.4); AudioMgr.sfx('click'); });
+  $('btn-zoom-all').addEventListener('click', zoomAll);
+  $('btn-pause').addEventListener('click', togglePause);
   $('modalConvoy').addEventListener('click', e=>{ if(e.target === $('modalConvoy')) closeConvoy(); });
   $('modalAdmiral').addEventListener('click', e=>{ if(e.target === $('modalAdmiral')) closeAdmiral(); });
   // 더블탭 확대 방지
@@ -2461,22 +2670,29 @@ window.PR = {
   get S(){ return S; }, get RT(){ return RT; }, PORTS, GOODS, SHIPS, CAPTAINS, TITLES, DISCOVERIES, ZONES, SHIP_IMGS,
   anchors: ()=>RT.anchors, docked: ()=>RT.ship.docked ? RT.ship.port : -1, ship: ()=>RT.ship,
   price: curBuy, sellPrice: curSell, depart, openSheet, closeSheet, renderSheet, arrive,
+  buyPriceFn: buyPrice, sellPriceFn: sellPrice, priceRaw, tradeImpact, simBuyCost, simSellRev, impactHTML, shipTilt,
   buy: buyFromMarket, sell: sellToMarket, maxAffordable, startGame, openConvoy, closeConvoy, openAdmiral, closeAdmiral,
   startBattle, battleVolley, battleBoard, battleFlee, closeBattle, resolveDiscovery, triggerDiscovery,
   findPath, isSeaUV, losSea, pathKm, pointAt, anchorsReady: ()=>RT.maskReady,
   screenPosOf(pi){ const p = PORTS[pi]; return mapUVtoScreen(p.u, p.v); },
-  allPairsAudit(){ // 전 항구 쌍 경로의 육지 관통 검사
-    const res = {pairs:0, failed:0, landCross:0, maxLen:0};
+  allPairsAudit(){ // 전 항구 쌍 경로의 육지 접촉 검사 (v1.2: 실제 렌더 polyline 전 구간을 0.05uv 간격으로 촘촘히 샘플링)
+    const res = {pairs:0, failed:0, landCross:0, landTouch:0, denseSamples:0, maxLen:0, maxKm:0, bad:[]};
+    const isSea = (u,v)=>{ const x=Math.floor(u*CELL_INV), y=Math.floor(v*CELL_INV); return x>=0&&x<MW&&y>=0&&y<MH&&RT.sea[y*MW+x]===1; };
     for(let i=0;i<PORTS.length;i++) for(let j=0;j<PORTS.length;j++){
       if(i===j) continue; res.pairs++;
       const path = findPath(RT.anchors[i], RT.anchors[j]);
       if(!path){ res.failed++; continue; }
       res.maxLen = Math.max(res.maxLen, path.length);
-      // 셀 수퍼커버 검사(코너 접촉은 양옆 셀이 모두 바다일 때만 허용) + 정점 자체가 바다인지 검사
       let bad = false;
-      for(let k=1;k<path.length && !bad;k++){ if(!losSea(path[k-1], path[k])) bad = true; }
-      for(let k=0;k<path.length && !bad;k++){ if(!isSeaUV(path[k][0], path[k][1])) bad = true; }
+      for(let k=1;k<path.length && !bad;k++){
+        const a=path[k-1], b=path[k]; const d=Math.hypot(b[0]-a[0], b[1]-a[1]); const steps=Math.max(1, Math.ceil(d/0.05));
+        for(let s=0;s<=steps;s++){
+          const u=a[0]+(b[0]-a[0])*s/steps, v=a[1]+(b[1]-a[1])*s/steps; res.denseSamples++;
+          if(!isSea(u,v)){ res.landTouch++; bad=true; if(res.bad.length<8) res.bad.push([PORTS[i].name, PORTS[j].name, k, +u.toFixed(2), +v.toFixed(2)]); break; }
+        }
+      }
       if(bad) res.landCross++;
+      const cum = pathKm(path); if(cum[cum.length-1] > res.maxKm) res.maxKm = Math.round(cum[cum.length-1]);
     }
     return res;
   },
