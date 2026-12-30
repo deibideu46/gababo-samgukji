@@ -461,16 +461,21 @@
     const adv = aff.mul;
     let moraleF = 0.85 + (att.morale / 100) * 0.3;
     if (att.morale < 30) moraleF *= 0.9;
-    const buffs = (att.buff && att.buff.turns > 0) ? att.buff : {};
-    const buffF = (buffs.atk === 2 ? 1.45 : buffs.atk ? 1.25 : 1) * (buffs.charge === 2 ? 1.9 : buffs.charge ? 1.5 : 1) * (buffs.powder ? 1.45 : 1) * (buffs.rage ? 1.2 : 1);
+    // v4.3 — 돌격(buff.charge)은 '다음 공격 1회'까지 턴·단계 전환과 무관하게 유지(선공·반격 모두 적용 후 소비). rageOnce(폭풍 돌격의 분노)도 돌격과 함께 유지되고, 나머지 강화는 turns>0일 때만.
+    const ab = att.buff || {};
+    const timedOn = ab.turns > 0;
+    const buffs = timedOn ? ab : {};
+    const chargeF = ab.charge ? (ab.charge === 2 ? 1.9 : 1.5) : 1;
+    const rageF = ((timedOn || ab.rageOnce) && ab.rage) ? 1.2 : 1;
+    const buffF = (buffs.atk === 2 ? 1.45 : buffs.atk ? 1.25 : 1) * chargeF * (buffs.powder ? 1.45 : 1) * rageF;
     // v4.2 — defB: 방어 버프(1=+25%, 3=방어 정비 +40%, 2=+50%) × 수비전 상시 방어 +15%(def.defBonus, 경과 buff와 별개로 전투 내내 유지) · guard는 turns>0일 때만 + 상시 guardBonus
     const defB = ((def.buff && def.buff.turns > 0) ? (def.buff.def === 3 ? 1.40 : def.buff.def === 2 ? 1.5 : def.buff.def ? 1.25 : 1) : 1) * (1 + (def.defBonus || 0));
     const guardF = ((def.buff && def.buff.turns > 0 && def.buff.guard) ? def.buff.guard : 1) * (def.guardBonus || 1);
     const base = Math.max(4, att.atk * 1.25 - (def.def * defB) * 0.72);
     const gap = Core.levelGapMul(att.lv, def.lv);
     let dmg = base * adv * terr * moraleF * buffF * gap * guardF * C_rnd(0.92, 1.08);
-    const focusB = (att.buff && att.buff.turns > 0 && att.buff.focus) ? (att.buff.focus === 2 ? 60 : 35) : 0;
-    const critCh = (att.crit || 5) + focusB + (att.buff && att.buff.turns > 0 && att.buff.focus === 2 ? 20 : 0);
+    const focusB = (timedOn && ab.focus) ? (ab.focus === 2 ? 60 : 35) : 0;
+    const critCh = (att.crit || 5) + focusB + (timedOn && ab.focus === 2 ? 20 : 0);
     const crit = opts.forceCrit != null ? !!opts.forceCrit : (Math.random() * 100 < critCh);
     if (crit) dmg *= 1.5;
     return { dmg: Math.max(1, Math.round(dmg)), crit: crit, adv: adv, aff: aff, lvMul: gap, gap: Math.abs(att.lv - def.lv), dist: dd };
@@ -486,8 +491,12 @@
     const am = (att.morale != null) ? att.morale : 90;
     let moraleF = 0.85 + (am / 100) * 0.3;
     if (am < 30) moraleF *= 0.9;
-    const buffs = (att.buff && att.buff.turns > 0) ? att.buff : {};
-    const buffF = (buffs.atk === 2 ? 1.45 : buffs.atk ? 1.25 : 1) * (buffs.charge === 2 ? 1.9 : buffs.charge ? 1.5 : 1) * (buffs.powder ? 1.45 : 1) * (buffs.rage ? 1.2 : 1);
+    const ae = att.buff || {};
+    const timedE = ae.turns > 0;
+    const buffs = timedE ? ae : {};
+    const chargeE = ae.charge ? (ae.charge === 2 ? 1.9 : 1.5) : 1;
+    const rageE = ((timedE || ae.rageOnce) && ae.rage) ? 1.2 : 1;
+    const buffF = (buffs.atk === 2 ? 1.45 : buffs.atk ? 1.25 : 1) * chargeE * (buffs.powder ? 1.45 : 1) * rageE;
     const defB = ((def.buff && def.buff.turns > 0) ? (def.buff.def === 3 ? 1.40 : def.buff.def === 2 ? 1.5 : def.buff.def ? 1.25 : 1) : 1) * (1 + (def.defBonus || 0));
     const guardF = ((def.buff && def.buff.turns > 0 && def.buff.guard) ? def.buff.guard : 1) * (def.guardBonus || 1);
     const base = Math.max(4, att.atk * 1.25 - (def.def * defB) * 0.72);
@@ -568,12 +577,14 @@
     const pcs = Core.playerCastles(); if (!pcs.length) return null;
     return pcs.slice().sort(function (a, b) { return (YG.SIZES[b.size].rank - YG.SIZES[a.size].rank) || (YG.CASTLES.indexOf(a) - YG.CASTLES.indexOf(b)); })[0].id;
   };
-  // v3.2 — 출격/수비 후보: 성(땅)별 주둔 장수만 (토벌 의뢰만 전 아군 장수)
+  // v3.2 — 출격/수비 후보: 성(땅)별 주둔 장수만
+  // v4.3 — 토벌 의뢰도 의뢰가 들어온 마을(성, request.castleId)에 주둔한 장수만 출전 (공략·수비와 동일 규칙)
   Core.deployCandidates = function (kind, castleId, fromCity) {
     if (!S) return [];
     if (kind === 'castle') return fromCity ? Core.playerGarrison(fromCity) : [];
     if (kind === 'defense') return castleId ? Core.playerGarrison(castleId) : [];
-    return Core.playerOfficers().map(function (rt) { return rt.id; });
+    if (kind === 'request') return castleId ? Core.playerGarrison(castleId) : [];
+    return [];
   };
   // v3.3 — 장수 이동(재배치): 인접한 아군 성으로만, 1회 이동에 행동 1 소모
   Core.adjacentAllyCities = function (castleId) {
@@ -1794,7 +1805,7 @@
     ok(rulerFactions.every(function (f) { return allSelectable[f]; }), rulerFactions.length + '개 세력 군주 모두 하나 이상의 시나리오에서 선택 가능', rulerFactions.filter(function (f) { return !allSelectable[f]; }).join(','));
     // v2.8: 새로 개방한 소세력 — 군주 확정·소속 장수·시작 성·승계
     Core.newGame('208', 'mateng');
-    ok(S.playerFaction === 'mateng' && S.lords.mateng === 'mateng' && Core.playerOfficers().length === 11 && Core.playerCastles().length === 3 && ['mateng', 'machao', 'pangde', 'hansui', 'matie', 'maxiu', 'liangxing', 'chengyin', 'chengyi', 'zhangheng', 'mawan'].every(function (id) { return S.officers[id].status === 'player'; }), '208년 적벽대전 마등군 선택 가능 (군주 마등 · 장수 ' + Core.playerOfficers().length + '명 · 성 ' + Core.playerCastles().length + '곳 · 한수·마철·마휴·양흥 등 서량 8명 추가)');
+    ok(S.playerFaction === 'mateng' && S.lords.mateng === 'mateng' && Core.playerOfficers().length === 13 && Core.playerCastles().length === 3 && ['mateng', 'machao', 'pangde', 'hansui', 'matie', 'maxiu', 'liangxing', 'chengyin', 'chengyi', 'zhangheng', 'mawan', 'yanxing', 'chenggongying'].every(function (id) { return S.officers[id].status === 'player'; }), '208년 적벽대전 마등군 선택 가능 (군주 마등 · 장수 ' + Core.playerOfficers().length + '명 · 성 ' + Core.playerCastles().length + '곳 · 한수·마철·마휴·양흥 · 염행·성공영 추가)');
     Core.newGame('184', 'jiaozhi');
     ok(S.playerFaction === 'jiaozhi' && S.lords.jiaozhi === 'shixie' && S.officers.shixie.status === 'player' && Core.playerCastles().length === 1, '184년 황건의 난 사섭군 선택 가능 (군주 사섭 · 남해 1성)');
     Core.newGame('194', 'dongzhuo');
@@ -1802,7 +1813,7 @@
     Core.newGame('184', 'liuzhang');
     ok(S.lords.liuzhang === 'liuzhang' && S.officers.yanan.status === 'player' && S.officers.zhangren.status === 'player' && Core.playerOfficers().length === 5, '184년 황건의 난 유장군 선택 가능 (유장·장임·엄안·냉포·이엄 5명)');
     Core.newGame('194', 'yuanshu');
-    ok(S.lords.yuanshu === 'yuanshu' && Core.playerOfficers().length === 7 && Core.playerCastles().length === 4 && ['yuanshu', 'jiling', 'zhangxun', 'yangfeng', 'yuanyin', 'leibo', 'hanxian2'].every(function (id) { return S.officers[id].status === 'player'; }), '194년 군웅할거 원술군 선택 가능 (4성 · ' + Core.playerOfficers().length + '명 · 양봉·원윤·뇌박·한섬 추가)');
+    ok(S.lords.yuanshu === 'yuanshu' && Core.playerOfficers().length === 12 && Core.playerCastles().length === 4 && ['yuanshu', 'jiling', 'zhangxun', 'yangfeng', 'yuanyin', 'leibo', 'hanxian2', 'qiaorui', 'chenlan', 'yuejiu', 'lifeng', 'yanxiang'].every(function (id) { return S.officers[id].status === 'player'; }), '194년 군웅할거 원술군 선택 가능 (4성 · ' + Core.playerOfficers().length + '명 · 양봉·원윤·뇌박·한섬·교예·진란·악취·이풍·염상 추가)');
     Core.newGame('184', 'lvbu');
     ok(S.playerFaction === 'liubei', '184년 미등장 세력(여포)은 기존처럼 기본 세력으로 안전 폴백');
     // 220년 삼국정립 세력별 인원
@@ -2099,7 +2110,14 @@
         ok(defG.length >= 1 && candsDef.length === defG.length && candsDef.every(function (id) { return S.officers[id].cityId === inv.castleId; }), '침공 수비 후보 = 침공당한 ' + YG.castleById[inv.castleId].name + ' 주둔 장수만 (' + candsDef.map(function (id) { return OFF[id].name; }).join('·') + ')');
         ok(Core.playerOfficers().every(function (r) { return r.cityId === inv.castleId || candsDef.indexOf(r.id) < 0; }), '다른 성 주둔 아군 장수는 수비 후보에서 제외');
       } else ok(false, '적 침공 이벤트 생성(수비 후보 검증)');
-      ok(Core.deployCandidates('request', null).length === Core.playerOfficers().length, '토벌 의뢰는 주둔 성과 무관하게 전 아군 장수 출격 가능');
+      // v4.3 — 마을 의뢰도 의뢰가 난 성의 주둔 장수만 출전 (전 성 출격 규칙 폐지)
+      Core.newGame('194', 'yuanshao');
+      const reqOne = S.requests[0];
+      const reqG = Core.playerGarrison(reqOne.castleId);
+      const candsReq = Core.deployCandidates('request', reqOne.castleId);
+      ok(!!reqOne.castleId && candsReq.length >= 1 && candsReq.length === reqG.length && candsReq.every(function (id) { return S.officers[id].cityId === reqOne.castleId; }) && Core.playerOfficers().every(function (r) { if (r.cityId === reqOne.castleId) return true; return candsReq.indexOf(r.id) < 0; }),
+        'v4.3 마을 의뢰 출진 후보 = 의뢰 마을 ' + YG.castleById[reqOne.castleId].name + ' 주둔 장수만 (' + candsReq.map(function (id) { return OFF[id].name; }).join('·') + ')');
+      ok(Core.deployCandidates('request', null).length === 0, 'v4.3 의뢰 성 미지정 시 출진 후보 0명 (전 성 출격 규칙 제거)');
       // 전 시나리오×세력 cityId 유효성 · 최소 1명 분산
       let cidBad = 0, cidTotal = 0, spreadBad = 0;
       YG.SCENARIOS.forEach(function (sc) {
@@ -2151,11 +2169,11 @@
       ok(detourMaps.length >= 3, 'v3.5 굽이진 우회로: 대각선 최단경로보다 더 돌아가는 전장 ' + detourMaps.length + '곳 (' + detourMaps.join(',') + ')');
       const midBad = diag.filter(function (k) { const a = V3.audit(k); return a.mid_obs < 4; });
       ok(midBad.length === 0, 'v3.5 대각선 20개 전장 모두 중앙(열 8~15·행 5~9)에 장애물 4칸 이상 (우회 강제)');
-      ok(V3.version === '4.2' && YG.VERSION === 'v4.2', 'v4.2 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
+      ok(V3.version === '4.3' && YG.VERSION === 'v4.3', 'v4.3 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
     }
     {
       const added = YG.V35_ADDED || [];
-      ok(added.length >= 60 && YG.OFFICER_IDS.length === 125 + added.length && YG.OFFICER_IDS.length >= 220, 'v3.5 신규 장수 ' + added.length + '명 추가 → 총 ' + YG.OFFICER_IDS.length + '명 (삼국지6 DB 기반)');
+      ok(added.length >= 60 && YG.OFFICER_IDS.length === 125 + added.length + ((YG.V43_ADDED || []).length) && YG.OFFICER_IDS.length >= 300, 'v3.5 신규 장수 ' + added.length + '명 + v4.3 신규 ' + (YG.V43_ADDED || []).length + '명 추가 → 총 ' + YG.OFFICER_IDS.length + '명 (삼국지6 DB + 실존 삼국지 인물)');
       let badAdd = [];
       added.forEach(function (id) {
         const o = OFF[id];
@@ -2682,6 +2700,83 @@
       ok(badA.length === 0 && Object.keys(V3.maps).length === 30, 'v4.2 ⑧ 30전장 BFS 경로·스폰 안전성 재검증 통과 (실패 ' + badA.length + ')', badA.slice(0, 3).join(' | '));
       ok((tot.f || 0) >= 1400 && (tot['~'] || 0) >= 760 && (tot.p || 0) <= 2350 && (tot.m || 0) >= 3300,
         'v4.2 ⑧ 지형 비율: 평지 ' + (tot.p || 0) + ' · 숲 ' + (tot.f || 0) + ' · 강 ' + (tot['~'] || 0) + ' · 절벽/언덕 ' + (tot.m || 0) + ' · 민가 ' + (tot.v || 0) + ' (평지 축소·숲/강/언덕/마을 확대)');
+    }
+    // ================= v4.3: 장수 300명 · 남해↔건녕 인접 수정 · 빈땅 0곳 · 돌격 지속 규칙 · 의뢰 주둔 제한 =================
+    {
+      // (1) 장수 300명 확장
+      const added43 = YG.V43_ADDED || [];
+      ok(YG.OFFICER_IDS.length === 300 && added43.length === 77, 'v4.3 장수 300명 (223 + 신규 ' + added43.length + '명)');
+      ok(new Set(YG.OFFICER_IDS).size === 300 && new Set(YG.OFFICER_IDS.map(function (id) { return OFF[id].name; })).size === 300 && new Set(YG.OFFICER_IDS.map(function (id) { return OFF[id].han; })).size === 300,
+        'v4.3 장수 300명 ID·이름·한자 전원 중복 0건');
+      let bad43 = [];
+      added43.forEach(function (id) {
+        const o = OFF[id];
+        if (!o || !o.name || !o.han || !YG.FACTIONS[o.faction] || !(o.line >= 0 && o.line <= 10) || !(o.war >= 1 && o.war <= 100) || !(o.int >= 1 && o.int <= 100) || !(o.lead >= 1 && o.lead <= 100) || !o.desc) bad43.push(id);
+      });
+      ok(bad43.length === 0, 'v4.3 신규 77명 데이터 무결성 (이름·한자·세력·계열·능력치 1~100·소개)', bad43.slice(0, 5).join(','));
+      const port43 = root.YG_ART && root.YG_ART.portraits;
+      ok(added43.every(function (id) { return port43 && port43[id]; }) && added43.every(function (id) { const html = root.YGArt ? root.YGArt.portraitSVG(id, OFF[id]) : ''; return /<img[^>]+generic_[a-z]+\.webp/.test(html); }),
+        'v4.3 신규 77명 전원 기존 공용 회화풍 초상화 10종 매핑 (신규 이미지 생성 없음)');
+      let seen43 = {}, none43 = [], wander43 = 0;
+      YG.SCENARIOS.forEach(function (sc) { added43.forEach(function (id) { if (Core.scenarioFactionOf(sc, id)) seen43[id] = (seen43[id] || 0) + 1; }); });
+      added43.forEach(function (id) { if (OFF[id].type !== 'faction') { wander43++; return; } if (!seen43[id]) none43.push(id); });
+      ok(none43.length === 0 && wander43 === 8, 'v4.3 신규 세력 장수 69명 전원 1개 이상 시나리오 등장 · 재야/황건/남만 8명은 주점·의뢰 등장');
+      Core.newGame('220', 'caocao');
+      const v43_220 = { caocao: ['caozhi', 'caoxiu', 'caorui', 'xiahouba', 'xinpi', 'chenqun', 'wangshuang', 'tianyu', 'qianzhao', 'wangling'], liubei: ['liushan', 'yangyi', 'chendao', 'wuyi', 'wuban', 'zhangyi2', 'huoyi', 'lvkai', 'qiaozhou', 'luoxian', 'machung'], sunquan: ['lvfan', 'panjun', 'lvdai', 'zhangwen', 'xuezong', 'shiyi_wu', 'zhuyi', 'shixie', 'shiyi', 'shiwu', 'shihui', 'shier', 'shiguang', 'shiyou'] };
+      let bad220 = [];
+      Object.keys(v43_220).forEach(function (f) { v43_220[f].forEach(function (id) { const r = S.officers[id]; if (!r || r.lord !== f || r.status === 'free' || !r.cityId) bad220.push(id); }); });
+      ok(bad220.length === 0, 'v4.3 220년 삼국정립: 신규 장수 위 ' + v43_220.caocao.length + ' · 촉 ' + v43_220.liubei.length + ' · 오 ' + v43_220.sunquan.length + ' 명 각 세력 성에 주둔', bad220.join(','));
+      // (2) 남해↔건녕 제거 · 지리 인접 그래프
+      ok(YG.castleById.nanhai.adj.indexOf('jianning') < 0 && YG.castleById.jianning.adj.indexOf('nanhai') < 0, 'v4.3 남해↔건녕 연결 제거 (비인접 장거리 도로 삭제)');
+      ok(YG.castleById.nanhai.adj.join(',') === 'guiyang' && YG.castleById.jianning.adj.indexOf('chengdu') >= 0 && YG.castleById.jianning.adj.indexOf('jiangzhou') >= 0 && YG.castleById.jianning.adj.indexOf('wuling') >= 0,
+        'v4.3 남해는 계양 하나로만 · 건녕은 성도·강주·무릉으로 연결');
+      ok(YG.castleById.jiangxia.adj.indexOf('xinye') < 0 && YG.castleById.xinye.adj.indexOf('jiangxia') < 0 && YG.castleById.wuling.adj.indexOf('lingling') >= 0 && YG.castleById.lingling.adj.indexOf('wuling') >= 0,
+        'v4.3 비인접 도약 신야↔강하 제거 · 인접한 무릉↔영릉 연결');
+      let maxEdge = 0, maxPair = '';
+      const seenE = {};
+      YG.CASTLES.forEach(function (c) { c.adj.forEach(function (a) {
+        const k = [c.id, a].sort().join('-'); if (seenE[k]) return; seenE[k] = 1;
+        const o = YG.castleById[a]; const d = Math.hypot(c.x - o.x, c.y - o.y);
+        if (d > maxEdge) { maxEdge = d; maxPair = c.name + '↔' + o.name; }
+      }); });
+      ok(maxEdge <= 23, 'v4.3 전체 도로 최장 거리 ' + maxEdge.toFixed(1) + ' (' + maxPair + ') — 남해↔건녕 40.3 삭제 후 최장은 무릉↔건녕/대현↔북평 수준');
+      // (3) 전 시나리오 빈땅(무소유 성 · 주둔 0명 성) 0곳
+      let blankOwn = [], blankGarr = [];
+      YG.SCENARIOS.forEach(function (sc) {
+        Core.newGame(sc.id, sc.playable[0]);
+        YG.CASTLES.forEach(function (c) {
+          const ow = S.castles[c.id].owner;
+          if (!ow || ow === 'free' || !YG.FACTIONS[ow]) blankOwn.push(sc.id + ':' + c.name);
+          if (Core.castleGarrison(c.id).length === 0) blankGarr.push(sc.id + ':' + c.name);
+        });
+      });
+      ok(blankOwn.length === 0, 'v4.3 전 시나리오(7종) 소유 세력 없는 빈땅 0곳', blankOwn.join(','));
+      ok(blankGarr.length === 0, 'v4.3 전 시나리오(7종) 주둔 장수 0명인 빈 성 0곳', blankGarr.join(','));
+      // (4) 돌격 지속 규칙 (calcDamage / estimateDamage)
+      const mk = function (atk, def, buff) { return { atk: atk, def: def, lv: 1, morale: 90, crit: 5, role: 'cavalry', buff: buff || {} }; };
+      const avgD = function (buff) { let t = 0; for (let i = 0; i < 600; i++) t += Core.calcDamage(mk(300, 150, buff), mk(200, 150), 0, { forceCrit: false, dist: 1 }).dmg; return t / 600; };
+      const base0 = avgD(null), ch1 = avgD({ charge: 1 }), ch1t0 = avgD({ charge: 1, turns: 0 });
+      const ch2 = avgD({ charge: 2, rage: 1, rageOnce: 1, focus: 1 }), ch2t0 = avgD({ charge: 2, rage: 1, rageOnce: 1, focus: 1, turns: 0 });
+      const est1 = Core.estimateDamage(mk(300, 150, { charge: 1, turns: 0 }), mk(200, 150), 0, { dist: 1 });
+      const est0 = Core.estimateDamage(mk(300, 150, null), mk(200, 150), 0, { dist: 1 });
+      ok(Math.abs(ch1 / base0 - 1.5) < 0.03 && Math.abs(ch1t0 / base0 - 1.5) < 0.03, 'v4.3 돌격(1차) +50% — turns 0 이어도 유지 (' + base0.toFixed(1) + '→' + ch1.toFixed(1) + '/' + ch1t0.toFixed(1) + ')');
+      ok(Math.abs(ch2 / base0 - 2.28) < 0.05 && Math.abs(ch2t0 / base0 - 2.28) < 0.05, 'v4.3 폭풍 돌격(상위) +128%(×1.9×1.2) — turns 0 이어도 유지 (' + ch2.toFixed(1) + '/' + ch2t0.toFixed(1) + ')');
+      ok(est1 > est0 * 1.45, 'v4.3 적 AI 기대 피해에도 돌격 유지 반영 (' + est0 + '→' + est1 + ')');
+      // 회심 +35%: focus는 turns>0일 때만 (3턴 지속)
+      let critOn = 0, critOff = 0; const N = 4000;
+      for (let i = 0; i < N; i++) {
+        if (Core.calcDamage(mk(300, 150, { charge: 1, focus: 1, turns: 2 }), mk(200, 150), 0, { dist: 1 }).crit) critOn++;
+        if (Core.calcDamage(mk(300, 150, { charge: 1, focus: 1, turns: 0 }), mk(200, 150), 0, { dist: 1 }).crit) critOff++;
+      }
+      ok(critOn / N > 0.32 && critOn / N < 0.5 && critOff / N < 0.12, 'v4.3 회심 +35%는 남은 턴(3턴) 동안만 유지 (on ' + (critOn / N * 100).toFixed(1) + '% · 턴 종료 후 ' + (critOff / N * 100).toFixed(1) + '%)');
+      // 방어 강화·수비 보너스는 일반 공격에만, 책략(magicDamage)에는 미적용
+      const defBuff = mk(200, 150, { def: 3, turns: 2 });
+      const avgA = function (d) { let t = 0; for (let i = 0; i < 600; i++) t += Core.calcDamage(mk(300, 150, null), d, 0, { forceCrit: false, dist: 1 }).dmg; return t / 600; };
+      const dAtkNoDef = avgA(mk(200, 150, null));
+      const dAtkDefBuf = avgA(defBuff);
+      const mNo = Core.magicDamage({ int: 90, lv: 5 }, { int: 40, lv: 5 }, 'fire', 'p', false).dmg;
+      const mBuf = Core.magicDamage({ int: 90, lv: 5 }, { int: 40, lv: 5, buff: { def: 3, turns: 2 } }, 'fire', 'p', false).dmg;
+      ok(dAtkDefBuf < dAtkNoDef * 0.9 && mNo === mBuf, 'v4.3 방어 정비(+40%)는 일반 공격 피해만 감소(' + dAtkNoDef.toFixed(1) + '→' + dAtkDefBuf.toFixed(1) + ') · 책략 피해는 불변(' + mNo + '=' + mBuf + ')');
     }
     if (backup) {
       (S && S.genericIds ? S.genericIds : []).forEach(function (gid) { if (backupGen.indexOf(gid) < 0) delete OFF[gid]; });

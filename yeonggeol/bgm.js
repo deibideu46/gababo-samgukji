@@ -85,7 +85,7 @@
     spring: 'assets/bgm/spring.mp3', summer: 'assets/bgm/summer.mp3', autumn: 'assets/bgm/autumn.mp3', winter: 'assets/bgm/winter.mp3',
     town: 'assets/bgm/town.mp3', battle: 'assets/bgm/battle.mp3', duel: 'assets/bgm/duel.mp3', opening: 'assets/bgm/opening.mp3', ending: 'assets/bgm/ending.mp3'
   };
-  const AUDIO_VOLUME = 0.8;
+  const AUDIO_VOLUME = 1.0;   // v4.3 — -14 LUFS로 리마스터한 새 오케스트라 BGM을 최대 음량으로
   const MASTER_GAIN = 0.9;
   const MUSIC_LEVEL = 0.9;
 
@@ -141,11 +141,27 @@
       pr.then(function () {
         if (current === trackId) { playing = true; unlocked = true; log('play ok', trackId); }
       }).catch(function (err) {
-        // 자동재생 차단(제스처 대기) — 다음 제스처에서 unlock()이 다시 재생한다
+        // 자동재생 차단(제스처 대기) — 다음 제스처에서 unlock()이 다시 재생한다.
+        // v4.3 — 이미 제스처를 받은 뒤(unlocked)인데도 재생이 거부·실패하면 WebAudio 신스로 즉시 폴백
         log('play blocked', trackId, err && err.name);
+        if (unlocked && current === trackId) switchToSynth('play-rejected:' + (err && err.name));
       });
     }
     return true;
+  }
+  // v4.3 — 제스처 뒤 <audio>가 재생되지 못한 채 멈춰 있으면(무음 WebView) WebAudio 신스로 폴백
+  let stallTimer = null;
+  function armStallWatch(trackId) {
+    if (stallTimer) { clearTimeout(stallTimer); stallTimer = null; }
+    if (!audioEl || !trackId) return;
+    const t0 = audioEl.currentTime;
+    stallTimer = setTimeout(function () {
+      stallTimer = null;
+      if (engine !== 'audio' || current !== trackId || !audioEl) return;
+      if (audioEl.paused || (audioEl.currentTime <= t0 + 0.02 && audioEl.readyState < 3)) {
+        if (current === trackId) switchToSynth('gesture-stall:' + trackId);
+      }
+    }, 900);
   }
   function audioStop() {
     if (!audioEl) return;
@@ -258,6 +274,10 @@
     if (musicGain) { try { musicGain.gain.cancelScheduledValues(ctx.currentTime); musicGain.gain.setTargetAtTime(MUSIC_LEVEL, ctx.currentTime, 0.08); } catch (e) { } }
     scheduleAhead();
   }
+  function stopSynthTimer() {
+    if (timer) { clearInterval(timer); timer = null; }
+    if (musicGain && ctx) { try { musicGain.gain.cancelScheduledValues(ctx.currentTime); musicGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.03); } catch (e) { } }
+  }
   function switchToSynth(why) {
     if (engine === 'synth' && ctx) return;
     engine = 'synth';
@@ -299,7 +319,7 @@
   const BGM = YG.BGM = {
     TRACKS: TRACKS,
     AUDIO_FILES: AUDIO_FILES,
-    implementation: { engine: 'audio+synth-fallback', audioFiles: 9, audioVolume: AUDIO_VOLUME, masterGain: MASTER_GAIN, compressor: true, analyser: true, unlockEvents: UNLOCK_EVENTS },
+    implementation: { engine: 'audio+synth-fallback', audioFiles: 9, audioVolume: AUDIO_VOLUME, masterGain: MASTER_GAIN, compressor: true, analyser: true, unlockEvents: UNLOCK_EVENTS, v43: 'orchestral-remaster -14LUFS · gesture-stall fallback' },
     trackForSeason: function (month) {
       const m = ((month - 1) % 12 + 12) % 12 + 1;
       if (m >= 3 && m <= 5) return 'spring';
@@ -349,10 +369,11 @@
       unlocked = true;
       const t = current || wantTrack;
       const en = YG.Core && YG.Core.settings().bgm;
+      try { const c = ensureCtx(); if (c && c.state === 'suspended') c.resume(); } catch (e) { }
       if (t && en) {
         if (engine === 'audio') {
           if (audioEl && !audioEl.paused && audioEl.src && !audioEl.ended) return true;
-          audioPlay(t);
+          audioPlay(t); armStallWatch(t);
         } else if (engine === 'synth') {
           ensureCtx();
           if (ctx && ctx.state === 'suspended') { try { ctx.resume().then(function () { startScheduler(t); }).catch(function () { }); } catch (e) { } }
@@ -372,8 +393,18 @@
       const onGesture = function () {
         const t = current || wantTrack;
         if (!t || !(YG.Core && YG.Core.settings().bgm)) return;
-        if (engine === 'audio') { if (!audioEl || audioEl.paused) audioPlay(t); }
-        else if (engine === 'synth') BGM.unlock();
+        // v4.3 — 제스처 안에서 WebAudio 컨텍스트도 함께 깨워 둔다 (오디오 요소가 막히면 즉시 신스 폴백이 소리 나도록)
+        try { const c = ensureCtx(); if (c && c.state === 'suspended') c.resume(); } catch (e) { }
+        if (engine === 'audio') { unlocked = true; if (!audioEl || audioEl.paused) { audioPlay(t); armStallWatch(t); } }
+        else if (engine === 'synth') {
+          // 이전 제스처에서 <audio>가 막혀 신스로 폴백했었다면, 새 제스처에서 오디오를 한 번 더 시도한다 (되면 원래 음원, 안 되면 신스 유지)
+          if (audioEl && audioEl.paused && !audioFail[t]) {
+            stopSynthTimer();
+            engine = 'audio';
+            unlocked = true;
+            audioPlay(t); armStallWatch(t);
+          } else BGM.unlock();
+        }
       };
       UNLOCK_EVENTS.forEach(function (ev) { root.addEventListener(ev, onGesture, { capture: true, passive: true }); });
       // 백그라운드로 가면 일시정지, 돌아오면 이어서 재생

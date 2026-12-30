@@ -335,8 +335,25 @@
     strategist: 'assets/portraits/generic_strategist.webp'
   };
   const GENERIC_BY_LINE = ['infantry', 'spear', 'shield', 'cavalry', 'cavalry', 'archer', 'archer', 'infantry', 'strategist', 'infantry', 'infantry'];
+  // v4.3 — 신규 장수 77명(총 300명) 전용 공용 회화풍 초상화 매핑 (역할·진영에 맞는 10종 중 지정 — images 생성 없이 기존 자산 사용)
+  const V43_PORTRAIT = {
+    caozhi: 'strategist', caoxiu: 'cavalry', caorui: 'commander', xiahouba: 'cavalry', xinpi: 'strategist', chenqun: 'strategist',
+    yangxiu: 'strategist', wangshuang: 'commander', tianyu: 'cavalry', qianzhao: 'cavalry', wangling: 'infantry', liushan: 'infantry',
+    yangyi: 'strategist', chendao: 'spear', wuyi: 'cavalry', wuban: 'infantry', zhangyi2: 'shield', huoyi: 'infantry',
+    lvkai: 'strategist', qiaozhou: 'strategist', luoxian: 'spear', machung: 'cavalry', lvfan: 'strategist', panjun: 'strategist',
+    lvdai: 'commander', zhangwen: 'strategist', xuezong: 'strategist', shiyi_wu: 'strategist', zhuyi: 'cavalry', sunyi: 'cavalry',
+    sunyu: 'cavalry', sunjiao: 'cavalry', xuyou: 'strategist', xunchen: 'strategist', gaogan: 'cavalry', yuanshang: 'cavalry',
+    lvkuang: 'cavalry', lvxiang: 'cavalry', lisu: 'cavalry', niufu: 'cavalry', houcheng: 'cavalry', songxian: 'spear',
+    chenglian: 'cavalry', liucong: 'infantry', wangcan: 'strategist', yiji: 'strategist', xianglang: 'strategist', fuxun: 'strategist',
+    zhanghu: 'cavalry', chensheng: 'cavalry', denglong: 'spear', liugui: 'cavalry', dengxian: 'spear', wulan: 'cavalry',
+    qiaorui: 'cavalry', chenlan: 'infantry', yuejiu: 'spear', lifeng: 'spear', yanxiang: 'strategist', shiyi: 'strategist',
+    shiwu: 'infantry', shihui: 'cavalry', shier: 'spear', shiguang: 'cavalry', shiyou: 'strategist', yanxing: 'cavalry',
+    chenggongying: 'strategist', gongsungong: 'strategist', beiyan: 'cavalry', zuoci: 'strategist', zhangjue: 'strategist', zhangbao2: 'strategist',
+    zhangliang: 'spear', mengyou: 'tribal', mulu: 'tribal', wutugu: 'tribal', jinhuansanjie: 'tribal'
+  };
   function genericPortraitKey(id, off) {
     const o = off || {};
+    if (V43_PORTRAIT[id]) return V43_PORTRAIT[id];   // v4.3 신규 77명: 역할·진영별 지정 초상
     if (o.generic) {   // 마을 의뢰 무명 장수 — 유형별 두목 초상
       if (o.type === 'pirate') return 'pirate';
       if (o.type === 'tribal') return 'tribal';

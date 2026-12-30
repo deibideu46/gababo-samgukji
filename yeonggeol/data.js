@@ -1,13 +1,13 @@
 /* ============================================================
    가바보영걸삼국 — 데이터 (v2.2)
-   시나리오 7종 · 도시 4단계 42성 · 병종 11계열×3단계=33종 · 장수 123명
+   시나리오 7종 · 도시 4단계 42성 · 병종 11계열×3단계=33종 · 장수 300명 (v4.3)
    병종별 고유 승급재료(2차/3차) · 레벨별 책략 해금·3단계 진화 · 재설계 상성
    양측 본진(HQ) · (v2.4: 30종 육각 전장은 maps-data.js · 아래 16×11 맵은 호환용 구 데이터) · 계절
    ============================================================ */
 (function (root) {
   'use strict';
   const YG = root.YG = root.YG || {};
-  YG.VERSION = 'v4.2';
+  YG.VERSION = 'v4.3';
   YG.GAME_TITLE = '가바보영걸삼국';
   YG.START = { year: 194, month: 1, gold: 1200 };
   YG.MAX_TURNS = 60;
@@ -74,14 +74,14 @@
     { id: 'kuaiji',    name: '회계', han: '會稽', size: '소도시',   owner: 'sunquan',  dev: 18, x: 85.0, y: 71.0, adj: ['wujun', 'yuzhang'],                           note: '강동 남쪽의 작은 성' },
     // --- 형주 (10)
     { id: 'xiangyang', name: '양양', han: '襄陽', size: '대도시',   owner: 'liubiao',  dev: 16, x: 56.0, y: 56.0, adj: ['wancheng', 'xinye', 'jiangling', 'hanzhong'],  note: '형주의 대도시' },
-    { id: 'xinye',     name: '신야', han: '新野', size: '중소도시', owner: 'liubiao',  dev: 16, x: 51.0, y: 58.0, adj: ['wancheng', 'xiangyang', 'jiangxia'],          note: '양양 북쪽의 작은 성' },
-    { id: 'jiangxia',  name: '강하', han: '江夏', size: '소도시',   owner: 'liubiao',  dev: 16, x: 64.0, y: 66.0, adj: ['lujiang', 'shishang', 'jiangling', 'xinye'],   note: '장강 중류의 성' },
+    { id: 'xinye',     name: '신야', han: '新野', size: '중소도시', owner: 'liubiao',  dev: 16, x: 51.0, y: 58.0, adj: ['wancheng', 'xiangyang'],                       note: '양양 북쪽의 작은 성' },
+    { id: 'jiangxia',  name: '강하', han: '江夏', size: '소도시',   owner: 'liubiao',  dev: 16, x: 64.0, y: 66.0, adj: ['lujiang', 'shishang', 'jiangling'],            note: '장강 중류의 성' },
     { id: 'jiangling', name: '강릉', han: '江陵', size: '중도시',   owner: 'liubiao',  dev: 20, x: 56.0, y: 66.0, adj: ['xiangyang', 'jiangxia', 'wuling', 'changsha', 'yongan'], note: '형주 남부의 중심 성' },
     { id: 'shishang',  name: '시상', han: '柴桑', size: '중소도시', owner: 'liubiao',  dev: 16, x: 72.0, y: 68.0, adj: ['lujiang', 'jiangxia', 'yuzhang'],              note: '수군의 요충 시상' },
     { id: 'yuzhang',   name: '예장', han: '豫章', size: '중소도시', owner: 'liubiao',  dev: 16, x: 73.0, y: 76.0, adj: ['shishang', 'kuaiji', 'changsha'],              note: '강서의 중심 성' },
     { id: 'changsha',  name: '장사', han: '長沙', size: '중도시',   owner: 'liubiao',  dev: 18, x: 59.0, y: 75.0, adj: ['jiangling', 'wuling', 'yuzhang', 'lingling', 'guiyang'], note: '형주 남부의 큰 성' },
-    { id: 'wuling',    name: '무릉', han: '武陵', size: '소도시',   owner: 'liubiao',  dev: 14, x: 48.0, y: 72.0, adj: ['jiangling', 'changsha', 'jianning'],          note: '산악 깊은 곳의 작은 성' },
-    { id: 'lingling',  name: '영릉', han: '零陵', size: '소도시',   owner: 'liubiao',  dev: 14, x: 52.0, y: 82.0, adj: ['changsha', 'guiyang'],                        note: '형주 남쪽 끝의 성' },
+    { id: 'wuling',    name: '무릉', han: '武陵', size: '소도시',   owner: 'liubiao',  dev: 14, x: 48.0, y: 72.0, adj: ['jiangling', 'changsha', 'jianning', 'lingling'], note: '산악 깊은 곳의 작은 성' },
+    { id: 'lingling',  name: '영릉', han: '零陵', size: '소도시',   owner: 'liubiao',  dev: 14, x: 52.0, y: 82.0, adj: ['changsha', 'guiyang', 'wuling'],               note: '형주 남쪽 끝의 성' },
     { id: 'guiyang',   name: '계양', han: '桂陽', size: '소도시',   owner: 'liubiao',  dev: 14, x: 62.0, y: 84.0, adj: ['changsha', 'lingling', 'nanhai'],              note: '오령 산맥 북쪽의 성' },
     // --- 서량·관중 (4)
     { id: 'changan',   name: '장안', han: '長安', size: '대도시',   owner: 'dongzhuo', dev: 10, x: 32.0, y: 44.0, adj: ['luoyang', 'hanzhong', 'anding', 'tianshui'],  note: '관중의 대도시' },
@@ -93,8 +93,8 @@
     { id: 'chengdu',   name: '성도', han: '成都', size: '대도시',   owner: 'liuzhang', dev: 12, x: 29.0, y: 68.0, adj: ['hanzhong', 'yongan', 'jiangzhou', 'jianning'], note: '익주의 대도시' },
     { id: 'yongan',    name: '영안', han: '永安', size: '소도시',   owner: 'liuzhang', dev: 14, x: 38.0, y: 69.0, adj: ['jiangling', 'jiangzhou', 'chengdu'],          note: '구강 어귀의 관문' },
     { id: 'jiangzhou', name: '강주', han: '江州', size: '소도시',   owner: 'liuzhang', dev: 14, x: 33.0, y: 75.0, adj: ['yongan', 'chengdu', 'jianning'],              note: '파촉 동쪽의 성' },
-    { id: 'jianning',  name: '건녕', han: '建寧', size: '소도시',   owner: 'liuzhang', dev: 12, x: 27.0, y: 80.0, adj: ['chengdu', 'jiangzhou', 'wuling', 'nanhai'],   note: '남중의 작은 성' },
-    { id: 'nanhai',    name: '남해', han: '南海', size: '소도시',   owner: 'jiaozhi',  dev: 12, x: 66.0, y: 90.0, adj: ['guiyang', 'jianning'],                        note: '교주 남쪽 바다의 성' }
+    { id: 'jianning',  name: '건녕', han: '建寧', size: '소도시',   owner: 'liuzhang', dev: 12, x: 27.0, y: 80.0, adj: ['chengdu', 'jiangzhou', 'wuling'],              note: '남중의 작은 성' },
+    { id: 'nanhai',    name: '남해', han: '南海', size: '소도시',   owner: 'jiaozhi',  dev: 12, x: 66.0, y: 90.0, adj: ['guiyang'],                                     note: '교주 남쪽 바다의 성' }
   ];
 
   // ------------------------------------------------------------
@@ -123,14 +123,14 @@
   YG.STRATEGIES = {
     // --- 보병·창병·방패병 (무장: 자가 강화 0칸 · 인접 아군 지원 1칸)
     atkUp:     { id: 'atkUp',     name: '공격 강화',   mp: 8,  range: 0, target: 'self',  tier: 1, base: 'atkUp',     desc: '자신과 인접 아군의 공격 +25% (2턴)' },
-    defUp:     { id: 'defUp',     name: '방어 태세',   mp: 8,  range: 0, target: 'self',  tier: 1, base: 'defUp',     desc: '자신과 인접 아군의 방어 +25% (2턴)' },
+    defUp:     { id: 'defUp',     name: '방어 태세',   mp: 8,  range: 0, target: 'self',  tier: 1, base: 'defUp',     desc: '자신과 인접 아군의 방어 +25% (2턴 · 일반 공격·반격 피해에만 적용, 책략 피해 미적용)' },
     atkUp2:    { id: 'atkUp2',    name: '강공',        mp: 16, range: 0, target: 'self',  tier: 2, base: 'atkUp',     desc: '자신과 인접 아군의 공격 +45% (2턴)' },
-    defUp2:    { id: 'defUp2',    name: '철벽 진형',   mp: 18, range: 1, target: 'ally',  tier: 3, base: 'defUp',     desc: '아군 하나와 그 인접 아군의 방어 +50%, 받는 피해 -15% (2턴)' },
+    defUp2:    { id: 'defUp2',    name: '철벽 진형',   mp: 18, range: 1, target: 'ally',  tier: 3, base: 'defUp',     desc: '아군 하나와 그 인접 아군의 방어 +50%, 받는 피해 -15% (2턴 · 일반 공격·반격 피해에만 적용, 책략 피해 미적용)' },
     // --- 기병·궁기병
     moveUp:    { id: 'moveUp',    name: '이동 강화',   mp: 7,  range: 1, target: 'ally',  tier: 1, base: 'moveUp',    desc: '아군 하나의 이동력 +1 (2턴)' },
-    charge:    { id: 'charge',    name: '돌격 질주',   mp: 12, range: 0, target: 'self',  tier: 1, base: 'charge',    desc: '다음 공격 위력 +50% (이동 후 돌격)' },
+    charge:    { id: 'charge',    name: '돌격 질주',   mp: 12, range: 0, target: 'self',  tier: 1, base: 'charge',    desc: '다음 공격 1회 위력 +50% (선공·반격 모두 · 턴이 지나도 유지)' },
     moveUp2:   { id: 'moveUp2',   name: '신속 기동',   mp: 14, range: 2, target: 'ally',  tier: 2, base: 'moveUp',    desc: '아군 하나의 이동력 +2, 사기 +10 (2턴)' },
-    charge2:   { id: 'charge2',   name: '폭풍 돌격',   mp: 24, range: 0, target: 'self',  tier: 3, base: 'charge',    desc: '다음 공격 위력 +128%, 회심 +35%' },
+    charge2:   { id: 'charge2',   name: '폭풍 돌격',   mp: 24, range: 0, target: 'self',  tier: 3, base: 'charge',    desc: '3턴간 회심 +35% · 다음 공격 1회 위력 +128% (선공·반격 모두 · 턴이 지나도 유지)' },
     // --- 궁병 (화살·견제 책략 2~3칸)
     snipe:     { id: 'snipe',     name: '정밀 사격',   mp: 10, range: 3, target: 'enemy', tier: 1, base: 'snipe',     pow: 1.0,  desc: '사거리 3의 정밀 사격. 지형 방어 무시' },
     suppress:  { id: 'suppress',  name: '견제 사격',   mp: 10, range: 2, target: 'enemy', tier: 1, base: 'suppress',  pow: 0.55, desc: '사거리 2 견제 사격 — 적 하나의 사기 -25, 다음 턴 이동 -3' },
@@ -164,11 +164,11 @@
     resupply:  { id: 'resupply',  name: '보급 치유',   mp: 8,  range: 1, target: 'ally',  tier: 1, base: 'resupply',  pow: 0.25, desc: '사거리 1 — 아군 하나의 병력을 최대병력의 25% 회복' },
     moraleUp:  { id: 'moraleUp',  name: '사기 회복',   mp: 8,  range: 0, target: 'self',  tier: 1, base: 'moraleUp',  desc: '자신과 인접 아군의 사기 +30' },
     forcedMarch:{ id: 'forcedMarch', name: '강행군',   mp: 18, range: 1, target: 'ally',  tier: 1, base: 'forcedMarch', desc: '사거리 1 — 이미 행동한 아군 하나를 다시 움직이게 한다 (이동 +1)' },
-    defRepair: { id: 'defRepair', name: '방어 정비',   mp: 10, range: 1, target: 'ally',  tier: 1, base: 'defRepair', desc: '사거리 1 — 아군 하나의 방어 +40% (2턴), 병력 10% 회복' },
+    defRepair: { id: 'defRepair', name: '방어 정비',   mp: 10, range: 1, target: 'ally',  tier: 1, base: 'defRepair', desc: '사거리 1 — 아군 하나의 방어 +40% (2턴 · 일반 공격·반격 피해에만 적용), 병력 10% 회복' },
     resupply2: { id: 'resupply2', name: '중보급 치유', mp: 16, range: 2, target: 'ally',  tier: 2, base: 'resupply',  pow: 0.42, desc: '보급 치유 진화 — 사거리 2, 최대병력 42% 회복' },
     moraleUp2: { id: 'moraleUp2', name: '중사기 회복', mp: 16, range: 0, target: 'self',  tier: 2, base: 'moraleUp',  desc: '자신과 3칸 안 아군의 사기 +45' },
     heal:      { id: 'heal',      name: '광역 치유',   mp: 26, range: 2, target: 'ally',  tier: 3, base: 'resupply',  pow: 0.65, splash: 1, desc: '사거리 2 — 대상과 주변 아군의 병력을 크게 회복 (지력 비례)' },
-    defRepair2:{ id: 'defRepair2',name: '대정비',      mp: 24, range: 2, target: 'ally',  tier: 3, base: 'defRepair', desc: '사거리 2 — 아군 하나와 인접 아군의 방어 +50%, 병력 20% 회복' }
+    defRepair2:{ id: 'defRepair2',name: '대정비',      mp: 24, range: 2, target: 'ally',  tier: 3, base: 'defRepair', desc: '사거리 2 — 아군 하나와 인접 아군의 방어 +50%·받는 피해 -15% (2턴 · 일반 공격·반격 피해에만 적용), 병력 20% 회복' }
   };
   // CLASS_LINES.skills = skillTree의 전체 id 목록 (호환용)
   YG.CLASS_LINES.forEach(function (L) {
@@ -615,6 +615,85 @@
     ['panfeng', '반봉', '潘鳳', 'free', null, 'wanderer', 4, 1, 75, 17, 61, 60, 500, '하북의 무장. 관도에서 용맹을 떨치려 했다'],
     ['liuyao', '유요', '劉繇', 'free', null, 'wanderer', 8, 1, 22, 48, 23, 70, 600, '양주의 자사. 손책에게 패했다'],
     ['zhangying', '장영', '張英', 'free', null, 'wanderer', 1, 1, 65, 40, 55, 66, 500, '유요군의 창병장'],
+    // --- v4.3: 실존 삼국지 인물 77명 추가 (223 → 300명) — 위·촉·오·원소·동탁·여포·유표·유장·원술·사섭·마등·공손·황건·남만·재야
+    //   수치는 실존 활약상(정사·연의)에 맞춘 통솔·무력·지력 기반, 계열(0보병 1창 2방패 3경기병 4돌격기병 5궁 6궁기병 7공성 8책사 9무도가 10수송)
+    ['caozhi', '조식', '曹植', 'caocao', 'xuchang', 'faction', 8, 1, 34, 88, 50, 70, 0, '팔두의 문재. 낙신부를 지은 건안의 문학가'],
+    ['caoxiu', '조휴', '曹休', 'caocao', 'xuchang', 'faction', 3, 1, 79, 68, 84, 88, 0, '조조의 족자. 위의 대장군'],
+    ['caorui', '조예', '曹叡', 'caocao', 'luoyang', 'faction', 8, 1, 46, 86, 84, 86, 0, '위의 명제. 제갈량의 북벌을 막아냈다'],
+    ['xiahouba', '하후패', '夏侯霸', 'caocao', 'changan', 'faction', 4, 1, 79, 56, 82, 76, 0, '하후연의 아들. 후에 촉으로 망명'],
+    ['xinpi', '신비', '辛毗', 'yuanshao', 'up', 'faction', 8, 1, 40, 84, 70, 74, 0, '원소의 모사였다가 조조에게 귀순'],
+    ['chenqun', '진군', '陳群', 'caocao', 'xuchang', 'faction', 8, 1, 26, 86, 72, 84, 0, '구품관인법을 세운 위의 중신'],
+    ['yangxiu', '양수', '楊修', 'caocao', 'luoyang', 'faction', 8, 1, 34, 90, 62, 70, 0, '조조의 주부. 시재가 뛰어났다'],
+    ['wangshuang', '왕쌍', '王雙', 'caocao', 'changan', 'faction', 4, 1, 79, 30, 70, 80, 0, '위의 용장. 제갈량의 북벌을 막았다'],
+    ['tianyu', '전예', '田豫', 'caocao', 'beiping', 'faction', 3, 1, 76, 70, 82, 86, 0, '북방 오환을 막은 위의 변경 명장'],
+    ['qianzhao', '견초', '牽招', 'caocao', 'beiping', 'faction', 3, 1, 78, 68, 80, 86, 0, '요동·북방 변경을 다스린 위의 명장'],
+    ['wangling', '왕릉', '王凌', 'caocao', 'shouchun', 'faction', 3, 1, 76, 76, 82, 70, 0, '회남을 다스린 위의 태위. 사마씨에 반기를 들었다'],
+    ['liushan', '유선', '劉禪', 'liubei', 'chengdu', 'faction', 8, 1, 20, 50, 44, 60, 0, '촉의 후주. 악두지낙'],
+    ['yangyi', '양의', '楊儀', 'liubei', 'hanzhong', 'faction', 8, 1, 46, 86, 74, 78, 0, '제갈량의 장사. 위연과 불화했다'],
+    ['chendao', '진도', '陳到', 'liubei', 'yongan', 'faction', 1, 1, 78, 58, 80, 90, 0, '백毦병을 이끈 촉의 명장'],
+    ['wuyi', '오의', '吳懿', 'liuzhang', 'chengdu', 'faction', 3, 1, 76, 64, 80, 80, 0, '오씨 형제. 유장의 처남에서 촉의 거기장군이 되었다'],
+    ['wuban', '오반', '吳班', 'liubei', 'chengdu', 'faction', 0, 1, 74, 52, 72, 86, 0, '오의의 동생. 촉의 표기장군'],
+    ['zhangyi2', '장익', '張翼', 'liubei', 'jiangzhou', 'faction', 2, 1, 72, 70, 76, 84, 0, '촉의 좌거기장군. 강유의 북벌에 참여했다'],
+    ['huoyi', '곽익', '霍弋', 'liubei', 'jianning', 'faction', 0, 1, 70, 68, 74, 88, 0, '곽준의 아들. 남중을 지킨 촉의 장수'],
+    ['lvkai', '여개', '呂凱', 'liubei', 'jianning', 'faction', 8, 1, 44, 76, 64, 88, 0, '영창태수. 남중의 반란을 막았다'],
+    ['qiaozhou', '초주', '譙周', 'liubei', 'chengdu', 'faction', 8, 1, 26, 86, 60, 70, 0, '촉의 대학자. 위에 항복을 권했다'],
+    ['luoxian', '나헌', '羅憲', 'liubei', 'yongan', 'faction', 1, 1, 74, 76, 78, 88, 0, '촉의 파동태수. 오의 침공을 막았다'],
+    ['machung', '마충', '馬忠', 'liubei', 'jiangzhou', 'faction', 3, 1, 76, 70, 80, 88, 0, '촉의 남중을 평정한 진남대장군'],
+    ['lvfan', '여범', '呂範', 'sunquan', 'jianye', 'faction', 8, 1, 50, 76, 74, 86, 0, '손책·손권을 보좌한 오의 중신'],
+    ['panjun', '반준', '潘濬', 'sunquan', 'changsha', 'faction', 8, 1, 52, 80, 74, 80, 0, '관우 밑에서 형주를 다스리다 오에 귀순'],
+    ['lvdai', '여대', '呂岱', 'sunquan', 'nanhai', 'faction', 3, 1, 78, 72, 82, 86, 0, '교주·형주를 평정한 오의 명장'],
+    ['zhangwen', '장온', '張溫', 'sunquan', 'jianye', 'faction', 8, 1, 36, 78, 62, 76, 0, '오의 대신. 촉에 사신으로 다녀왔다'],
+    ['xuezong', '설종', '薛綜', 'sunquan', 'jianye', 'faction', 8, 1, 30, 78, 64, 84, 0, '오의 학자·모사'],
+    ['shiyi_wu', '시의', '是儀', 'sunquan', 'wujun', 'faction', 8, 1, 28, 72, 60, 90, 0, '손권을 섬긴 오의 직신'],
+    ['zhuyi', '주이', '朱異', 'sunquan', 'wujun', 'faction', 3, 1, 72, 52, 72, 80, 0, '주환의 아들. 오의 수군 장수'],
+    ['sunyi', '손익', '孫翊', 'sunquan', 'kuaiji', 'faction', 4, 1, 79, 48, 74, 90, 0, '손권의 동생. 단양태수'],
+    ['sunyu', '손유', '孫瑜', 'sunquan', 'lujiang', 'faction', 3, 1, 74, 60, 76, 86, 0, '손정의 아들. 손권의 사촌'],
+    ['sunjiao', '손교', '孫皎', 'sunquan', 'jiangxia', 'faction', 3, 1, 76, 64, 78, 86, 0, '손정의 아들. 오의 정로장군'],
+    ['xuyou', '허유', '許攸', 'yuanshao', 'up', 'faction', 8, 1, 40, 90, 60, 50, 0, '관도에서 조조에게 투항한 원소의 모사'],
+    ['xunchen', '순심', '荀諶', 'yuanshao', 'up', 'faction', 8, 1, 36, 84, 68, 82, 0, '원소의 모사. 순욱의 아우'],
+    ['gaogan', '고간', '高幹', 'yuanshao', 'jinyang', 'faction', 3, 1, 72, 66, 76, 82, 0, '원소의 생질. 병주 자사'],
+    ['yuanshang', '원상', '袁尙', 'yuanshao', 'up', 'faction', 3, 1, 70, 60, 72, 86, 0, '원소의 셋째 아들'],
+    ['lvkuang', '여광', '呂曠', 'yuanshao', 'nanpi', 'faction', 4, 1, 68, 44, 66, 78, 0, '원소의 장수'],
+    ['lvxiang', '여상', '呂翔', 'yuanshao', 'pingyuan', 'faction', 4, 1, 68, 42, 66, 78, 0, '원소의 장수'],
+    ['lisu', '이숙', '李肅', 'dongzhuo', 'luoyang', 'faction', 3, 1, 74, 56, 68, 70, 0, '여포를 매수한 동탁의 장수'],
+    ['niufu', '우보', '牛輔', 'dongzhuo', 'changan', 'faction', 4, 1, 76, 40, 70, 86, 0, '동탁의 사위'],
+    ['houcheng', '후성', '侯成', 'lvbu', 'xiabi', 'faction', 3, 1, 70, 40, 66, 60, 0, '여포군의 장수'],
+    ['songxian', '송헌', '宋憲', 'lvbu', 'xiabi', 'faction', 1, 1, 68, 40, 64, 56, 0, '여포군의 장수'],
+    ['chenglian', '성렴', '成廉', 'lvbu', 'xiabi', 'faction', 3, 1, 74, 38, 66, 74, 0, '여포군의 장수'],
+    ['liucong', '유종', '劉琮', 'liubiao', 'xiangyang', 'faction', 8, 1, 30, 56, 50, 60, 0, '유표의 둘째 아들. 후에 조조에게 항복했다'],
+    ['wangcan', '왕찬', '王粲', 'liubiao', 'xiangyang', 'faction', 8, 1, 24, 86, 56, 76, 0, '건안 칠자의 으뜸'],
+    ['yiji', '이적', '伊籍', 'liubiao', 'jiangling', 'faction', 8, 1, 34, 76, 62, 80, 0, '유표의 부하 → 유비의 모사'],
+    ['xianglang', '향랑', '向朗', 'liubiao', 'jiangxia', 'faction', 8, 1, 42, 76, 68, 82, 0, '유표 → 유비의 모사'],
+    ['fuxun', '부손', '傅巽', 'liubiao', 'xiangyang', 'faction', 8, 1, 30, 78, 64, 70, 0, '유종에게 항복을 권한 모사'],
+    ['zhanghu', '장호', '張虎', 'liubiao', 'guiyang', 'faction', 4, 1, 70, 42, 66, 80, 0, '유표군의 장수'],
+    ['chensheng', '진생', '陳生', 'liubiao', 'wuling', 'faction', 3, 1, 68, 40, 64, 80, 0, '유표군의 장수'],
+    ['denglong', '등룡', '鄧龍', 'liubiao', 'lingling', 'faction', 1, 1, 66, 44, 64, 76, 0, '유표군의 장수'],
+    ['liugui', '유괴', '劉璝', 'liuzhang', 'chengdu', 'faction', 4, 1, 74, 54, 72, 82, 0, '유장의 장수. 유비를 막았다'],
+    ['dengxian', '등현', '鄧賢', 'liuzhang', 'jiangzhou', 'faction', 1, 1, 70, 48, 66, 78, 0, '유장의 장수. 부수관을 지켰다'],
+    ['wulan', '오란', '吳蘭', 'liuzhang', 'yongan', 'faction', 4, 1, 74, 40, 68, 70, 0, '유장의 장수 → 유비에게 귀순'],
+    ['qiaorui', '교예', '橋蕤', 'yuanshu', 'lujiang', 'faction', 3, 1, 76, 44, 70, 82, 0, '원술의 대장'],
+    ['chenlan', '진란', '陳蘭', 'yuanshu', 'hefei', 'faction', 0, 1, 68, 36, 64, 66, 0, '원술군의 장수'],
+    ['yuejiu', '악취', '樂就', 'yuanshu', 'shouchun', 'faction', 1, 1, 70, 40, 66, 80, 0, '원술군의 장수'],
+    ['lifeng', '이풍', '李豐', 'yuanshu', 'wancheng', 'faction', 1, 1, 66, 44, 64, 78, 0, '원술의 장수'],
+    ['yanxiang', '염상', '閻象', 'yuanshu', 'shouchun', 'faction', 8, 1, 34, 74, 58, 80, 0, '원술의 모사. 칭제를 간했다'],
+    ['shiyi', '사일', '士壹', 'jiaozhi', 'nanhai', 'faction', 8, 1, 44, 66, 70, 86, 0, '사섭의 동생. 교지의 합포태수'],
+    ['shiwu', '사무', '士武', 'jiaozhi', 'nanhai', 'faction', 0, 1, 60, 50, 62, 84, 0, '사섭의 동생. 남해태수'],
+    ['shihui', '사휘', '士徽', 'jiaozhi', 'nanhai', 'faction', 4, 1, 72, 48, 68, 82, 0, '사섭의 아들. 교지태수'],
+    ['shier', '사이', '士貳', 'jiaozhi', 'nanhai', 'faction', 1, 1, 62, 48, 60, 82, 0, '사섭의 동생'],
+    ['shiguang', '사광', '士匡', 'jiaozhi', 'nanhai', 'faction', 3, 1, 64, 50, 62, 80, 0, '사일의 아들'],
+    ['shiyou', '사유', '士䵋', 'jiaozhi', 'nanhai', 'faction', 8, 1, 40, 64, 60, 82, 0, '사섭의 동생'],
+    ['yanxing', '염행', '閻行', 'mateng', 'xiliang', 'faction', 4, 1, 76, 52, 72, 76, 0, '한수의 장수. 마초를 공격했다'],
+    ['chenggongying', '성공영', '成公英', 'mateng', 'tianshui', 'faction', 8, 1, 44, 76, 66, 82, 0, '한수의 모사'],
+    ['gongsungong', '공손공', '公孫恭', 'gongsun', 'yangping', 'faction', 8, 1, 50, 60, 66, 80, 0, '공손도의 아들. 요동태수'],
+    ['beiyan', '비연', '卑衍', 'gongsun', 'yangping', 'faction', 4, 1, 70, 40, 66, 70, 0, '공손연의 장수'],
+    ['zuoci', '좌자', '左慈', 'free', null, 'wanderer', 8, 1, 20, 88, 40, 60, 1200, '신통력을 지녔다던 방사'],
+    ['zhangjue', '장각', '張角', 'free', null, 'bandit', 8, 1, 40, 80, 70, 30, 0, '태평도 교주. 황건의 난을 일으켰다'],
+    ['zhangbao2', '장보', '張寶', 'free', null, 'bandit', 8, 1, 44, 64, 64, 30, 0, '황건적 장수. 장각의 아우'],
+    ['zhangliang', '장량', '張梁', 'free', null, 'bandit', 1, 1, 70, 44, 62, 30, 0, '황건적 장수. 장각의 아우'],
+    ['mengyou', '맹우', '孟優', 'free', null, 'tribal', 1, 1, 78, 36, 68, 30, 0, '맹획의 동생'],
+    ['mulu', '목록대왕', '木鹿大王', 'free', null, 'tribal', 8, 1, 76, 40, 70, 30, 0, '남만의 대왕. 야수를 부리는 술법을 쓴다'],
+    ['wutugu', '올돌골', '兀突骨', 'free', null, 'tribal', 2, 1, 79, 20, 76, 30, 0, '등갑병을 이끄는 남만의 장수'],
+    ['jinhuansanjie', '금환삼결', '金環三結', 'free', null, 'tribal', 4, 1, 78, 24, 62, 30, 0, '남만의 선봉장'],
   ];
   YG.OFF = {};
   YG.OFFICER_ROWS.forEach(function (r) {
@@ -832,7 +911,15 @@
     wanglang:  { home: '회계', cities: ['kuaiji'], note: '회계 태수' },
     ganning:   { home: '파군', cities: ['jiangzhou'], note: '익주 파군 임강 — 파촉 동쪽 강주로 매핑' },
     menghuo:   { home: '남중', cities: ['jianning'], note: '남만의 대왕 — 남중 건녕' },
-    zhurong:   { home: '남중', cities: ['jianning'], note: '남만의 여제 — 남중 건녕' }
+    zhurong:   { home: '남중', cities: ['jianning'], note: '남만의 여제 — 남중 건녕' },
+    // v4.3 — 황건적 수령(거록 → 기주 업) · 남만 장수(남중 건녕)
+    zhangjue:      { home: '거록', cities: ['up'], note: '황건적 본거지 거록 — 기주 최대 성 업(鄴)으로 매핑' },
+    zhangbao2:     { home: '거록', cities: ['up'], note: '황건적 거록 — 기주 업(鄴)' },
+    zhangliang:    { home: '거록', cities: ['up'], note: '황건적 거록 — 기주 업(鄴)' },
+    mengyou:       { home: '남중', cities: ['jianning'], note: '맹획의 동생 — 남중 건녕' },
+    mulu:          { home: '남중', cities: ['jianning'], note: '남만의 대왕 — 남중 건녕' },
+    wutugu:        { home: '남중', cities: ['jianning'], note: '남만 등갑병 — 남중 건녕' },
+    jinhuansanjie: { home: '남중', cities: ['jianning'], note: '남만 선봉장 — 남중 건녕' }
   };
   Object.keys(YG.REQUEST_HOME).forEach(function (id) {
     const o = YG.OFF[id], h = YG.REQUEST_HOME[id];
@@ -1064,6 +1151,70 @@
   });
   YG.V35_ADDED = ["zhangyun", "liuqi", "sufei", "wangwei", "caixun", "xingdaorong", "baolong", "liuxian", "yangfeng", "yuanyin", "leibo", "hanxian2", "hansui", "matie", "maxiu", "liangxing", "chengyin", "chengyi", "zhangheng", "mawan", "liuyan", "wanglu", "zhangsong", "yanghuai", "gaopei", "liru", "caiyong", "xurong", "dongmin", "zhangji", "fanchou", "danjing", "gongsunxu", "tiankai", "gongsunkang", "gongsunyeon", "gongsundu", "jiafan", "caoxing", "yangbo", "haozhao", "simashi", "simazhao", "zhonghui", "yanghu", "duyu", "guohuai", "chentai", "caozhang", "zhangxiu", "xiahoushang", "caochun", "caoang", "jiachong", "dongzhao", "liuye", "guanping", "guansuo", "maliang", "chendeng", "huangquan", "lihui", "zhangyi", "huojun", "xiangchong", "liaoli", "liufeng", "mengda", "zhugezhan", "dengzhi", "sunjian", "sunce", "lusu", "lukang", "zhugeke", "sunshao", "sunhuan", "zumao", "kanze", "zhuju", "chenwu", "heqi", "jiangqin", "lingcao", "jushou", "xinping", "yuanxi", "chunyuqiong", "fengji", "yuantan", "huangfusong", "zhujun", "luzhi", "wangyun", "kongrong", "panfeng", "liuyao", "zhangying"];
   YG.V35_PRESENT = V35_PRESENT;
+
+  // ------------------------------------------------------------
+  //  v4.3 — 신규 장수 77명(총 300명) 생몰·활약 시기별 등장 시나리오 + 세력 이동
+  //  · PRESENT에 없는 신규 장수 = 재야(wanderer·bandit·tribal)로 모든 시나리오에서 주점·의뢰로 등장
+  // ------------------------------------------------------------
+  const V43_PRESENT = {
+    // 위(조조군)
+    caozhi: ['208', '214', '220'], caoxiu: ['200', '208', '214', '220'], caorui: ['220'],
+    xiahouba: ['214', '220'], xinpi: ['190', '194', '200', '208', '214', '220'],
+    chenqun: ['200', '208', '214', '220'], yangxiu: ['208', '214'], wangshuang: ['214', '220'],
+    tianyu: ['208', '214', '220'], qianzhao: ['208', '214', '220'], wangling: ['214', '220'],
+    // 촉(유비군)
+    liushan: ['214', '220'], yangyi: ['214', '220'], chendao: ['208', '214', '220'],
+    wuyi: ['208', '214', '220'], wuban: ['214', '220'], zhangyi2: ['214', '220'],
+    huoyi: ['214', '220'], lvkai: ['214', '220'], qiaozhou: ['214', '220'],
+    luoxian: ['220'], machung: ['214', '220'],
+    // 오(손권군)
+    lvfan: ['194', '200', '208', '214', '220'], panjun: ['214', '220'], lvdai: ['200', '208', '214', '220'],
+    zhangwen: ['214', '220'], xuezong: ['214', '220'], shiyi_wu: ['214', '220'], zhuyi: ['214', '220'],
+    sunyi: ['184', '190', '194', '200'], sunyu: ['184', '190', '194', '200', '208', '214'],
+    sunjiao: ['184', '190', '194', '200', '208', '214'],
+    // 원소군
+    xuyou: ['190', '194', '200'], xunchen: ['190', '194', '200'], gaogan: ['190', '194', '200'],
+    yuanshang: ['200'], lvkuang: ['194', '200'], lvxiang: ['194', '200'],
+    // 동탁군 · 여포군
+    lisu: ['184', '190'], niufu: ['184', '190'],
+    houcheng: ['194'], songxian: ['194'], chenglian: ['194'],
+    // 유표군
+    liucong: ['194', '200', '208'], wangcan: ['194', '200', '208'], yiji: ['194', '200', '208', '214', '220'],
+    xianglang: ['200', '208', '214', '220'], fuxun: ['194', '200', '208'],
+    zhanghu: ['184', '190', '194', '200'], chensheng: ['184', '190', '194', '200'], denglong: ['184', '190', '194', '200'],
+    // 유장군
+    liugui: ['194', '200', '208'], dengxian: ['194', '200', '208'], wulan: ['200', '208', '214', '220'],
+    // 원술군
+    qiaorui: ['190', '194'], chenlan: ['184', '190', '194'], yuejiu: ['184', '190', '194'],
+    lifeng: ['184', '190', '194'], yanxiang: ['194'],
+    // 사섭군 (220년에는 손권에게 복속)
+    shiyi: ['184', '190', '194', '200', '208', '214', '220'], shiwu: ['184', '190', '194', '200', '208', '214', '220'],
+    shihui: ['184', '190', '194', '200', '208', '214', '220'], shier: ['184', '190', '194', '200', '208', '214', '220'],
+    shiguang: ['184', '190', '194', '200', '208', '214', '220'], shiyou: ['184', '190', '194', '200', '208', '214', '220'],
+    // 마등군 · 공손군
+    yanxing: ['190', '194', '200', '208'], chenggongying: ['190', '194', '200', '208'],
+    gongsungong: ['190', '194', '200', '208', '214', '220'], beiyan: ['220']
+  };
+  const V43_MOVES = {
+    '200': { gongsungong: 'caocao' },
+    '208': { xinpi: 'caocao', yiji: 'liubei', xianglang: 'liubei', gongsungong: 'caocao' },
+    '214': { xinpi: 'caocao', yiji: 'liubei', xianglang: 'liubei', wuyi: 'liubei', wulan: 'liubei', gongsungong: 'caocao' },
+    '220': {
+      xinpi: 'caocao', yiji: 'liubei', xianglang: 'liubei', wuyi: 'liubei', wulan: 'liubei', gongsungong: 'caocao', beiyan: 'caocao',
+      shixie: 'sunquan', shiyi: 'sunquan', shiwu: 'sunquan', shihui: 'sunquan', shier: 'sunquan', shiguang: 'sunquan', shiyou: 'sunquan'
+    }
+  };
+  YG.SCENARIOS.forEach(function (s) {
+    YG.OFFICER_IDS.forEach(function (id) {
+      if (!V43_PRESENT[id]) return;
+      if (V43_PRESENT[id].indexOf(s.id) < 0 && s.absent.indexOf(id) < 0) s.absent.push(id);
+    });
+    const mv = V43_MOVES[s.id];
+    if (mv) Object.keys(mv).forEach(function (id) { s.moves[id] = mv[id]; const ix = s.absent.indexOf(id); if (ix >= 0) s.absent.splice(ix, 1); });
+  });
+  YG.V43_ADDED = Object.keys(V43_PRESENT).concat(['zuoci', 'zhangjue', 'zhangbao2', 'zhangliang', 'mengyou', 'mulu', 'wutugu', 'jinhuansanjie']);
+  YG.V43_PRESENT = V43_PRESENT;
+  YG.V43_MOVES = V43_MOVES;
 
   // ------------------------------------------------------------
   //  v4.0 — 일기토 명대사 · 라이벌 전용 대사 · 무명/병종별 대사 풀

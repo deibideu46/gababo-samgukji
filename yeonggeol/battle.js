@@ -320,6 +320,14 @@
       const fl2 = allyIds.filter(function (id) { return C.officerCity(S.officers[id]) === targetCastle; });
       if (!fl2.length) { toast(YG.castleById[targetCastle].name + '에 주둔한 수비 장수가 없습니다'); return; }
       allyIds = fl2; if (allyIds.indexOf(cmdrId) < 0) cmdrId = allyIds[0];
+    } else if (kind === 'request' && request) {
+      // v4.3 — 마을 의뢰는 의뢰가 난 성에 주둔한 장수만 출전
+      const reqCity = request.castleId;
+      if (reqCity) {
+        const fl3 = allyIds.filter(function (id) { return C.officerCity(S.officers[id]) === reqCity; });
+        if (!fl3.length) { toast(YG.castleById[reqCity].name + ' 주둔 장수가 없습니다. 인접 성에서 장수를 이동시키세요'); return; }
+        allyIds = fl3; if (allyIds.indexOf(cmdrId) < 0) cmdrId = allyIds[0];
+      }
     }
     const mapDef = V3.maps[mapKey];
     const isDefense = (kind === 'defense');
@@ -361,7 +369,8 @@
       floats: [], particles: [], rings: [], slashes: [], shake: null,
       anims: null, fieldSeq: (++battleSeq), ready: false, terrainCanvas: null, waterTiles: [],
       cam: { cx: W * TILE / 2, cy: H * TILE / 2, zoom: 1, fit: 1, minZoom: 1, maxZoom: 1 },
-      view: { cx: W * TILE / 2, cy: H * TILE / 2, zoom: 1 }, cw: 0, ch: 0, dpr: 1
+      view: { cx: W * TILE / 2, cy: H * TILE / 2, zoom: 1 }, cw: 0, ch: 0, dpr: 1,
+      hud: { t: 0, b: 0, l: 0, r: 0 }
     };
     B.hover = { x: units[0].x, y: units[0].y };
     blog('전투 개시 — ' + title);
@@ -617,6 +626,14 @@
     if (!u || !u.buff) return;
     if (u.buff.charge) { u.buff.charge = 0; if (u.buff.rageOnce) { u.buff.rage = 0; u.buff.rageOnce = 0; } }
     if (u.buff.powder) u.buff.powder = 0;
+  }
+  // v4.3 — 턴이 지나거나 야전→공성전으로 단계가 바뀔 때 사라지는 '턴제 강화'만 지우고,
+  //        '다음 공격 1회까지' 유지되는 돌격(buff.charge · rageOnce)은 그대로 남긴다.
+  function stripTimedBuffs(buff) {
+    if (!buff) return {};
+    const keep = {};
+    if (buff.charge) { keep.charge = buff.charge; if (buff.rageOnce) { keep.rage = buff.rage || 1; keep.rageOnce = 1; } }
+    return keep;
   }
   async function doAttack(att, def, opts) {
     opts = opts || {};
@@ -1357,20 +1374,59 @@
   //  캔버스 전장 렌더링 (24×15 타일 · 카메라 · 미니맵)
   // ============================================================
   function isMobileLayout() { return B && B.cw < 720; }
+  // v4.3 — HUD를 피한 '보이는 영역'(safe rect)의 중심. 월드 좌표(view.cx,view.cy)는 이 지점에 그려진다.
+  function hudInset() { return (B && B.hud) || { t: 0, b: 0, l: 0, r: 0 }; }
+  function viewCenter() { const h = hudInset(); return [(h.l + (B.cw - h.r)) / 2, (h.t + (B.ch - h.b)) / 2]; }
+  function measureHud() {
+    if (!B) return;
+    const stage = el('bt-stage'); if (!stage) return;
+    const sr = stage.getBoundingClientRect(); if (!sr.width || !sr.height) return;
+    const h = { t: 0, b: 0, l: 0, r: 0 };
+    const scr = el('screen-battle');
+    const collapsedB = !!(scr && scr.classList.contains('bar-bottom-collapsed'));
+    const act = el('bt-actions'), dock = el('bt-botdock');
+    if (collapsedB && dock && !dock.hidden) { const dr = dock.getBoundingClientRect(); if (dr.height > 0) h.b = Math.max(0, Math.round(sr.bottom - dr.top + 4)); }
+    else if (act) { const ar = act.getBoundingClientRect(); if (ar.height > 0) h.b = Math.max(0, Math.round(sr.bottom - ar.top + 4)); }
+    if (isMobileLayout()) {
+      const mm = el('bt-mm-box');
+      if (mm && !mm.classList.contains('hud-hide')) { const mr = mm.getBoundingClientRect(); if (mr.height > 0) h.t = Math.max(0, Math.round(mr.bottom - sr.top + 4)); }
+    }
+    B.hud = h;
+  }
   function computeCamera() {
-    const fit = Math.min(B.cw / (W * TILE), B.ch / (H * TILE));
+    const h = hudInset();
+    const fit = Math.max(0.05, Math.min((B.cw - h.l - h.r) / (W * TILE), (B.ch - h.t - h.b) / (H * TILE)));
     const cam = B.cam; cam.fit = fit; cam.minZoom = fit * 0.985; cam.maxZoom = Math.max(fit * 2.8, 1.45);
   }
   function clampCam() {
-    const cam = B.cam, halfW = B.cw / 2 / cam.zoom, halfH = B.ch / 2 / cam.zoom;
+    const cam = B.cam, c = viewCenter(), z = cam.zoom;
     const mapW = W * TILE, mapH = H * TILE;
-    if (mapW / 2 - halfW < 0) cam.cx = mapW / 2; else cam.cx = clamp(cam.cx, halfW, mapW - halfW);
-    if (mapH / 2 - halfH < 0) cam.cy = mapH / 2; else cam.cy = clamp(cam.cy, halfH, mapH - halfH);
+    const lw = c[0] / z, rw = (B.cw - c[0]) / z, th = c[1] / z, bh = (B.ch - c[1]) / z;
+    if (lw + rw >= mapW) cam.cx = mapW / 2; else cam.cx = clamp(cam.cx, lw, mapW - rw);
+    if (th + bh >= mapH) cam.cy = mapH / 2; else cam.cy = clamp(cam.cy, th, mapH - bh);
   }
   function snapView() { B.view.cx = B.cam.cx; B.view.cy = B.cam.cy; B.view.zoom = B.cam.zoom; }
-  function mobileZoom() { const c = B.cam; return clamp(Math.min(c.fit * 3.1, B.ch / (H * TILE)), c.fit * 2.05, c.maxZoom); }
+  function mobileZoom() {
+    const c = B.cam, h = hudInset();
+    const fitH = Math.max(0.1, (B.ch - h.t - h.b) / (H * TILE));
+    const lo = Math.min(c.fit * 2.05, fitH);
+    const z = clamp(Math.min(c.fit * 3.1, fitH), lo, c.maxZoom);
+    B._mz = z;   // 모바일 기본(자동) 배율 기억 — HUD 높이가 바뀌면 이 값이면 자동으로 다시 맞춘다
+    return z;
+  }
+  function syncCameraFit() {
+    if (!B || !B.cw) return;
+    const prevFit = B.cam.fit;
+    computeCamera();
+    if (!isMobileLayout()) { if (Math.abs(B.cam.zoom - prevFit) < 0.002) B.cam.zoom = B.cam.fit; }
+    else if (B._mz != null && Math.abs(B.cam.zoom - B._mz) < 0.004) B.cam.zoom = mobileZoom();
+    else if (B.cam.zoom < B.cam.minZoom) B.cam.zoom = B.cam.minZoom;
+    B.cam.zoom = clamp(B.cam.zoom, B.cam.minZoom, B.cam.maxZoom);
+    clampCam();
+  }
   function resetCamera() {
     if (!B) return;
+    measureHud();
     computeCamera();
     if (isMobileLayout()) { B.cam.zoom = mobileZoom(); const hq = B.isDefense ? B.hqAlly : B.hqAlly; B.cam.cx = (hq ? hq.x + 2.2 : 4.4) * TILE; B.cam.cy = (hq ? hq.y : 7) * TILE; }
     else { B.cam.zoom = B.cam.fit; B.cam.cx = W * TILE / 2; B.cam.cy = H * TILE / 2; }  // 데스크톱은 전장 전체가 한눈에(양 진영 모두 보이게)
@@ -1384,10 +1440,12 @@
     B.dpr = Math.min(2, root.devicePixelRatio || 1);
     canvas.width = Math.round(B.cw * B.dpr); canvas.height = Math.round(B.ch * B.dpr);
     canvas.style.width = B.cw + 'px'; canvas.style.height = B.ch + 'px';
+    measureHud();
     computeCamera();
     B.cam.zoom = clamp(B.cam.zoom, B.cam.minZoom, B.cam.maxZoom);
     clampCam(); snapView();
     renderMinimap();
+    if (B.ready) updateCardFlip(B.sel ? unitByUid(B.sel) : (B.inspect ? unitByUid(B.inspect) : null));
   }
 
   // ============================================================
@@ -1456,8 +1514,8 @@
   }
   Battle.setBarCollapsed = function (which, collapsed) { return setBarCollapsed(which, collapsed); };
   Battle.barState = function () { return barStateNow(); };
-  function worldToScreen(wx, wy) { const v = B.view; return [(wx - v.cx) * v.zoom + B.cw / 2, (wy - v.cy) * v.zoom + B.ch / 2]; }
-  function screenToWorld(sx, sy) { const v = B.view; return [(sx - B.cw / 2) / v.zoom + v.cx, (sy - B.ch / 2) / v.zoom + v.cy]; }
+  function worldToScreen(wx, wy) { const v = B.view, c = viewCenter(); return [(wx - v.cx) * v.zoom + c[0], (wy - v.cy) * v.zoom + c[1]]; }
+  function screenToWorld(sx, sy) { const v = B.view, c = viewCenter(); return [(sx - c[0]) / v.zoom + v.cx, (sy - c[1]) / v.zoom + v.cy]; }
   function screenToTile(sx, sy) { const w = screenToWorld(sx, sy); return { x: Math.floor(w[0] / TILE), y: Math.floor(w[1] / TILE) }; }
   function tileToClient(tx, ty) {
     const s = worldToScreen((tx + 0.5) * TILE, (ty + 0.5) * TILE);
@@ -1475,8 +1533,9 @@
     const cam = B.cam; newZoom = clamp(newZoom, cam.minZoom, cam.maxZoom);
     const w = screenToWorld(sx, sy);
     cam.zoom = newZoom;
-    cam.cx = w[0] - (sx - B.cw / 2) / cam.zoom;
-    cam.cy = w[1] - (sy - B.ch / 2) / cam.zoom;
+    const c = viewCenter();
+    cam.cx = w[0] - (sx - c[0]) / cam.zoom;
+    cam.cy = w[1] - (sy - c[1]) / cam.zoom;
     clampCam(); renderMinimap();
   }
 
@@ -1762,14 +1821,24 @@
     const sp = sprImage(u, fr);
     if (sp.im && sp.im.complete && sp.im.naturalWidth) {
       const isCav = (u.line === 3 || u.line === 4 || u.line === 6);
-      const S = TILE * (isCav ? 1.04 : 0.95);   // v4.2 — 유닛 스프라이트를 키워 식별성 강화
+      // v4.3 — 축소(전체 보기)에서도 유닛이 또렷이 보이게: 스프라이트 확대 + 진영색 후광 + 밝기·채도 보정 + 접지 그림자
+      const S = TILE * (isCav ? 1.32 : 1.22);
       const dx = bx - S / 2, dy = baseCy + S * 0.13 - S;
       ctx.save();
       const dim = ally && B.phase === 'ally' && u.acted && !B.ended;
-      ctx.globalAlpha = dim ? 0.58 : 1;
+      ctx.globalAlpha = dim ? 0.74 : 1;
       if (!ally) { ctx.translate(bx, 0); ctx.scale(-1, 1); ctx.translate(-bx, 0); }
-      ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2.5;
+      // 1패스: 진영색 후광 (실루엣 밖으로 번지는 빛 — 아군 파랑 / 적군 붉음)
+      ctx.save();
+      ctx.shadowColor = ally ? 'rgba(86,166,255,0.95)' : 'rgba(255,98,72,0.95)'; ctx.shadowBlur = Math.max(7, TILE * 0.18); ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
+      try { ctx.filter = 'brightness(1.3) contrast(1.1) saturate(1.2)'; } catch (e) { }
       ctx.drawImage(sp.im, sp.sx, sp.sy, sp.sw, sp.sh, dx, dy, S, S);
+      ctx.restore();
+      // 2패스: 본체 + 접지 그림자
+      ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 4; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 2;
+      try { ctx.filter = 'brightness(1.22) contrast(1.08) saturate(1.15)'; } catch (e) { }
+      ctx.drawImage(sp.im, sp.sx, sp.sy, sp.sw, sp.sh, dx, dy, S, S);
+      try { ctx.filter = 'none'; } catch (e) { }
       ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
       if (u.anim && u.anim.type === 'flash') {
         ctx.globalAlpha = 0.75 * (1 - (now - u.anim.start) / u.anim.dur);
@@ -1882,7 +1951,7 @@
     ctx.clearRect(0, 0, B.cw, B.ch);
     ctx.fillStyle = '#14110c'; ctx.fillRect(0, 0, B.cw, B.ch);
     ctx.save();
-    ctx.translate(B.cw / 2 + shx, B.ch / 2 + shy);
+    const vc = viewCenter(); ctx.translate(vc[0] + shx, vc[1] + shy);
     ctx.scale(view.zoom, view.zoom);
     ctx.translate(-view.cx, -view.cy);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
@@ -1896,8 +1965,8 @@
     drawEffects(ctx, now);
     ctx.restore();
     drawFogDust(ctx, now);
-    const vg = ctx.createRadialGradient(B.cw / 2, B.ch / 2, Math.min(B.cw, B.ch) * 0.45, B.cw / 2, B.ch / 2, Math.max(B.cw, B.ch) * 0.72);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(8,6,3,0.42)');
+    const vg = ctx.createRadialGradient(vc[0], vc[1], Math.min(B.cw, B.ch) * 0.55, vc[0], vc[1], Math.max(B.cw, B.ch) * 0.78);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(8,6,3,0.24)');   // v4.3 — 가장자리 어둠을 줄여 축소 시에도 유닛이 밝게 보이게
     ctx.fillStyle = vg; ctx.fillRect(0, 0, B.cw, B.ch);
   }
 
@@ -1934,9 +2003,9 @@
       if (B.sel === u.uid) { ctx.beginPath(); ctx.arc(cx, cy, r + 2, 0, 6.3); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.8; ctx.stroke(); }
     }
     // 뷰포트 사각형
-    const v = B.view, cw = B.cw, ch = B.ch;
-    const wx0 = clamp(v.cx - cw / 2 / v.zoom, 0, W * TILE), wy0 = clamp(v.cy - ch / 2 / v.zoom, 0, H * TILE);
-    const wx1 = clamp(v.cx + cw / 2 / v.zoom, 0, W * TILE), wy1 = clamp(v.cy + ch / 2 / v.zoom, 0, H * TILE);
+    const v = B.view, c = viewCenter();
+    const wx0 = clamp(v.cx - c[0] / v.zoom, 0, W * TILE), wy0 = clamp(v.cy - c[1] / v.zoom, 0, H * TILE);
+    const wx1 = clamp(v.cx + (B.cw - c[0]) / v.zoom, 0, W * TILE), wy1 = clamp(v.cy + (B.ch - c[1]) / v.zoom, 0, H * TILE);
     const rx = wx0 / TILE * sx, ry = wy0 / TILE * sy, rw = Math.max(2, (wx1 - wx0) / TILE * sx), rh = Math.max(2, (wy1 - wy0) / TILE * sy);
     if (rw < mw - 1.5 || rh < mh - 1.5) {
       ctx.fillStyle = 'rgba(255,246,210,0.08)'; ctx.fillRect(rx, ry, rw, rh);
@@ -1948,10 +2017,8 @@
   // ---------- DOM HUD ----------
   function barHTML(pct, cls) { return '<div class="bt3-bar"><i class="' + (cls || '') + '" style="width:' + clamp(pct, 0, 100).toFixed(1) + '%"></i></div>'; }
   function unitCardHTML(u) {
-    if (!u) {
-      return '<div class="bt3-card-empty"><div class="bce-t">' + C.esc(B.title) + '</div><div class="bce-s">' + C.esc(B.sub || '') + '</div>' +
-        '<div class="bce-h">아군 장수를 누르면 능력치·경험치가 여기 표시됩니다<br>승리: 적 대장(★) 격파 시 즉시 점령 · 적 본진 점령 시 공성전 진입<br>일기토: 상하좌우 인접 1칸에 적이 있고 기본 공격이 1칸을 포함하는 병종만 (궁병·공성병 불가)</div></div>';
-    }
+    // v4.3 — 아무 장수도 선택/조회하지 않았을 때는 정보 패널을 띄우지 않는다(전투 시작 직후 아군 유닛·이동 칸 가림 방지)
+    if (!u) return '';
     const hpPct = u.hp / u.maxHp * 100, mpPct = u.mp / Math.max(1, u.maxMp) * 100;
     const need = C.expNeed(u.lv), exp = u.rt ? (u.rt.exp || 0) : 0, expPct = u.rt ? exp / need * 100 : 0;
     const cond = [];
@@ -1959,6 +2026,7 @@
     if (u.confuse > 0) cond.push('혼란 ' + u.confuse + '턴');
     if (u.defBonus) cond.push('수비 보너스 방어+' + Math.round(u.defBonus * 100) + '%');
     if (u.buff && u.buff.turns > 0) cond.push('강화 ' + u.buff.turns + '턴');
+    if (u.buff && u.buff.charge) cond.push('돌격 대기 +' + (u.buff.charge === 2 ? '128%' : '50%') + (u.buff.turns > 0 && u.buff.focus ? ' · 회심+' + (u.buff.focus === 2 ? 80 : 35) + '%' : ''));
     if (u.hp / u.maxHp < 0.35) cond.push('병력 위태');
     if (u.morale < 40) cond.push('사기 저하');
     const chips = (u.skills || []).map(function (sid) {
@@ -2093,28 +2161,92 @@
     if (d) d.textContent = '방어 ' + t.def + '%' + (V3.walkable(B.grid[ty][tx]) ? '' : ' · 통행 불가') + (uu ? ' · ' + uu.name : '');
     if (x) x.textContent = '좌표 ' + String.fromCharCode(65 + tx) + (ty + 1);
   }
-  // v4.2 — 장수 정보 패널이 선택 장수·이동 칸·주변 적을 가리면 반대편으로 자동 반전(+모바일 축소 모드)
+  // v4.3 — 정보 패널(mm 박스·장수 카드·상단 안내·로그)이 '유닛·이동 칸·공격/책략 대상 칸'을 절대 가리지 않도록:
+  //   가려지면 다른 모서리로 옮기고, 그래도 안 되면 컴팩트(mini) → 숨김(hud-hide). 모든 정보 패널은 pointer-events:none(클릭 통과).
   function updateCardFlip(u) {
-    const hud = document.querySelector('#screen-battle .bt3-hud'), card = el('bt-card');
-    if (!hud || !card || !B) return;
-    const cells = [];
-    if (u) {
-      cells.push([u.x, u.y], [u.x + 1, u.y], [u.x - 1, u.y], [u.x, u.y + 1], [u.x, u.y - 1]);
-      alive('enemy').forEach(function (e) { if (mdist(e.x, e.y, u.x, u.y) <= 2) cells.push([e.x, e.y]); });
-    }
-    const hits = function (cr) {
-      for (let i = 0; i < cells.length; i++) {
-        const p = cells[i]; if (!inBounds(p[0], p[1])) continue;
-        const c = tileToClient(p[0], p[1]);
-        if (c[0] > cr.left - 10 && c[0] < cr.right + 10 && c[1] > cr.top - 10 && c[1] < cr.bottom + 10) return true;
+    const hud = document.querySelector('#screen-battle .bt3-hud'), card = el('bt-card'), mm = el('bt-mm-box');
+    const stage = el('bt-stage');
+    if (!hud || !card || !stage || !B || !B.cw) return;
+    const sr = stage.getBoundingClientRect(); if (!sr.width) return;
+    const cells = []; const seen = {};
+    const add = function (x, y) { if (!inBounds(x, y)) return; const k = x + ',' + y; if (seen[k]) return; seen[k] = 1; cells.push([x, y]); };
+    B.units.forEach(function (uu) { if (uu.alive) add(uu.x, uu.y); });
+    if (B.sel && B.mode === 'select' && B.reach && B.reach.dist) Object.keys(B.reach.dist).forEach(function (k) { const p = k.split(','); add(+p[0], +p[1]); });
+    if (B.targetTiles) Object.keys(B.targetTiles).forEach(function (k) { const p = k.split(','); add(+p[0], +p[1]); });
+    if (B.stratTiles) Object.keys(B.stratTiles).forEach(function (k) { const p = k.split(','); add(+p[0], +p[1]); });
+    if (B.mode === 'strategyTarget') (B.stratTargets || []).forEach(function (tg) { add(tg.x, tg.y); });
+    const half = TILE * B.view.zoom * 0.5 + 2;
+    const rects = cells.map(function (c) { const p = tileToClient(c[0], c[1]); return { l: p[0] - half, t: p[1] - half, r: p[0] + half, b: p[1] + half }; });
+    const hitCells = function (l, t, w, h) { const r = l + w, b = t + h; for (let i = 0; i < rects.length; i++) { const q = rects[i]; if (q.l < r && q.r > l && q.t < b && q.b > t) return true; } return false; };
+    const hitBox = function (l, t, w, h, box) { return !!box && box.l < l + w && box.r > l && box.t < t + h && box.b > t; };
+    const mob = B.cw < 720;
+    const gap = mob ? 6 : 10;
+    // 하단에 떠 있는 조작 바(행동 바 · 취소/철회 바 · 접힘 칩) 중 가장 위를 기준으로 카드·미니맵을 그 위에 배치 (버튼과 겹침 방지)
+    let botTop = sr.bottom;
+    [el('bt-actions'), el('bt-cancel-wrap'), el('bt-botdock')].forEach(function (e) {
+      if (!e) return;
+      const cs = root.getComputedStyle ? root.getComputedStyle(e) : null;
+      if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return;
+      const r = e.getBoundingClientRect(); if (r.height > 0 && r.width > 0) botTop = Math.min(botTop, r.top);
+    });
+    const botPad = Math.max(6, Math.round(sr.bottom - botTop) + 8);
+    const setPos = function (elm, l, t) { elm.style.left = Math.round(l - sr.left) + 'px'; elm.style.top = Math.round(t - sr.top) + 'px'; elm.style.right = 'auto'; elm.style.bottom = 'auto'; };
+    const clearPos = function (elm) { elm.style.left = ''; elm.style.top = ''; elm.style.right = ''; elm.style.bottom = ''; };
+    const place = function (w, h, cands, avoid) {
+      for (let i = 0; i < cands.length; i++) {
+        const l = cands[i][0], t = cands[i][1];
+        if (hitCells(l, t, w, h)) continue;
+        if (avoid.some(function (bx) { return hitBox(l, t, w, h, bx); })) continue;
+        return [l, t];
       }
-      return false;
+      return null;
     };
-    card.classList.remove('mini');
-    hud.classList.remove('card-flip');
-    const flip = u ? hits(card.getBoundingClientRect()) : false;
-    hud.classList.toggle('card-flip', flip);
-    if (flip && B.cw < 480 && hits(card.getBoundingClientRect())) card.classList.add('mini');
+    // 조작 버튼(줌·전체) 자리는 패널이 피한다
+    let zoomBox = null;
+    ['bt-zoom-in', 'bt-zoom-out', 'bt-zoom-fit'].forEach(function (id) {
+      const e = el(id); if (!e) return; const r = e.getBoundingClientRect(); if (!r.width || !r.height) return;
+      if (!zoomBox) zoomBox = { l: r.left, t: r.top, r: r.right, b: r.bottom };
+      else { zoomBox.l = Math.min(zoomBox.l, r.left); zoomBox.t = Math.min(zoomBox.t, r.top); zoomBox.r = Math.max(zoomBox.r, r.right); zoomBox.b = Math.max(zoomBox.b, r.bottom); }
+    });
+    const avoidBase = zoomBox ? [{ l: zoomBox.l - 4, t: zoomBox.t - 4, r: zoomBox.r + 4, b: zoomBox.b + 4 }] : [];
+    // ① 장수 카드 — 선택/조회 중인 장수가 있을 때만 표시
+    const hasCard = !!u && card.innerHTML.replace(/\s/g, '') !== '';
+    let cardBox = null;
+    if (hasCard) {
+      card.classList.remove('hud-hide', 'mini'); clearPos(card);
+      let w = card.offsetWidth, h = card.offsetHeight;
+      let cands = [[sr.right - gap - w, sr.top + gap], [sr.left + gap, sr.top + gap], [sr.right - gap - w, sr.bottom - botPad - h], [sr.left + gap, sr.bottom - botPad - h]];
+      let pos = place(w, h, cands, avoidBase);
+      if (!pos) {
+        card.classList.add('mini'); w = card.offsetWidth; h = card.offsetHeight;
+        cands = [[sr.right - gap - w, sr.top + gap], [sr.left + gap, sr.top + gap], [sr.right - gap - w, sr.bottom - botPad - h], [sr.left + gap, sr.bottom - botPad - h]];
+        pos = place(w, h, cands, avoidBase);
+      }
+      if (pos) { setPos(card, pos[0], pos[1]); cardBox = { l: pos[0], t: pos[1], r: pos[0] + w, b: pos[1] + h }; card.classList.remove('hud-hide'); }
+      else card.classList.add('hud-hide');
+    } else card.classList.add('hud-hide');
+    // ② 미니맵·지형 박스 — 모바일은 상단 여백 예약(좌상단 고정), 데스크톱은 가리면 다른 모서리로/숨김
+    let mmBox = null;
+    if (mm) {
+      if (mob) { mm.classList.remove('hud-hide'); clearPos(mm); }
+      else {
+        mm.classList.remove('hud-hide'); clearPos(mm);
+        const w = mm.offsetWidth, h = mm.offsetHeight;
+        const candsMm = [[sr.left + gap, sr.top + gap], [sr.right - gap - w, sr.top + gap], [sr.left + gap, sr.bottom - botPad - h], [sr.right - gap - w, sr.bottom - botPad - h]];
+        const posMm = place(w, h, candsMm, cardBox ? [cardBox].concat(avoidBase) : avoidBase);
+        if (posMm) { setPos(mm, posMm[0], posMm[1]); mmBox = { l: posMm[0], t: posMm[1], r: posMm[0] + w, b: posMm[1] + h }; }
+        else mm.classList.add('hud-hide');
+      }
+    }
+    // ③ 상단 안내(hint)·전투 로그 — 유닛/이동 칸(또는 미니맵 박스)과 겹치면 잠시 투명하게
+    [el('bt-hint'), el('bt-log')].forEach(function (elm) {
+      if (!elm) return;
+      const cs = root.getComputedStyle ? root.getComputedStyle(elm) : null;
+      if (cs && cs.display === 'none') { elm.classList.remove('hud-off'); return; }
+      const r = elm.getBoundingClientRect(); if (!r.width || !r.height) { elm.classList.remove('hud-off'); return; }
+      const hitsPanel = (elm.id === 'bt-log') && ((cardBox && hitBox(r.left, r.top, r.width, r.height, cardBox)) || (mmBox && hitBox(r.left, r.top, r.width, r.height, mmBox)));
+      elm.classList.toggle('hud-off', hitsPanel || hitCells(r.left, r.top, r.width, r.height));
+    });
   }
   function renderBattle() {
     if (!B) return;
@@ -2146,6 +2278,8 @@
     renderMinimap();
     renderActions();
     applyBars();
+    measureHud(); syncCameraFit();
+    if (B.ready) updateCardFlip(cu);
   }
 
   // ---------- 공격 예측 창 ----------
@@ -2542,8 +2676,8 @@
     bind('bt-bottom-endturn', function () { if (B && B.phase === 'ally' && !B.busy && !B.ended) endAllyPhase(); });
     bind('bt-endturn', function () { if (B && B.phase === 'ally' && !B.busy && !B.ended) endAllyPhase(); });
     bind('bt-retreat', function () { if (!B || B.ended || B.busy) return; YG.UI.confirm('전투에서 퇴각하시겠습니까?<br><small>이번 출진은 실패로 처리됩니다.</small>', function () { finishBattle('retreat'); }); });
-    bind('bt-zoom-in', function () { if (B) zoomAt(B.cw / 2, B.ch / 2, B.cam.zoom * 1.25); });
-    bind('bt-zoom-out', function () { if (B) zoomAt(B.cw / 2, B.ch / 2, B.cam.zoom / 1.25); });
+    bind('bt-zoom-in', function () { if (B) { const c = viewCenter(); zoomAt(c[0], c[1], B.cam.zoom * 1.25); } });
+    bind('bt-zoom-out', function () { if (B) { const c = viewCenter(); zoomAt(c[0], c[1], B.cam.zoom / 1.25); } });
     bind('bt-zoom-fit', function () { if (B) { resetCamera(); } });
     if (!root._bt3_keys) {
       root._bt3_keys = true;
@@ -2566,7 +2700,7 @@
     if (!rafStarted) { rafStarted = true; root.requestAnimationFrame(frame); }
   }
   Battle.bind = function () { bindOnce(); };
-  Battle.zoom = function (dir) { if (!B) return; zoomAt(B.cw / 2, B.ch / 2, B.cam.zoom * (dir > 0 ? 1.2 : 0.83)); };
+  Battle.zoom = function (dir) { if (!B) return; const c = viewCenter(); zoomAt(c[0], c[1], B.cam.zoom * (dir > 0 ? 1.2 : 0.83)); };
   Battle.fitToView = function () { if (!B) return; resetCamera(); };
   Battle.fitField = resizeStage;
 
@@ -2595,9 +2729,9 @@
     B.hqAlly = findTile(B.grid, 'A'); B.hqEnemy = findTile(B.grid, 'E'); B.hqTaken = { ally: false, enemy: false };
     B.terrainCanvas = null; B.waterTiles = [];
     let ai = 0; const allyStarts = sMap.atk;
-    alive('ally').forEach(function (u) { const p = allyStarts[ai % allyStarts.length]; ai++; u.x = p[0]; u.y = p[1]; syncPx(u); u.acted = false; u.moved = false; u.moveStartX = u.x; u.moveStartY = u.y; u.morale = Math.min(100, u.morale + 10); u.buff = {}; u.confuse = 0; });
+    alive('ally').forEach(function (u) { const p = allyStarts[ai % allyStarts.length]; ai++; u.x = p[0]; u.y = p[1]; syncPx(u); u.acted = false; u.moved = false; u.moveStartX = u.x; u.moveStartY = u.y; u.morale = Math.min(100, u.morale + 10); u.buff = stripTimedBuffs(u.buff); u.confuse = 0; });   // v4.3 — 돌격 대기(다음 공격 1회)는 공성전으로 이어져도 유지
     let ei = 0; const enemyInside = sMap.def;
-    alive('enemy').forEach(function (u) { const p = enemyInside[ei % enemyInside.length]; ei++; u.x = p[0]; u.y = p[1]; syncPx(u); u.acted = false; u.moved = false; u.moveStartX = u.x; u.moveStartY = u.y; u.morale = Math.min(100, u.morale + 15); u.buff = {}; });
+    alive('enemy').forEach(function (u) { const p = enemyInside[ei % enemyInside.length]; ei++; u.x = p[0]; u.y = p[1]; syncPx(u); u.acted = false; u.moved = false; u.moveStartX = u.x; u.moveStartY = u.y; u.morale = Math.min(100, u.morale + 15); u.buff = stripTimedBuffs(u.buff); });
     // v3.5 공성전 — 야전에서 적 대장이 격파됐다면 남은 적 중 최강자를 새 수비대장(★)으로 세운다
     let promoted = null;
     if (!commander('enemy')) {
@@ -2674,7 +2808,7 @@
     }
     if (!B || B.ended) return;
     B.enemyActiveId = null;
-    B.units.forEach(function (u) { if (u.alive) { u.acted = false; u.moved = false; u._provoked = false; if (u.buff && u.buff.turns > 0) { u.buff.turns--; if (u.buff.turns === 0) u.buff = {}; } } });
+    B.units.forEach(function (u) { if (u.alive) { u.acted = false; u.moved = false; u._provoked = false; if (u.buff && u.buff.turns > 0) { u.buff.turns--; if (u.buff.turns === 0) u.buff = stripTimedBuffs(u.buff); } } });
     B.turn++;
     if (B.turn > B.maxTurns) return finishBattle('lose', '시간 초과 — 퇴각');
     B.phase = 'ally'; B.busy = false;
@@ -3026,7 +3160,7 @@
       }
       const selfBuff = eu.skills.filter(function (s) { const d = YG.STRATEGIES[s]; return d && d.target === 'self' && eu.mp >= d.mp; })[0];
       const nearForBuff = nearestAllyDistTo(eu.x, eu.y) <= 8;
-      if (selfBuff && nearForBuff && !(eu.buff && eu.buff.turns > 0) && Math.random() < 0.45) {
+      if (selfBuff && nearForBuff && !(eu.buff && (eu.buff.turns > 0 || eu.buff.charge || eu.buff.powder)) && Math.random() < 0.45) {
         await doStrategy(eu, selfBuff, eu, { auto: true });
         aiLog({ turn: B.turn, uid: eu.uid, name: eu.name, action: 'buff', skill: selfBuff, tile: [eu.x, eu.y] });
         eu.acted = true; renderBattle(); return;

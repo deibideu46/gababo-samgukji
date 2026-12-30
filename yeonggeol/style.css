@@ -1401,3 +1401,14 @@ body[data-screen="battle"] .toast{bottom:calc(150px + env(safe-area-inset-bottom
 /* 공격 컷인: 왼쪽(공격측) 스프라이트는 정면(오른쪽), 오른쪽(방어측)은 반전(왼쪽)으로 마주 본다 */
 .cs-att .spr{transform:none}
 .cs-def .spr{transform:scaleX(-1)}
+
+/* ============================================================
+   v4.3 — 전투 HUD: 정보 패널은 클릭을 막지 않는다 · 유닛/이동 칸을 가리면 자동 이동/숨김
+   ============================================================ */
+.bt3-hud > .bt3-mm{pointer-events:none}
+#bt-mini-canvas{cursor:default}
+.bt3-hud .hud-hide{display:none !important}
+.bt3-hud .hud-off{opacity:0 !important;pointer-events:none !important}
+.bt3-card:empty{display:none}
+.bt3-card{transition:opacity .12s ease}
+.bt3-hint,.bt3-log{transition:opacity .15s ease}
