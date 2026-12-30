@@ -7,7 +7,7 @@
   'use strict';
   const YG = root.YG;
   const OFF = YG.OFF, ITEMS = YG.ITEMS, CLASS_LINES = YG.CLASS_LINES;
-  const SAVE_KEY = 'yg_save_v3', SET_KEY = 'yg_settings_v3'; // v3.3: 설정 키 갱신 — 기본 BGM ON(이전 버전에서 저장된 BGM OFF 값 무시)
+  const SAVE_KEY = 'yg_save_v3', AUTO_KEY = 'yg_autosave_v45', SET_KEY = 'yg_settings_v3'; // v3.3: 설정 키 갱신 — 기본 BGM ON(이전 버전에서 저장된 BGM OFF 값 무시) · v4.5: 자동 저장 슬롯 분리(AUTO_KEY)
 
   const Core = YG.Core = {};
 
@@ -149,6 +149,19 @@
     if (o.type === 'faction') return o.faction;
     return null;
   };
+  // v4.5 — 단일 전역 게이트: 이 시나리오(연월)에 출현 가능한 장수인가?
+  //   시나리오 제외(absent: 생몰년·출사 시기·세력 규모 조정 제외)된 기본 장수는
+  //   ① 세력 소속 ② 재야/주점 ③ 마을 의뢰(산적·해적·이민족) ④ 주점 일반 목록 ⑤ 포로·감옥 어디에도 나오지 않는다.
+  //   무명 장수(gen_…)는 기본 장수 목록에 없으므로 이 게이트를 통과한다.
+  Core.isOfficerEligibleInScenario = function (id, sc) {
+    if (!id || !OFF[id]) return false;
+    sc = sc || Core.scenario();
+    if (!sc) return true;
+    if (YG.OFFICER_IDS.indexOf(id) < 0) return true;
+    if (sc.absent && sc.absent.indexOf(id) >= 0) return false;
+    if (YG.V44_ELIGIBLE && !YG.V44_ELIGIBLE(sc, id)) return false;
+    return true;
+  };
 
   const GEAR = {
     1: { weapons: { def: 'w1_wood', sword: 'w1_bronze', spear: 'w1_spear', bow: 'w1_bow', axe: 'w1_bronze' }, armors: { def: 'a1_leather', shield: 'a1_shield', light: 'a1_cloth' } },
@@ -260,7 +273,9 @@
         else status = 'free';
       }
       // v4.4 — 이 시나리오에 없는 사람(미성년·미출생·사망·활약 전·시대 부적합·성 없는 세력 잔당)은 'absent'로 둔다 (재야 인재로도 등장하지 않음)
-      if (YG.V44_LORDS && YG.V44_LIFE && YG.V44_ELIGIBLE) {
+      // v4.5 — 시나리오 제외 목록(absent: 생몰·출사 시기·세력 규모 조정)에 든 장수는 세력·재야·의뢰 어디에도 세우지 않는다(단일 게이트)
+      if (sc.absent && sc.absent.indexOf(id) >= 0) { status = 'absent'; lord = null; castle = null; cityId = null; }
+      else if (YG.V44_LORDS && YG.V44_LIFE && YG.V44_ELIGIBLE) {
         if (!YG.V44_ELIGIBLE(sc, id) || (status === 'free' && o.type === 'faction')) status = 'absent';
       }
       st.officers[id] = { id: id, lv: lv, exp: 0, line: o.line, tier: 1, equip: { weapon: null, armor: null, acc: null }, tools: [null, null, null], status: status, lord: lord, castle: castle, cityId: cityId, triedMonth: -1, capturedBy: null, intBonus: 0, jailMonths: 0, jailStart: -1 };
@@ -328,7 +343,7 @@
   };
   Core.jailList = function () {
     if (!S) return [];
-    return Core.allOfficerIds().filter(function (id) { return S.officers[id] && S.officers[id].status === 'jail'; }).map(function (id) { return S.officers[id]; });
+    return Core.allOfficerIds().filter(function (id) { return S.officers[id] && S.officers[id].status === 'jail' && Core.isOfficerEligibleInScenario(id); }).map(function (id) { return S.officers[id]; });
   };
   Core.jailMonthsLeft = function (rt) { return Math.max(0, 12 - (rt.jailMonths || 0)); };
   Core.jailDue = function () { return Core.jailList().filter(function (rt) { return (rt.jailMonths || 0) >= 12; }); };
@@ -566,10 +581,10 @@
       .map(function (id) { return S.officers[id]; });
   };
   Core.prisoners = function () {
-    return Core.allOfficerIds().filter(function (id) { return S.officers[id] && S.officers[id].status === 'prisoner'; }).map(function (id) { return S.officers[id]; });
+    return Core.allOfficerIds().filter(function (id) { return S.officers[id] && S.officers[id].status === 'prisoner' && Core.isOfficerEligibleInScenario(id); }).map(function (id) { return S.officers[id]; });
   };
   Core.tavernGuests = function () {
-    return Core.allOfficerIds().filter(function (id) { return S.officers[id] && S.officers[id].status === 'tavern'; }).map(function (id) { return S.officers[id]; });
+    return Core.allOfficerIds().filter(function (id) { return S.officers[id] && S.officers[id].status === 'tavern' && Core.isOfficerEligibleInScenario(id); }).map(function (id) { return S.officers[id]; });
   };
   Core.capturedAllies = function () {
     return Core.allOfficerIds().filter(function (id) { return S.officers[id] && S.officers[id].status === 'captured'; }).map(function (id) { return S.officers[id]; });
@@ -579,6 +594,7 @@
     return Core.allOfficerIds().filter(function (id) {
       const o = OFF[id], rt = S.officers[id];
       if (!rt || rt.status !== 'free' || !(o.type === 'wanderer' || o.type === 'faction')) return false;
+      if (!Core.isOfficerEligibleInScenario(id)) return false;   // v4.5 — 시나리오 제외 장수는 재야·주점에 없다
       if (cityId) return (rt.cityId || rt.castle) === cityId;
       return true;
     }).map(function (id) { return S.officers[id]; });
@@ -663,7 +679,7 @@
     });
     const pools = {};
     YG.OFFICER_IDS.forEach(function (id) {
-      const rt = st.officers[id];
+      const rt = st.officers[id]; if (!rt) return;   // v4.5 — 구버전(v4.2) 저장에 없는 신규 장수는 이후 보충 단계에서 채운다
       const owner = (rt.status === 'player') ? st.playerFaction : ((rt.status === 'faction' && rt.lord) ? rt.lord : null);
       if (!owner) { rt.cityId = null; rt.castle = null; return; }
       const cs = rt.cityId && st.castles[rt.cityId];
@@ -676,7 +692,7 @@
       if (!list.length) return;
       list.sort(function (a, b) { return (YG.SIZES[b.size].rank - YG.SIZES[a.size].rank) || (YG.CASTLES.indexOf(a) - YG.CASTLES.indexOf(b)); });
       const cnt = {};
-      list.forEach(function (c) { cnt[c.id] = YG.OFFICER_IDS.filter(function (id) { const r = st.officers[id]; return r.cityId === c.id; }).length; });
+      list.forEach(function (c) { cnt[c.id] = YG.OFFICER_IDS.filter(function (id) { const r = st.officers[id]; return r && r.cityId === c.id; }).length; });
       const lordId = (st.lords && st.lords[owner]) || null;
       const pool = pools[owner].sort(function (a, b) { return ((b === lordId ? 100 : 0) + OFF[b].war + OFF[b].int + OFF[b].lead) - ((a === lordId ? 100 : 0) + OFF[a].war + OFF[a].int + OFF[a].lead); });
       list.forEach(function (c) { if (pool.length && cnt[c.id] === 0) { const id = pool.shift(); st.officers[id].cityId = c.id; st.officers[id].castle = c.id; cnt[c.id]++; } });
@@ -969,6 +985,7 @@
   // ---------- 재야 고용 ----------
   Core.hireWanderer = function (id) {
     const rt = S.officers[id], o = OFF[id];
+    if (!Core.isOfficerEligibleInScenario(id)) return { ok: false, why: '이 시나리오에 없는 장수다' };
     if (rt.status !== 'free' || !(o.type === 'wanderer' || o.type === 'faction')) return { ok: false, why: '고용할 수 없다' };
     const cost = Core.hireCost(id);
     if (S.gold < cost) return { ok: false, why: '금화가 부족하다' };
@@ -1014,6 +1031,7 @@
   // 확률 등용 시도 — 실패해도 재야로 남는다 (다음 달 재도전 · 거절 누적 시 확률 상승)
   Core.tryHireWanderer = function (id, rnd) {
     const rt = S.officers[id], o = OFF[id]; if (!rt || !o) return { ok: false, why: '없는 장수' };
+    if (!Core.isOfficerEligibleInScenario(id)) return { ok: false, why: '이 시나리오에 없는 장수다' };
     if (rt.status !== 'free' || !(o.type === 'wanderer' || o.type === 'faction')) return { ok: false, why: '재야에 없는 장수다' };
     const nowM = S.year * 12 + S.monthIndex;
     if (rt.triedMonth === nowM) return { ok: false, why: '이번 달에는 이미 거절당했다 — 다음 달에 다시 설득할 수 있다' };
@@ -1042,6 +1060,7 @@
     Core.allOfficerIds().forEach(function (id) {
       const rt = S.officers[id], o = OFF[id];
       if (!rt || rt.status !== 'free' || o.type !== 'wanderer') return;
+      if (!Core.isOfficerEligibleInScenario(id)) return;   // v4.5 — 시나리오 제외 장수는 방랑·등용 대상에서 제외
       const cur = rt.cityId || rt.castle || Core.wanderHome(id); if (!cur || !YG.castleById[cur]) return;
       rt.cityId = cur; rt.castle = cur;
       const owner = S.castles[cur] ? S.castles[cur].owner : null;
@@ -1070,6 +1089,7 @@
   Core.subjugateLeader = function (id) {
     const rt = S.officers[id], o = OFF[id];
     if (!rt || !o) return { ok: false, why: '없는 장수' };
+    if (!Core.isOfficerEligibleInScenario(id)) return { ok: false, why: '이 시나리오에 없는 장수다' };
     if (rt.status === 'player') return { ok: false, why: '이미 아군' };
     // v3.6 전역 중복 차단: 아직 어느 곳에도 속하지 않은 자유 상태(또는 이 전투에서 사로잡힌 포로)만 주점에 세울 수 있다
     if (rt.status !== 'free' && rt.status !== 'prisoner') return { ok: false, why: '이미 다른 세력·의뢰·주점에 있다' };
@@ -1081,6 +1101,7 @@
   };
   Core.hireTavern = function (id) {
     const rt = S.officers[id], o = OFF[id];
+    if (!Core.isOfficerEligibleInScenario(id)) return { ok: false, why: '이 시나리오에 없는 장수다' };
     if (rt.status !== 'tavern') return { ok: false, why: '주점에 없는 장수' };
     const cost = Core.tavernHireCost(id);
     if (S.gold < cost) return { ok: false, why: '금화 ' + cost + '가 부족하다' };
@@ -1113,6 +1134,7 @@
   // 전역 가용성 검사: 아군 보유·타 세력·포로·감옥·사망·주점·이미 활성 중인 다른 의뢰에 있는 장수는 어느 성에서도 다시 등장할 수 없다.
   Core.isOfficerAvailable = function (id, ignoreRequestId) {
     const o = OFF[id]; if (!o) return false;
+    if (!Core.isOfficerEligibleInScenario(id)) return false;   // v4.5 — 시나리오 제외(absent) 장수는 의뢰·재야 어디에도 세우지 않는다
     const rt = (S && S.officers) ? S.officers[id] : null; if (!rt) return false;
     if (rt.status !== 'free') return false;         // player · faction · tavern · prisoner · jail · captured · dead
     if (rt.lord) return false;
@@ -1397,29 +1419,59 @@
     return lines;
   };
 
-  // ---------- 저장/불러오기 ----------
+  // ---------- 저장/불러오기 (v4.5: 수동 슬롯 SAVE_KEY + 자동 슬롯 AUTO_KEY 분리) ----------
   Core.save = function () {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); return { ok: true }; }
+    try { if (!S) return { ok: false, why: 'no-state' }; S.savedAt = Date.now(); localStorage.setItem(SAVE_KEY, JSON.stringify(S)); return { ok: true, at: S.savedAt }; }
     catch (e) { return { ok: false, why: String(e) }; }
   };
-  Core.hasSave = function () { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } };
-  Core.saveInfo = function () {
-    try { const raw = localStorage.getItem(SAVE_KEY); if (!raw) return null; return JSON.parse(raw); } catch (e) { return null; }
+  // v4.5 자동 저장 — 수동 저장 슬롯(SAVE_KEY)을 덮어쓰지 않는 별도 키. 이어하기는 둘 중 최신을 읽는다.
+  Core.autosave = function () {
+    if (!S) return { ok: false, why: 'no-state' };
+    try { S.autoSavedAt = Date.now(); localStorage.setItem(AUTO_KEY, JSON.stringify(S)); return { ok: true, at: S.autoSavedAt }; }
+    catch (e) { return { ok: false, why: String(e) }; }
   };
-  Core.load = function () {
+  Core._readSlot = function (key) {
+    try { const raw = localStorage.getItem(key); if (!raw) return null; const data = JSON.parse(raw); if (!data || !data.castles || !data.officers) return null; return { key: key, data: data, at: Math.max(data.autoSavedAt || 0, data.savedAt || 0) }; }
+    catch (e) { return null; }
+  };
+  // 슬롯 목록(최신순) — 자동 저장이 수동 저장보다 최신이면 먼저
+  Core.saveSlots = function () {
+    const out = []; const m = Core._readSlot(SAVE_KEY), a = Core._readSlot(AUTO_KEY);
+    if (m) { m.slot = 'manual'; out.push(m); }
+    if (a) { a.slot = 'auto'; out.push(a); }
+    out.sort(function (x, y) { return (y.at || 0) - (x.at || 0); });
+    return out;
+  };
+  Core.hasSave = function () { return Core.saveSlots().length > 0; };
+  Core.latestSave = function () { const s = Core.saveSlots(); return s.length ? s[0] : null; };
+  Core.saveInfo = function () { const l = Core.latestSave(); return l ? l.data : null; };
+  Core.latestSlot = function () { const l = Core.latestSave(); return l ? l.slot : null; };
+  Core.loadFromRaw = function (raw, opts) {
+    opts = opts || {};
     try {
-      const raw = localStorage.getItem(SAVE_KEY); if (!raw) return false;
       const st = JSON.parse(raw); if (!st || !st.castles || !st.officers) return false;
       // v2.2 이전(16성·78장수) 세이브는 42성 판도와 호환되지 않음
       if (!YG.CASTLES.every(function (c) { return !!st.castles[c.id]; })) return false;
-      if (!YG.OFFICER_IDS.every(function (id) { return !!st.officers[id]; })) return false;
+      // v4.5 — v4.2 이전 세이브(장수 223명)는 v4.3에서 추가된 장수 키가 없다. 손실 없이 로드하기 위해 아래에서 누락 장수를 보충한다.
+      if (!opts.allowMissing) { if (!YG.OFFICER_IDS.every(function (id) { return !!st.officers[id]; })) return false; }
       // 구버전/누락 필드 보정
       YG.OFFICER_IDS.forEach(function (id) { const rt = st.officers[id]; if (!rt) return; if (!rt.tools) rt.tools = [null, null, null]; if (rt.jailMonths == null) rt.jailMonths = 0; if (rt.jailStart == null) rt.jailStart = -1; });
-      if (!st.lords) { st.lords = {}; Object.keys(YG.FACTIONS).forEach(function (f) { if (YG.FACTIONS[f].lord) st.lords[f] = YG.FACTIONS[f].lord; }); }
+      if (!st.lords) st.lords = {};
+      const sc0 = YG.scenarioById[st.scenarioId] || YG.SCENARIOS[1];
+      // v4.5 — v4.2 저장의 낡은 군주(예: 194년 오의 손권)를 v4.4 역사 군주(손책)로 맞춘다. 단, 처형·승계 등으로 이미 역사 군주가 세력을 떠났으면 건드리지 않는다.
+      Object.keys(sc0.lords || {}).forEach(function (fid) {
+        const lid = sc0.lords[fid], lr = lid && st.officers[lid];
+        if (lr && lr.lord === fid && (lr.status === 'player' || lr.status === 'faction')) st.lords[fid] = lid;
+      });
+      Object.keys(YG.FACTIONS).forEach(function (f) { if (!st.lords[f]) st.lords[f] = Core.scenarioLord(sc0, f) || YG.FACTIONS[f].lord || null; });
       if (!st.actions) st.actions = { left: YG.ACTIONS_PER_MONTH, max: YG.ACTIONS_PER_MONTH };
       // v2.1: 월간 행동력 3회 규칙으로 이전 저장값 보정
       if (st.actions.max !== YG.ACTIONS_PER_MONTH) { st.actions.max = YG.ACTIONS_PER_MONTH; st.actions.left = Math.min(st.actions.left == null ? YG.ACTIONS_PER_MONTH : st.actions.left, YG.ACTIONS_PER_MONTH); }
       if (!st.tavernGuests) st.tavernGuests = [];
+      if (!st.inventory) st.inventory = {};
+      if (!st.stats) st.stats = { battles: 0, wins: 0, duels: 0, recruited: 0, subjugated: 0, dev100: 0, tavernHired: 0 };
+      if (!st.flags) st.flags = {};
+      if (!st.log) st.log = [];
       // v3.6 — 의뢰 무명 장수 복원 (OFF·officers 재등록)
       if (!st.genericIds) st.genericIds = [];
       if (!st.genericOfficers) st.genericOfficers = {};
@@ -1433,12 +1485,49 @@
       Core.migrateGarrisons(st);   // v3.2: cityId 없는 구 세이브 자동 마이그레이션
       S = st;
       Core.migrateGenericNames(st);   // v3.9: 구 세이브의 임시 이름('무명 …')을 고유 성명으로 교체
+      // v4.5 — 구 세이브에 없는 신규 장수(v4.3 추가 77명)를 시나리오 규칙대로 보충한다(기존 장수·아이템·장비·금화·성은 그대로 보존)
+      Core._fillMissingOfficers(st, sc0);
       // v3.6 — v3.5 이전 의뢰(마을·연고지 구분 없음)는 새 규칙으로 다시 생성한다
       if (st.requests && st.requests.some(function (r) { return r.named === undefined || r.castleId === undefined; })) Core.generateRequests();
+      // v4.5 — 시나리오에서 제외(absent)된 장수가 활성 의뢰 두목으로 남아 있으면 무명 장수로 교체한다
+      (st.requests || []).forEach(function (r) { try { Core.validateRequestLeader(r, r.id); } catch (e) { } });
       return true;
     } catch (e) { return false; }
   };
-  Core.deleteSave = function () { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } };
+  Core._fillMissingOfficers = function (st, sc) {
+    if (!sc) return 0;
+    let added = 0;
+    const capOf = function (f) {
+      const list = YG.CASTLES.filter(function (c) { return st.castles[c.id] && st.castles[c.id].owner === f; });
+      if (!list.length) return null;
+      list.sort(function (a, b) { return (YG.SIZES[b.size].rank - YG.SIZES[a.size].rank) || (YG.CASTLES.indexOf(a) - YG.CASTLES.indexOf(b)); });
+      return list[0].id;
+    };
+    YG.OFFICER_IDS.forEach(function (id) {
+      if (st.officers[id]) return;
+      const o = OFF[id], rt = { id: id, lv: 1, exp: 0, line: o.line, tier: 1, equip: { weapon: null, armor: null, acc: null }, tools: [null, null, null], status: 'absent', lord: null, castle: null, cityId: null, triedMonth: -1, capturedBy: null, intBonus: 0, jailMonths: 0, jailStart: -1 };
+      let eligible = true;
+      if (sc.absent && sc.absent.indexOf(id) >= 0) eligible = false;
+      if (eligible && YG.V44_ELIGIBLE) { try { if (!YG.V44_ELIGIBLE(sc, id)) eligible = false; } catch (e) { } }
+      if (eligible) {
+        const f = Core.scenarioFactionOf(sc, id);
+        const cid = f ? capOf(f) : null;
+        if (f && cid) { rt.status = (f === st.playerFaction) ? 'player' : 'faction'; rt.lord = f; rt.cityId = cid; rt.castle = cid; if (f === st.playerFaction) { const g = Core.starterGear(o.line, sc.gearTier || 1); rt.equip.weapon = g.weapon; rt.equip.armor = g.armor; } }
+        else { rt.status = 'free'; const wh = (YG.WANDER_HOME && YG.WANDER_HOME[id]) || []; const wc = wh.filter(function (c) { return !!st.castles[c]; })[0] || null; rt.cityId = wc; rt.castle = wc; }
+      }
+      st.officers[id] = rt; added++;
+    });
+    return added;
+  };
+  Core.load = function () {
+    const slots = Core.saveSlots();
+    // 수동 슬롯 → 자동 슬롯 순(최신 우선). 최신이 구버전 형식이면 구버전 호환 로드(allowMissing)로 시도한다.
+    for (let i = 0; i < slots.length; i++) {
+      if (Core.loadFromRaw(JSON.stringify(slots[i].data), { allowMissing: true })) { try { S.loadedFrom = slots[i].slot; } catch (e) { } return true; }
+    }
+    return false;
+  };
+  Core.deleteSave = function () { try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(AUTO_KEY); } catch (e) { } };   // v4.5 — 수동·자동 슬롯 모두 삭제
   // v3.9 — v3.8 이하 세이브에 남은 임시 이름('무명 산적 두목' 등)을 고유 성명으로 바꾼다 (이미 실명이면 그대로).
   Core.migrateGenericNames = function (st) {
     if (!st || !st.genericIds || !st.genericIds.length) return 0;
@@ -1968,7 +2057,7 @@
     ok(S.officers.lvbu.status === 'player' && S.castles.xiabi.owner === 'lvbu' && S.officers.chengong.lord === 'lvbu' && S.officers.zhangliao.lord === 'lvbu', '194년: 여포군 하비 점거(진궁·고순·장료 합류)');
     ok(S.year === 194 && S.month === 1, '194년 1월 시작');
     Core.newGame('200', 'caocao');
-    ok(S.officers.zhangliao.lord === 'caocao' && S.officers.zhanghe.lord === 'caocao' && S.officers.yuanshao.lord === 'yuanshao', '200년: 장료·장합은 조조군, 원소군 유지');
+    ok(S.officers.zhangliao.lord === 'caocao' && S.officers.zhanghe.lord === 'yuanshao' && S.officers.gaolan.lord === 'yuanshao' && S.officers.yuanshao.lord === 'yuanshao', '200년: 장료는 항복해 조조군, 장합·고람은 관도(200년 1월) 시점 원소군 · 원소군 유지');
     ok(S.year === 200 && S.month === 1, '200년 1월 시작');
     Core.newGame('208', 'liubei');
     ok(S.officers.zhugeliang.status === 'player' && S.officers.zhouchang.status === 'player' && S.officers.ganning.lord === 'sunquan' && S.officers.zhangliao.lord === 'caocao', '208년: 제갈량·주창 유비군, 감녕 손권군, 장료 조조군');
@@ -2304,7 +2393,7 @@
       ok(detourMaps.length >= 3, 'v3.5 굽이진 우회로: 대각선 최단경로보다 더 돌아가는 전장 ' + detourMaps.length + '곳 (' + detourMaps.join(',') + ')');
       const midBad = diag.filter(function (k) { const a = V3.audit(k); return a.mid_obs < 4; });
       ok(midBad.length === 0, 'v3.5 대각선 20개 전장 모두 중앙(열 8~15·행 5~9)에 장애물 4칸 이상 (우회 강제)');
-      ok(V3.version === '4.4' && YG.VERSION === 'v4.4', 'v4.4 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
+      ok(V3.version === '4.5' && YG.VERSION === 'v4.5', 'v4.5 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
     }
     {
       const added = YG.V35_ADDED || [];
@@ -2973,7 +3062,7 @@
         '184': { dongzhuo: 10, yuanshao: 7, liubiao: 6, caocao: 6, sunquan: 7, gongsun: 5, liubei: 4 },
         '190': { dongzhuo: 14, yuanshao: 12, liubiao: 8, sunquan: 8, gongsun: 8, caocao: 8, liubei: 5 },
         '194': { caocao: 16, yuanshao: 16, liubiao: 14, sunquan: 12, yuanshu: 9, mateng: 8, gongsun: 8, lvbu: 7, liubei: 6 },
-        '200': { caocao: 26, yuanshao: 20, sunquan: 18, liubiao: 16, mateng: 10, liubei: 7 },
+        '200': { caocao: 25, yuanshao: 21, sunquan: 18, liubiao: 16, mateng: 10, liubei: 7 },
         '208': { caocao: 40, sunquan: 24, liubei: 16, liuzhang: 12, mateng: 10 },
         '214': { caocao: 42, liubei: 34, sunquan: 26, zhanglu: 6 },
         '220': { caocao: 46, sunquan: 34, liubei: 32 }
@@ -3075,6 +3164,146 @@
       ok(hired.length >= 1 && newsAll.length >= 1 && newsAll[0].indexOf('재야 장수') >= 0 && newsAll[0].indexOf('등용됐다') >= 0 && hired.every(function (id) { const r = S.officers[id]; return r.lord && r.cityId && S.castles[r.cityId].owner === r.lord; }),
         'v4.4 재야 ⑤ 월 전환(AI 등용 분기) — ' + hired.map(function (id) { return OFF[id].name + '→' + Core.factionName(S.officers[id].lord); }).join(', ') + ' · 소식: 「' + (newsAll[0] || '') + '」');
       ok(!Core.wanderers().some(function (r) { return hired.indexOf(r.id) >= 0; }), 'v4.4 재야 ⑤ AI에 등용된 장수는 재야 목록에서 빠진다 (중복 없음)');
+    }
+    // ================= v4.5: 자동 저장 · 표기/고증 · 관도 장합 · 제외 장수 전역 게이트 · v4.2 저장 호환 =================
+    {
+      // ① 자동 저장 슬롯(수동 저장과 분리 · 최신 우선 로드 · 삭제) — 기존 사용자 저장값은 테스트 후 원복
+      let hadM = null, hadA = null;
+      try { hadM = localStorage.getItem('yg_save_v3'); hadA = localStorage.getItem('yg_autosave_v45'); } catch (e) { }
+      try {
+        localStorage.removeItem('yg_save_v3'); localStorage.removeItem('yg_autosave_v45');
+        Core.newGame('194', 'caocao');
+        S.gold = 7777;
+        const sm = Core.save();
+        const manualRaw = localStorage.getItem('yg_save_v3');
+        S.gold = 8888; S.month = 5;
+        const sa = Core.autosave();
+        const autoRaw = localStorage.getItem('yg_autosave_v45');
+        ok(sm.ok && sa.ok && !!manualRaw && !!autoRaw && manualRaw !== autoRaw && Core.hasSave(), 'v4.5 ① 자동 저장은 별도 슬롯(yg_autosave_v45) — 수동 저장(yg_save_v3)을 덮어쓰지 않는다');
+        ok(Core.latestSlot() === 'auto' && Core.saveSlots().length === 2 && Core.saveInfo().gold === 8888, 'v4.5 ① 이어하기 정보는 둘 중 최신(자동 저장)을 고른다 (금화 ' + Core.saveInfo().gold + ')');
+        S = null; const ld = Core.load();
+        ok(ld && S && S.gold === 8888 && S.month === 5 && S.loadedFrom === 'auto', 'v4.5 ① 로드 시 최신 자동 저장을 우선 복원 (금화 ' + (S && S.gold) + ' · ' + (S && S.month) + '월)');
+        Core.deleteSave();
+        ok(!Core.hasSave() && localStorage.getItem('yg_save_v3') === null && localStorage.getItem('yg_autosave_v45') === null, 'v4.5 ① 저장 삭제는 수동·자동 슬롯 모두 지운다');
+        Core.newGame('194', 'caocao'); S.gold = 1111; Core.autosave();
+        S.gold = 2222; Core.save();
+        ok(Core.latestSlot() === 'manual' && Core.load() && S.gold === 2222, 'v4.5 ① 수동 저장이 더 최신이면 수동 저장을 로드 (금화 ' + (S && S.gold) + ')');
+        Core.deleteSave();
+      } finally {
+        try { if (hadM == null) localStorage.removeItem('yg_save_v3'); else localStorage.setItem('yg_save_v3', hadM); } catch (e) { }
+        try { if (hadA == null) localStorage.removeItem('yg_autosave_v45'); else localStorage.setItem('yg_autosave_v45', hadA); } catch (e) { }
+      }
+
+      // ② 표기·시나리오 설명 군주명 일치
+      const badDesc = [];
+      YG.SCENARIOS.forEach(function (sc) {
+        if (/\d+년\s*\d+월\./.test(sc.desc || '') || /월\.\d/.test(sc.sub || '')) badDesc.push(sc.id);
+      });
+      ok(badDesc.length === 0, 'v4.5 ② 시나리오 설명·부제 "년 월." 날짜 표기 오류 0건');
+      const sc200 = YG.scenarioById['200'], sc220 = YG.scenarioById['220'];
+      ok(sc200.desc.indexOf('손책은 강동에서') >= 0 && sc200.desc.indexOf('손권은 강동') < 0 && Core.scenarioLord(sc200, 'sunquan') === 'sunce', 'v4.5 ② 200년 관도대전 설명 "손책은 강동에서" — 실제 군주 손책과 일치');
+      ok(sc220.desc.indexOf('조비의 위') >= 0 && sc220.desc.indexOf('조조의 위') < 0 && Core.scenarioLord(sc220, 'caocao') === 'caopi', 'v4.5 ② 220년 삼국정립 설명 "조비의 위" — 실제 군주 조비와 일치');
+      const descChecks = [
+        ['sunquan', /(손견|손책|손권)(은|는)?\s*강동/g], ['caocao', /(조조|조비)의 위/g], ['liubei', /(유비)의 촉/g],
+        ['dongzhuo', /(동탁|이각)(은|는)\s*(낙양|장안)/g], ['yuanshao', /원소(를|는|가)\s*(맹주|하북)/g], ['zhanglu', /장로(는|가)\s*아직\s*한중/g]
+      ];
+      const lordDescBad = [];
+      YG.SCENARIOS.forEach(function (sc) {
+        descChecks.forEach(function (dc) {
+          const fid = dc[0], realId = Core.scenarioLord(sc, fid), realName = realId && OFF[realId] ? OFF[realId].name : null;
+          let mm; dc[1].lastIndex = 0;
+          while ((mm = dc[1].exec(sc.desc || ''))) {
+            if (!realName || mm[0].indexOf(realName) < 0 && mm[1] !== realName) lordDescBad.push(sc.id + ':' + mm[0] + '≠' + (realName || '-'));
+          }
+        });
+      });
+      ok(lordDescBad.length === 0, 'v4.5 ② 전 7시나리오 설명 속 군주명(강동 손씨·위·촉·동탁/이각·원소·장로)이 실제 scenarioLord와 일치', lordDescBad.join(', '));
+
+      // ③ 관도대전(200년 1월) 장합·고람 = 원소군
+      Core.newGame('200', 'caocao');
+      const zh200 = S.officers.zhanghe, gl200 = S.officers.gaolan;
+      ok(zh200.lord === 'yuanshao' && zh200.status === 'faction' && gl200.lord === 'yuanshao' && gl200.status === 'faction' && Core.factionOfficers('yuanshao').indexOf('zhanghe') >= 0 && Core.factionOfficers('caocao').indexOf('zhanghe') < 0,
+        'v4.5 ③ 200년 1월 관도대전 장합(' + (YG.castleById[zh200.cityId] ? YG.castleById[zh200.cityId].name : '?') + ')·고람(' + (YG.castleById[gl200.cityId] ? YG.castleById[gl200.cityId].name : '?') + ') = 원소군 — 조조군 아님');
+      Core.newGame('208', 'liubei');
+      ok(S.officers.zhanghe.lord === 'caocao' && Core.factionOfficers('caocao').indexOf('zhanghe') >= 0 && Core.factionOfficers('yuanshao').indexOf('zhanghe') < 0, 'v4.5 ③ 208년 적벽대전 장합은 조조군 (관도 이후 항복 반영)');
+
+      // ④ 시나리오 제외(absent) 장수 전역 게이트 — 재야·주점·포로·감옥·마을 의뢰·의뢰 풀 전수 스캔
+      const gateBad = [];
+      YG.SCENARIOS.forEach(function (sc) {
+        Core.newGame(sc.id, sc.playable[0]);
+        const abs = sc.absent.filter(function (id) { return !!OFF[id]; });
+        abs.forEach(function (id) {
+          if (Core.wanderers().some(function (r) { return r.id === id; })) gateBad.push(sc.id + ':재야:' + OFF[id].name);
+          if (Core.tavernGuests().some(function (r) { return r.id === id; })) gateBad.push(sc.id + ':주점:' + OFF[id].name);
+          if (Core.prisoners().some(function (r) { return r.id === id; })) gateBad.push(sc.id + ':포로:' + OFF[id].name);
+          if (Core.jailList().some(function (r) { return r.id === id; })) gateBad.push(sc.id + ':감옥:' + OFF[id].name);
+          if (Core.isOfficerAvailable(id)) gateBad.push(sc.id + ':가용:' + OFF[id].name);
+          if (Core.isOfficerEligibleInScenario(id, sc)) gateBad.push(sc.id + ':게이트:' + OFF[id].name);
+        });
+        YG.CASTLES.forEach(function (c) {
+          Core.namedLeadersAtCastle(c.id).forEach(function (id) { if (sc.absent.indexOf(id) >= 0) gateBad.push(sc.id + ':지명:' + c.name + ':' + OFF[id].name); });
+          ['bandit', 'pirate', 'tribal'].forEach(function (t) {
+            Core.leaderPool(t, c.id).forEach(function (id) { if (sc.absent.indexOf(id) >= 0) gateBad.push(sc.id + ':풀:' + c.id + ':' + OFF[id].name); });
+          });
+        });
+      });
+      ok(gateBad.length === 0, 'v4.5 ④ 시나리오 7종 × 300명 제외(absent) 장수 — 재야·주점·포로·감옥·isOfficerAvailable·성 42곳 마을 의뢰 후보 전수 스캔 출현 0건', gateBad.slice(0, 6).join(','));
+      // 전 시나리오 × 전 플레이 가능 세력 × 6개월 의뢰 생성 전수 스캔
+      const reqBad = []; let reqScanned = 0, reqMonths = 6;
+      YG.SCENARIOS.forEach(function (sc) {
+        sc.playable.forEach(function (fid) {
+          Core.newGame(sc.id, fid);
+          for (let m = 0; m < reqMonths; m++) {
+            const tot = (sc.month - 1) + m;
+            S.month = (tot % 12) + 1; S.year = sc.year + Math.floor(tot / 12); S.monthIndex = m;
+            Core.generateRequests();
+            S.requests.forEach(function (r) {
+              reqScanned++;
+              const ids = [r.leaderId].concat((r.enemies || []).map(function (e) { return e.officerId; }));
+              ids.forEach(function (id) {
+                if (!id) return;
+                if (sc.absent.indexOf(id) >= 0) reqBad.push(sc.id + '/' + fid + ':' + (OFF[id] ? OFF[id].name : id));
+                else if (OFF[id] && !OFF[id].generic && !Core.isOfficerEligibleInScenario(id, sc)) reqBad.push(sc.id + ':비자격:' + OFF[id].name);
+              });
+              if (sc.id === '208' && r.leaderId === 'liaohua') reqBad.push('208:' + fid + ':요화');
+            });
+          }
+        });
+      });
+      ok(reqBad.length === 0, 'v4.5 ④ 시나리오 7종 × 전 세력 × ' + reqMonths + '개월 × 의뢰 3건(' + reqScanned + '건) 전수 스캔 — 제외 장수 두목·부하 출현 0건 (208년 신야 의뢰 요화 미등장 포함)', reqBad.slice(0, 6).join(','));
+      // 208년 요화 직접 검증
+      Core.newGame('208', 'caocao');
+      const subL = Core.subjugateLeader('liaohua'), hireL = Core.tryHireWanderer('liaohua'), hlT = Core.hireTavern('liaohua');
+      ok(!subL.ok && !hireL.ok && !hlT.ok && S.officers.liaohua.status === 'absent' && Core.isOfficerAvailable('liaohua') === false && Core.isOfficerEligibleInScenario('liaohua') === false && S.requests.every(function (r) { return r.leaderId !== 'liaohua'; }) && !Core.namedLeadersAtCastle('xinye').some(function (id) { return id === 'liaohua'; }),
+        'v4.5 ④ 208년 요화: 상태 absent · 토벌(subjugateLeader)/주점등용/재야등용 모두 거부 · isOfficerAvailable=false · 신야 의뢰 두목 아님');
+      // 예전 저장에 제외 장수가 재야·의뢰 두목으로 남아 있어도 로드 시 교체
+      Core.newGame('208', 'caocao');
+      S.officers.liaohua.status = 'free'; S.officers.liaohua.lord = null; S.officers.liaohua.cityId = 'xinye'; S.officers.liaohua.castle = 'xinye';
+      if (S.requests[0]) { S.requests[0].leaderId = 'liaohua'; S.requests[0].leaderName = '요화'; S.requests[0].named = true; if (S.requests[0].enemies && S.requests[0].enemies[0]) S.requests[0].enemies[0].officerId = 'liaohua'; }
+      const badRaw = JSON.stringify(S);
+      const okSan = Core.loadFromRaw(badRaw, { allowMissing: true });
+      ok(okSan && S.requests.every(function (r) { return r.leaderId !== 'liaohua'; }) && !Core.wanderers().some(function (r) { return r.id === 'liaohua'; }) && !Core.namedLeadersAtCastle('xinye').some(function (id) { return id === 'liaohua'; }),
+        'v4.5 ④ (방어) 예전 저장에 제외 장수가 재야/의뢰 두목으로 남아 있어도 로드 시 의뢰는 무명 장수로 교체되고 재야 목록에서 제외');
+
+      // ⑤ v4.2 형식 저장(장수 223명 · v4.3 추가 77명 키 없음) 호환 — 아이템·장비·도구·전환서·금화·성·아군 보존
+      Core.newGame('194', 'caocao');
+      S.gold = 4321; Core.addItem('c_convert', 1); Core.addItem('u_heal', 4); Core.addItem('w2_iron', 1); Core.addItem('u_book', 1);
+      Core.equipItem('caocao', 'weapon', 'w2_iron');
+      S.officers.caocao.tools[0] = { id: 'u_heal', n: 1 };
+      S.officers.xiahoudun.lv = 12; S.officers.xiahoudun.exp = 340;
+      const keepGold = S.gold, keepInv = JSON.stringify(S.inventory), keepEq = JSON.stringify(S.officers.caocao.equip), keepTools = JSON.stringify(S.officers.caocao.tools);
+      const keepOwn = Object.keys(S.castles).map(function (c) { return S.castles[c].owner; }).join(',');
+      const keepPlayers = Core.playerOfficers().map(function (r) { return r.id; }).sort().join(',');
+      const old = JSON.parse(JSON.stringify(S));
+      (YG.V43_ADDED || []).forEach(function (id) { delete old.officers[id]; });
+      delete old.autoSavedAt; delete old.savedAt;
+      const oldN = Object.keys(old.officers).length;
+      const l42 = Core.loadFromRaw(JSON.stringify(old), { allowMissing: true });
+      ok(l42 && S.gold === keepGold && JSON.stringify(S.inventory) === keepInv && JSON.stringify(S.officers.caocao.equip) === keepEq && JSON.stringify(S.officers.caocao.tools) === keepTools && S.officers.xiahoudun.lv === 12 && Object.keys(S.castles).map(function (c) { return S.castles[c].owner; }).join(',') === keepOwn,
+        'v4.5 ⑤ v4.2 형식 저장(' + oldN + '명 · v4.3 신규 77명 키 없음) 로드 오류 0 — 금화 ' + S.gold + ' · 아이템 ' + Object.keys(S.inventory).length + '종(u_heal ' + Core.invCount('u_heal') + '·c_convert ' + Core.invCount('c_convert') + ') · 장비/도구/금화/성 보존');
+      ok(keepPlayers.split(',').every(function (id) { return S.officers[id] && S.officers[id].status === 'player'; }) && YG.OFFICER_IDS.every(function (id) { return !!S.officers[id]; }),
+        'v4.5 ⑤ v4.2 저장의 아군 장수 ' + keepPlayers.split(',').length + '명 전원 보존 + 신규 77명 보충 → 장수 ' + YG.OFFICER_IDS.length + '명 전부 존재');
+      ok(S.lords.sunquan === 'sunce' && Core.factionName('sunquan') === '손책군', 'v4.5 ⑤ v4.2 194년 저장의 낡은 군주(손권)를 역사 군주 손책으로 이행 (' + Core.factionName('sunquan') + ')');
     }
     if (backup) {
       (S && S.genericIds ? S.genericIds : []).forEach(function (gid) { if (backupGen.indexOf(gid) < 0) delete OFF[gid]; });

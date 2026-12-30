@@ -1927,3 +1927,149 @@ html[data-orient="portrait"] .town-wrap{flex-direction:column}
 .town-main{flex:1 1 auto;min-height:0}
 .town-stage{flex:1 1 auto;min-height:0}
 .bt3-menu{position:fixed;right:4px;top:calc(34px + env(safe-area-inset-top,0));z-index:60}
+
+/* ============================================================
+   v4.5 — 세로 뷰포트에서 켠 가로 모드(좁은 가로) 대응 · 지도 라벨 · 전투 줌
+   ============================================================ */
+/* 지도 라벨: 알약 배경·가독성 보강 + 겹침 해소(JS가 translate 오프셋 부여) */
+.node-lb{background:rgba(6,12,22,.88);box-shadow:0 1px 4px rgba(0,0,0,.55);pointer-events:none;will-change:transform}
+.node-garr{will-change:transform}
+
+/* v4.5 — 지도 라벨을 겹치게 두는 대신 비키거나(translate) 숨긴다 */
+#map-nodes .node.lb-off .node-lb,#map-nodes .node.lb-off .node-garr{visibility:hidden}
+#map-nodes .node.lb-nogarr .node-garr{display:none}
+
+#map-nodes.map-fitall .node-garr{display:none}
+#map-nodes.map-fitall .node-lb b{font-size:12.5px}
+#map-nodes.map-fitall .node-lb{padding:0 3px;border-radius:4px}
+
+/* 세로(좁은 가로 토글) — 2단 레이아웃을 유지하되 오른쪽 패널을 비율로 줄여 잘림·찌그러짐 방지 */
+@media (max-width:600px){
+  html[data-orient="landscape"] .screen{overflow:hidden}
+  /* 타이틀 */
+  html[data-orient="landscape"] .title-inner{column-gap:10px;padding:4px 8px}
+  html[data-orient="landscape"] .title-seal{font-size:30px;white-space:nowrap}
+  html[data-orient="landscape"] .title-main{font-size:21px;white-space:nowrap}
+  html[data-orient="landscape"] .title-sub{display:none}
+  html[data-orient="landscape"] .title-menu{gap:4px}
+  html[data-orient="landscape"] .title-menu .btn{flex:1 1 46%;min-height:34px;font-size:12.5px;padding:4px 5px;white-space:nowrap}
+  html[data-orient="landscape"] .title-menu .btn.big{min-height:38px;font-size:14px}
+  /* 시나리오·군주 선택 */
+  html[data-orient="landscape"] .sc-list{grid-template-columns:1fr}
+  html[data-orient="landscape"] .fac-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[data-orient="landscape"] .sc-card,html[data-orient="landscape"] .fac-card{min-width:0}
+  html[data-orient="landscape"] .sc-info p{-webkit-line-clamp:2}
+  html[data-orient="landscape"] .fc-head b{font-size:13.5px}
+  html[data-orient="landscape"] .fc-port{height:44px}
+  /* 월드맵 */
+  html[data-orient="landscape"] .map-area{min-width:0}
+  html[data-orient="landscape"] .map-side{flex:0 0 44%;width:44%;min-width:0;padding:4px;gap:4px}
+  html[data-orient="landscape"] .map-legend{padding:2px 5px;gap:2px 5px;max-height:none}
+  html[data-orient="landscape"] .map-actions{gap:3px}
+  html[data-orient="landscape"] .act-btn{min-height:46px;padding:3px 2px;flex-direction:column;gap:0}
+  html[data-orient="landscape"] .act-btn .act-ico{font-size:17px}
+  html[data-orient="landscape"] .act-btn .act-lb{font-size:12.5px}
+  html[data-orient="landscape"] .act-btn.next{min-height:36px;flex-direction:row;gap:4px}
+  /* 마을 */
+  html[data-orient="landscape"] .town-main{min-width:0}
+  html[data-orient="landscape"] .town-top{flex-wrap:nowrap;gap:4px;overflow:hidden}
+  html[data-orient="landscape"] .town-top .town-name{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}
+  html[data-orient="landscape"] .town-top .town-dev{flex:0 0 auto;font-size:12.5px;padding:0 4px;white-space:nowrap}
+  html[data-orient="landscape"] .town-top .btn.sm{padding:4px 5px;font-size:12.5px;min-height:30px;white-space:nowrap;flex:0 0 auto}
+  html[data-orient="landscape"] .town-side{flex:0 0 44%;width:44%;min-width:0;padding:4px;gap:4px}
+  html[data-orient="landscape"] .ts-port{height:54px}
+  html[data-orient="landscape"] .ts-name{font-size:13px}
+  html[data-orient="landscape"] .ts-rows{gap:2px}
+  html[data-orient="landscape"] .ts-rows div{padding:1px 5px;font-size:12.5px}
+  html[data-orient="landscape"] .ts-btn{min-height:30px;font-size:12.5px}
+  /* 전투: 오른쪽 HUD 44% */
+  html[data-orient="landscape"] .bt3-mm{right:3px;top:3px;width:44%;padding:3px 4px;gap:3px}
+  html[data-orient="landscape"] #bt-mini-canvas{width:64px;height:40px}
+  html[data-orient="landscape"] .bt3-ti .ti-name{font-size:12.5px}
+  html[data-orient="landscape"] .bt3-ti .ti-sub{font-size:12.5px}
+  html[data-orient="landscape"] .bt3-card{right:3px;top:58px;width:44%;padding:3px 4px;gap:4px}
+  html[data-orient="landscape"] .bt3-card.mini{width:44%;max-width:none}
+  html[data-orient="landscape"] .bt3-hud > .bt3-hint,html[data-orient="landscape"] .bt3-hud > .bt3-log{display:none}
+  html[data-orient="landscape"] .bt3-actions{right:3px;bottom:3px;width:44%;padding:3px 4px;gap:3px}
+  html[data-orient="landscape"] .bt3-actions .btn{min-height:30px;padding:3px 5px;font-size:12.5px}
+  html[data-orient="landscape"] .bt3-actions .strat-list{max-height:80px}
+  html[data-orient="landscape"] .bt3-cancelwrap{right:3px;width:44%;bottom:64px}
+  html[data-orient="landscape"] .bt3-botdock{right:3px}
+  html[data-orient="landscape"] .bt3-zoom{left:3px;bottom:3px}
+  html[data-orient="landscape"] .bt3-menu{min-width:150px;max-width:calc(100vw - 8px)}
+}
+/* 전투 세로 줌 버튼: JS가 하단 바 높이에 맞춰 bottom을 밀어 올린다(기본값은 바 위 안전 여백) */
+html[data-orient="portrait"] .bt3-zoom{bottom:78px}
+html[data-orient="portrait"] .bt3-zoom button{pointer-events:auto}
+
+/* v4.5 — 세로 뷰포트에서 켠 좁은 가로: 전투 HUD를 세로와 같은 1단 배치로 (오른쪽 패널 찌그러짐 방지) */
+@media (max-width:600px){
+html[data-orient="landscape"] .bt3-mm{left:5px;top:5px;padding:3px 5px;gap:4px;border-radius:8px;max-width:calc(100vw - 10px)}
+html[data-orient="landscape"] #bt-mini-canvas{width:84px;height:52px}
+html[data-orient="landscape"] .bt3-ti{width:66px}
+html[data-orient="landscape"] .bt3-ti .ti-name{font-size:13px}
+html[data-orient="landscape"] .bt3-card{top:66px;left:5px;right:auto;width:calc(100vw - 10px);max-width:246px;padding:4px 5px;gap:5px;border-radius:8px;align-items:center}
+html[data-orient="landscape"] .bt3-port{width:38px;height:48px;flex:0 0 38px;overflow:hidden;border-radius:5px}
+html[data-orient="landscape"] .bt3-chead b{font-size:13.5px}
+html[data-orient="landscape"] .bt3-gauge .gl{width:20px}
+html[data-orient="landscape"] .bt3-gauge b{width:40px;font-size:12.5px}
+html[data-orient="landscape"] .bt3-bar{height:4.5px;border-radius:3px}
+html[data-orient="landscape"] .bt3-hint{left:auto;right:5px;top:5px;transform:none;max-width:calc(100vw - 190px);text-align:left;padding:3px 8px;white-space:normal;overflow:hidden;font-size:12.5px;line-height:1.2}
+html[data-orient="landscape"] .bt3-log{left:5px;bottom:62px;max-width:calc(100vw - 58px);font-size:12.5px}
+html[data-orient="landscape"] .bt3-actions{left:50%;bottom:6px;transform:translateX(-50%);max-width:calc(100vw - 10px);padding:4px 5px;gap:4px;border-radius:11px}
+html[data-orient="landscape"] .bt3-actions .btn{min-height:36px;padding:4px 8px;font-size:12.5px}
+html[data-orient="landscape"] .bt3-zoom{right:4px;bottom:62px;gap:4px;flex-direction:row;flex-wrap:wrap;max-width:46px;justify-content:flex-end}
+html[data-orient="landscape"] .bt3-cancelwrap{left:5px;right:5px;bottom:56px;transform:none}
+html[data-orient="landscape"] .bt3-botdock{bottom:6px}
+html[data-orient="landscape"] .bt3-actions .strat-list{max-height:24dvh;overflow-y:auto}
+html[data-orient="landscape"] .town-wrap{flex-direction:column}
+html[data-orient="landscape"] .bt3-zoom{bottom:78px}
+html[data-orient="landscape"] .bt3-zoom button{pointer-events:auto}
+
+  html[data-orient="landscape"] .bt3-actions{left:50%;right:auto;bottom:6px;transform:translateX(-50%);width:auto;max-width:calc(100vw - 10px)}
+  html[data-orient="landscape"] .bt3-card.mini{max-width:246px}
+  html[data-orient="landscape"] .bt3-hud > .bt3-hint{display:none}
+  html[data-orient="landscape"] .bt3-hud > .bt3-log{display:none}
+}
+
+/* v4.5 — 전투 장수 카드: 좁은 카드에서도 '병력·MP·사기·경험치' 라벨이 세로로 찌그러지지 않게 */
+html[data-orient="portrait"] .bt3-gauge{gap:4px}
+html[data-orient="portrait"] .bt3-gauge .gl{width:34px;flex:0 0 34px;white-space:nowrap;overflow:hidden;text-overflow:clip}
+html[data-orient="portrait"] .bt3-gauge b{width:46px;flex:0 0 46px;text-align:right;white-space:nowrap}
+html[data-orient="portrait"] .bt3-stats{gap:2px 6px}
+html[data-orient="portrait"] .bt3-stats span,html[data-orient="portrait"] .bt3-stats b{white-space:nowrap}
+@media (max-width:600px){
+  html[data-orient="landscape"] .bt3-gauge{gap:4px}
+  html[data-orient="landscape"] .bt3-gauge .gl{width:34px;flex:0 0 34px;white-space:nowrap}
+  html[data-orient="landscape"] .bt3-gauge b{width:46px;flex:0 0 46px;text-align:right;white-space:nowrap}
+  html[data-orient="landscape"] .bt3-stats{gap:2px 6px}
+  html[data-orient="landscape"] .bt3-stats span,html[data-orient="landscape"] .bt3-stats b{white-space:nowrap}
+  html[data-orient="landscape"] .bt3-mm{right:auto;top:3px;width:auto;max-width:calc(100vw - 10px)}
+}
+
+/* v4.5 — 좁은 가로(폭 600 미만) 마을 상단: 성 이름이 잘리지 않게 개발도 칩을 접고 이름에 폭을 준다 */
+@media (max-width:600px){
+  html[data-orient="landscape"] .town-top{gap:3px}
+  html[data-orient="landscape"] .town-top .town-dev{display:none}
+  html[data-orient="landscape"] .town-top .town-name{flex:1 1 auto;min-width:64px;font-size:13.5px}
+  html[data-orient="landscape"] .town-top .btn.sm{flex:0 0 auto;padding:3px 5px;min-height:28px;font-size:12px}
+}
+
+/* v4.5 — 세로 전투 줌 칩: '전체' 글자가 잘리지 않게 폭을 늘린다 */
+html[data-orient="portrait"] .bt3-zoom{max-width:70px}
+html[data-orient="portrait"] .bt3-zoom button.small{width:auto;min-width:34px;padding:0 7px;white-space:nowrap}
+@media (max-width:600px){
+  html[data-orient="landscape"] .bt3-zoom{max-width:70px}
+  html[data-orient="landscape"] .bt3-zoom button.small{width:auto;min-width:34px;padding:0 7px;white-space:nowrap}
+}
+
+/* v4.5 — 취소·철회 바 컨테이너는 클릭을 통과시키고 버튼만 받는다(뒤의 줌 버튼 가림 방지) */
+.bt3-cancelwrap{pointer-events:none}
+.bt3-cancelwrap > *{pointer-events:auto}
+
+/* v4.5 — 좁은 가로 전투: 취소 버튼과 겹치지 않게 줌 칩을 오른쪽으로 */
+@media (max-width:600px){
+  html[data-orient="landscape"] .bt3-zoom{left:auto;right:4px}
+  html[data-orient="landscape"] .bt3-cancelwrap{left:5px;right:auto;width:auto;bottom:56px}
+  html[data-orient="landscape"] .bt3-cancelwrap .cw-btn{font-size:12.5px;padding:7px 10px;min-height:38px}
+}

@@ -108,7 +108,7 @@
     requestAnimationFrame(function () {
       UI.reflow();
       if (UI._repaginate) { try { UI._repaginate(); } catch (e) { } }
-      if (curScreen === 'map') { try { fitMap(); } catch (e) { } }
+      if (curScreen === 'map') { mapBase = null; UI._mapCenterPending = true; try { fitMap(); } catch (e) { } }
       if (curScreen === 'scenario') { try { if (chosenScenario) chooseScenario(chosenScenario.id); else renderScenarios(); } catch (e) { } }
     });
   };
@@ -204,21 +204,43 @@
     const pager = makePager(rootEl.querySelector('.pg-list'), rootEl.querySelector('.pg-view'), {
       infoEl: rootEl.querySelector('.pg-info'), prevEl: rootEl.querySelector('[data-pg="prev"]'), nextEl: rootEl.querySelector('[data-pg="next"]'), navEl: rootEl.querySelector('.pg-nav')
     });
+    rootEl._pagerRef = pager;   // v4.5 — 페이지 넘김 클릭을 소유 컨테이너별로 찾기 위한 참조
     UI._pager = pager;
     if (opts.page) pager.page = opts.page;
     pager.render();
     return { body: body, root: rootEl, pager: pager };
   }
   UI.openPaged = openPaged;
+  // v4.5 — 페이지 넘김(◀ ▶)은 모달(#modal-frame)뿐 아니라 시나리오·군주 선택(#sc-grid·#fac-grid)에도 있다.
+  //   기존에는 #modal-frame에만 위임 리스너가 붙어 있어 세로 모드 시나리오/군주 목록의 ▶ 클릭이 먹지 않았다.
+  //   문서 단위 위임으로 모든 페이저(.pg-root·#sc-grid·#fac-grid)를 한 곳에서 처리한다.
   function bindPagerDelegation() {
-    const frame = $('#modal-frame');
-    if (!frame || frame._pgBound) return;
-    frame._pgBound = 1;
-    frame.addEventListener('click', function (ev) {
+    if (document._pgBound) return;
+    document._pgBound = 1;
+    document.addEventListener('click', function (ev) {
       const pg = ev.target.closest ? ev.target.closest('[data-pg]') : null;
-      if (pg && UI._pager && !pg.disabled) { ev.preventDefault(); ev.stopPropagation(); UI._pager.step(pg.dataset.pg === 'next' ? 1 : -1); }
+      if (!pg || pg.disabled) return;
+      const host = pg.closest('.pg-root, #sc-grid, #fac-grid');
+      const p = host && host._pagerRef;
+      if (!p) return;
+      ev.preventDefault(); ev.stopPropagation();
+      p.step(pg.dataset.pg === 'next' ? 1 : -1);
     }, true);
   }
+  // v4.5 — 화면 방향·크기 변경 시 현재 보이는 페이저를 다시 잽는다(기존에는 미정의 함수라 호출되지 않았다)
+  UI._repaginate = function () {
+    try {
+      const ov = $('#ov-modal');
+      if (ov && ov.classList.contains('on')) {
+        const rootEl = document.querySelector('#modal-frame .pg-root');
+        if (rootEl && rootEl._pagerRef) { rootEl._pagerRef.render(); return; }
+      }
+      if (curScreen === 'scenario') {
+        const g = chosenScenario ? $('#fac-grid') : $('#sc-grid');
+        if (g && g._pagerRef) g._pagerRef.render();
+      }
+    } catch (e) { }
+  };
 
   // ---------- 타이틀 ----------
   function renderTitle() {
@@ -230,7 +252,8 @@
       try {
         const sc = YG.scenarioById[raw.scenarioId];
         const fn = sc ? C.scenarioFactionName(sc, raw.playerFaction) : '';
-        info.textContent = '저장된 기록 · ' + (sc ? sc.name : '') + ' ' + raw.year + '년 ' + raw.month + '월 · ' + fn;
+        const slot = C.latestSlot ? C.latestSlot() : 'manual';
+        info.textContent = (slot === 'auto' ? '자동 저장 · ' : '저장된 기록 · ') + (sc ? sc.name : '') + ' ' + raw.year + '년 ' + raw.month + '월 · ' + fn;
       } catch (e) { info.textContent = ''; }
     } else info.textContent = '저장된 기록이 없습니다';
     syncSoundButtons();
@@ -340,6 +363,7 @@
     const pager = makePager(g.querySelector('.pg-list'), g.querySelector('.pg-view'), {
       infoEl: g.querySelector('.pg-info'), prevEl: g.querySelector('[data-pg="prev"]'), nextEl: g.querySelector('[data-pg="next"]'), navEl: g.querySelector('.pg-nav')
     });
+    g._pagerRef = pager;   // v4.5 — 문서 위임 클릭이 이 컨테이너의 페이저를 찾도록
     UI._pager = pager; pager.render();
   }
   function chooseScenario(id) {
@@ -371,10 +395,12 @@
     const pager = makePager(g.querySelector('.pg-list'), g.querySelector('.pg-view'), {
       infoEl: g.querySelector('.pg-info'), prevEl: g.querySelector('[data-pg="prev"]'), nextEl: g.querySelector('[data-pg="next"]'), navEl: g.querySelector('.pg-nav')
     });
+    g._pagerRef = pager;   // v4.5 — 문서 위임 클릭이 이 컨테이너의 페이저를 찾도록
     UI._pager = pager; pager.render();
   }
   function startGame(scId, fid) {
     C.newGame(scId, fid);
+    if (C.autosave) C.autosave();   // v4.5 — 새 게임 시작 즉시 자동 저장(이어하기 활성화)
     const sc = C.scenario();
     UI.showScreen('map'); renderMap();
     UI.toast('「' + sc.name + '」 ' + C.factionName(fid) + ' — ' + sc.year + '년 ' + sc.month + '월(' + C.season().name + '), 천하에 깃발을 올린다!');
@@ -384,19 +410,112 @@
   // ---------- 중국지도 (42성 · 확대/축소/드래그/스크롤) ----------
   const MAP_SQ = { imgW: 1080, imgH: 1088, coreX: 0, img: 'assets/map-bg.jpg' };
   let mapZoom = 1;
+  let mapBase = null;   // v4.5 — 'fill'(세로: 화면 꽉 채우고 가로 스크롤) | 'all'(전체 보기)
   function mapGeom() { return MAP_SQ; }
+  function isPortraitOrient() { return (document.documentElement.getAttribute('data-orient') || 'portrait') === 'portrait'; }
+  function mapBaseMode() {
+    if (mapBase) return mapBase;
+    // v4.5 — 세로(폰은 화면)·세로 뷰포트에서 켠 좁은 가로·휴대폰 가로는 지도를 화면에 꽉 채우고(스크롤로 이동),
+    //   큰 화면(태블릿·데스크톱)은 전장 전체가 한눈에 들어오게 맞춘다.
+    const w = root.innerWidth || 999, h = root.innerHeight || 999;
+    const fillable = isPortraitOrient() || w < 600 || (w < 960 && h < 560);
+    return fillable ? 'fill' : 'all';
+  }
   function fitMap() {
     const area = $('#map-area'), stage = $('#map-stage'); if (!area || !stage) return;
     const w = area.clientWidth, h = area.clientHeight; if (!w || !h) return;
     const g = mapGeom();
-    const sc0 = Math.min(w / g.imgW, h / g.imgH);
+    const contain = Math.min(w / g.imgW, h / g.imgH);
+    const cover = Math.max(w / g.imgW, h / g.imgH);
+    const fill = mapBaseMode() === 'fill' && cover > contain + 1e-6;
+    const sc0 = fill ? cover : contain;
     const sc = sc0 * mapZoom;
     const sw = Math.round(g.imgW * sc), sh = Math.round(g.imgH * sc);
     stage.style.width = sw + 'px'; stage.style.height = sh + 'px';
-    if (sw <= w + 1) { stage.style.left = ((w - sw) / 2) + 'px'; stage.style.top = ((h - sh) / 2) + 'px'; }
-    else { stage.style.left = '0px'; stage.style.top = '0px'; }
+    if (sw <= w + 1) stage.style.left = ((w - sw) / 2) + 'px'; else stage.style.left = '0px';
+    if (sh <= h + 1) stage.style.top = ((h - sh) / 2) + 'px'; else stage.style.top = '0px';
+    const nodesEl = $('#map-nodes'); if (nodesEl) nodesEl.classList.toggle('map-fitall', !fill);
     const zl = $('#map-zoom-label'); if (zl) zl.textContent = Math.round(mapZoom * 100) + '%';
+    if (UI._mapCenterPending) { UI._mapCenterPending = false; centerMapOnBase(); }
+    scheduleMapLabels();
   }
+  // v4.5 — 세로 '꽉 채우기'에서는 지도가 화면보다 넓어 가로 스크롤이 생긴다. 처음엔 내 수도(없으면 중원)가 보이게 가운데로 맞춘다.
+  function centerMapOnBase() {
+    const area = $('#map-area'), stage = $('#map-stage'); if (!area || !stage) return;
+    const w = area.clientWidth, h = area.clientHeight;
+    const sw = stage.offsetWidth, sh = stage.offsetHeight;
+    if (sw <= w + 1) area.scrollLeft = 0; else area.scrollLeft = Math.max(0, Math.round((sw - w) / 2));
+    if (sh <= h + 1) area.scrollTop = 0; else area.scrollTop = Math.max(0, Math.round((sh - h) / 2));
+  }
+  // v4.5 — 도시 라벨(이름표) 겹침 해소: 우선순위(내 성 → 공격 가능 인접 적성 → 큰 성)대로 배치하면서
+  //   이미 놓인 라벨과 겹치면 작은 오프셋(위·아래·좌·우)으로 비켜 놓는다.
+  let mapLabelRaf = 0;
+  function scheduleMapLabels() { if (mapLabelRaf) return; mapLabelRaf = requestAnimationFrame(function () { mapLabelRaf = 0; layoutMapLabels(); }); }
+  function layoutMapLabels() {
+    const nodesEl = $('#map-nodes'), stage = $('#map-stage'); if (!nodesEl || !stage) return 0;
+    const nodes = Array.prototype.slice.call(nodesEl.querySelectorAll('.node')); if (!nodes.length) return 0;
+    const sr = stage.getBoundingClientRect(); if (!sr.width) return 0;
+    const list = [];
+    nodes.forEach(function (n, i) {
+      const lb = n.querySelector('.node-lb'), garr = n.querySelector('.node-garr');
+      if (lb) lb.style.transform = ''; if (garr) garr.style.transform = '';
+      if (!lb) return;
+      list.push({ n: n, lb: lb, garr: garr, i: i });
+    });
+    // 기준 박스 측정(오프셋 적용 전)
+    list.forEach(function (it) {
+      const rs = [];
+      if (it.lb) rs.push(it.lb.getBoundingClientRect());
+      if (it.garr && it.garr.offsetParent) rs.push(it.garr.getBoundingClientRect());
+      let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+      rs.forEach(function (q) { l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); });
+      it.box = { l: l - sr.left, t: t - sr.top, r: r - sr.left, b: b - sr.top };
+    });
+    list.sort(function (a, b) { return ((+a.n.dataset.pri || 30) - (+b.n.dataset.pri || 30)) || (a.i - b.i); });
+    // v4.5 — 다른 성의 아이콘(성 그림)도 피한다: 이름표가 이웃 성을 가리면 어느 성인지 알 수 없다
+    const icons = nodes.map(function (n) { const ic = n.querySelector('.node-ic'); if (!ic) return null; const q = ic.getBoundingClientRect(); return { n: n, l: q.left - sr.left - 2, t: q.top - sr.top - 2, r: q.right - sr.left + 2, b: q.bottom - sr.top + 2 }; }).filter(Boolean);
+    const placed = [];
+    const hit = function (a, b) { return a.l < b.r - 0.5 && a.r > b.l + 0.5 && a.t < b.b - 0.5 && a.b > b.t + 0.5; };
+    const cands = [[0, 0], [0, -15], [0, 15], [-14, 0], [14, 0], [-14, -15], [14, -15], [-14, 15], [14, 15], [0, -28], [0, 28], [-28, 0], [28, 0], [-28, -28], [28, -28], [-28, 28], [28, 28], [0, -42], [0, 42], [-42, 0], [42, 0], [-42, -42], [42, -42], [-42, 42], [42, 42], [0, -58], [0, 58], [-58, 0], [58, 0]];
+    let collisions = 0, hidden = 0;
+    list.forEach(function (it) {
+      let chosen = null;
+      for (let ci = 0; ci < cands.length; ci++) {
+        const dx = cands[ci][0], dy = cands[ci][1];
+        const bx = { l: it.box.l + dx, t: it.box.t + dy, r: it.box.r + dx, b: it.box.b + dy };
+        if (placed.some(function (p) { return hit(bx, p); })) continue;
+        if (icons.some(function (ic) { return ic.n !== it.n && hit(bx, ic); })) continue;
+        chosen = cands[ci]; break;
+      }
+      if (!chosen) {
+        // v4.5 — 이름표가 다 들어갈 자리가 없으면 ①주둔 배지를 접어 이름만 남기고 ②그래도 안 되면 이름표를 숨긴다(성 정보는 눌러서 확인)
+        it.n.classList.add('lb-nogarr');
+        const q = it.lb.getBoundingClientRect();
+        const bx0 = { l: q.left - sr.left, t: q.top - sr.top, r: q.right - sr.left, b: q.bottom - sr.top };
+        for (let ci = 0; ci < cands.length; ci++) {
+          const dx = cands[ci][0], dy = cands[ci][1];
+          const bx = { l: bx0.l + dx, t: bx0.t + dy, r: bx0.r + dx, b: bx0.b + dy };
+          if (placed.some(function (p) { return hit(bx, p); })) continue;
+          if (icons.some(function (ic) { return ic.n !== it.n && hit(bx, ic); })) continue;
+          chosen = cands[ci]; it.box = bx0; break;
+        }
+        if (!chosen) {
+          it.n.classList.add('lb-off');
+          hidden++; collisions++;
+          return;
+        }
+      }
+      it.n.classList.remove('lb-off');
+      const tr = (chosen[0] || chosen[1]) ? ('translate(' + chosen[0] + 'px,' + chosen[1] + 'px)') : '';
+      it.lb.style.transform = tr;
+      if (it.garr) it.garr.style.transform = tr;
+      placed.push({ l: it.box.l + chosen[0], t: it.box.t + chosen[1], r: it.box.r + chosen[0], b: it.box.b + chosen[1] });
+    });
+    UI._mapLabelHidden = hidden;
+    UI._mapLabelCollisions = collisions;
+    return collisions;
+  }
+  UI.layoutMapLabels = layoutMapLabels;
   function setMapZoom(z, cx, cy) {
     const area = $('#map-area'); if (!area) return;
     const old = mapZoom;
@@ -408,8 +527,17 @@
       area.scrollTop = Math.max(0, (area.scrollTop + area.clientHeight / 2) * ratio - area.clientHeight / 2);
     }
   }
-  UI.mapZoom = function (dir) { setMapZoom(mapZoom + (dir > 0 ? 0.35 : -0.35)); };
-  UI.mapFit = function () { setMapZoom(1); };
+  UI.mapZoom = function (dir) {
+    if (dir > 0) {
+      if (mapBaseMode() === 'all' && isPortraitOrient()) { mapBase = 'fill'; mapZoom = 1; UI._mapCenterPending = true; }
+      else setMapZoom(mapZoom + 0.35);
+    } else {
+      if (mapZoom <= 1 && mapBaseMode() === 'fill') { mapBase = 'all'; mapZoom = 1; }
+      else setMapZoom(mapZoom - 0.35);
+    }
+    fitMap();
+  };
+  UI.mapFit = function () { mapBase = 'all'; mapZoom = 1; fitMap(); };
   window.addEventListener('resize', function () { if (curScreen === 'map') fitMap(); });
   if (root.ResizeObserver) {
     const ro = new ResizeObserver(function () { if (curScreen === 'map') fitMap(); });
@@ -436,6 +564,7 @@
     const rqc = $('#req-count'); if (rqc) { rqc.textContent = S.requests.length; rqc.style.display = S.requests.length ? '' : 'none'; }
     const scr = $('#screen-map'); if (scr) scr.dataset.season = sea.id;
     if (YG.BGM && curScreen === 'map') YG.BGM.play(YG.BGM.trackForSeason(S.month));
+    UI._mapCenterPending = true;
     fitMap();
     renderMapContent();
     // 적 침공 대기 중이면 수비 출진 안내 (렌더 후 한 번)
@@ -459,17 +588,22 @@
       });
     });
     $('#map-roads').innerHTML = roads;
+    const atkPri = {};
+    C.playerCastles().forEach(function (mc) { mc.adj.forEach(function (aid) { if (S.castles[aid].owner !== S.playerFaction) atkPri[aid] = 1; }); });
     $('#map-nodes').innerHTML = YG.CASTLES.map(function (c) {
       const cs = S.castles[c.id], F = YG.FACTIONS[cs.owner], mine = cs.owner === S.playerFaction;
       const sz = YG.SIZES[c.size];
       const lx = (g.coreX + c.x / 100 * W_MAP) / g.imgW * 100, ly = c.y;
       const garrIds = C.castleGarrison(c.id), gn = garrIds.length;
-      return '<button class="node size-' + sz.rank + (mine ? ' mine' : '') + '" style="left:' + lx.toFixed(3) + '%;top:' + ly + '%;--fc:' + F.color + '" data-castle="' + c.id + '" aria-label="' + c.name + ' ' + c.size + ' 주둔 ' + gn + '명' + (gn ? ' ' + garrIds.map(function (x) { return OFF[x].name; }).join(' ') : '') + '">' +
+      // v4.5 — 라벨 겹침 해소 우선순위: 내 성(0) → 공격 가능한 인접 적성(10) → 그 외(20~), 같은 순위면 큰 성이 먼저
+      const pri = mine ? 0 : ((atkPri[c.id] ? 10 : 20) + (5 - sz.rank));
+      return '<button class="node size-' + sz.rank + (mine ? ' mine' : '') + '" data-castle="' + c.id + '" data-pri="' + pri + '" style="left:' + lx.toFixed(3) + '%;top:' + ly + '%;--fc:' + F.color + '" aria-label="' + c.name + ' ' + c.size + ' 주둔 ' + gn + '명' + (gn ? ' ' + garrIds.map(function (x) { return OFF[x].name; }).join(' ') : '') + '">' +
         '<span class="node-glow"></span><span class="node-ic">' + YGArt.castleSVG(F.color, { id: c.id, size: sz.rank }) + '</span>' +
         '<span class="node-badge" style="--sc:' + sz.color + '">' + sz.badge + '</span>' +
         '<span class="node-lb"><b>' + c.name + '</b></span>' +
         '<span class="node-garr' + (gn ? '' : ' zero') + '" style="--fc:' + F.color + '">주둔 ' + gn + '</span></button>';
     }).join('');
+    scheduleMapLabels();
     const present = {}; YG.CASTLES.forEach(function (c) { present[S.castles[c.id].owner] = 1; });
     const myF = C.factionName(S.playerFaction);
     $('#map-legend').innerHTML = '<div class="lg-title">' + C.scenario().name + ' · <b>' + myF + '</b> · ' + C.scenario().year + '년 시작</div><div class="lg-items">' + Object.keys(present).sort(function (a, b) { return (b === S.playerFaction ? 1 : 0) - (a === S.playerFaction ? 1 : 0); }).map(function (f) {
@@ -728,6 +862,7 @@
       if (s2) {
         const r = C.sellItem(s2.dataset.sell, townCastle);
         if (!r.ok) { UI.toast(r.why); return; }
+        if (C.autosave) C.autosave();
         C.sfx('coin'); UI.toast(ITEMS[s2.dataset.sell].name + ' 판매 +' + r.price + '금화'); renderTown(); openShop(kind, 'sell'); return;
       }
     });
@@ -744,6 +879,7 @@
     if (it.cat === 'weapon' || it.cat === 'armor' || it.cat === 'acc') { openGearTargetPicker(itemId, kind); return; }
     const r = C.buyItem(itemId, townCastle, null);
     if (!r.ok) { UI.toast(r.why); return; }
+    if (C.autosave) C.autosave();
     C.sfx('coin');
     UI.toast(it.name + '을(를) 구매했습니다. (창고 보유 ' + C.invCount(itemId) + '개 · ' + actionNote(r) + ')');
     renderTown(); openShop(kind);
@@ -769,6 +905,7 @@
       const p = ev.target.closest('[data-tool-to]'); if (!p) return;
       const r = C.buyItem(itemId, townCastle, p.dataset.toolTo);
       if (!r.ok) { UI.toast(r.why); return; }
+      if (C.autosave) C.autosave();
       C.sfx('coin');
       UI.toast(OFF[p.dataset.toolTo].name + '에게 ' + it.name + ' 장착 (' + actionNote(r) + ')');
       renderTown(); openShop(kind);
@@ -794,12 +931,14 @@
       if (store) {
         const r = C.buyItem(itemId, townCastle, null);
         if (!r.ok) { UI.toast(r.why); return; }
+        if (C.autosave) C.autosave();
         C.sfx('coin'); UI.toast(it.name + ' 창고 보관 (' + actionNote(r) + ')'); renderTown(); openShop(kind); return;
       }
       const g = ev.target.closest('[data-gear-to]'); if (!g) return;
       const r = C.buyItem(itemId, townCastle, null);
       if (!r.ok) { UI.toast(r.why); return; }
       C.equipItem(g.dataset.gearTo, slot, itemId);
+      if (C.autosave) C.autosave();
       C.sfx('coin'); UI.toast(OFF[g.dataset.gearTo].name + '에게 ' + it.name + ' 장착 (' + actionNote(r) + ')'); renderTown(); openShop(kind);
     });
   }
@@ -842,6 +981,7 @@
       if (inv && selRt) {
         const r = C.investDev(townCastle, selRt, devSel.amount);
         if (!r.ok) { UI.toast(r.why); return; }
+        if (C.autosave) C.autosave();
         C.sfx('coin');
         renderTown();
         if (r.unlocked) {
@@ -920,20 +1060,22 @@
       const tab = ev.target.closest('[data-tab]'); if (tab) { openTavern(tab.dataset.tab); return; }
       const det = ev.target.closest('[data-detail]'); if (det) { openOfficerDetail(det.dataset.detail); return; }
       const th = ev.target.closest('[data-tavern-hire]');
-      if (th) { const r = C.hireTavern(th.dataset.tavernHire); UI.toast(r.ok ? OFF[th.dataset.tavernHire].name + '을(를) 금화로 등용했다! (행동 -1)' : r.why); if (r.ok) C.sfx('coin'); renderTown(); openTavern('tavern'); return; }
+      if (th) { const r = C.hireTavern(th.dataset.tavernHire); UI.toast(r.ok ? OFF[th.dataset.tavernHire].name + '을(를) 금화로 등용했다! (행동 -1)' : r.why); if (r.ok) { C.sfx('coin'); if (C.autosave) C.autosave(); } renderTown(); openTavern('tavern'); return; }
       const rec = ev.target.closest('[data-rec]');
       if (rec) {
         const r = C.tryRecruit(rec.dataset.rec);
+        if (r.ok && C.autosave) C.autosave();
         UI.toast(r.ok ? (r.joined ? r.name + '이(가) 귀순했다! (확률 ' + r.chance + '%)' : (r.jailed ? r.name + ' 설득 실패 — 🔒 감옥에 수감 (확률 ' + r.chance + '% · 매월 상승 · 1년 후 해방/처형)' : r.name + '의 설득에 실패했다. (확률 ' + r.chance + '%) 다음 달 재시도 가능')) : r.why);
         renderTown(); openTavern(r.jailed ? 'jail' : (tavernTab === 'jail' ? 'jail' : 'prisoners')); return;
       }
       const fr = ev.target.closest('[data-free]');
-      if (fr) { const id = fr.dataset.free; const r = C.freePrisoner(id, 'free'); UI.toast(r.returned ? OFF[id].name + '을(를) 살려주어 본래 세력으로 돌아갔다.' : OFF[id].name + '을(를) 석방했다.'); renderTown(); openTavern(tavernTab === 'jail' ? 'jail' : 'prisoners'); return; }
+      if (fr) { const id = fr.dataset.free; const r = C.freePrisoner(id, 'free'); if (C.autosave) C.autosave(); UI.toast(r.returned ? OFF[id].name + '을(를) 살려주어 본래 세력으로 돌아갔다.' : OFF[id].name + '을(를) 석방했다.'); renderTown(); openTavern(tavernTab === 'jail' ? 'jail' : 'prisoners'); return; }
       const ex = ev.target.closest('[data-exec]');
       if (ex) {
         const id = ex.dataset.exec;
         UI.confirm(OFF[id].name + '을(를) 처형하시겠습니까?' + (C.isLordCaptive(id) ? '<br><small>군주를 처형하면 해당 세력의 최고 책임자가 새 군주로 승계됩니다.</small>' : ''), function () {
           const r = C.freePrisoner(id, 'execute');
+          if (C.autosave) C.autosave();
           renderTown(); openTavern(tavernTab === 'jail' ? 'jail' : 'prisoners');
           if (r.successor) YG.Battle.showSuccessorModal(r, function () { openTavern('prisoners'); });
           else UI.toast(OFF[id].name + '을(를) 처형했다.');
@@ -943,12 +1085,12 @@
       if (hr) {
         const idh = hr.dataset.hire;
         const r = C.tryHireWanderer(idh);
-        if (r.joined) { C.sfx('coin'); UI.toast(OFF[idh].name + '이(가) 아군에 합류했다! (상성 ' + C.affinityLabel(C.affinity(idh)) + ' · 확률 ' + r.chance + '% · 행동 -1)'); }
+        if (r.joined) { if (C.autosave) C.autosave(); C.sfx('coin'); UI.toast(OFF[idh].name + '이(가) 아군에 합류했다! (상성 ' + C.affinityLabel(C.affinity(idh)) + ' · 확률 ' + r.chance + '% · 행동 -1)'); }
         else { C.sfx('error'); UI.toast(r.why); }
         renderTown(); openTavern('free'); return;
       }
       const rs = ev.target.closest('[data-ransom]');
-      if (rs) { const r = C.ransomAlly(rs.dataset.ransom); UI.toast(r.ok ? OFF[rs.dataset.ransom].name + '을(를) 구출했다! (행동 -1)' : r.why); renderTown(); openTavern('captured'); return; }
+      if (rs) { const r = C.ransomAlly(rs.dataset.ransom); if (r.ok && C.autosave) C.autosave(); UI.toast(r.ok ? OFF[rs.dataset.ransom].name + '을(를) 구출했다! (행동 -1)' : r.why); renderTown(); openTavern('captured'); return; }
     });
   }
 
@@ -1020,14 +1162,14 @@
       const pr = ev.target.closest('#btn-promote');
       if (pr) {
         const r = C.promote(C.state().officers[id], townCastle);
-        if (r.ok) { C.sfx('levelup'); UI.toast(OFF[id].name + ' → ' + r.cls.name + ' 승급! (행동 -1)'); renderTown(); openOfficerDetail(id, 'promo'); }
+        if (r.ok) { if (C.autosave) C.autosave(); C.sfx('levelup'); UI.toast(OFF[id].name + ' → ' + r.cls.name + ' 승급! (행동 -1)'); renderTown(); openOfficerDetail(id, 'promo'); }
         else UI.toast(r.why || '승급할 수 없습니다');
         return;
       }
       const cv = ev.target.closest('#btn-convert');
       if (cv) { openConvertPicker(id); return; }
       const bk = ev.target.closest('#btn-book');
-      if (bk) { const r = C.useBook(id); UI.toast(r.ok ? OFF[id].name + ' 지력 +3! (행동 -1)' : r.why); if (r.ok) C.sfx('heal'); renderTown(); openOfficerDetail(id, 'promo'); return; }
+      if (bk) { const r = C.useBook(id); if (r.ok && C.autosave) C.autosave(); UI.toast(r.ok ? OFF[id].name + ' 지력 +3! (행동 -1)' : r.why); if (r.ok) C.sfx('heal'); renderTown(); openOfficerDetail(id, 'promo'); return; }
     });
   }
   function openEquipPicker(id, slot) {
@@ -1049,6 +1191,7 @@
       if (eq) {
         const k = eq.dataset.equip;
         C.equipItem(id, slot, k); C.sfx('click');
+        if (C.autosave) C.autosave();
         UI.toast(ITEMS[k].name + ' 장착');
         openOfficerDetail(id, 'gear');
       }
@@ -1070,6 +1213,7 @@
       const p = ev.target.closest('[data-conv-line]'); if (!p) return;
       const r = C.convertClass(rt, Number(p.dataset.convLine), townCastle);
       if (!r.ok) { UI.toast(r.why); return; }
+      if (C.autosave) C.autosave();
       C.sfx('levelup'); UI.toast(OFF[id].name + ' → ' + r.cls.name + ' 전환! (행동 -1)'); renderTown(); openOfficerDetail(id, 'promo');
     });
   }
@@ -1095,6 +1239,7 @@
       if (eq) {
         const k = eq.dataset.equip;
         C.equipItem(id, slot, k); C.sfx('click');
+        if (C.autosave) C.autosave();
         UI.toast(ITEMS[k].name + '을(를) 장착했습니다.');
         openOfficerDetail(id);
       }
@@ -1118,6 +1263,7 @@
       const p = ev.target.closest('[data-conv-line]'); if (!p) return;
       const r = C.convertClass(rt, Number(p.dataset.convLine), townCastle);
       if (!r.ok) { UI.toast(r.why); return; }
+      if (C.autosave) C.autosave();
       C.sfx('levelup'); UI.toast(OFF[id].name + '이(가) ' + r.cls.name + '(으)로 병종을 바꾸었다! (행동 -1)'); renderTown(); openOfficerDetail(id);
     });
   }
@@ -1405,6 +1551,7 @@
         if (d && !d.disabled) {
           const r = C.moveOfficer(mvSelId, d.dataset.mvDest);
           if (r.ok) {
+            if (C.autosave) C.autosave();
             UI.toast(r.name + ' ' + r.fromName + '→' + r.toName + ' (행동 1 · 남은 ' + r.actionsLeft + '/' + actMax + ')');
             C.sfx('move'); mvSelId = null; renderMap();
           } else UI.toast(r.why);
@@ -1446,8 +1593,9 @@
     const S = C.state(), inc = C.totalIncome();
     const nm = S.month === 12 ? (S.year + 1) + '년 1월' : S.year + '년 ' + (S.month + 1) + '월';
     const nsea = C.seasonOf(S.month === 12 ? 1 : S.month + 1);
-    UI.confirm('한 턴이 지나 <b>' + nm + ' (' + nsea.icon + ' ' + nsea.name + ')</b>로 넘어갑니다.<br><br>예상 수입 <b>+' + comma(inc) + ' 금화</b> · 행동 횟수 <b>' + YG.ACTIONS_PER_MONTH + '회</b>로 회복<br>새 의뢰 3건이 들어오고, 남은 의뢰는 사라집니다.<br><small>저장하지 않은 진행은 "저장"을 눌러 남겨 두세요.</small>', function () {
+    UI.confirm('한 턴이 지나 <b>' + nm + ' (' + nsea.icon + ' ' + nsea.name + ')</b>로 넘어갑니다.<br><br>예상 수입 <b>+' + comma(inc) + ' 금화</b> · 행동 횟수 <b>' + YG.ACTIONS_PER_MONTH + '회</b>로 회복<br>새 의뢰 3건이 들어오고, 남은 의뢰는 사라집니다.<br><small>달이 넘어가면 자동 저장됩니다. 수동 저장은 「⋯ 기능 → 💾 저장」.</small>', function () {
       const inc2 = C.advanceMonth();
+      if (C.autosave) C.autosave();   // v4.5 — 월 전환 자동 저장
       renderMap();
       const wnews = (S.wanderNews && S.wanderNews.length) ? ' · 📜 ' + S.wanderNews[0] : '';
       UI.toast(S_yearMonth() + ' (' + C.season().name + ') — 수입 +' + comma(inc2) + '금화 · 행동 회복 · 새 의뢰' + wnews);
@@ -1458,7 +1606,7 @@
   }
   function S_yearMonth() { const S = C.state(); return S.year + '년 ' + S.month + '월'; }
 
-  const HELP_HTML = '<div class="help-top"><h2 class="m-title">📖 가바보영걸삼국 v4.4 — 게임 방법</h2><button class="btn sm help-close" data-close="1" aria-label="도움말 닫기">✕ 닫기</button></div>' +
+  const HELP_HTML = '<div class="help-top"><h2 class="m-title">📖 가바보영걸삼국 v4.5 — 게임 방법</h2><button class="btn sm help-close" data-close="1" aria-label="도움말 닫기">✕ 닫기</button></div>' +
     '<div class="help">' +
     '<h4>흐름 (한 턴 = 한 달)</h4><ol><li>타이틀 <b>새로 시작</b> → 오프닝 → <b>시나리오 7종</b>(184 황건의 난 · 190 반동탁 연합 · 194 군웅할거 · 200 관도대전 · 208 적벽대전 · 214 익주 평정 · 220 삼국정립) → <b>세력(군주) 선택</b> → 중국지도(42성).</li>' +
     '<li><b>v2.8 모든 군주 선택 해금</b>: 시나리오마다 성을 가진 <b>모든 세력의 군주</b>를 고를 수 있습니다 — 184·190·194년은 12~13세력 전부(유비·조조·원소·공손찬·동탁·유표·손권·원술·마등·장로·유장·사섭, 194년은 여포·이각군 포함), 200년 9세력, 208년 7세력, 214년 5세력, 220년 위·촉·오 3세력. 세력이 작으면 성·장수가 적어 난도가 높습니다(예: 사섭군 1성 1명, 동탁군 194년은 이각이 군주 승계).</li>' +
@@ -1527,10 +1675,19 @@
     '<li><b>역사 고증</b>: 시나리오별 군주가 시대에 맞습니다 — 184·190 <b>손견</b>, 194·200 <b>손책</b>, 208~220 <b>손권</b>, 194 동탁군 <b>이각</b>, 184·190 익주 <b>유언</b>, 220년 3월 위 <b>조비</b>. 세력 표시명도 군주 이름을 따릅니다(손견군·손책군·손권군·이각군·조비군).</li>' +
     '<li><b>생몰년·활약 시기</b>: 장수 300명 전원에 출생·사망 연도를 두고, 시나리오 연월 기준 <b>만 15세 미만·미출생·이미 사망·활약 전</b> 인물은 그 시나리오에 등장하지 않습니다(예: 184·190 손권·주유·태사자·조운, 194 손권·제갈량·육손·손견·동탁·장각·화웅, 220 조조·관우·여몽·주유·강유·제갈첨·종회·양호·두예·사마소·육항·제갈각).</li>' +
     '<li><b>세력 규모별 장수 수</b>: 영토·세력 규모에 맞춰 분배합니다(184 손견 6~7·조조 6·동탁 10 / 200 조조 26·원소 20·손책 18·유표 16 / 208 조조 40·손권 24·유비 16 / 214 조조 42·유비 34·손권 26 / 220 조비 46·손권 34·유비 32). 한 성에 몰빵하지 않고 보유 성 전반에 고르게 나눠 주둔합니다(성 3곳 이상 세력 최대 8명 이하). 1성 소세력(사섭군)은 3~4명.</li></ul>' +
+    '<h4>v4.5 페이지 넘김 · 자동 저장 · 좁은 가로 모드 · 고증 수정</h4><ul>' +
+    '<li><b>페이지 넘김</b>: 세로 모드 시나리오 선택(7종)·군주 선택 목록의 <b>◀ 1/N ▶</b> 버튼이 눌리지 않던 문제를 고쳐, 모든 페이지형 목록(시나리오·군주·상점·주점·출진·장수 이동·도움말)에서 다음/이전 페이지로 넘어갑니다. 화면 방향을 바꾸면 페이지도 다시 계산됩니다.</li>' +
+    '<li><b>자동 저장</b>: 새 게임 시작, 전투 종료(승리·패배·퇴각), 월 전환, 마을의 구매·판매·등용·투자·승급·전환·장수 이동, 타이틀 복귀 직전에 자동 저장됩니다. 자동 저장은 수동 저장(⋯ → 💾 저장)과 다른 슬롯에 보관되고, 타이틀 <b>이어하기</b>는 둘 중 가장 최근 기록을 불러옵니다.</li>' +
+    '<li><b>좁은 화면의 가로 모드</b>: 세로 화면에서 ⤢ 가로를 켜도 오른쪽 패널이 화면 밖으로 잘리거나 군주 카드 글자가 세로로 찌그러지지 않게 패널 비율과 카드 배치를 조정했습니다.</li>' +
+    '<li><b>세로 월드맵</b>: 지도가 화면 높이를 꽉 채우게 커져 위아래 빈 공간이 줄었고, 도시 이름표는 우선순위(내 성 → 공격 가능 인접 성 → 큰 성)대로 겹치지 않게 비켜 배치됩니다. 「전체」로 전체 지도, 「＋」로 확대.</li>' +
+    '<li><b>전투 「전체」 버튼</b>: 세로 전투에서 하단 행동 바에 가려 잘리던 ＋/－/전체 버튼을 행동 바 위로 올렸습니다.</li>' +
+    '<li><b>표기·고증</b>: 기능 메뉴의 「삼국정립 220년 3월」 날짜 표기, 200년 시나리오 설명 「손책은 강동에서」, 220년 설명 「조비의 위」로 수정. 관도대전(200년 1월)의 <b>장합·고람</b>은 조조군이 아니라 <b>원소군</b> 소속으로 바로잡았습니다.</li>' +
+    '<li><b>시나리오 제외 장수 차단</b>: 그 시나리오 연월에 등장하지 않는 장수(적벽의 요화 등)는 세력·재야·주점·마을 의뢰·포로·감옥 어디에도 나오지 않습니다.</li>' +
+    '<li><b>v4.2 저장 호환</b>: 이전 v4.2 형식의 저장(장수 223명·아이템·장비·도구·전환서)도 손실 없이 불러올 수 있습니다.</li></ul>' +
     '<h4>경험치 · 이달의 의뢰 · 일기토 · BGM</h4><p>일반 타격 +10 EXP, 레벨 차이로 격파 경험치가 달라집니다. 의뢰 두목을 토벌하면 주점에 등장해 금화로 등용합니다. 연고지 네임드가 없는 마을의 의뢰에는 <b>고유 성명을 가진 무명 장수</b>(예: 장호 · 이웅)가 대신 나타납니다. 계절별 지도 BGM 4곡과 마을·전투·일기토·오프닝·엔딩 음악(총 9곡 · MP3 루핑 재생)이 흐르며, 42성을 모두 점령하면 엔딩이 재생됩니다.</p>' +
     '</div><div class="m-btns"><button class="btn gold" data-close="1">알겠습니다</button></div>';
   // v4.4 — 도움말을 주제 서브탭 + 페이지(◀ 1/N ▶)로 (스크롤 0)
-  const HELP_TABS = [['기초 흐름', [0, 1]], ['병종·상성', [2, 3, 4]], ['책략·MP', [5]], ['출진·본진', [6]], ['운영·승급', [7, 8]], ['의뢰·일기토', [10]], ['v4.4', [9]]];
+  const HELP_TABS = [['기초 흐름', [0, 1]], ['병종·상성', [2, 3, 4]], ['책략·MP', [5]], ['출진·본진', [6]], ['운영·승급', [7, 8]], ['v4.4', [9]], ['v4.5', [10]], ['의뢰·일기토', [11]]];
   let helpTab = 0;
   function helpBlocks(tabIdx) {
     const raw = HELP_HTML;
@@ -1571,7 +1728,7 @@
     if (typeof tab === 'number') helpTab = tab;
     const tabsDef = HELP_TABS;
     const tabsHtml = '<div class="pg-tabs tabs help-tabs">' + tabsDef.map(function (t, i) { return '<button class="tab' + (i === helpTab ? ' on' : '') + '" data-help-tab="' + i + '">' + t[0] + '</button>'; }).join('') + '</div>';
-    const head = '<div class="help-top"><h2 class="m-title">📖 가바보영걸삼국 v4.4 — 게임 방법</h2><button class="btn sm help-close" data-close="1" aria-label="도움말 닫기">✕ 닫기</button></div>';
+    const head = '<div class="help-top"><h2 class="m-title">📖 가바보영걸삼국 v4.5 — 게임 방법</h2><button class="btn sm help-close" data-close="1" aria-label="도움말 닫기">✕ 닫기</button></div>';
     openPaged({ cls: 'help-modal', head: head, tabs: tabsHtml, listClass: 'help-list', items: helpBlocks(helpTab), foot: '<button class="btn gold" data-close="1">알겠습니다</button>' });
     UI.bindModal(function (ev) {
       const tb = ev.target.closest('[data-help-tab]'); if (tb) { C.sfx('click'); showHelp(Number(tb.dataset.helpTab)); }
@@ -1584,7 +1741,7 @@
     UI.modal('<h2 class="m-title">⚙ 기능 · 정보</h2>' +
       '<div class="ci-grid sys-grid">' +
       '<div class="kv"><span>버전</span><b>' + YG.VERSION + '</b></div>' +
-      '<div class="kv"><span>시나리오</span><b>' + C.scenario().name + ' ' + S.year + '월.' + S.month + '</b></div>' +
+      '<div class="kv"><span>시나리오</span><b>' + C.scenario().name + ' ' + S.year + '년 ' + S.month + '월</b></div>' +
       '<div class="kv"><span>세력</span><b>' + C.factionName(S.playerFaction) + '</b></div>' +
       '<div class="kv"><span>보유</span><b>성 ' + C.playerCastles().length + ' · 장수 ' + C.playerOfficers().length + ' · ⚡' + S.actions.left + '/' + S.actions.max + '</b></div>' +
       '</div>' +
@@ -1602,13 +1759,14 @@
       else if (a === 'opening') { UI.closeModal(); UI.playOpening(function () { UI.showScreen(curScreen === 'title' ? 'title' : 'map'); if (C.state()) renderMap(); }); }
       else if (a === 'ending') { UI.closeModal(); UI.playEnding(); }
       else if (a === 'help') { UI.closeModal(); showHelp(0); }
-      else if (a === 'title') { UI.closeModal(); UI.confirm('타이틀로 돌아갑니다. 저장하지 않은 진행은 사라집니다.', function () { UI.showScreen('title'); renderTitle(); }); }
+      else if (a === 'title') { UI.closeModal(); UI.confirm('타이틀로 돌아갑니다. 현재 진행은 자동 저장됩니다.', function () { if (C.autosave) C.autosave(); UI.showScreen('title'); renderTitle(); }); }
     });
   }
-  function doSave() { const r = C.save(); UI.toast(r.ok ? '저장했습니다. (' + S_yearMonth() + ')' : '저장 실패: ' + r.why); if (r.ok) C.sfx('coin'); }
+  function doSave() { if (!S_yearlyGuard()) return; const r = C.save(); UI.toast(r.ok ? '저장했습니다. (' + S_yearMonth() + ')' : '저장 실패: ' + r.why); if (r.ok) C.sfx('coin'); }
+  function S_yearlyGuard() { return !!C.state(); }
   function doLoad() {
     if (!C.hasSave()) { UI.toast('저장된 기록이 없습니다'); return; }
-    if (C.load()) { YG.UI.showScreen('map'); renderMap(); UI.toast('불러왔습니다. (' + S_yearMonth() + ')'); }
+    if (C.load()) { YG.UI.showScreen('map'); renderMap(); UI.toast('불러왔습니다. (' + S_yearMonth() + (C.latestSlot && C.latestSlot() === 'auto' ? ' · 자동 저장' : '') + ')'); }
     else UI.toast('불러오기 실패');
   }
   // ---------- v3.3: BGM 상태 표시 · 토글 (버튼 표기는 실제 설정과 항상 일치) ----------

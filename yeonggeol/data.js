@@ -7,7 +7,7 @@
 (function (root) {
   'use strict';
   const YG = root.YG = root.YG || {};
-  YG.VERSION = 'v4.4';
+  YG.VERSION = 'v4.5';
   YG.GAME_TITLE = '가바보영걸삼국';
   YG.START = { year: 194, month: 1, gold: 1200 };
   YG.MAX_TURNS = 60;
@@ -1065,12 +1065,12 @@
     },
     {
       id: '200', year: 200, month: 1, name: '관도대전', sub: '200년 · 하북의 대결',
-      desc: '조조가 천자를 모시고 중원을 쥐자, 하북의 원소가 남하한다. 관도를 사이에 둔 두 영웅의 결전 — 유비는 서주에서, 손권은 강동에서 승부수를 노린다.',
+      desc: '조조가 천자를 모시고 중원을 쥐자, 하북의 원소가 남하한다. 관도를 사이에 둔 두 영웅의 결전 — 유비는 서주에서, 손책은 강동에서 승부수를 노린다.',
       gold: 1300, gearTier: 2,
       playable: ['caocao', 'yuanshao', 'liubei', 'sunquan', 'liubiao'],
       owner: OWN_200,
       dev: { xuchang: 30, jinliu: 26, luoyang: 22, xuzhou: 18, up: 30, nanpi: 22 },
-      moves: { zhangliao: 'caocao', zhanghe: 'caocao', gaolan: 'caocao' },
+      moves: { zhangliao: 'caocao' },
       absent: DEAD_GONG.concat(DEAD_DONG, ['lvbu', 'dianwei', 'simayi', 'caopi', 'caozhen', 'wanglang'], ['luxun', 'guoyong', 'buzhi', 'dingfeng', 'quancong', 'zhuran', 'zhuheng', 'zhugejin', 'panzhang0'], LATE_SHU).filter(function (x) { return !!YG.OFF[x]; }),
       assign: {}
     },
@@ -1098,7 +1098,7 @@
     },
     {
       id: '220', year: 220, month: 3, name: '삼국정립', sub: '220년 · 위·촉·오의 시대',
-      desc: '후한이 멸망하고 위·촉·오 삼국이 정립했다. 조조의 위는 중원과 하북을, 유비의 촉은 한중과 성도를, 손권의 오는 강동과 형주를 거느리고 마지막 천하를 다툰다.',
+      desc: '조조가 세상을 떠나자 조비가 위를 계승해 위·촉·오 삼국이 정립했다. 조비의 위는 중원과 하북을, 유비의 촉은 한중과 성도를, 손권의 오는 강동과 형주를 거느리고 마지막 천하를 다툰다.',
       gold: 2200, gearTier: 3,
       playable: ['liubei', 'caocao', 'sunquan'],
       owner: OWN_220,
@@ -1261,7 +1261,7 @@
   // 시나리오별 세력 이동 추가 (기존 V35/V43 moves 뒤에 적용)
   const V44_MOVES = {
     '190': { mizhu: 'liubei' },
-    '200': { gaolan: 'yuanshao' },
+    '200': { gaolan: 'yuanshao', zhanghe: 'yuanshao' },
     '214': { gaolan: 'caocao' },
     '220': { gongsunkang: 'caocao', xianyufu: 'caocao', ganning: 'sunquan', gaolan: 'caocao', lvkuang: 'caocao', lvxiang: 'caocao' }
   };

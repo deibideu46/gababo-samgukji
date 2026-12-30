@@ -1387,6 +1387,9 @@
   // ============================================================
   // v4.4 — 화면 방향(가로/세로)에 따른 레이아웃: 가로는 오른쪽 패널 2단, 세로는 1단
   function isLand() { return document.documentElement && document.documentElement.getAttribute('data-orient') === 'landscape'; }
+  // v4.5 — 세로 뷰포트(폭 600 미만)에서 켠 가로 모드는 오른쪽 패널을 두면 전장·카드가 찌그러지므로 세로와 같은 1단 배치
+  function isNarrowLand() { return isLand() && (root.innerWidth || 999) < 600; }
+  function isLandPanel() { return isLand() && !isNarrowLand(); }
   function isMobileLayout() { return !!B && (B.cw < 720 || B.ch < 480); }
   // v4.3 — HUD를 피한 '보이는 영역'(safe rect)의 중심. 월드 좌표(view.cx,view.cy)는 이 지점에 그려진다.
   function hudInset() { return (B && B.hud) || { t: 0, b: 0, l: 0, r: 0 }; }
@@ -1397,7 +1400,7 @@
     const sr = stage.getBoundingClientRect(); if (!sr.width || !sr.height) return;
     const h = { t: 0, b: 0, l: 0, r: 0 };
     // v4.4 가로 2단: 오른쪽 정보·조작 패널 폭만큼 전장 가시 영역을 비운다
-    if (isLand()) {
+    if (isLandPanel()) {
       const mm = el('bt-mm-box'); const panelW = (mm && mm.getBoundingClientRect().width) || Math.max(220, Math.min(320, Math.round((root.innerWidth || 844) * 0.27)));
       h.r = Math.min(Math.round(panelW + 6), Math.round(B.cw * 0.62));
       B.hud = h; return;
@@ -1431,7 +1434,7 @@
     const fitH = Math.max(0.1, (B.ch - h.t - h.b) / (H * TILE));
     const fitW = Math.max(0.1, (B.cw - h.l - h.r) / (W * TILE));
     let z;
-    if (isLand()) z = clamp(Math.min(c.fit * 2.6, fitH * 2.0, fitW * 2.0), c.fit, c.maxZoom);
+    if (isLandPanel()) z = clamp(Math.min(c.fit * 2.6, fitH * 2.0, fitW * 2.0), c.fit, c.maxZoom);
     else { const lo = Math.min(c.fit * 2.05, fitH); z = clamp(Math.min(c.fit * 3.1, fitH), lo, c.maxZoom); }
     B._mz = z;   // 모바일 기본(자동) 배율 기억 — HUD 높이가 바뀌면 이 값이면 자동으로 다시 맞춘다
     return z;
@@ -2618,7 +2621,7 @@
     const rects = cells.map(function (c) { const p = tileToClient(c[0], c[1]); return { l: p[0] - half, t: p[1] - half, r: p[0] + half, b: p[1] + half }; });
     const hitCells = function (l, t, w, h) { const r = l + w, b = t + h; for (let i = 0; i < rects.length; i++) { const q = rects[i]; if (q.l < r && q.r > l && q.t < b && q.b > t) return true; } return false; };
     const hitBox = function (l, t, w, h, box) { return !!box && box.l < l + w && box.r > l && box.t < t + h && box.b > t; };
-    const land = isLand();
+    const land = isLandPanel();
     const mob = B.cw < 720 || land;
     const gap = mob ? 6 : 10;
     // 하단에 떠 있는 조작 바(행동 바 · 취소/철회 바 · 접힘 칩) 중 가장 위를 기준으로 카드·미니맵을 그 위에 배치 (버튼과 겹침 방지)
@@ -2630,6 +2633,7 @@
       const r = e.getBoundingClientRect(); if (r.height > 0 && r.width > 0) botTop = Math.min(botTop, r.top);
     });
     const botPad = Math.max(6, Math.round(sr.bottom - botTop) + 8);
+    positionZoom(sr, land);
     const setPos = function (elm, l, t) { elm.style.left = Math.round(l - sr.left) + 'px'; elm.style.top = Math.round(t - sr.top) + 'px'; elm.style.right = 'auto'; elm.style.bottom = 'auto'; };
     const clearPos = function (elm) { elm.style.left = ''; elm.style.top = ''; elm.style.right = ''; elm.style.bottom = ''; };
     const place = function (w, h, cands, avoid) {
@@ -2692,6 +2696,20 @@
       elm.classList.toggle('hud-off', hitsPanel || hitCells(r.left, r.top, r.width, r.height));
     });
   }
+  // v4.5 — 세로 모드: 줌(＋/－/전체) 버튼을 하단 행동 바·취소 바·접힘 칩 중 가장 위 위로 올려 '전체'가 가려지지 않게 한다
+  function positionZoom(sr, land) {
+    const zoomEl = document.querySelector('#screen-battle .bt3-zoom'); if (!zoomEl) return;
+    if (land) { zoomEl.style.bottom = ''; return; }
+    let botTop = sr ? sr.bottom : 0;
+    [el('bt-actions'), el('bt-cancelwrap'), el('bt-botdock')].forEach(function (e) {
+      if (!e) return;
+      const cs = root.getComputedStyle ? root.getComputedStyle(e) : null;
+      if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return;
+      const r = e.getBoundingClientRect(); if (r.height > 0 && r.width > 0) botTop = Math.min(botTop, r.top);
+    });
+    const bottom = Math.max(6, Math.round((sr ? sr.bottom : root.innerHeight) - botTop) + 8);
+    zoomEl.style.bottom = bottom + 'px';
+  }
   function renderBattle() {
     if (!B) return;
     const q = function (id) { return el(id); };
@@ -2724,6 +2742,11 @@
     applyBars();
     measureHud(); syncCameraFit();
     if (B.ready) updateCardFlip(cu);
+    positionZoom(el('bt-stage') ? el('bt-stage').getBoundingClientRect() : null, isLandPanel());
+    // 취소·철회 바 등은 이 함수 뒤에 표시되므로, 한 프레임 뒤 한 번 더 계산해 줌 버튼이 가려지지 않게 한다
+    requestAnimationFrame(function () { if (B) positionZoom(el('bt-stage') ? el('bt-stage').getBoundingClientRect() : null, isLandPanel()); });
+    if (B._zoomT) clearTimeout(B._zoomT);
+    B._zoomT = setTimeout(function () { if (B) positionZoom(el('bt-stage') ? el('bt-stage').getBoundingClientRect() : null, isLandPanel()); }, 140);
   }
 
   // ---------- 공격 예측 창 ----------
@@ -3832,6 +3855,7 @@
       }
     }
     B.result = { result: result, title: title, text: text, gold: goldGain, captured: captured.slice(), tavernGuests: tavernGuests, allyUnits: allyUnits, stage: B.stage, successor: successor };
+    if (C.autosave) C.autosave();   // v4.5 — 전투 종료(승리·패배·퇴각) 즉시 자동 저장
     C.sfx(result === 'win' ? 'victory' : 'defeat');
     renderBattle();
     await wait(B.fx >= 1 ? 350 : 30);
@@ -3899,6 +3923,7 @@
       if (b.id === 'res-ending') { YG.UI.closeModal(); cleanupBattle(); YG.UI.playEnding(); return; }
       if (b.dataset.tavernHire) {
         const r = C.hireTavern(b.dataset.tavernHire);
+        if (r.ok && C.autosave) C.autosave();
         toast(r.ok ? OFF[b.dataset.tavernHire].name + '을(를) 금화로 등용했다!' : r.why);
         if (r.ok) C.sfx('coin');
         const row = m.querySelector('.cap-row[data-id="' + b.dataset.tavernHire + '"]');
@@ -3910,12 +3935,15 @@
       let msg = '';
       if (b.dataset.rec) {
         const r = C.tryRecruit(id);
+        if (r.ok && C.autosave) C.autosave();
         msg = r.ok ? (r.joined ? (r.name + '이(가) 귀순했다!') : (r.jailed ? r.name + ' 설득 실패 — 감옥에 수감했다 (매월 확률 상승 · 1년 후 해방/처형)' : r.name + '의 설득에 실패했다. 다음 달에 다시 시도하자.')) : r.why;
       } else if (b.dataset.free) {
         const r = C.freePrisoner(id, 'free');
+        if (C.autosave) C.autosave();
         msg = (r.returned ? OFF[id].name + '을(를) 살려주어 본래 세력으로 돌아갔다.' : r.name + '을(를) 석방했다.');
       } else if (b.dataset.exec) {
         const r = C.freePrisoner(id, 'execute');
+        if (C.autosave) C.autosave();
         msg = r.successor ? OFF[id].name + '을(를) 처형했다. ' + (r.factionName || '') + '의 새 군주는 ' + r.successorName + '!' : OFF[id].name + '을(를) 처형했다.';
         if (r.successor) showSuccessorModal(r, refreshRow);
         else { toast(msg); refreshRow(id); }
