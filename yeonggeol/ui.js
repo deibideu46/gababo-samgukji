@@ -333,7 +333,7 @@
   };
   function closeCredits(goTitle) {
     const ov = $('#ov-credits'); if (ov) ov.classList.remove('on');
-    if (goTitle) { UI.showScreen('title'); renderTitle(); }
+    if (goTitle) { if (C.autosave && C.state()) C.autosave(); UI.showScreen('title'); renderTitle(); }   // v4.5 — 타이틀 복귀 직전 자동 저장
     else { UI.showScreen('map'); renderMap(); }
   }
 
