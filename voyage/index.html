@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>가바보대항해</title>
-<!-- 가바보대항해 v95 — 몰입형 화면(신혼집·발견물·스토리·결혼) 자동 집중 모드(세로 86dvh 바텀시트·가로 중앙 2단 집중 카드·페이지 분할 없음·이미지 원형 비율 유지 object-fit:contain·텍스트 잘림 0) · 타 게임명 언급 전면 삭제(흡혈귀 등 순수 게임 세계관 텍스트) · (이전 v94) Map-First 오버레이 UI: 지도가 화면 전체(100dvh) 배경 · 상단 표시줄/하단 탭바/줌 컨트롤 반투명 오버레이 · 세로=접이식 바텀시트(항구 도착 시 자동 열림, 출항 시 자동 접힘, ✕/탭 재클릭/지도 탭으로 닫기) · 가로=우측 접이식 오버레이 패널 · 해전판 전투 그리드 풀폭 확대 · 주점 등 전 탭 페이지 상태 유지 · 출항 지역 탭 빈 목록 수정 · 실제 지도 아트 픽셀 기반 바다 마스크(0.5° 720×376)로 116항구 정박 앵커 보정 + 경로 육지 관통 0 · 핀치줌/드래그 패닝 가드 · v93 시각 스타일·voyage5 저장 100% 보존 · (이전 v93) 지도 가독성 전면 개편: 절차형 미니어처 항구 아이콘(지역 양식 변주·수도 대형화) · 굵은 흰 글자+진한 갈색 외곽선 라벨(자동 겹침 회피) · 밝은 지중해빛 바다·연청 여울·고대비 육지 지도(world-v93.jpg) · 굵은 점선 항로(외곽선) · 나침반·바다 이름·컴팩트 줌 컨트롤 · 기본 시작 줌 확대(지중해) · v92 무스크롤/가로세로 전환/교역·첫 항해·해전·voyage5 저장 100% 보존 -->
+<!-- 가바보대항해 v96 — 교역 수익률 표기 기준 단일화(calcTradeROI: 첫 항해 배너·추천 교역 카드·매입 직후 안내·판매 완료 결과 모두 보급비 제외 상품 차익률 grossPct를 주 표기로 통일, 보급비 반영 순수익률 netPct를 괄호 병기, 첫 항해 배너 "+25%" 고정 문자열을 실제 계산값으로 교체) · (이전 v95) 몰입형 화면(신혼집·발견물·스토리·결혼) 자동 집중 모드(세로 86dvh 바텀시트·가로 중앙 2단 집중 카드·페이지 분할 없음·이미지 원형 비율 유지 object-fit:contain·텍스트 잘림 0) · 타 게임명 언급 전면 삭제(흡혈귀 등 순수 게임 세계관 텍스트) · (이전 v94) Map-First 오버레이 UI: 지도가 화면 전체(100dvh) 배경 · 상단 표시줄/하단 탭바/줌 컨트롤 반투명 오버레이 · 세로=접이식 바텀시트(항구 도착 시 자동 열림, 출항 시 자동 접힘, ✕/탭 재클릭/지도 탭으로 닫기) · 가로=우측 접이식 오버레이 패널 · 해전판 전투 그리드 풀폭 확대 · 주점 등 전 탭 페이지 상태 유지 · 출항 지역 탭 빈 목록 수정 · 실제 지도 아트 픽셀 기반 바다 마스크(0.5° 720×376)로 116항구 정박 앵커 보정 + 경로 육지 관통 0 · 핀치줌/드래그 패닝 가드 · v93 시각 스타일·voyage5 저장 100% 보존 · (이전 v93) 지도 가독성 전면 개편: 절차형 미니어처 항구 아이콘(지역 양식 변주·수도 대형화) · 굵은 흰 글자+진한 갈색 외곽선 라벨(자동 겹침 회피) · 밝은 지중해빛 바다·연청 여울·고대비 육지 지도(world-v93.jpg) · 굵은 점선 항로(외곽선) · 나침반·바다 이름·컴팩트 줌 컨트롤 · 기본 시작 줌 확대(지중해) · v92 무스크롤/가로세로 전환/교역·첫 항해·해전·voyage5 저장 100% 보존 -->
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#10273c">
 <meta name="claude:search" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
 <meta name="description" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
@@ -754,7 +754,7 @@ html[data-orient="landscape"] #panel.fx.fx-tight2 .fx-reply{padding:3px 6px;font
     <p id="intro-sub">바람을 타고 세계의 항구를 누비세요</p>
   </div>
   <div id="intro-content">
-    <div id="intro-ver">버전 v95</div>
+    <div id="intro-ver">버전 v96</div>
     <div id="audio-hint" aria-live="polite">🔈 터치하면 음악이 시작돼요</div>
     <button id="btn-continue" class="intro-btn primary">이어하기</button>
     <button id="btn-new-start" class="intro-btn secondary">새 게임 시작</button>
@@ -1725,10 +1725,10 @@ function renderHud(){
   const el=$('stat');if(!el)return;
   const chip=(ic,val,cls)=>`<span class="chip${cls?' '+cls:''}"><span class="ic">${ic}</span><span class="val">${val}</span></span>`;
   if(typeof S==='undefined'||!S||!S.stats){
-    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v95</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
+    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v96</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
   }
   const c=cargoParts();
-  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v95</span>`
+  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v96</span>`
     +chip('💰',fmtG(S.gold))
     +chip('🍞',Math.max(0,Math.ceil(num(S.food))))
     +chip('💧',Math.max(0,Math.ceil(num(S.water))))
@@ -3382,7 +3382,7 @@ function info(back, tab){
     btns.push(['📜 발견물 보고',()=>sponsorView()]);
   }else{
     html+=`<div class="icard"><h3>🎯 직업 목표 (추가 보상)</h3><div class="goal-line">${goalSummaryHtml()}</div></div>`;
-    html+=`<div class="icard"><div class="istat"><span>버전 <b>v95</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
+    html+=`<div class="icard"><div class="istat"><span>버전 <b>v96</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
     btns.push(['🎒 가방·장비 장착',()=>equipView(()=>info(back,'etc'))]);
     if(nextClaimableGoal()>=0)btns.push([`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back,'etc'))]);
     btns.push((S.titleEndingSeen||S.admiralEnded||nobleTitle()==='대제독')?['👑 작위 엔딩 다시 보기',()=>openEnding('title',()=>info(back,'etc'))]:['👑 작위 엔딩 (대제독 달성 시)',()=>{},true]);
@@ -4657,8 +4657,18 @@ function buyGuideSupply(){
   supply();
 }
 // ===== v89: 첫 추천 교역 확정 흑자 보장 · 추천 교역 예상 매도가/순이익 =====
-const FIRST_TRADE_MARGIN=0.25;      // 첫 튜토리얼 추천 교역 확정 순이익률 (+25%)
-const REC_MIN_MARGIN=0.15;          // 일반 추천 교역 최소 순이익률 (+15% 미만·손해 항구는 추천하지 않음)
+const FIRST_TRADE_MARGIN=0.25;      // 첫 튜토리얼 추천 교역 확정 보장 최소 차익률(ceil 반영 → 표시는 실제 계산값)
+const REC_MIN_MARGIN=0.15;          // 일반 추천 교역 최소 보급비 반영 순수익률 (15% 미만·손해 항구는 추천하지 않음)
+// ===== v96: 교역 수익률 단일 계산 헬퍼 — 첫 항해 배너·추천 교역 카드·매입 직후 안내·판매 완료 결과가 전부 이 함수만 사용 =====
+// 주 표기 grossPct = (매도가-매입가)/매입가 · 상품 시세 차익률(항해 보급비 제외)
+// 병기 netPct  = (매도가-매입가-보급비)/매입가 · 보급비 반영 순수익률(총 매입금 대비)
+function calcTradeROI({cost,sell,supply=0}={}){
+  const c=num(cost),s=num(sell),sp=Math.max(0,num(supply));
+  const grossProfit=s-c,grossPct=c>0?Math.round(grossProfit/c*100):0;
+  const netProfit=grossProfit-sp,netPct=c>0?Math.round(netProfit/c*100):0;
+  return {cost:c,sell:s,supply:sp,grossProfit,grossPct,netProfit,netPct};
+}
+function roiPctStr(p){const n=Math.round(num(p));return `${n>=0?'+':''}${n}%`}
 // 직업별 시작 항구 기준 첫 추천 교역 — Lv.1에 열리고 보급으로 닿는 비(非)산지 항구(해적은 Lv.1 개방 항구 없음)
 const FIRST_TRADE_ROUTES=[
   {start:2,good:12,dest:23},   // 상인: 베네치아 🪟유리 → 나폴리
@@ -4713,13 +4723,16 @@ function bestDestForGood(g,from,buyP,qty){
   let best=null;
   for(const d of reachableDestPorts(from)){
     if((PORTS[d][3]||[]).includes(g))continue; // 그 품목 산지 항구에 되팔면 ×0.8 → 손해 위험, 추천 제외
-    const sp=sellPriceAt(d,g),profit=sp-buyP,margin=buyP>0?profit/buyP:-1;
+    const sp=sellPriceAt(d,g),profit=sp-buyP;
     if(profit<=0)continue;
-    // v91: 목적지 비교 기준 = 예상 순매매 차익 - 항해 예상 보급비(식량·물, 예상치)
+    // v91→v96: 목적지 비교 기준 = 예상 순매매 차익 - 항해 예상 보급비(식량·물, 예상치) · 수익률은 calcTradeROI
     const se=voyageSupplyEst(d,from);
-    const netProfit=profit*q-se.cost;
-    const netMargin=netProfit/Math.max(1,buyP*q+se.cost); // 보급비 반영 예상 수익률(총지출 = 매입금 + 보급비)
-    const cand={dest:d,sell:sp,profit,margin,dist:dist(from,d),qty:q,supplyDays:se.days,supplyUnits:se.units,supplyCost:se.cost,netProfit,netMargin};
+    const unitRoi=calcTradeROI({cost:buyP,sell:sp});
+    const roi=calcTradeROI({cost:buyP*q,sell:sp*q,supply:se.cost});
+    const netProfit=roi.netProfit;
+    const netMargin=roi.cost>0?roi.netProfit/roi.cost:0; // 보급비 반영 순수익률(매입금 대비)
+    const margin=buyP>0?profit/buyP:-1;
+    const cand={dest:d,sell:sp,profit,margin,grossPct:unitRoi.grossPct,netPct:roi.netPct,roi,dist:dist(from,d),qty:q,supplyDays:se.days,supplyUnits:se.units,supplyCost:se.cost,netProfit,netMargin};
     if(!best||netProfit>best.netProfit||(netProfit===best.netProfit&&(netMargin>best.netMargin||(netMargin===best.netMargin&&cand.dist<best.dist))))best=cand;
   }
   return best;
@@ -4731,14 +4744,28 @@ function tutorialRec(){
   const avg=num(S.avgBuy&&S.avgBuy[r.good]);
   const buyP=nHeld>0&&avg>0?avg:buyPriceAt(r.start,r.good);
   const sell=sellPriceAt(r.dest,r.good);
-  const profit=sell-buyP,margin=buyP>0?profit/buyP:0;
+  const profit=sell-buyP;
   if(profit<=0)return null;
-  // v91: 튜토리얼 +25% 확정 보장은 그대로 두고, 참고 지표로 예상 보급비 반영 순이익(예상치)을 함께 계산
+  // v96: 수익률·순수익률은 전부 calcTradeROI 한 곳에서 계산(주 표기 grossPct, 병기 netPct)
   const q=Math.max(1,nHeld>0?nHeld:plannedTradeQty(r.start,r.good,buyP));
   const se=voyageSupplyEst(r.dest,r.start);
-  const netProfit=profit*q-se.cost;
-  const netMargin=netProfit/Math.max(1,buyP*q+se.cost);
-  return {g:r.good,dest:r.dest,buyP,sell,profit,margin,isTut:true,guaranteed:sell>=firstTradeGuaranteedPrice(buyP),qty:q,supplyDays:se.days,supplyUnits:se.units,supplyCost:se.cost,netProfit,netMargin};
+  const unitRoi=calcTradeROI({cost:buyP,sell});
+  const roi=calcTradeROI({cost:buyP*q,sell:sell*q,supply:se.cost});
+  const netProfit=roi.netProfit;
+  const netMargin=roi.cost>0?roi.netProfit/roi.cost:0; // 필터·정렬용 비율(보급비 반영 순수익률)
+  return {g:r.good,dest:r.dest,buyP,sell,profit,margin:unitRoi.grossPct/100,grossPct:unitRoi.grossPct,netPct:roi.netPct,roi,isTut:true,guaranteed:sell>=firstTradeGuaranteedPrice(buyP),qty:q,supplyDays:se.days,supplyUnits:se.units,supplyCost:se.cost,netProfit,netMargin};
+}
+// v96: 첫 항해 배너용 — 배너·추천 카드·판매 결과와 같은 calcTradeROI 값을 사용(고정 "+25%" 문자열 제거)
+function tutorialBannerROI(){
+  const r=tutorialFirstTrade();if(!r)return null;
+  const nHeld=Math.floor(num(S.cargo&&S.cargo[r.good]));
+  const avg=num(S.avgBuy&&S.avgBuy[r.good]);
+  const buyP=(nHeld>0&&avg>0)?avg:buyPriceAt(r.start,r.good);
+  const sell=sellPriceAt(r.dest,r.good);
+  if(!(buyP>0&&sell>0))return null;
+  const q=Math.max(1,nHeld>0?nHeld:plannedTradeQty(r.start,r.good,buyP));
+  const se=voyageSupplyEst(r.dest,r.start);
+  return calcTradeROI({cost:buyP*q,sell:sell*q,supply:se.cost});
 }
 function tradeRecommendations(){
   const pi=S.port,goodsHere=(PORTS[pi][3]||[]),out=[];
@@ -4752,7 +4779,7 @@ function tradeRecommendations(){
     const best=bestDestForGood(g,pi,buyP,qty);
     if(!best)return;
     // v91: 보급비 반영 예상 순이익 > 0 · 보급비 반영 예상 수익률 +15% 이상만 추천
-    if(best.netProfit>0&&best.netMargin>=REC_MIN_MARGIN)out.push({g,dest:best.dest,buyP,sell:best.sell,profit:best.profit,margin:best.margin,isTut:false,guaranteed:false,qty:best.qty,supplyDays:best.supplyDays,supplyUnits:best.supplyUnits,supplyCost:best.supplyCost,netProfit:best.netProfit,netMargin:best.netMargin});
+    if(best.netProfit>0&&best.netMargin>=REC_MIN_MARGIN)out.push({g,dest:best.dest,buyP,sell:best.sell,profit:best.profit,margin:best.margin,grossPct:best.grossPct,netPct:best.netPct,roi:best.roi,isTut:false,guaranteed:false,qty:best.qty,supplyDays:best.supplyDays,supplyUnits:best.supplyUnits,supplyCost:best.supplyCost,netProfit:best.netProfit,netMargin:best.netMargin});
   });
   // v91: 튜토리얼 고정 1순위 → 나머지는 보급비 반영 예상 순이익(예상치) 큰 순
   out.sort((a,b)=>(b.isTut?1:0)-(a.isTut?1:0)||b.netProfit-a.netProfit||b.netMargin-a.netMargin||a.supplyDays-b.supplyDays);
@@ -4763,12 +4790,14 @@ function bestHeldSaleOption(g){
   const n=Math.max(0,Math.floor(num(S.cargo&&S.cargo[g])));
   let best=null;
   const consider=d=>{
-    const sp=sellPriceAt(d,g),profit=sp-avg,margin=(sp-avg)/avg;
+    const sp=sellPriceAt(d,g),profit=sp-avg;
     const se=d===S.port?{days:0,units:0,cost:0}:voyageSupplyEst(d,S.port);
     const q=Math.max(1,n);
-    const netProfit=profit*q-se.cost; // v91: 현재 항구에서 출항해 팔 때의 예상 보급비까지 반영(예상치)
-    const netMargin=netProfit/Math.max(1,avg*q+se.cost);
-    const o={dest:d,sell:sp,profit,margin,dist:dist(S.port,d),qty:q,supplyDays:se.days,supplyUnits:se.units,supplyCost:se.cost,netProfit,netMargin};
+    const unitRoi=calcTradeROI({cost:avg,sell:sp});
+    const roi=calcTradeROI({cost:avg*q,sell:sp*q,supply:se.cost}); // v91→v96: 현재 항구에서 출항해 팔 때의 예상 보급비까지 반영(예상치)
+    const netProfit=roi.netProfit;
+    const netMargin=roi.cost>0?roi.netProfit/roi.cost:0;
+    const o={dest:d,sell:sp,profit,margin:unitRoi.grossPct/100,grossPct:unitRoi.grossPct,netPct:roi.netPct,roi,dist:dist(S.port,d),qty:q,supplyDays:se.days,supplyUnits:se.units,supplyCost:se.cost,netProfit,netMargin};
     if(!best||o.netProfit>best.netProfit||(o.netProfit===best.netProfit&&o.netMargin>best.netMargin))best=o;
   };
   consider(S.port);
@@ -4841,11 +4870,12 @@ function firstVoyageGuideHtml(mode){
   let hint='',act='';
   if(r){
     const gn=GOODS[r.good],pn=PORTS[r.dest][0],gi=goodIcon(r.good);
+    const _broi=tutorialBannerROI(),bpct=roiPctStr(_broi?_broi.grossPct:0);
     if(g.step===0){
       hint=`식량·물 각 <b>${g.recNeed}개 이상</b> 채우세요 (현재 식량 ${g.foodN}·물 ${g.waterN}) → ${pn} 약 <b>${g.est.days}일</b> · <b>🎓 첫 항해 보급</b> 버튼으로 한 번에!`;
       act=`<button type="button" class="fv-go" data-fv-go="supply">🧑‍🌾 보급소</button>`;
     }else if(g.step===1){
-      hint=`교역소에서 ${gi} <b>${gn}</b> 매입 → ${pn}에서 <b>+25% 확정 매도</b>! (최대한)`;
+      hint=`교역소에서 ${gi} <b>${gn}</b> 매입 → ${pn}에서 <b>${bpct} 확정 매도</b>! (최대한)`;
       act=`<button type="button" class="fv-go" data-fv-go="trade">📦 교역소</button>`;
     }else if(g.step===2){
       if(g.held>0){
@@ -4856,7 +4886,7 @@ function firstVoyageGuideHtml(mode){
         act=`<button type="button" class="fv-go" data-fv-go="depart">🚢 출항 화면</button>`;
       }
     }else{
-      hint=`${pn} 도착! 교역소에서 ${gi} <b>${gn} ${g.held}개</b> 판매 → 첫 교역 완료 · <b>순이익 확정</b>!`;
+      hint=`${pn} 도착! 교역소에서 ${gi} <b>${gn} ${g.held}개</b> 판매 → <b>${bpct} 확정</b> · 첫 교역 완료!`;
       act=`<button type="button" class="fv-go" data-fv-go="trade">📦 교역소</button>`;
     }
   }else{
@@ -4873,10 +4903,11 @@ function firstVoyageGuideHtml(mode){
     let mh='';
     if(r){
       const gn=GOODS[r.good],pn=PORTS[r.dest][0],gi=goodIcon(r.good);
+      const _mbroi=tutorialBannerROI(),mbpct=roiPctStr(_mbroi?_mbroi.grossPct:0);
       if(g.step===0)mh=`식량·물 각 ${g.recNeed}개 보급 (현재 ${g.foodN}·${g.waterN})`;
-      else if(g.step===1)mh=`${gi}${gn} 매입 → ${pn} +25% 확정 매도`;
+      else if(g.step===1)mh=`${gi}${gn} 매입 → ${pn} ${mbpct} 확정 매도`;
       else if(g.step===2)mh=g.held>0?`${gi}${gn} ${g.held}개 → ${pn}로 출항`:`${PORTS[r.start][0]}로 돌아가 ${gn} 매입`;
-      else mh=`${pn}에서 ${gn} ${g.held}개 판매 → 첫 교역 완료`;
+      else mh=`${pn}에서 ${gn} ${g.held}개 판매 → ${mbpct} 확정`;
     }else{
       mh=['식량·물 8개 이상 보급','특산품 매입 → 다른 항구에 판매','출항하세요','도착 항구에서 판매'][g.step]||'';
     }
@@ -4904,7 +4935,6 @@ function trade(tab,page){
   const sellRate=Math.round((0.9+stat(1)*.005+sellB)*100);
   const goodsHere=(PORTS[pi][3]||[]);
   const trendHtml=rate=>rate>100?`<span class="up">▲${rate}%</span>`:rate<100?`<span class="down">▼${rate}%</span>`:`<span class="flat">100%</span>`;
-  const pct=m=>`${m>=0?'+':''}${Math.round(m*100)}%`;
   const signG=n=>`${n>=0?'+':'-'}${Math.abs(Math.round(n)).toLocaleString()}G`;
   const recs=tradeRecommendations();
   const recByGood={};recs.forEach(r=>{recByGood[r.g]=r});
@@ -4916,17 +4946,19 @@ function trade(tab,page){
   // v90: 방금 매입한 품목의 시세·재고 변동 이유 안내
   if(lastBuyNote&&lastBuyNote.port===pi){
     const lb=lastBuyNote,dp=lb.priceAfter-lb.priceBefore,dpPct=lb.priceBefore>0?Math.round(dp/lb.priceBefore*100):0;
-    html+=`<div class="mk-note" id="mk-buy-note">📈 방금 ${goodIcon(lb.g)} <b>${GOODS[lb.g]} ${lb.n}개</b> 매입 → 매입가 <b>${fmtG(lb.priceBefore)} → ${fmtG(lb.priceAfter)}</b>${dp>0?` <span class="up">▲${dpPct}%</span>`:''} · 재고 ${lb.stockBefore} → <b>${lb.stockAfter}</b> <small>(대량 매입 시 시세▲·재고↓, 날이 지나면 회복)</small></div>`;
+    const lrec=recByGood[lb.g],lroi=lrec?calcTradeROI({cost:lrec.buyP,sell:lrec.sell}):null;
+    html+=`<div class="mk-note" id="mk-buy-note">📈 방금 ${goodIcon(lb.g)} <b>${GOODS[lb.g]} ${lb.n}개</b> 매입 → 매입가 <b>${fmtG(lb.priceBefore)} → ${fmtG(lb.priceAfter)}</b>${dp>0?` <span class="up">▲${dpPct}%</span>`:''} · 재고 ${lb.stockBefore} → <b>${lb.stockAfter}</b> <small>(대량 매입 시 시세▲·재고↓, 날이 지나면 회복)</small>${lrec&&lroi?` · 🎯 ${PORTS[lrec.dest][0]} 매도 예상 <b>${roiPctStr(lroi.grossPct)}</b> <small>(보급비 제외)</small>`:''}</div>`;
   }
   // v89→v91: 첫 교역 성공 배너
   if(S.firstTradeDone&&S.firstTradeResult&&S.firstTradeResult.port===pi&&!(num(S.cargo&&S.cargo[S.firstTradeResult.g])>0)){
     const tr=S.firstTradeResult;
-    const seT=tr.supplyEst,netT=seT?tr.profit-seT.cost:null;
-    html+=`<div class="mk-success">🎉 첫 교역 성공! ${goodIcon(tr.g)} ${GOODS[tr.g]} ${tr.n}개 → ${PORTS[tr.port][0]} · 매입 ${fmtG(tr.buy)} → 판매 ${fmtG(tr.sell)} · <b>순매매 차익 +${fmtG(tr.profit)} (${pct(tr.margin)})</b>${seT?`<br>🚢 예상 보급비 -${fmtG(seT.cost)} (식량·물 각 ${seT.units}개) 반영 → 💎 <b>보급비 반영 예상 순이익 ${netT>=0?'+':'-'}${fmtG(Math.abs(netT))}</b> <small>(예상치)</small>`:''}<br><small>※ 순매매 차익은 항해 보급비 별도 · 보급비 반영 순이익은 추정치(예상치)입니다.</small></div>`;
+    const roiT=calcTradeROI({cost:tr.buy,sell:tr.sell,supply:tr.supplyEst?tr.supplyEst.cost:0});
+    const gPct=tr.grossPct!=null?tr.grossPct:roiT.grossPct,nPct=tr.netPct!=null?tr.netPct:roiT.netPct;
+    html+=`<div class="mk-success">🎉 첫 교역 성공! ${goodIcon(tr.g)} ${GOODS[tr.g]} ${tr.n}개 → ${PORTS[tr.port][0]} · 매입 ${fmtG(tr.buy)} → 판매 ${fmtG(tr.sell)} · <b>순매매 차익 +${fmtG(tr.profit)} (${roiPctStr(gPct)})</b>${tr.supplyEst?`<br>🚢 예상 보급비 -${fmtG(tr.supplyEst.cost)} (식량·물 각 ${tr.supplyEst.units}개) 반영 → 💎 <b>보급비 반영 예상 순이익 ${roiT.netProfit>=0?'+':'-'}${fmtG(Math.abs(roiT.netProfit))} (순수익률 ${roiPctStr(nPct)})</b> <small>(예상치)</small>`:''}<br><small>※ 수익률 = 매입금 대비 상품 차익률(항해 보급비 제외) · 괄호·💎는 보급비 반영 순수익률(추정치)</small></div>`;
   }
   if(tradeTab==='rec'){
     // v91: 추천 교역 — 식량·물 예상 보급비를 뺀 '예상 순이익(예상치)' 기준 필터링·정렬
-    html+=`<div class="mk-sec"><span>🎯 추천 교역 <small>보급비 반영 예상 순이익 순 · +${Math.round(REC_MIN_MARGIN*100)}% 이상 · (예상치)</small></span></div>`;
+    html+=`<div class="mk-sec"><span>🎯 추천 교역 <small>수익률 = (매도가-매입가)/매입가(보급비 제외) · 보급비 반영 순수익률 +${Math.round(REC_MIN_MARGIN*100)}% 이상 · 예상치</small></span></div>`;
     if(!recs.length)html+=`<div class="mk-card"><small>지금 이 항구에서 추천할 만한 교역이 없습니다. 🛒 매입 탭에서 특산품을 골라 다른 항구에 팔아 보세요.</small></div>`;
     const supCache={};
     const supFor=d=>supCache[d]||(supCache[d]=voyageSupplyEst(d));
@@ -4940,28 +4972,30 @@ function trade(tab,page){
       const planBuyP=nHeld>0&&avg!=null?avg:curBuyP;
       const planSell=sellNow;
       const unitProfit=planSell-planBuyP;
-      const unitMargin=planBuyP>0?unitProfit/planBuyP:0;
-      let plan,planProfit,planQty;
+      const planQty=nHeld>0&&avg!=null?nHeld:(maxN>0?maxN:1);
+      const se=r.dest!==pi?supFor(r.dest):null;
+      // v96: 카드의 모든 수익률 = calcTradeROI · 배지=grossPct 주 표기 · 💎 줄=netPct 병기
+      const planRoi=calcTradeROI({cost:planBuyP*Math.max(1,planQty),sell:planSell*Math.max(1,planQty),supply:se?se.cost:0});
+      const unitPct=roiPctStr(planRoi.grossPct);
+      let plan,planProfit;
       if(nHeld>0&&avg!=null){
-        plan=`보유 ${nHeld}개(평단 ${fmtG(avg)}) → <b class="${unitProfit>=0?'up':'down'}">예상 순매매 차익 ${signG(unitProfit*nHeld)} (${pct(unitMargin)})</b>`;
-        planProfit=unitProfit*nHeld;planQty=nHeld;
+        plan=`보유 ${nHeld}개(평단 ${fmtG(avg)}) → <b class="${unitProfit>=0?'up':'down'}">예상 순매매 차익 ${signG(unitProfit*nHeld)} (${unitPct})</b> <small>보급비 제외</small>`;
+        planProfit=unitProfit*nHeld;
       }else if(maxN>0){
-        plan=`매입 <b>${fmtG(curBuyP)}</b>→예상 매도 <b>${fmtG(sellNow)}</b>(+${fmtG(sellNow-curBuyP)}/개) · ${maxN}개 ${fmtG(curBuyP*maxN)}→${fmtG(sellNow*maxN)}`;
-        planProfit=(sellNow-curBuyP)*maxN;planQty=maxN;
+        plan=`매입 <b>${fmtG(curBuyP)}</b>→예상 매도 <b>${fmtG(sellNow)}</b>(+${fmtG(sellNow-curBuyP)}/개, ${unitPct}) · ${maxN}개 ${fmtG(curBuyP*maxN)}→${fmtG(sellNow*maxN)}`;
+        planProfit=(sellNow-curBuyP)*maxN;
       }else{
-        plan=`현재 매입 불가(적재·금화 부족) · 1개당 <b class="${unitProfit>=0?'up':'down'}">${signG(unitProfit)} (${pct(unitMargin)})</b>`;
-        planProfit=unitProfit;planQty=1;
+        plan=`현재 매입 불가(적재·금화 부족) · 1개당 <b class="${unitProfit>=0?'up':'down'}">${signG(unitProfit)} (${unitPct})</b>`;
+        planProfit=unitProfit;
       }
       let btns='';
       if(maxN>0)btns+=`<button type="button" data-act="buy" data-g="${g}" data-n="${maxN}">${goodIcon(g)} ${GOODS[g]} ${maxN}개 매입 · ${fmtG(curBuyP*maxN)}</button>`;
       if(r.dest!==pi&&canSailPort(r.dest))btns+=`<button type="button" data-act="sail" data-dest="${r.dest}">🧭 ${portRo(PORTS[r.dest][0])} 출항</button>`;
       if(!btns)btns=`<button type="button" disabled>추천 교역 준비 중</button>`;
-      const se=r.dest!==pi?supFor(r.dest):null;
-      const netProfit=se?planProfit-se.cost:planProfit;
-      const netMargin=se?netProfit/Math.max(1,planBuyP*Math.max(1,planQty)+se.cost):unitMargin;
+      const netProfit=planRoi.netProfit;
       const rankLabel=r.isTut?'🎓 고정 추천':`보급비 반영 ${++netRank}위`;
-      const supLine=se?`<div class="mk-est mk-sup mk-net">🚢 항해 약 <b>${se.days}일</b> · 예상 보급비 <b>-${fmtG(se.cost)}</b> → 💎 보급비 반영 예상 순이익 <b class="${netProfit>=0?'up':'down'}">${signG(netProfit)}</b> <small>(예상치 · 보급비 별도${netProfit>=0?` · ${pct(netMargin)}`:''})</small></div>`:`<div class="mk-est mk-sup"><small>같은 항구 매도 기준 · 보급비 없음</small></div>`;
-      html+=`<div class="mk-card mk-rec${r.isTut?' first':''}" data-rec="${g}" data-rank="${r.isTut?'tut':netRank}" data-netprofit="${Math.round(netProfit)}"><div class="mk-head"><span class="mk-ico">${goodIcon(g)}</span><span class="mk-name">${GOODS[g]} → ${PORTS[r.dest][0]}</span>${r.isTut?'<span class="mk-tag">🎓 첫 교역 확정 보장</span>':''}<span class="mk-rank${r.isTut?' tut':''}">${rankLabel}</span><span class="mk-trend ${unitProfit>=0?'up':'down'}">${pct(netMargin)}</span></div><div class="mk-lines"><div class="mk-est">${plan}</div>${supLine}</div><div class="mk-btns">${btns}</div></div>`;
+      const supLine=se?`<div class="mk-est mk-sup mk-net">🚢 항해 약 <b>${se.days}일</b> · 예상 보급비 <b>-${fmtG(se.cost)}</b> → 💎 보급비 반영 예상 순이익 <b class="${netProfit>=0?'up':'down'}">${signG(netProfit)}</b> <small>(예상치 · 순수익률 ${roiPctStr(planRoi.netPct)})</small></div>`:`<div class="mk-est mk-sup"><small>같은 항구 매도 기준 · 보급비 없음</small></div>`;
+      html+=`<div class="mk-card mk-rec${r.isTut?' first':''}" data-rec="${g}" data-rank="${r.isTut?'tut':netRank}" data-netprofit="${Math.round(netProfit)}"><div class="mk-head"><span class="mk-ico">${goodIcon(g)}</span><span class="mk-name">${GOODS[g]} → ${PORTS[r.dest][0]}</span>${r.isTut?'<span class="mk-tag">🎓 첫 교역 확정 보장</span>':''}<span class="mk-rank${r.isTut?' tut':''}">${rankLabel}</span><span class="mk-trend ${unitProfit>=0?'up':'down'}">${unitPct}</span></div><div class="mk-lines"><div class="mk-est">${plan}</div>${supLine}</div><div class="mk-btns">${btns}</div></div>`;
     });
   }else if(tradeTab==='buy'){
     let canBuyAny=false;
@@ -4986,7 +5020,7 @@ function trade(tab,page){
       if(maxN>=2)btns+=`<button type="button" data-act="buy" data-g="${g}" data-n="${maxN}">최대 ${maxN}개 ${fmtG(maxN*buyP)}</button>`;
       if(!btns)btns=`<button type="button" disabled>구매 불가</button>`;
       const rec=recByGood[g];
-      const estLine=rec?`<div class="mk-est">🎯 추천 매도 <b>${PORTS[rec.dest][0]}</b> · 개당 +${fmtG(rec.profit)} (${pct(rec.margin)}, 보급비 별도) → 보급비 반영 <b class="${rec.netProfit>=0?'up':'down'}">${signG(rec.netProfit)}</b> <small>(예상치 · ${rec.qty}개 기준 · 보급비 ${fmtG(rec.supplyCost)})</small>${rec.isTut?' · 🎓 확정 보장':''}</div>`:'';
+      const estLine=rec?`<div class="mk-est">🎯 추천 매도 <b>${PORTS[rec.dest][0]}</b> · 개당 +${fmtG(rec.profit)} (수익률 ${roiPctStr(rec.grossPct)}, 보급비 제외) → 💎 보급비 반영 <b class="${rec.netProfit>=0?'up':'down'}">${signG(rec.netProfit)}</b> <small>(예상치 · ${rec.qty}개 기준 · 보급비 ${fmtG(rec.supplyCost)} · 순수익률 ${roiPctStr(rec.netPct)})</small>${rec.isTut?' · 🎓 확정 보장':''}</div>`:'';
       html+=`<div class="mk-card" data-g="${g}"><div class="mk-head"><span class="mk-ico">${ic}</span><span class="mk-name">${nm}</span><span class="mk-trend">${trendHtml(rate)}</span><span class="mk-meta">매입 <b>${fmtG(buyP)}</b> · 재고 ${st.q}/${st.cap} · 보유 ${owned}</span></div>${estLine}<div class="mk-btns">${btns}</div></div>`;
     });
     html+=pg.pager;
@@ -5006,8 +5040,9 @@ function trade(tab,page){
       const unitPl=avg!=null?v-avg:null;
       const pl=avg!=null?unitPl*n:null;
       const margin=avg!=null&&avg>0?unitPl/avg:null;
+      const saleRoi=avg!=null?calcTradeROI({cost:avg*n,sell:v*n}):null;
       const plCls=pl!=null?(pl>=0?'up':'down'):'up';
-      const plTxt=pl!=null?`${pl>=0?'+':'-'}${Math.abs(Math.round(pl)).toLocaleString()}G (${pct(margin)})`:`+${total.toLocaleString()}G`;
+      const plTxt=pl!=null?`${pl>=0?'+':'-'}${Math.abs(Math.round(pl)).toLocaleString()}G (${roiPctStr(saleRoi.grossPct)})`:`+${total.toLocaleString()}G`;
       const guaranteed=firstTradeGuaranteeActive(pi,gid)&&v>=firstTradeGuaranteedPrice(avg||0);
       let advice='';
       const tft=tutorialFirstTrade();
@@ -5015,17 +5050,19 @@ function trade(tab,page){
       if(pl!=null&&pl<0){
         const bo=bestHeldSaleOption(gid);
         const tu=tutHere?tutorialRec():null;
-        if(tu&&avg>0)advice=`<div class="mk-warn">⚠ 지금 팔면 손해! 🎓 첫 교역 추천 <b>${PORTS[tft.dest][0]}</b>에서 예상 ${fmtG(tu.sell)}/개 → 보급비 반영 예상 순이익 <b>${signG(tu.netProfit)}</b> <small>(예상치 · ${pct(tu.netMargin)})</small>에 파세요.</div>`;
-        else if(bo&&bo.dest!==pi&&bo.netMargin>=REC_MIN_MARGIN&&bo.netProfit>0)advice=`<div class="mk-warn">⚠ 지금 팔면 손해! <b>${PORTS[bo.dest][0]}</b>에서 예상 ${fmtG(bo.sell)}/개 → 보급비 반영 예상 순이익 <b>${signG(bo.netProfit)}</b> <small>(예상치 · ${pct(bo.netMargin)})</small>에 파세요.</div>`;
+        if(tu&&avg>0)advice=`<div class="mk-warn">⚠ 지금 팔면 손해! 🎓 첫 교역 추천 <b>${PORTS[tft.dest][0]}</b>에서 예상 ${fmtG(tu.sell)}/개 → 보급비 반영 예상 순이익 <b>${signG(tu.netProfit)}</b> <small>(예상치 · 순수익률 ${roiPctStr(tu.netPct)})</small>에 파세요.</div>`;
+        else if(bo&&bo.dest!==pi&&bo.netMargin>=REC_MIN_MARGIN&&bo.netProfit>0)advice=`<div class="mk-warn">⚠ 지금 팔면 손해! <b>${PORTS[bo.dest][0]}</b>에서 예상 ${fmtG(bo.sell)}/개 → 보급비 반영 예상 순이익 <b>${signG(bo.netProfit)}</b> <small>(예상치 · 순수익률 ${roiPctStr(bo.netPct)})</small>에 파세요.</div>`;
         else advice=`<div class="mk-warn">⚠ 지금 팔면 손해예요. 더 비싸게 파는 항구를 찾아보세요.</div>`;
       }else if(pl!=null){
         const bo=bestHeldSaleOption(gid);
         if(guaranteed){
-          const seT=tft?voyageSupplyEst(pi,tft.start):{cost:0,units:0,days:0},netT=pl-seT.cost,nmT=netT/Math.max(1,(avg||0)*n+seT.cost);
-          advice=`<div class="mk-est">🎓 첫 교역 확정 보장가로 파는 곳! 보급비 반영 예상 순이익 <b class="${netT>=0?'up':'down'}">${signG(netT)}</b> <small>(예상치 · 수익률 ${pct(nmT)})</small></div>`;
-        }else if(bo&&bo.dest!==pi&&bo.netMargin>=REC_MIN_MARGIN&&bo.netProfit>0&&margin!=null&&bo.netMargin>margin+0.05)advice=`<div class="mk-est">💡 더 남는 곳: <b>${PORTS[bo.dest][0]}</b> 예상 ${fmtG(bo.sell)}/개 → 보급비 반영 예상 순이익 <b>${signG(bo.netProfit)}</b> <small>(예상치 · ${pct(bo.netMargin)})</small></div>`;
+          const seT=tft?voyageSupplyEst(pi,tft.start):{cost:0,units:0,days:0};
+          const gRoi=calcTradeROI({cost:(avg||0)*n,sell:v*n,supply:seT.cost});
+          const netT=gRoi.netProfit;
+          advice=`<div class="mk-est">🎓 첫 교역 확정 보장가로 파는 곳! 💎 보급비 반영 예상 순이익 <b class="${netT>=0?'up':'down'}">${signG(netT)}</b> <small>(예상치 · 순수익률 ${roiPctStr(gRoi.netPct)})</small></div>`;
+        }else if(bo&&bo.dest!==pi&&bo.netMargin>=REC_MIN_MARGIN&&bo.netProfit>0&&margin!=null&&bo.netMargin>margin+0.05)advice=`<div class="mk-est">💡 더 남는 곳: <b>${PORTS[bo.dest][0]}</b> 예상 ${fmtG(bo.sell)}/개 → 보급비 반영 예상 순이익 <b>${signG(bo.netProfit)}</b> <small>(예상치 · 순수익률 ${roiPctStr(bo.netPct)})</small></div>`;
       }
-      html+=`<div class="mk-card sell" data-g="${gid}"><div class="mk-head"><span class="mk-ico">${ic}</span><span class="mk-name">${nm} <span class="mk-have">×${n}</span></span>${guaranteed?'<span class="mk-tag">🎓 첫 교역 확정 보장</span>':''}<span class="mk-meta">예상 매도 <b>${fmtG(v)}</b>/개</span></div><div class="mk-lines"><div class="mk-est">매입 ${avg!=null?fmtG(avg):'—'} → <b>예상 매도 ${fmtG(v)}</b>/개 · <b class="${plCls}">예상 순이익 ${plTxt}</b> <small>(보급비 별도)</small></div>${advice}</div><div class="mk-btns"><button type="button" data-act="sell" data-g="${gid}" data-n="1" data-v="${v}">1개 팔기 ${fmtG(v)}</button>${n>1?`<button type="button" data-act="sell" data-g="${gid}" data-n="${n}" data-v="${v}">${n}개 팔기 ${fmtG(total)}</button>`:''}</div></div>`;
+      html+=`<div class="mk-card sell" data-g="${gid}"><div class="mk-head"><span class="mk-ico">${ic}</span><span class="mk-name">${nm} <span class="mk-have">×${n}</span></span>${guaranteed?'<span class="mk-tag">🎓 첫 교역 확정 보장</span>':''}<span class="mk-meta">예상 매도 <b>${fmtG(v)}</b>/개</span></div><div class="mk-lines"><div class="mk-est">매입 ${avg!=null?fmtG(avg):'—'} → <b>예상 매도 ${fmtG(v)}</b>/개 · <b class="${plCls}">예상 순매매 차익 ${plTxt}</b> <small>(보급비 제외)</small></div>${advice}</div><div class="mk-btns"><button type="button" data-act="sell" data-g="${gid}" data-n="1" data-v="${v}">1개 팔기 ${fmtG(v)}</button>${n>1?`<button type="button" data-act="sell" data-g="${gid}" data-n="${n}" data-v="${v}">${n}개 팔기 ${fmtG(total)}</button>`:''}</div></div>`;
     });
     html+=pg.pager;
   }
@@ -5066,9 +5103,11 @@ function sellGood(g,n,v){
     if(!S.cargo[g]){
       S.firstTradeDone=true;
       const _r=tutorialFirstTrade(),_se=_r?voyageSupplyEst(pi,_r.start):null;
-      S.firstTradeResult={g,port:pi,n:acc.n,buy:Math.round(acc.cost),sell:Math.round(acc.rev),profit:Math.round(acc.rev-acc.cost),margin:acc.cost>0?(acc.rev-acc.cost)/acc.cost:0,day:Math.floor(S.day),supplyEst:_se?{days:_se.days,units:_se.units,cost:_se.cost}:null};
+      const _roiD=calcTradeROI({cost:acc.cost,sell:acc.rev});
+      const _roiN=calcTradeROI({cost:acc.cost,sell:acc.rev,supply:_se?_se.cost:0});
+      S.firstTradeResult={g,port:pi,n:acc.n,buy:Math.round(acc.cost),sell:Math.round(acc.rev),profit:Math.round(acc.rev-acc.cost),margin:acc.cost>0?(acc.rev-acc.cost)/acc.cost:0,grossPct:_roiD.grossPct,netPct:_roiN.netPct,day:Math.floor(S.day),supplyEst:_se?{days:_se.days,units:_se.units,cost:_se.cost}:null};
       S.firstTradeAcc=null;
-      say(`🎉 첫 교역 성공! ${GOODS[g]} ${acc.n}개 ${PORTS[pi][0]} 판매 · 순이익 +${(Math.round(acc.rev-acc.cost)).toLocaleString()}G (${Math.round((acc.rev-acc.cost)/Math.max(1,acc.cost)*100)}%)`);
+      say(`🎉 첫 교역 성공! ${GOODS[g]} ${acc.n}개 ${PORTS[pi][0]} 판매 · 순매매 차익 +${(Math.round(acc.rev-acc.cost)).toLocaleString()}G (${roiPctStr(_roiD.grossPct)})`);
     }
   }else{if(!S.firstSellDone)S.firstSellDone=true;if(!S.cargo[g]){S.firstTradeAcc=null;}}
   if(!S.cargo[g]){delete S.cargo[g];if(S.avgBuy)delete S.avgBuy[g];}
