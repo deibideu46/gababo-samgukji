@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>가바보대항해</title>
-<!-- 가바보대항해 v93 — 지도 가독성 전면 개편: 절차형 미니어처 항구 아이콘(지역 양식 변주·수도 대형화) · 굵은 흰 글자+진한 갈색 외곽선 라벨(자동 겹침 회피) · 밝은 지중해빛 바다·연청 여울·고대비 육지 지도(world-v93.jpg) · 굵은 점선 항로(외곽선) · 나침반·바다 이름·컴팩트 줌 컨트롤 · 기본 시작 줌 확대(지중해) · v92 무스크롤/가로세로 전환/교역·첫 항해·해전·voyage5 저장 100% 보존 -->
+<!-- 가바보대항해 v94 — Map-First 오버레이 UI: 지도가 화면 전체(100dvh) 배경 · 상단 표시줄/하단 탭바/줌 컨트롤 반투명 오버레이 · 세로=접이식 바텀시트(항구 도착 시 자동 열림, 출항 시 자동 접힘, ✕/탭 재클릭/지도 탭으로 닫기) · 가로=우측 접이식 오버레이 패널 · 해전판 전투 그리드 풀폭 확대 · 주점 등 전 탭 페이지 상태 유지 · 출항 지역 탭 빈 목록 수정 · 실제 지도 아트 픽셀 기반 바다 마스크(0.5° 720×376)로 116항구 정박 앵커 보정 + 경로 육지 관통 0 · 핀치줌/드래그 패닝 가드 · v93 시각 스타일·voyage5 저장 100% 보존 · (이전 v93) 지도 가독성 전면 개편: 절차형 미니어처 항구 아이콘(지역 양식 변주·수도 대형화) · 굵은 흰 글자+진한 갈색 외곽선 라벨(자동 겹침 회피) · 밝은 지중해빛 바다·연청 여울·고대비 육지 지도(world-v93.jpg) · 굵은 점선 항로(외곽선) · 나침반·바다 이름·컴팩트 줌 컨트롤 · 기본 시작 줌 확대(지중해) · v92 무스크롤/가로세로 전환/교역·첫 항해·해전·voyage5 저장 100% 보존 -->
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#10273c">
 <meta name="claude:search" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
 <meta name="description" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
@@ -595,6 +595,83 @@ html[data-orient="landscape"] .btarget{font-size:11.5px;line-height:1.25}
 #panel .mk-card.mk-rec .mk-btns>button{min-height:32px!important}
 html[data-orient="landscape"] .mk-card.mk-rec .mk-est small{display:none}
 html[data-orient="landscape"] #panel .mk-card.mk-rec .mk-btns>button{min-height:28px!important;font-size:11.5px!important;padding:1px 4px!important}
+
+/* ================= v94: Map-First Overlay UI — 지도 전체화면 배경 + 반투명 오버레이 + 접이식 패널 ================= */
+html{--sheet-w:clamp(320px,40vw,440px);--topbar-h:36px;--navh:52px}
+html,body{height:100%;margin:0;padding:0;overflow:hidden}
+body{position:relative;display:block;height:100dvh;width:100%;min-height:0}
+#topbar{position:fixed;left:0;right:0;top:0;z-index:60;display:flex;align-items:center;gap:4px;padding:3px 6px;padding-top:calc(3px + env(safe-area-inset-top,0px));background:linear-gradient(180deg,rgba(14,38,60,.94),rgba(8,24,40,.82));border-bottom:1px solid rgba(255,214,121,.6);box-shadow:0 2px 10px rgba(0,0,0,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#stat{flex:1 1 auto;min-width:0;overflow:hidden;font-size:13px;color:var(--v92-ink)}
+#stat .chip{background:rgba(5,18,32,.68);padding:1px 7px}
+#orient-btn{background:rgba(22,66,104,.9)}
+main{position:fixed;inset:0;z-index:1;display:block;width:100%;height:100%;max-width:none;margin:0;padding:0;overflow:hidden;background:#0b273c}
+#stage{position:absolute;inset:0;display:block;min-width:0;min-height:0;overflow:hidden}
+#mapwrap{position:absolute;inset:0;width:100%;height:100%;max-width:none;margin:0;display:block;padding:0}
+#map{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;max-height:none;aspect-ratio:auto;border:0;border-radius:0;box-shadow:none;background:#0b273c;display:block}
+/* 지도 위 반투명 컨트롤 */
+#mapctrl,#zoomctrl{position:absolute;z-index:22;display:flex;gap:4px}
+#mapctrl{right:6px;top:calc(env(safe-area-inset-top,0px) + 42px);flex-direction:row}
+#zoomctrl{right:6px;top:calc(env(safe-area-inset-top,0px) + 78px);bottom:auto;flex-direction:column}
+#mapctrl button,#zoomctrl button{margin:0;background:rgba(8,26,44,.70);border:1px solid rgba(255,214,121,.72);color:#ffe6a3;box-shadow:0 2px 6px rgba(0,0,0,.3);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#mapctrl button{min-width:34px;min-height:32px;padding:2px 6px;font-size:15px;font-weight:800;border-radius:10px}
+#zoomctrl button{min-width:46px;min-height:30px;padding:1px 6px;font-size:12px;font-weight:900;border-radius:9px;text-align:center}
+#zoomctrl #in,#zoomctrl #out{font-size:17px;min-height:30px}
+html[data-orient="landscape"] #mapctrl{left:8px;right:auto;top:calc(env(safe-area-inset-top,0px) + 34px)}
+html[data-orient="landscape"] #zoomctrl{left:8px;right:auto;top:calc(env(safe-area-inset-top,0px) + 68px);bottom:auto;flex-direction:row}
+html[data-orient="landscape"] #mapctrl button{min-height:28px;min-width:30px;font-size:14px}
+html[data-orient="landscape"] #zoomctrl button{min-height:26px;min-width:40px}
+/* 접이식 패널: 세로 = 아래에서 올라오는 바텀시트 */
+#side{position:fixed;z-index:35;left:0;right:0;bottom:var(--navh);max-height:46dvh;display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:0;background:linear-gradient(180deg,rgba(16,44,70,.96),rgba(8,26,44,.975));border-top:1.5px solid var(--v92-gold2);border-radius:16px 16px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform .22s ease;will-change:transform}
+html[data-orient="portrait"] main{display:block;flex-direction:column}
+html[data-orient="portrait"] #stage{flex:none}
+html[data-orient="portrait"] #side{flex:0 0 auto;width:100%;max-height:46dvh}
+#side.closed{transform:translateY(calc(100% + var(--navh) + 10px));pointer-events:none}
+#sheethead{flex:0 0 auto;position:relative;display:flex;align-items:center;justify-content:center;height:22px}
+#sheethead .grab{display:block;width:38px;height:4px;border-radius:99px;background:rgba(255,214,121,.5)}
+#sheetclose{position:absolute;right:6px;top:0;margin:0;min-height:22px!important;min-width:36px;padding:0 8px;font-size:12.5px;font-weight:900;line-height:1;border-radius:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,214,121,.5);color:#ffe6a3;text-align:center!important}
+#panel{flex:1 1 auto;min-height:0;margin:0;padding:0 8px 6px;gap:4px;display:flex;flex-direction:column;overflow:hidden;background:transparent!important;border:0;border-radius:0;box-shadow:none!important}
+/* 가로 = 우측 접이식 오버레이 패널 */
+html[data-orient="landscape"] main{display:block;flex-direction:row}
+html[data-orient="landscape"] #stage{flex:none}
+html[data-orient="landscape"] #side{flex:none;left:auto;right:0;top:var(--topbar-h);bottom:var(--navh);width:var(--sheet-w);max-width:none;max-height:none;height:auto;border-top:0;border-left:1.5px solid var(--v92-gold2);border-radius:14px 0 0 0}
+html[data-orient="landscape"] #side.closed{transform:translateX(calc(100% + 10px))}
+html[data-orient="landscape"] #sheethead{height:16px}
+html[data-orient="landscape"] #sheetclose{min-height:18px!important;top:-2px}
+/* 하단 탭바 — 지도 위 반투명 오버레이 */
+#bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;grid-template-columns:repeat(6,1fr);gap:2px;width:100%;max-width:none;margin:0;padding:2px 3px calc(2px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(20,46,72,.86),rgba(7,20,34,.94));border-top:1.5px solid var(--v92-gold2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 -4px 14px rgba(0,0,0,.35)}
+#bottom-nav button{background:transparent;border:none;color:#dbe7f4}
+#bottom-nav button.on{background:rgba(255,214,121,.18);color:#ffe49b}
+html[data-orient="landscape"] #bottom-nav button{min-height:32px}
+/* 토스트 — 컨트롤/패널을 가리지 않는 위치, 포인터 통과 */
+#log{position:fixed;left:8px;right:56px;top:calc(env(safe-area-inset-top,0px) + 78px);transform:none;width:auto;max-width:none;z-index:80;margin:0;background:rgba(4,14,26,.93);border:1.5px solid var(--v92-gold2);color:#fff3cf;border-radius:10px;padding:4px 10px;font-size:12.5px;font-weight:700;line-height:1.3;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.55);pointer-events:none;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#log:empty{display:none}
+html[data-orient="landscape"] #log{left:50%;right:auto;top:calc(env(safe-area-inset-top,0px) + 34px);transform:translateX(-50%);width:max-content;max-width:min(42vw,420px)}
+html[data-orient="landscape"].sheet-open #log{left:8px;right:calc(var(--sheet-w) + 8px);top:calc(env(safe-area-inset-top,0px) + 100px);transform:none;width:auto;max-width:none}
+/* 항해 중 슬림 상태바 (지도 중심 조타) */
+#sailbar{position:absolute;left:8px;right:8px;bottom:calc(var(--navh) + 8px);z-index:24;display:none;align-items:center;gap:6px;padding:4px 8px;border-radius:12px;background:linear-gradient(180deg,rgba(16,44,70,.86),rgba(8,26,44,.9));border:1.5px solid rgba(255,214,121,.75);box-shadow:0 4px 14px rgba(0,0,0,.4);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#sailbar.on{display:flex}
+#sailbar .sb-txt{flex:1 1 auto;min-width:0;line-height:1.25}
+#sailbar .sb-txt b{display:block;font-size:13px;color:#ffe49b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sailbar .sb-txt small{display:block;font-size:11px;color:#cfe0f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sailbar button{margin:0;min-height:36px;padding:2px 10px;font-size:12.5px;font-weight:900;border-radius:9px;background:linear-gradient(180deg,#2f6a9c,#1a3f63);border:1px solid #86b9e6;color:#eef7ff;white-space:nowrap;flex:0 0 auto;text-align:center!important}
+#sailbar button.sb-stop{background:linear-gradient(180deg,#c94f3f,#8e2d20);border-color:#ffb3a3}
+body.in-battle #sailbar{display:none!important}
+html[data-orient="landscape"].sheet-open #sailbar{right:calc(var(--sheet-w) + 8px)}
+/* 해전: 전투판이 지도 캔버스 전체 폭을 쓰고 패널은 붉은 시트 */
+body.in-battle #map{max-width:none;max-height:none;width:100%;height:100%;border:0;border-radius:0}
+body.in-battle #side{background:linear-gradient(180deg,rgba(58,20,22,.97),rgba(34,11,13,.98));border-top-color:#c9a96e}
+html[data-orient="landscape"] body.in-battle #side{border-left-color:#c9a96e}
+body.in-battle #panel{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+#panel .pbtns>button{min-height:40px}
+html[data-orient="landscape"] #panel .pbtns>button{min-height:34px}
+html[data-orient="portrait"] #panel{padding:0 8px 5px}
+#portscene{display:none!important}
+#newrow{display:none}
+/* 타이틀·캐릭터·슬롯·엔딩 오버레이는 상단바/탭바/시트 위(z) */
+#intro-overlay,#char-overlay{z-index:90}
+#slot-overlay{z-index:91}
+#ending-overlay{z-index:92}
+#recruit-overlay{z-index:95}
 </style></head><body>
 <script>try{var _vo=localStorage.getItem("voyage_orient");document.documentElement.setAttribute("data-orient",(_vo==="portrait"||_vo==="landscape")?_vo:(window.innerWidth>window.innerHeight?"landscape":"portrait"));}catch(e){document.documentElement.setAttribute("data-orient","portrait");}</script>
 <div id="intro-overlay">
@@ -606,7 +683,7 @@ html[data-orient="landscape"] #panel .mk-card.mk-rec .mk-btns>button{min-height:
     <p id="intro-sub">바람을 타고 세계의 항구를 누비세요</p>
   </div>
   <div id="intro-content">
-    <div id="intro-ver">버전 v93</div>
+    <div id="intro-ver">버전 v94</div>
     <div id="audio-hint" aria-live="polite">🔈 터치하면 음악이 시작돼요</div>
     <button id="btn-continue" class="intro-btn primary">이어하기</button>
     <button id="btn-new-start" class="intro-btn secondary">새 게임 시작</button>
@@ -635,14 +712,16 @@ html[data-orient="landscape"] #panel .mk-card.mk-rec .mk-btns>button{min-height:
     <div id="zoomctrl" aria-label="지도 확대·축소">
       <button id="in" title="확대" aria-label="확대">＋</button><button id="out" title="축소" aria-label="축소">－</button><button id="mine" title="내 배 위치로" aria-label="내 배">내 배</button><button id="all" title="전체 세계 지도" aria-label="전체 지도">전체</button>
     </div>
+    <div id="sailbar" role="status" aria-live="polite"></div>
   </div>
 </section>
-<section id="side">
+<section id="side" class="closed" aria-label="메뉴 패널">
+  <div id="sheethead"><i class="grab"></i><button id="sheetclose" type="button" title="패널 닫기" aria-label="패널 닫기">✕</button></div>
   <div id="panel"></div>
-  <div id="log"></div>
   <div id="newrow"><button id="new">새 게임</button></div>
 </section>
 </main>
+<div id="log" role="status" aria-live="polite"></div>
 <nav id="bottom-nav" aria-label="하단 메뉴">
   <button id="nv-town" type="button"><span>🏘️</span>항구</button>
   <button id="nv-trade" type="button"><span>📦</span>교역</button>
@@ -1074,36 +1153,102 @@ function paint(){worldImg.src='world-v93.jpg'}
 // 리얼 선박 스프라이트 (투명 PNG)
 const SHIP_IMGS={};
 ['player','ally','merchant','pirate'].forEach(k=>{const im=new Image();im.src=`ship-${k}.png`;SHIP_IMGS[k]=im});
-// 바닷길: 바다 칸으로만 이동 (해협은 따로 열어 둠)
-const GW=360,GH=188,SEA=new Uint8Array(GW*GH),STRAITS=['-9,36 -5,36 -2,36.3','24,37.5 25.5,39.5 27,40.4 29,41.2 30.5,43','7,58 10.5,57.5 11.5,56 12.5,55 16,55.5 19,57 20,60','-2,50 2,51 4,53','95,7 99,4 102,2 104.5,1 107,2','32,30.5 32,31.8'];
-(()=>{
-  const open=new Uint8Array(GW*GH);
-  for(let k=0;k<GW*GH;k++){const lo=k%GW-179.5,la=75-(Math.floor(k/GW)+.5)/1.4;open[k]=LAND.some(L=>inside(lo,la,L))?0:1}
-  STRAITS.forEach(t=>{const q=t.split(' ').map(a=>a.split(',').map(Number));for(let n=1;n<q.length;n++)for(let f=0;f<=1;f+=.05){const u=q[n-1][0]+(q[n][0]-q[n-1][0])*f+180,v=(75-q[n-1][1]-(q[n][1]-q[n-1][1])*f)*1.4;
-    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)open[Math.floor(v+dy*.7)*GW+Math.floor(u+dx*.7)]=1}});
-  const q=[90*GW+20];SEA[q[0]]=1;
-  for(let h=0;h<q.length;h++){const x=q[h]%GW,y=Math.floor(q[h]/GW);[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const ny=y+dy,m=ny*GW+(x+dx+GW)%GW;if(ny>=0&&ny<GH&&open[m]&&!SEA[m]){SEA[m]=1;q.push(m)}})}
-})();
-const isSea=(u,v)=>v>=0&&v<GH&&SEA[Math.floor(v)*GW+Math.floor((u+GW)%GW)];
-function snap(p){
-  const x=Math.floor((p[0]+GW)%GW),y=Math.max(0,Math.min(GH-1,Math.floor(p[1])));
-  for(let r=0;r<40;r++){let best=-1,bd=1e9;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const ny=y+dy,m=ny*GW+(x+dx+GW)%GW,d=dx*dx+dy*dy;if(ny>=0&&ny<GH&&SEA[m]&&d<bd){bd=d;best=m}}if(best>=0)return best}
-  return 90*GW+20;
+// ===== v94: 실제 지도 아트(world-v93.jpg) 픽셀에서 추출한 '항해 가능 바다' 마스크(0.5° 격자 720×376) =====
+// 기존 손그림 육지 다각형(LAND)은 아트 해안선과 어긋나 소코트라·아덴 주변에서 배가 땅을 뚫었음 → 아트 픽셀 기준 마스크로 전면 교체
+const GW=360,GH=188;                       // 기존 논리 좌표계(경도 1° = 1, 위도 1° = 1.4)
+const MW=720,MH=376;                        // 마스크 해상도(0.5° = 1셀)
+const SEA_B64='/////////////////////+AH////AAAAAH//////+AAAAAAAAAAAAB////////////////////////4Af///////wAAAAAAAAAAAAAAAAAAZ/gP///////////////////////////4B//B////3gAYBx////////AAAAAAAAAAAAD////////////////////////wB////////gAAAAAAAAAAAAAAAAAA///////////////////////////////4AAf/////HwA///////////AAAAAAAAAAAAP////////////////////////wH////////gAAAAAAAAAAAAAAAAAAP//////////////////////////////4AAH//wfgDgB8Dxg///////AAAAAAAAAAAAP////////////////////////AP///////AAAAAAAAAAAAAAAAAAAAB//////////////////////////////4AAA//AfgBADwAAAH//////gAAAAAAAAAAAf///////////////////////+Af///x//+AAAAAAAAAAAAAAAAAAAAB//////////////////////////////wAAAHGA+AAAHgAAAD//////gAAAAAAAAAAD////////////////////////4B////g+fmAAAAAAAAAAAAAAAAAAAAB//////////////////////////////gAAAAAA8AAAPgAAAD//////wAAAAAAAAAAD////////////////////////4B////AOMGAAAAAAAAAAAAAAAAAAAAAH/////////////////////////////gAAAAAA/AAB/AAAAA//////wAAAAAAAAAAD////////////////////////wH///+AGAAAAAAAAAAAAAAAAAAAAAAAAB////////////////////////////gAwAAAAf4AD/AAAAAP/////wAAAAAAAAAAD////////////////////////gD///+AAAAAAAAAAAAAAAAAAAAAAAAAAAf/////////H/////////////////4BwAAAAf8AB/AAAAAA/////wAAAAAAAAAAD////////////////////////gD///4AAAAAAAAAAAAAAAAAAAAAAAAAAAH////////+B//////8f/////////+H4AAAAP/eA/AAAAAAP////+AAAAAAAAAAB////////////////////////wB///wAAAAAAAAAAAAAAAAAAAAAAAAAAAD8///////8D/////8AAP//////////4AAAAD/+AfgAAAAAB////+AAAAAAAAAAB//////////////4AB///////4Af//gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/////4//////wAAAD/////8H//8AAAAB/+APwAAAAAAP///8AAAAAAAAAAB//////////////wAAP///////gd//gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///////////8AAAAAAH//+AD3/+AAAAAP+AH4AAAAAAH///8AAAAAAAAAAD/////////////gAAAP////////4//gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///////////4AAAAAAAf+AABjH+AAAAAHgAH/4AAAAAD///8AAAAAAAAAAP/////////////AAAAA////////4AfgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD6+EAA//////wAAAAAAAAgAAAAAfAAAAAPAAB/4AAAAAD///+CAAAAAAAAAf////////////8AAAAAP////j//+ADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAB/////gAAAAAAAAAAAAAABAAAAAAAAAH4AAAAAD////+AAAAAAAAD/////////////AAAAAAAP///B//4AAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH///4AAAAAAAAAAAAAAAAAAAAAAAAADwAAAAAH////wAAAAAAAAP////////////+AAAAAAAD///D4AAAAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA///4AAAAAAAAAAAAAAAAAAAAAAAAABwA4AAAD////gAAAAAAAD/////////////4AAAAAAAA/4H+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//8AAAAAAAAAAAAAAAAAAAAAAAAAAAB8AAAAP///AAAAAAAB//////////////wAAAAAAAAH8DwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///AAAAAAAAAAAAAAAAAAAAAAAAAAAB8AAAAD///AAAAAAAf//////////////+AAAAAAAAD4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB///wAAAAAAAAAAAAAAAAAAAAAAAAAAA8AAAAA///AAAAAAB///////////////8AAAAAAAAB4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB//wAAAAAAAAAAAAAAAAAAAAAAAAAAB8AAAAAH//AAAAAAD///////////////wAAAAAAAAB8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/+AAAAAAAAAAAAAAAAAAAAAAAAAAAD8AAAAAH//AAAAAAH///////////////gAAAAAAAADMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAP+AAAAAH//AAAAAAP///j/w/////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAAAAAAAAAAAAAAf+AAADAP//AAAAAA///+BAAf///////+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfAAAAAAAAAAAAAAAAAAAAAAAAAAAAf+AAADg///gAAAAf///+AAAH///////+AAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfwD/gAAAAAAAAAAAAAAAAAAAAAAAAAAgP+AAABx///wAAAB/////gAAH///////+AAAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wD/4AAAAAAAAAAAAAAAAAAAAAAAAAAgH+AAAAf///4AAAH/////AAAH///////4AAAfgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/+H/4AAAAAAAAAAAAAAAAAAAAAAAAABgB+AAAAP///4AAAH/////4AAP///////wAAAfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD////4AAAAAAAAAAAAAAAAAAAAAAAAADAA/DwAAH///4AAAH/////4AC////////gAAAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//+f8AAAAAAAAAAAAAAAAAAAAAAAAAeAYfP8AAD///8AAAH/////4AP///////+AAAA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//8D8AAAAAAAAAAAAAAAAAAAAAAAAA/w++P/AAD///+AAAP//////s////////8AAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB///z8AAAAAAAAAAAAAAAAAAAAAAAAB//////AAH////AAAf///////////////wAAAPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB////4AAAAAAAAAAAAAAAAAAAAAAAAD//D//vgBn////gAA////////////////AAAAfMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////wAAAAAAAAAAAAAAAAAAAAAAAAP//H2AB+A/////wAA///////////5///8AAAA/IAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAR////wAAAAAAAAAAAAAAAAAAAAAAAAf///mAA/4f////wAA///////////5///4AAAB/YAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////wAAAAAAAAAAAAAAAAAAAAAAAB////3AAf/n////4AB///////////////4AAAB/QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAf/////gAAAAAAAAAAAAAAAAAAAAAAAB/////AAP//////8AB///////////////4AAAB/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPgAAAB//////gAAAAAAAAAAAAAAAAAAAAAAAD/////AAB//////+AB///////////////4AAAB/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfwAAAH//////AAAAAAAAAAAAAAAAAAAAAAAAH/////AAB///////4D/////////////7/4AAAAdgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/6AAAP//////AAAAAAA4AAAAAAAAAAAAAAAAH/////AAB/j/////+D/////////////7/4AAAAJAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/+AB4///////gAAAAQZ+8AAAAAAAAAAAAAAAH/////AAA/j//////H///////////////8AAAAHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH/4AT9///////zwAAAx///gAAAAAAAAAAAAAAH/////AAA/B//////////////////////8AAAAH/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAB/wH//////////+AABz///8AAAAAAAAAAAAAAH////+AAA/A///////////////////+f/8AAAAP4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wB/gA//////////+AAB/////AAAAAAAAAAAAAAA////8AAAMAf//////////////////8f/8AMAAfwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//6//AJ///////////OADP////gAAAAAAAAAAAAAAf///+AAAAAf/////////////////8g//+A8AB/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf////+Af////////////wGP////wAAAAAAAAAAAAAAf////AAAAAP/////////////////4A///h8AD/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////4AP////////////wAP////4AAAAAAAAAAAAAAP////wAAAAH/////////////////4AP///2ADPgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB/////gAH////////////gwf////8AAAAAAAAAAAAAAA////wAAAAH/////////////////4AH//++ADPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////gAH///////////+Bw/////8AAAAAAAAAAAAAAAP///wAAAAD/////////////////+AP//8DADfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/////AAP///////////8D5/////+AAAAAAAAAAAAAAAD//zwAAAAD/////////////////+AP//8DgD/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf////+AAH///////////wP///////AAAAAAAAAAAAAAAA//xwAAAAD/////////////////+AP//8DgH/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////+AAH//////////+Af///////wAAAAAAAAAAAAAAAP/zgAAAAB/////////////////+AP//8AwP/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB/////+AAf//////////8D////////wAAAAAAAAAAAAAAAD//AAAAAA/////////////////+AD//8AR//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////+AA///////////8H////////4AAAAAAAAAAAAAAAAD+AAAAAAH////////////////gAD//8Af/+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG/////+AA///////////h/////////8AAAAAAAAAAAAAAAADwAAAAAAB////////////////AAD//8Af8YAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////+AA///////////f//////////wAAAAAAAAAAAAAAADwAAAAAAB///////////////8AcA//8ADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////+AA/////////////////////8wAAAAAAAAAAAAAAAD4AAAAAAA///////////////4AeA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB7///+AH//////////z//////////4YAAAAAAAAAAAAAAAD4AAAAAAAP//////////////4A+Af/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAx///+AP/////////+P//////////8YAAAAAAAAAAAAAAAA4AAAAAAAH//////////////4A4Af8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB////AP/////////9///////////8cAAAAAAAAAAAAAAAAcAAAAAAAH//////////////8AwAH4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB////Af/////////////////////+eAAAAAAAAAAAAAAAAcAAAAAAAH//////////////8A4AD4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB////A///////////////////////vAAAAAAAAAAAAAAAAcAAAAAAAH//////////////4A4ADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB////A////////P///////////////gAAAAAAAAAAAAAAAYAAAAAAAH//////////////4DgADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB////h////////f///////////////wAAAAAAAAAAAAAAAAAAAAAAAH//////////////4PgADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB////h////////////////////////wAAAAAAAAAAAAAAAAAAAAAAAH////////////////4ACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAw////n////////////////////////gAAAAAAAAAAAAAAAAAAAAAAGH////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAw////P////////////////////////gAAAAAAAAAAAAAAAAAAAAAAOP////////////////gF4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABw///+f////////////////////////wAAAAAAAAAAAAAAAAAAAAAAcP////////////////h/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABw///8/////////////////////////4AAAAAAAAAAAAAAAAAAAB4f8H//////////////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABwf////////////////////////////8AAAAAAAAAAAAAAAAAAAD8P4Af////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABwf/////////////////////////////AAAAAAAAAAAAAAAAAAAAGP4Af////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABwf/////////////////////////////gAAAAAAAAAAAAAAAAAAAD/wAP///////////////4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABz//////////////////////////////wAAAAAAAAAAAAAAAAAAAD/wAP///////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADz//////////////////////////////wAAAAAAAAAAAAAAAAAAAH/gAP///////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADz//////////////////////////////4AAAAAAAAAAAAAAAAAAAH/gAH///////////////4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHz//////////////////////////////4AAAAAAAAAAAAAAAAAAAH//wH///////////////+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPz//////////////////////////////4AAAAAAAAAAAAAAAAAAAD9/yH////////////////gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPh//////////////////////////////4AAAAAAAAAAAAAAAAAAAA4///////////////////gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfh//////////////////////////////8AAAAAAAAAAAAAAAAAAAAI///////////////////wAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfl//////////////////////////////8AAAAAAAAAAAAAAAAAAAAAf//////////////////4AAAAAAAAAAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////////////////////////////////8AAAAAAAAAAAAAAAAAAAAA///////////////////4AAAAAAAAAA+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB///7////////////////////////////8AAAAAAAAAAAAAAAAAAAAD///////////////////4AAAAIAAAAA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/n/n////////////////////////////8AAAAAAAAAAAAAAAAAAAAP///////////////////4AAAAYAAAAA/hwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/j/P////////////////////////////4AAAAAAAAAAAAAAAAAACA////////////////////4AAAAeAAAAB/n4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH/h//////////////////////////////4AAAAAAAAAAAAAAAAAAOD////////////////////4AAAAPAAAAD//+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/gD/////////////////////////////4AAAAAAAAAAAAAAAAAA+H//////////////////zf4AADwHgAAAD///AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf/AD/////////////////////////////4AAAAAAAAAAAAAAAAAD////////////////////AAAAAPwDwAAAH///gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf/AH/////////////////////////////4AAAAAAAAAAAAAAAAAH///////////////////+AAAAeP4D4AAAP///wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB/8AH/////////////////////////////4AAAAAAAAAAAAAAAAAH///////////////////+AAAA//cD+AAAP///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAABj/4A//////////////////////////////4AAAAAAAAAAAAAAAAAH////////////////////AAAAf+MB/AAAP///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//4B//////////////////////////////4AAAAAAAAAAAAAAAAAD////////////////////AAAAf+eAfwAAP+B/+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAH//85//////////////////////////////4AAAAAAAAAAAAAAAAAD////////////////////AAAA/+fAPwAAP4Af8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//8///////////////////////////////4AAAAAAAAAAAAAAAAAD////////////////////AAAB/+fgHwAAIAAD4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//8f//////////////////////////////4AAAAAAAAAAAAAAAAA/////////////////////AAAP/8f8BwAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//8f//////////////////////////////4AAAAAAAAAAAAAAAAD/////////////////////AAAf/8P+AwAcwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf//8P//////////////////////////////4AAAAAAAAAAAAAAAAP/////////////////////AAAf/8P/CYA9gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA///4P//////////////////////////////8AAAAAAAAAAAAAAAAP////////////////////+AAA//+P/jYD/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB///4P//////////////////////////////8AAAAAAAAAAAAAAAAP////////////////////+AAA//+P/z4B8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQD///8P//////////////////////////////8AAAAAAAAAAAAAAAAf////////////////////+AAA//+f/x8B8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4D///4P//////////////////////////////8AAAAAAAAAAAAAAAAf////////////////////+AAA/////z+A8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4B///4P//////////////////////////////+AAAAAAAAAAAAAAAA/////////////////////+AAA/////H+AcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP4B///wf///////////////////////////////AAAAAAAAAAAAAAAA//////////////////////AAB////gH/AeAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP4A///gf///////////////////////////////gAAAAAAAAAAAAAAA//////////////////////AAB////gf/A+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8Af//gf///////////////////////////////gAAAAAAAAAAAAAAB//////////////////////AAH///vwf/h/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+Af/5Af///////////////////////////////gAAAAAAAAAAAAAAB//////////////////////0AP/zED8f/h/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/Af/4A////////////////////////////////wAAAAAAAAAAAAAAB//////////////////////+BfwAAD+//z/gIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB/Af/4A////////////////////////////////wAAAAAAAAAAAAAAB///////////////////////f/gAAH/////kcPAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/Af/wA////////////////////////////////4AAAAAAAAAAAAAAB////////////////////////+AAAD///////+AAAAAAAAAAAAAAAAAAAAAAAAAAAAf/Af/wA////////////////////////////////4AAAAAAAAAAAAAAB///////////////////////P4AAAD///+///+AAAAAAAAAAAAAAAAAAAAAAAAAAAAf/AfgAA////////////////////////////////8AAAAAAAAAAAAAAB//////////////////////+AQAAAD////D/+PAAAAAAAAAAAAAAAAAAAAAAAAAAAA//AfAAB////////////////////////////////+AAAAAAAAAAAAAAD//////////////////////+AAAAAD////3/+OAAAAAAAAAAAAAAAAAAAAAAAAAAAA//A+AAH////////////////////////////////+AAAAAAAAAAAAAAH//////////////////////+AAAAAH///////+AAAAAAAAAAAAAAAAAAAAAAAAAAAAf/D8AB//////////////////////////////////gAAAAAAAAAAAAAf//////////////////////8AAAAAP///////+AAAAAAAAAAAAAAAAAAAAAAAAAAAAP/H4AD//////////////////////////////////4AAAAAAAAAAAAA///////////////////////4AAAAAD///////+AAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAH//////////////////////////////////8AAAAAAAAAAAAB///////////////////////gAAAAAB///////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAD//gBv//////////////////////////////////+AAAAAAAAAAAAD///////////////////////AAAAAAA///////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAD//AH///////////////////////////////////+AAAAAAAAAAAAD///////////////////////AAAAAAAB/+D///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAD//gP///////////////////////////////////+AAAAAAAAAAAAP//////////////////////+AAAAAAAAf8B///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAD//w/////////////////////////////////////AAAAAAAAAAAAf//////////////////////+AAAAAAAAf8AP//4AAAAAAAAAAAAAAAAAAAAAAAAAAAAB//w/////////////////////////////////////AAAAAAAAAAAAf//////////////////////8AAAAAAAAf8AB/h4AAAAAAAAAAAAAAAAAAAAAAAAAAAAB//x/////////////////////////////////////gAAAAAAAAAAA///////////////////////8AAAAAAAAD8AAOBwAAAAAAAAAAAAAAAAAAAAAAAAAAAAB//x/////////////////////////////////////gAAAAAAAAAAA///////////////////////8AAAAAAAAA8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//7/////////////////////////////////////wAAAAAAAAAAA///////////////////////8AAAAAAAAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////////////////////////////////////////wAAAAAAAAAAA///////////////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////////////////////////////////////////wAAAAAAAAHwA///////////////////////8AAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAB////////////////////////////////////////4AAAAAADAP/g///////////////////////4AAAAAAAAAAAAAAAAAAAOAAAAAAAAAAAAAAAAAAAAAAAB////////////////////////////////////////8AAAAAAHwP/gf//////////////////////4AAAAAAAAAAAAAAAAAAAeAAAAAAAAAAAAAAAAAAAAAAAB////////////////////////////////////////+AAAAAAP///wf//////////////////////wAAAAAAAAAAAAAAAAAAAfAAAAAAAAAAAAAAAAAAAAAAAD/////////////////////////////////////////GAAAAAf///wf////////////////////7/gAAAAAAAAAAAAAAAAAAAfAAAAAAAAAAAAAAAAAAAAAAAD////////////////////////////////////////+GAAAAB////wf////////////////////88AAAAAAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAAAAAAAAAD////////////////////////////////////////8HgAAAD////wP/////////////////////4AAAAAAAAAAAAAAAGAAAAHgAAAAAAAAAAAAAAAAAAAAAAH////////////////////////////////////////+DgAAAD////wP/////////////////////4AAAAAAAAAAAAAAAOAAAAH4AAAAAAAAAAAAAAAAAAAAAAP/////////////////////////////////////////DwAAAD////4M/////////////////////4AAAAAAAAAAAAAAAPAAAAD8AAAAAAAAAAAAAAAAAAAAAAP/////////////////////////////////////////h4AAAD////4MP////////////////////wAAAAAAAAAAAAAAAPAAAAB/DAAAAAAAAAAAAAAAAAAAAAf/////////////////////////////////////////x4AAAD////8Pv////////////////////gAAAAAAAAAAAAAAAHgAAAA//gAAAAAAAAAAAAAAAAAAAA//////////////////////////////////////////44AAAD////8P/////////////////////gAAAAAAAAAAAAAAAHgAAAAf9AAAAAAAAAAAAAAAAAAAAA//////////////////////////////////////////84AAAD////8Pf////////////////////AAAAAAAAAAAAAAAADgAAAAf5wAAAAAAAAAAAAAAAAAAAA//////////////////////////////////////////8eAAAH////8Of////////////////////AAAAAAAAAAAAAAAADwAAAAPx/gDgAAAAAAAAAAAAAAAAAz/////////////////////////////////////////4eAAAH////+eH////////////////////AAAAAAAAAAAAAAAADwAAAADh///gAAAAAAAAAAAAAAAABj/////////////////////////////////////////8fAAAH/////+H///////////////////+AAAAAAAAAAAAAAAAB4AAAAAA///wAAAAAAAAAAAAAAAADj/////////////////////////////////////////+PgAAH//////P///////////////////+AAAAAAAAAAAAAAAAB4AAAAAA///wAAAAAAAAAAAAAAAAHD//////////////////////////////////////////HwAAH//////P///////////////////8AAAAAAAAAAAAAAAAB8AAAAAAH//4AAAAAAAAAAAAAAAAPD//////////////////////////////////////////nwAAH//////////////////////////8AAAAAAAAAAAAAAAAB+AAAAAAD//8AAAAAAAAAAAAAAAAfH//////////////////////////////////////////n4AAH////gH////////////////////4AAAAAAAAAAAAAAAAA+AAAAAAB//+AAAAAAAAAAAAAAAA/H///////////////////////////////////////////8AAH///+AC////////////////////4AAAAAAAAAAAAAAAAAfAAAAAAB//+AAAAAAAAAAAAAAAB/H///////////////////////////////////////////8AAH///+AAf///////////////////4AAAAAAAAAAAAAAAAAfAAAAAAA//+AAAAAAAAAAAAAAAP/P///////////////////////////////////////////8AAH///8AAP///////////////////wAAAAAAAAAAAAAAAAAPAAAAAAA///AAAAAAAAAAAAAAA//////////////////////////////////////////////+AAD//w/hwP///////////////////wAAAAAAAAAAAAAAAAAPAAAAAAB///gAAAAAAAAAAAAAB//////////////////////////////////////////////+AAD/+Af/8D///////////////////wAAAAAAAAAAAAAAAAAHAAAAAAB///gAAAAAB4AAAAAQf//////////////////////////////////////////////+AAD/+Af/8A///////////////////wAAAAAAAAAAAAAAAAAHAAAAAAD///wAAAAAf8AAAAB4///////////////////////////////////////////////+AAB/8Af/+AP//////////////////wAAAAAAAAAAAAAAAAAHgAAAAAD///8AAAAAf+AAAAD5///////////////////////////////f///////////////8AAB/8A///AP//////////////////wAAAAAAAAAAAAAAAAAHwAAAAAL////AAAAA/+AAAAD4///////////////////////////////P///////////////+AAA/8A///AYD/////////////////wAAAAAAAAAAAAAAAAAH4AAAAAP////gAAAB//AAAAHw///////////////////////////////P///////////////+AAA/8B////8B/////////////////wAAAAAAAAAAAAAAAAAH8AAAAAP////gAAAH//AAAAPw///////////////////////////////P////////////////AAAf4B////8Af////////////////4AAAAAAAAAAAAAAAAAH8AAAAAP////gAAAP//gAAAPg////////////////////////////////////////////////gAAPAB////sAf////////////////4AAAAAAAAAAAAAAAAAD8AAAAA/////gAAAf//gAAAPh////////////////////////////////////////////////wAAAAB//+HgAIf///////////////8AAAAAAAAAAAAAAAAAB+AAAAA/////wAAAf//wAAAHh///B////////////////////////////////////////////4AAAAD//+H0H4f///////////////8AAAAAAAAAAAAAAAAAB+AAAAB/////wAAA///wAAAH////B/////////////////////////////////////////////AAAAD///n/v/////////////////8AAAAAAAAAAAAAAAAAA/AAAAH/////wAAB///4AAAH////h/////////////////////////////////////////////gAAAD///////////////////////4AAAAAAAAAAAAAAAAAA/AAAAH/////wAAB///4AAAD////h/////////////////////////////////////////////wAAAD///////////////////////4AAAAAAAAAAAAAAAAAA+AAAAP/////wAAD///4AAAB////B/////////////////////////////////////////////8AAAD///////////////////////4AAAAAAAAAAAAAAAAAAfAAAD//////wAAH///wAAAB////B//////////////////////////////////////////////AAAD///////////////////////4AAAAAAAAAAAAAAAAAAPgAAH//////wAAP///wYAAAf//+B//////////////////////////////////////////////wIAAB//////////////////////4AAAAAAAAAAAAAAAAAAHgAAH//////4AAf///44AAAf//+D///////////////////////////////////////////////+AAAf/////////////////////wAAAAAAAAAAAAAAAAAAHgAAH//////4AA/////4AAAP//+D///////////////////////////////////////////////+AAAP/////////////////////wAAAAAAAAAAAAAAAAAAHgAAf//////8AD/////4AAAP///D////////////////////////////////////////////////AAAP/////////////////////gAAAAAAAAAAAAAAAAAADwAB///////8AD/////4AAAP///D////////////////////////////////////////////////gAAP/////////////////////wAAAAAAAAAAAAAAAAAABwAH///////8AD/////4AAAH///D////////////////////////////////////////////////wAAP/////////////////////wAAAAAAAAAAAAAAAAAABwAP///////8AD/////8AAAH///gf///////////////////////////////////////////////4AAP/////////////////////wAAAAAAAAAAAAAAAAAAAwA////////+AB/////8AAAH///gH////////////////////////////////////////////////AAf/////////////////////wAAAAAAAAAAAAAAAAAAAYD////////+AB/////8AAAH///gP////////////////////////////////////////////////wAf/////////////////////wAAAAAAAAAAAAAAAAAAAIf////////+AB/////8AAAH///nH////////////////////////////////////////////////8Af/////////////////////wAAAAAAAAAAAAAAAAAAAI//+f/////+AB///+/8AAAH///jD////////////////////////////////////////////////+Af///P/////////////////wAAAAAAAAAAAAAAAAAAAP//+f//////AD/////8OAAH///zB/////////////////////////////////////////////////Af//+J/////////////////wAAAAAAAAAAAAAAAAAAAH/+////////AD///+/8PAAH////B/////////////////////////////////////////////////gf//8I/////////////////wAAAAAAAAAAAAAAAAAAAH/8f///////AD/////8PgAH///8B/////////////////////////////////////////////////wf//gAf////////////////wAAAAAAAAAAAAAAAAAAAH/Af///////gD/////8PwAP///8A/////////////////////////////////////////////////wf/+AAP57//////////////8AAAAAAAAAAAAAAAAAAADsAf///////gD/////8fwAf//88B/////////////////////////////////////////////////wP/+AAAYD//////////////+AAAAAAAAAAAAAAAAAAABAAf///////wD/////8fwA///88B/////////////////////////////////////////////////wP/+AAAAD///////////////AAAAAAAAAAAAAAAAAAAAAA////////wB/////8f4B///9+B/////////////////////////////////////////////////wH/8AAAAD///////////////gAAAAAAAAAAAAAAAAAAAAA////////wB/////8f+D///7+D/////////////////////////////////////////////////8Dx8AAAAB///////////////wAAAAAAAAAAAAAAAAAAAAA////////wB/////8P+D///z+A//////////////////////////////////////////////////BAYAAAAA///////////////4AAAAAAAAAAAAAAAAAAAAA////////4A/////8P+H///n+Af/////////////////////////////////////////////////AAAAAAAAf//////////////4AAAAAAAAAAAAAAAAAAAAB////////4Yf////8H+f///P/Af/////////////////////////////////////////////////gEAAAAAAP//////////////4AAAAAAAAAAAAAAAAAAAAB////////4Yf////8H///////Af/////////////////////////////////////////////////wOAAAAAAH//////////////4AAAAAAAAAAAAAAAAAAAAD////////94f////8H//////8Af/////////////////////////////////////////////////8OAAAAAAH//////////////4AAAAAAAAAAAAAAAAAAAAD/////////4P////+H//////8AP/////////////////////////////////////////////////+PAAAAAAD//////////////8AAAAAAAAAAAAAAAAAAAAD/////////4P/////D//////8QP///////////////////////////////////////////////////AAAAAAB///////////////AAAAAAAAAAAAAAAAAAAAH/////////4P/////h////+f9wf///////////////////////////////////////////////////gAAAAAA///////////////gAAAAAAAAAAAAAAAAAAAH/////////4P/////g////+P/wf///////////////////////////////////////////////////gAAAAAAQ//////////////wAAAAAAAAAAAAAAAAAAAP/////////8P/////wf///8P/w////////////////////////////////////////////////////gAAAAAAAf/////////////4AAAP4AAAAAAAAAAAAAAP/////////8//////wP///4H/w////////////////////////////////////////////////////gAAAAAAAP/////////////8AAA/8AAAAAAAAAAAAAAP//////////////8/wH///4D//////////////////////////////////////////////////////gAAAAAAAD/////////////+AAB/8AAAAAAAAAAAAAAf//////////////8DwH///wB//////////////////////////////////////////////////////gAAAAAAAB/////////////+A/n/8AAAAAAAAAAAAAAf//////////////8DwH///AD//////////////////////////////////////////////////////gAAAAAAAA//////////////j///+AAAAAAAAAAAAAA///////////////+BwH///AD//////////////////////////////////////////////////////gAAAAAAAA///////////////////PAAAAAAAAAAAAA///////////////+A4H//+AH//////////////////////////////////////////////////////gAAAAAAAA////////////////////gAAAAAAAAAAAB////////////////AYH//+AP//////////////////////////////////////////////////////gAAAAAAAAf///////////////////gAAAAAAAAAAAD////////////////wMH//8AP//////////////////////////////////////////////////////AAAAAAAAAf///////////////////gAAAAAAAAAAAD////////////////wEH//wAP/////////////////////////////////////////////////////+AAAAAAAAAP///////////////////gAAAAAAAAAAAH////////////////4AD//AAP/////////////////////////////////////////////////////+AAAAAAAAAH///////////////////gAAAAAAAAAAAP////////////////4AD//AAH//8//////////////////////////////////////////////////8AAAAAAAAAD///////////////////gAAAAAAAAAAAf////////////////8AB/7AAH//5//////////////////////////////////////////////////8AAAAAAAAAD///////////////////gAAAAAAAAAAA/////////////////+AB/wAAH/55//////////////////////////////////////////////////4AAAAAAAAAB///////////////////gAAAAAAAAAAB/////////////////yAA/wAADjx4//////////////////////////////////////////////////wAAAAAAAAAB///////////////////AAAAAAAAAAAD/////////////////zAA/gAADAD4//////////////////////////////////////////////////wAAAAAAAAAA///////////////////AAAAAAAAAAAH//////////////////AA/gAAPAD4//////////////////////////////////////////////////wAAAAAAAAAA///////////////////AAAAAAAAAAAH//////////////////AA/gAAOPP5//////////////////////////////////////////////9///gAAAAAAAAAAf//////////////////AAAAAAAAAAAP//////////////////gA/wAAOf/z5/////////////////////////////////////////////5///gAAAAAAAAAAH/////////////////+AAAAAAAAAAAf//////////////////gA/wAAOcfx4H////////////////////////////////////////////5///AAAAAAAAAAAB/////////////////+AAAAAAAAAAAf//////////////////wAfwAAMYfx4Bv///////////////////////////////////////////////AAAAAAAAAAAAf////////////////+AAAAAAAAAAA//////////////////+QAfwAAcAf74Bn///////////////////////////////////////////////AAAAAAAAAAAAf/////////////////AAAAAAAAAAA//////////////////+YAH4AA8AZ5wB0f//////////////////////////////////////////////AAAAAAAAAAAAP/////////////////AAAAAAAAAAB///////////////////4AH4AA8D5/mBwH//////////////////////////////////////////////AAAAAAAAAAAAD/////////////////gAAAAAAAAAB///////////////////4AH8AA8D///BwB//////////////////////////////////////////////gAAAAAAAAAAAAf////////////////gAAAAAAAAAD///////////////////8ACcAA4B///BwAf//P//////////////////////////////////////////gAAAAAAAAAAAAB////////////////wAAAAAAAAAH///////////////////8AAcAB4B/sHAgAH//3//////////////////////////////////////////gAAAAAAAAAAAAAf///////////////4AAAAAAAAAH///////////////////+AH+AB4B/ADgAAB/////////////////////////////////////////////AAAAAAAAAAAAAAf///////////////8AAAAAAAAAP////////////////////AH//B8A/FzgAAAf////////////////////////////////////////////AAAAAAAAAAAAAAP///////////////8AAAAAAAAAP////////////////////AH//n+Q///wAAAP/8/////////////////////////////////////////+AAAAAAAAAAAAAAH///////////////+AAAAAAAAAP////////////////////gP///+Yf//+AAAH/4/////////////////////////////////////////+AAAAAAAAAAAAAAD///////////////+AAAAAAAAAf////////////////////wP///+Yf///wAAD/4//////////////////////////////////////////AAAAAAAAAAAAAAAf///////////////AAAAAAAAAf////////////////////4P///8Yf///8AAD/x//////////////////////////////////////////AAAAAAAAAAAAAAAP///////////////AAAAAAAAAf////////////////////8P///8c///8+AABwD7/////////////////////////////////////////AAAAAAAAAAAAAAAP///////////////AAAAAAAAAf////////////////////+B////f///8/AAAYH5/////////////////////////////////////////AAAAAAAAAAAAAAAP///////////////AAAAAAAAAf/////////////////////gf///////8/AAAMP4/////////////////////////////////////////gAAAAAAAAAAAAAAH///////////////AAAAAAAAAf/////////////////////gOf//////8/AAAP/8/////////////////////////////////////////wAAAAAAAAAAAAAAH///////////////gAAAAAAAAP/////////////////////gAAf///////AAAf/+/////////////////////////////////////////4AAAAAAAAAAAAAAH///////////////gAAAAAAAAP/////////////////////wAA/////8/+AAAf///////////////////////////////////////////4AAAAAAAAAAAAAAH///////////////wAAAAAAAAP/////////////////////4AAf///P8/8AAAP//+////////////////////////////////////////4AAAAAAAAAAAAAAH///////////////wAAAAAAAAP//////////////////////4AH///f9/4AAAP//2f///////////////////////////////////////8AAAAAAAAAAAAAAH///////////////wAAAAAAAAf//////////////////////+AAAAAH//8AAcH//zP///////////////////////////////////////8AAAAAAAAAAAAAAP///////////////wAAAAAAAAP///////////////////////+QCA4H///+A8D///7///////////////////////////////////////+AAAAAAAAAAAAAAP///////////////wAAAAAAAAP////////////////////////+P/wf///+A+B///5///////////////////////////////////////+AAAAAAAAAAAAAAP///////////////wAAAAAAAAP/////////////////////////8fh/////B+AP//h///////////////////////////////////////+AAAAAAAAAAAAAAf///////////////wAAAAAAAAP/////////////////////////8Pj///////AP//j////////////////////////////////////////AAAAAAAAAAAAAA////////////////wAAAAAAAAH//////////////////////////Pj///////gP///////////////////////////////////////////AAAAAAAAAAAAAA////////////////4AAAAAAAAD///////////////////////////////////+f///////////////////////////////////////////AAAAAAAAAAAAAB////////////////4AAAAAAAAD/////////////////////////////////z//////////////////////////////////////////////gAAAAAAAAAAAAD////////////////4AAAAAAAAD/////////////////////////////wP//z//////////////////////////////////////////////gAAAAAAAAAAAAD////////////////4AAAAAAAAD/////////////////////////////wB//j//////////////////////////////////////////////gAAAAAAAAAAAAH////////////////4AAAAAAAAD/////////////////////////////wAD/h//////////////////////////////////////////////wAAAAAAAAAAAAH////////////////4AAAAAAAAD//3//////////////////////////4AD/h//////////////////////////////////////////////wAAAAAAAAAAAAH////////////////wAAAAAAAAD//j//////////////////////////wAD/h//////////////////////////////////////////////4AAAAAAAAAAAAP////////////////wAAAAAAAAD//j//////////////////////////wAD/g//////////////////////////////////////////////4AAAAAAAAAAAAf////////////////gAAAAAAAAD//D//////////////////////////gAH/g//////////////////////////////////////////////4AAAAAAAAAAAAf////////////////gAAAAAAAAD/+B/////////////////////////ngAD/A//////////////////////////////////////////////4AAAAAAAAAAAAf////////////////gAAAAAAAAD/+B////////////////////////+DAAD/Af/////////////////////////////////////////////8AAAAAAAAAAAA/////////////////gAAAAAAAAD/+B////////////////////////8AAAD/gP/////////////////////////////////////////////8AAAAAAAAAAAA/////////////////AAAAAAAAAD/8B////////////////////////8AAAP/gH/////////////////////////////////////////////+AAAAAAAAAAAAf////////////////AAAAAAAAAD/4B////////////////////////4AAAH/AH//////5///////////////////////////////////////AAAAAAAAAAAAf////////////////AAAAAAAAAD/wB////////////////////////wAAAD/AH//////5///////////////////////////////////////gAAAAAAAAAAAf///////////////+AAAAAAAAAH/AB////////////////////////gAAAB/AH//////////////////////////////////////////////wAAAAAAAAAAAf///////////////+AAAAAAAAAH8AD///////////////////////+AAAAA7AH//////////8///////////////////////////////////8AAAAAAAAAAA////////////////+AAAAAAAAAP8AD///////////////////////+AAAAASAD//////////4///////////////////////////////////+AAAAAAAAAAA////////////////+AAAAAAAAAf8AD///////////////////////8AAAAACAD//////////4////////////////////////////////////gAAAAAAAAAA////////////////+AAAAAAAAA/4AD///////////////////////8AAAAAAAB//////////n////////////////////////////////////gAAAAAAAAAA////////////////+AAAAAAAAD/4AH///////////////////////8AAAAAAAB//////////D////////////////////////////////////wAAAAAAAAAA////////////////+AAAAAAAAH/4AH///////////////////////8AAAAAAAB//////////D////////////////////////////////////4AAAAAAAAAA/////////////////AAAAAAAAP/4AH///////////////////////4AAAAAAAB//////////n////////////////////////////////////4AAAAAAAAAB/////////////////AAAAAAAAP/8AH///////////////////////4AAAAAAAB///////////////////////////////////////////////4AAAAAAAAAB/////////////////gAAAAAAAf/8AH///////////////////////4AAAAAAAA///////////////////////////////////////////////4AAAAAAAAAB/////////////////gAAAAAAA//8AP///////////////////////gAAAAAAAAP//////////////////////////////////////////////8AAAAAAAAAB/////////////////gAAAAAAB//8AP//////////////////////9AAAAAAAAAP//////////////////////////////////////////////8AAAAAAAAAD/////////////////wAAAAAAD//8AP//////////////////////4AAAAAAAAAD////9/////////////////////////////////////////8AAAAAAAAAD/////////////////wAAAAAAD//8AP/////////////////////+AAAAAAAAAAD////8/////////////////////////////////////////8AAAAAAAAAD/////////////////4AAAAAAB//4Af/////////////////////4AAAAAAAAAAB////8f////////////////////////////////////////8AAAAAAAAAH/////////////////4AAAAAAB//4Af/////////////////////wAAAAAAAAAAB////+P////////////////////////////////////////8AAAAAAAAAH/////////////////8AAAAAAB//4Af/////////////////////gAAAAAAAAAAA/////H////////////////////////////////////////4AAAAAAAAAH/////////////////8AAAAAAA//4Af/////////////////////AAAAAAAAAAAAf////j////////////////////////////////////////4AAAAAAAAAP/////////////////8AAAAAAB//wA/////////////////////+AAAAAAAAAAAAP////z////////////////////////////////////////4AAAAAAAAAf/////////////////+AAAAAAB//wA/////////////////////+AAAAAAAAAAAAP/////////////////////////////////////////////4AAAAAAAAA//////////////////+AAAAAAB//wA/////////////////////+AAAAAAAAAAAAP/////////////////////////////////////////////4AAAAAAAAf//////////////////+AAAAAAB//4A/////////////////////+AAAAAAAAAAAAH/////////////////////////////////////////////4AAAAAAAA///////////////////+AAAAAAB//4A/////////////////////+AAAAAAAAAAAAH/////////////////////////////////////////////4AAAAAAAD///////////////////+AAAAAAB//4A/////////////////////+AAAAAAAAAAAAD/////////////////////////////////////////////4AAAAAAAH///////////////////+AAAAAAB//4B/////////////////////+AAAAAAAAAAAAB/////////////////////////////////////////////4AAAAAAAP///////////////////+AAAAAAD//4B/////////////////////+AAAAAAAAAAAAA/////////////////////////////////////////////4AAAAAAAf///////////////////+AAAAAAP//8D/////////////////////8AAAAAAAAAAAAAf////////////////////////////////////////////4AAAAAAA////////////////////+AAAAAAf///P/////////////////////8AAAAAAAAAAAAAf////////////////////////////////////////////4AAAAAAA/////////////////////AAAAAA//////////////////////////8AAAAAAAAAAAAAf////////////////////////////////////////////wAAAAAAB/////////////////////AAAAAA//////////////////////////8AAAAAAAAAAAAAf////////////////////////////////////////////wAAAAAAB/////////////////////AAAAAA//////////////////////////+AAAAAAAAAAAAAf////////////////////////////////////////////wAAAAAAB/////////////////////AAAAAA//////////////////////////+AAAAAAAAAAAAAf////////////////////////////////////////////wAAAAAAA/////////////////////AAAAAA//////////////////////////+AAAAAAAAAAAAAf////////////////////////////////////////////wAAAAAAA/////////////////////gAAAAA///////////////////////////AAAAAAAAAAAAAf////////////////////////////////////////////wAAAAAAB/////////////////////gAAAAA///////////////////////////AAAAAAAAAAAAAf////////////////////////////////////////////gAAAAAAB/////////////////////wAAAAB///////////////////////////AAAAAAAAAAAAAf////////////////////////////////////////////gAAAAAAB/////////////////////4AAAAB///////////////////////////gAAAAAAAAAAAAP////////////////////////////////////////////gAAAAAAD/////////////////////4AAAAD///////////////////////////gAAAAAAAAAAAAf////////////////////////////////////////////gAAAAAAH/////////////////////8AAAAH///////////////////////////gAAAAAAAAAAAAf////////////////////////////////////////////gAAAAAAH/////////////////////8AAAAH///////////////////////////wAAAAAAAAAAAAf////////////////////////////////////////////gAAAAAAP/////////////////////8AAAAP///////////////////////////wAAAAAAAAAAAAf////////////////////////////////////////////AAAAAAAP/////////////////////+AAAAP///////////////////////////wAAAAAAAAAAAAf////////////////////////////////////////////AAAAAAAf/////////////////////+AAAAf///////////////////////////wAAAAAAAAAAAA/////////////////////////////////////////////AAAAAAAf/////////////////////+AAAAf///////////////////////////wAAAAAAAAAAAA/////////////////////////////////////////////AAAAAAA///////////////////////AAAA////////////////////////////4AAAAAAAAAAAA/////////////////////////////////////////////AAAAAAB///////////////////////AAAB////////////////////////////4AAAA+AAAAAAA/////////////////////////////////////////////AAAAAAD///////////////////////AAAD////////////////////////////4AAAD/wAAAAAA/////////////////////////////////////////////AAAAAAD///////////////////////AAAD////////////////////////////4AAB//4AAAAAB/////////////////////////////////////////////AAAAAAH///////////////////////AAAH////////////////////////////4AAD//8AAAAAD/////////////////////////////////////////////AAAAAAH///////////////////////AAAP////////////////////////////4AAH//+AAAAAD/////////////////////////////////////////////AAAAAAP///////////////////////AAA/////////////////////////////wAAP//+AAAAAH/////////////////////////////////////////////AAAAAAP///////////////////////gAH/////////////////////////////gAcf///AAAAAH/////////////////////////////////////////////AAAAAAf///////////////////////gP//////////////////////////////wB/////AAAAAP////////////////////////////////////////////+AAAAAA////////////////////////5///////////////////////////////8D/////oAAAAP//////8/////////////////////////////////////+AAAAAP////////////////////////////////////////////////////////+P/////8AAAAP//////8f////////////////////////////////////8AAAAAf///////////////////////////////////////////////////////////////8AAAAf//////8f////////////////////////////////////8AAAAAf///////////////////////////////////////////////////////////////4AAAAf//////+P////////////////////////////////////8AAAAAf////////////////////////////////////////////////////////////////wAAAf//////+P////////////////////////////////////4AAAAAf////////////////////////////////////////////////////////////////4AAA////////D////////////////////////////////////4AAAAAf////////////////////////////////////////////////////////////////4AAA////////D////////////////////////////////////wAAAAAf////////////////////////////////////////////////////////////////4AAA////////j////////////////////////////////////wAAAAA/////////////////////////////////////////////////////////////////8AAA////////hn///////////////////////////////////4AAAAA/////////////////////////////////////////////////////////////////+AAH////////gH///////////////////////////////////4AAAAB//////////////////////////////////////////////////////////////////AAf////////gH///////////////////////////////////4AAAAH//////////////////////////////////////////////////////////////////4w/////////AH///////////////////////////////////4AAAAf///////////////////////////////////////////////////////////////////9/////////AP///////////////////////////////////4AAAD/////////////////////////////////////////////////////////////////////////////+Af///////////////////////////////////4AAAH//////////////////////////////////////////////////////////////////////////////A////////////////////////////////////wAAAH//////////////////////////////////////////////////////////////////////////////g////////////////////////////////////wAAAH/////////////////////////////////////////////////////////////////////////////7w////////////////////////////////////wAAAP////////////////////////////////////////////////////////////////////jP///////wh////////////////////////////////////wAAGf////////////////////////////////////////////////////////////////////gH///////wD////////////////////////////////////wAAP/////////////////////////////////////////////////////////////////////gH///////gD////////////////////////////////////wAAH/////////////////////////////////////////////////////////////////////wH///////gf////////////////////////////////////gAAB/////////////////////////////////////////////////////////////////////wH///////A/////////////////////////////////////gAAB/////////////////////////////////////////////////////////////////////wP//////+B/////////////////////////////////////gAAD/////////////////////////////////////////////////////////////////////4P//////8B/////////////////////////////////////gAAH/////////////////////////////////////////////////////////////////////4f//////8D/////////////////////////////////////4AAP/////////////////////////////////////////////////////////////////////////////wD/////////////////////////////////////gAAP/////////////////////////////////////////////////////////////////////////////gH/////////////////////////////////////gAAP/////////////////////////////////////////////////////////////////////////////Af/////////////////////////////////////gAAf////////////////////////////////////////////////////////////////////////////+Af/////////////////////////////////////gAA/////////////////////////////////////////////////////////////////////////////8A//////////////////////////////////////AAD/////////////////////////////////////////////////////////////////////////////4A//////////////////////////////////////AAD/////////////////////////////////////////////////////////////////////////////4A/////////////////////////////////////+AAH/////////////////////////////////////////////////////////////////////////////4B/////////////////////////////////////+AAD/////////////////////////////////////////////////////////////////////////////+D//////////////////////////////////////AAAf////////////////////////////////////////////////////////////////////////////////////////////////////////////////////gAAf////////////////////////////////////////////////////////////////////////////////////////////////////////////////////AAAP///////////////////////////////////////////////////////////////////////////////////////////////////////////////////+AAAf///////////////////////////////////////////////////////////////////////////////////////////////////////////////////+AAAf///////////////////////////////////////////////////////////////////////////////////////////////////////////////////8AAB////////////////////////////////////////////////////////////////////////////////////////////////////////////////////+AAD////////////////////////////////////////////+H//////////////////////////////////////////////////////////////////////+AAD////////////////////////////////////////////+H//////////////////////////////////////////////////////////////////////+AAD////////////////////////////////////////////////////////////////////////////////////////////////////////////////////+AAH////////////////////////////////////////////////////////////////////////////////////////////////////////////////////+AAP/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////AAf/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////AAf/+D//////////////////////////////////////////////////////////////////////////////////////////////////////////////////AAP/8D//////////////////////////////////////////////////////////////////////////////////////////////////////////////////AAP/8D//////////////////////////////////////////////////////////////////////////////////////////////////////////////////AAP/+H//////////////////////////////////////////////////////////////////////////////////////////////////////////////////gAH/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////gAH/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////wAH/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////4AD/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////8AB/////////7///////////////////////////////////////////////////////////////////////////////////////////////////////////8AAf////////8////////////////////////////////////////////////////////////////////////////////////////////////////////////gAP/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////wA//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////+D//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////';
+const NAV=new Uint8Array(MW*MH);
+(()=>{const bin=atob(SEA_B64);let k=0;for(let i=0;i<bin.length;i++){const v=bin.charCodeAt(i);for(let b=7;b>=0;b--)NAV[k++]=(v>>b)&1;}})();
+const isNavC=(cx,cy)=>cx>=0&&cx<MW&&cy>=0&&cy<MH&&NAV[cy*MW+cx]===1;
+const isNav=(u,v)=>v>=0&&v<GH&&NAV[Math.floor(v*2)*MW+Math.floor(((u%360)+360)%360*2)]===1; // 0.5° 셀 판정
+const cellMid=k=>[((k%MW)+0.5)*0.5,(Math.floor(k/MW)+0.5)*0.5];                            // 셀 중심(u=lon+180, v=(75-lat)*1.4)
+// 가장 가까운 항해 가능 셀(링 탐색)
+function snapK(p){
+  const x=Math.floor(((p[0]%360)+360)%360*2), y=Math.max(0,Math.min(MH-1,Math.floor(p[1]*2)));
+  for(let r=0;r<180;r++){let best=-1,bd=1e9;
+    for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+      if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
+      const ny=y+dy;if(ny<0||ny>=MH)continue;
+      const m=ny*MW+((x+dx+MW)%MW);
+      if(NAV[m]){const d=dx*dx+dy*dy;if(d<bd){bd=d;best=m}}
+    }
+    if(best>=0)return best;
+  }
+  return 0;
 }
 function snapNear(p,maxR){
-  const x=Math.floor((p[0]+GW)%GW),y=Math.round(Math.max(0,Math.min(GH-1,p[1])));
-  for(let r=0;r<=maxR;r++){let best=-1,bd=1e9;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const ny=y+dy,m=ny*GW+(x+dx+GW)%GW,d=dx*dx+dy*dy;if(ny>=0&&ny<GH&&SEA[m]&&d<bd){bd=d;best=m}}if(best>=0)return best;}
+  const x=Math.floor(((p[0]%360)+360)%360*2), y=Math.max(0,Math.min(MH-1,Math.floor(p[1]*2)));
+  for(let r=0;r<=maxR;r++){let best=-1,bd=1e9;
+    for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+      if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
+      const ny=y+dy;if(ny<0||ny>=MH)continue;
+      const m=ny*MW+((x+dx+MW)%MW);
+      if(NAV[m]){const d=dx*dx+dy*dy;if(d<bd){bd=d;best=m}}
+    }
+    if(best>=0)return best;
+  }
   return -1;
 }
-const NB=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],mid=k=>[k%GW+.5,Math.floor(k/GW)+.5];
-const clear=(a,b)=>{const dx=wd(b[0]-a[0]),dy=b[1]-a[1],n=Math.ceil(Math.hypot(dx,dy)*3);for(let i=1;i<n;i++)if(!isSea(a[0]+dx*i/n,a[1]+dy*i/n))return false;return true};
+// 항구 정박 앵커: 항구 그림은 해안가(P) 그대로, 배 이동·출입항 좌표는 반드시 바다(앵커) 사용
+const PORT_ANCHOR=PORTS.map((p,i)=>cellMid(snapK(P(i))));
+const A=i=>PORT_ANCHOR[i]||P(i);
+// 두 점 직선 사이 모든 점(0.25° 간격)이 바다인지 + 대각선 모서리 육지 뚫기 금지
+function clearLine(a,b){
+  const dx=wd(b[0]-a[0]),dy=b[1]-a[1],len=Math.hypot(dx,dy),n=Math.max(1,Math.ceil(len*4));
+  let px=Math.floor(((a[0]%360)+360)%360*2), py=Math.max(0,Math.min(MH-1,Math.floor(a[1]*2)));
+  if(!isNavC(px,py))return false;
+  for(let i=1;i<=n;i++){
+    const u=a[0]+dx*i/n,v=a[1]+dy*i/n;
+    const cx=Math.floor(((u%360)+360)%360*2), cy=Math.floor(v*2);
+    if(cy<0||cy>=MH||!NAV[cy*MW+cx])return false;
+    if(cx!==px||cy!==py){
+      const ddx=Math.abs(cx-px), ddy=Math.abs(cy-py);
+      if(ddx>1||ddy>1)return false;
+      if(ddx===1&&ddy===1){
+        // 대각선 이동: 모서리를 끼는 두 직교 셀 모두 바다여야 통과
+        if(!isNavC(cx,py)||!isNavC(px,cy))return false;
+      }
+      px=cx;py=cy;
+    }
+  }
+  return true;
+}
+const NB=[[1,0],[-1,0],[0,1],[0,-1]];
+const _nx=new Int32Array(MW*MH);
 function route(a,b){
-  const from=snap(a),to=snap(b),nx=new Int32Array(GW*GH).fill(-1),q=[to];nx[to]=to;
-  for(let h=0;h<q.length&&nx[from]<0;h++){const k=q[h],x=k%GW,y=Math.floor(k/GW);
-    for(const[dx,dy]of NB){const ny=y+dy,m=ny*GW+(x+dx+GW)%GW;if(ny<0||ny>=GH||!SEA[m]||nx[m]>=0)continue;if(dx&&dy&&!(SEA[y*GW+(x+dx+GW)%GW]&&SEA[ny*GW+x]))continue;nx[m]=k;q.push(m)}}
-  const cells=[mid(from)];for(let k=from;k!=to&&nx[k]>=0;){k=nx[k];cells.push(mid(k))}
-  const path=[cells[0]];for(let i=0;i<cells.length-1;){let j=Math.min(cells.length-1,i+60);while(j>i+1&&!clear(cells[i],cells[j]))j--;path.push(cells[j]);i=j}
-  path.push(b.slice());return path;
+  const from=snapK(a),to=snapK(b);
+  if(from===to)return [cellMid(from)];
+  _nx.fill(-1);
+  const q=new Int32Array(MW*MH); let qh=0,qt=0;
+  q[qt++]=to;_nx[to]=to;
+  while(qh<qt&&_nx[from]<0){
+    const k=q[qh++],x=k%MW,y=(k-x)/MW;
+    for(let d=0;d<4;d++){
+      const dx=NB[d][0],dy=NB[d][1],ny=y+dy;if(ny<0||ny>=MH)continue;
+      const nx=ny*MW+((x+dx+MW)%MW);
+      if(!NAV[nx]||_nx[nx]>=0)continue;
+      _nx[nx]=k;q[qt++]=nx;
+    }
+  }
+  if(_nx[from]<0)return [cellMid(from),cellMid(to)];
+  const cells=[from];
+  for(let k=from;k!==to&&_nx[k]>=0;){k=_nx[k];cells.push(k)}
+  const pts=cells.map(cellMid);
+  // 경로 스무딩: 모든 샘플이 바다인 직선만 허용(육지를 스치면 A* 우회 경로 유지)
+  const path=[pts[0]];
+  for(let i=0;i<pts.length-1;){
+    let j=Math.min(pts.length-1,i+80);
+    while(j>i+1&&!clearLine(pts[i],pts[j]))j--;
+    path.push(pts[j]);i=j;
+  }
+  return path;
+}
+const _routeLenCache=new Map();
+function portRouteLen(pi,pj){
+  const k=pi*1000+pj;let v=_routeLenCache.get(k);
+  if(v==null){const p=route(A(pi),A(pj));let L=0;for(let i=1;i<p.length;i++)L+=far(p[i-1],p[i]);_routeLenCache.set(k,L);v=L;}
+  return v;
 }
 let S,price,foe,me,npcs=[],timer,Z=18,cam=null,busy=false,tick=0,shipPulse=0,destPulse=0,destPortIdx=null,moveMarker=null;
 const $=id=>document.getElementById(id),cv=()=>$('map');
@@ -1240,25 +1385,82 @@ const de=document.documentElement;
 const naturalOrient=()=>(window.innerWidth>window.innerHeight?'landscape':'portrait');
 const IS_LAND=()=>de.getAttribute('data-orient')==='landscape';
 function updateOrientBtn(){const b=$('orient-btn');if(!b)return;const land=IS_LAND();b.textContent=land?'⤢ 세로':'⤢ 가로';b.title=land?'세로 모드로 전환':'가로 모드로 전환';}
+// ===== v94: 지도 = 화면 전체 배경(100dvh). 캔버스 논리 크기 = CSS 크기, 슈퍼샘플 배율 자동 =====
+let sheetOpen=false, SHEET_HOLD=false, PAGE_MEM={}, panelKeyCur='';
+function _redrawAll(){try{if(typeof B!=='undefined'&&B)bdraw();else if(typeof S!=='undefined'&&S&&typeof me!=='undefined'&&me)draw();}catch(e){}}
+function updateVars(){
+  const tb=$('topbar'),nav=$('bottom-nav');
+  if(tb)de.style.setProperty('--topbar-h',tb.offsetHeight+'px');
+  if(nav)de.style.setProperty('--navh',nav.offsetHeight+'px');
+}
 function fitMap(){
-  const wrap=$('mapwrap'), c=$('map'); if(!wrap||!c) return;
-  const w=wrap.clientWidth, h=wrap.clientHeight; if(w<=0||h<=0) return;
-  const ar=360/400; let mw=w, mh=w/ar; if(mh>h){mh=h;mw=h*ar;}
-  mw=Math.max(80,Math.floor(mw)); mh=Math.max(80,Math.floor(mh));
-  c.style.width=mw+'px'; c.style.height=mh+'px';
+  const c=$('map'); if(!c)return false;
+  updateVars();
+  const w=Math.max(240,Math.round(window.innerWidth||de.clientWidth||360));
+  const h=Math.max(240,Math.round(window.innerHeight||de.clientHeight||640));
+  const sc=Math.max(1,Math.min(2,Math.sqrt(1600000/(w*h))));
+  let changed=false;
+  if(MAPW!==w||MAPH!==h){MAPW=w;MAPH=h;changed=true;}
+  if(MAPS!==sc){MAPS=sc;changed=true;}
+  if(c._vw!==w||c._vh!==h||c._sc!==sc){c.width=Math.round(w*MAPS);c.height=Math.round(h*MAPS);c.style.width=w+'px';c.style.height=h+'px';c._vw=w;c._vh=h;c._sc=sc;changed=true;}
+  return changed;
 }
 function applyOrient(mode){
   de.setAttribute('data-orient',mode);
   updateOrientBtn();
-  requestAnimationFrame(()=>{try{fitMap();}catch(e){}});
+  requestAnimationFrame(()=>{if(fitMap())_redrawAll();});
 }
 function rerenderView(){
+  SHEET_HOLD=true;
   try{
     if(typeof B!=='undefined'&&B){bdraw();bpanel();}
     else if(typeof curView==='function'&&curView){curView();}
     else if(typeof S!=='undefined'&&S&&typeof town==='function'&&!timer){town();}
   }catch(e){}
-  renderHud(); requestAnimationFrame(()=>{try{fitMap();}catch(e){}});
+  SHEET_HOLD=false;
+  renderHud(); updateNavOn();
+  requestAnimationFrame(()=>{if(fitMap())_redrawAll();});
+}
+// ===== v94: 접이식 패널(세로 바텀시트 / 가로 우측 패널) + 항해 슬림바 + 하단 탭 활성 표시 =====
+function panelTabId(){
+  const p=$('panel'); const h=p&&p.querySelector('h2'); const t=h?h.textContent:'';
+  if(t.indexOf('🏘️')>=0)return 'nv-town';
+  if(t.indexOf('📦')>=0)return 'nv-trade';
+  if(t.indexOf('⚓')>=0||t.indexOf('🔥')>=0)return 'nv-yard';
+  if(t.indexOf('🍺')>=0)return 'nv-tavern';
+  if(t.indexOf('📋')>=0)return 'nv-info';
+  if(t.indexOf('⛵')>=0)return 'nv-depart';
+  return '';
+}
+function updateNavOn(){
+  const id=sheetOpen?panelTabId():'';
+  ['nv-town','nv-trade','nv-yard','nv-tavern','nv-info','nv-depart'].forEach(k=>{const b=$(k);if(b)b.classList.toggle('on',k===id);});
+}
+function hideSailbar(){const bar=$('sailbar');if(bar){bar.classList.remove('on');bar.innerHTML='';}}
+function openSheet(){
+  updateVars(); hideSailbar();
+  if(sheetOpen)return;
+  sheetOpen=true; const sd=$('side'); if(sd)sd.classList.remove('closed');
+  de.classList.add('sheet-open'); updateNavOn();
+  if(typeof B!=='undefined'&&B)requestAnimationFrame(()=>{try{bdraw()}catch(e){}});
+}
+function closeSheet(){
+  if(!sheetOpen)return;
+  sheetOpen=false; const sd=$('side'); if(sd)sd.classList.add('closed');
+  de.classList.remove('sheet-open'); updateNavOn();
+  if(typeof B!=='undefined'&&B)requestAnimationFrame(()=>{try{bdraw()}catch(e){}});
+}
+function renderSailbar(seaD){
+  const bar=$('sailbar');if(!bar)return;
+  bar.innerHTML='';
+  if(!timer&&!(me&&me.dest!=null)){bar.classList.remove('on');return;}
+  const txt=document.createElement('div');txt.className='sb-txt';
+  const b=document.createElement('b');b.textContent='⛵ 항해 중'+(me.dest!=null?`: ${PORTS[me.dest][0]} 행`:'');
+  const sm=document.createElement('small');sm.textContent=(seaD&&seaD.length)?`✨ 근처에 ${seaD[0][1]} 흔적`:'👆 바다를 터치하면 그곳으로 바로 조타';
+  txt.append(b,sm);bar.append(txt);
+  if(seaD&&seaD.length){const e=document.createElement('button');e.type='button';e.textContent='🧭 탐험';e.onclick=()=>{stop();hideSailbar();tribeNegotiate(seaD[0],atSea)};bar.append(e);}
+  const st=document.createElement('button');st.type='button';st.className='sb-stop';st.textContent='정지';st.onclick=()=>{stop();hideSailbar();atSea()};bar.append(st);
+  bar.classList.add('on');
 }
 function toggleOrient(){
   const next=IS_LAND()?'portrait':'landscape';
@@ -1279,15 +1481,15 @@ function initOrient(){
       const m=naturalOrient();
       if(de.getAttribute('data-orient')!==m){applyOrient(m);rerenderView();}
     }
-    requestAnimationFrame(()=>{try{fitMap();}catch(e){}});
+    requestAnimationFrame(()=>{if(fitMap())_redrawAll();});
   });
-  window.addEventListener('orientationchange',()=>{setTimeout(()=>{if(!orientUser){const m=naturalOrient();if(de.getAttribute('data-orient')!==m){applyOrient(m);rerenderView();}}requestAnimationFrame(fitMap);},250);});
+  window.addEventListener('orientationchange',()=>{setTimeout(()=>{if(!orientUser){const m=naturalOrient();if(de.getAttribute('data-orient')!==m){applyOrient(m);rerenderView();}}requestAnimationFrame(()=>{if(fitMap())_redrawAll();});},250);});
 }
 function pageSlice(arr,page,per){
   const n=Math.max(1,Math.ceil(arr.length/per));
   let pg=Math.max(0,Math.min(n-1,Math.round(num(page))));
   const items=arr.slice(pg*per,pg*per+per);
-  const pager=n>1?`<div class="pager" data-pager="1"><button type="button" class="pg-btn" data-pg="-1" ${pg<=0?'disabled':''}>◀</button><span class="pg-info">${pg+1} / ${n}</span><button type="button" class="pg-btn" data-pg="1" ${pg>=n-1?'disabled':''}>▶</button></div>`:'';
+  const pager=n>1?`<div class="pager pg-slice" data-pager="1"><button type="button" class="pg-btn" data-pg="-1" ${pg<=0?'disabled':''}>◀</button><span class="pg-info">${pg+1} / ${n}</span><button type="button" class="pg-btn" data-pg="1" ${pg>=n-1?'disabled':''}>▶</button></div>`:'';
   return {page:pg,n,items,pager};
 }
 // 범용 무스크롤 페이지 분할: 패널 내용이 넘치면 블록/버튼 단위로 쪽을 나눈다.
@@ -1348,14 +1550,16 @@ function paginatePanel(p){
   });
   if(pages.length<=1){ pages[0].style.display='block'; pager.remove(); return; }
   p.style.minHeight=availH+'px';
+  const _pk=panelKeyCur||'_';
   let idx=0;
   const show=i=>{
     idx=Math.max(0,Math.min(pages.length-1,i));
     pages.forEach((pg,k)=>{pg.style.display=k===idx?'block':'none';});
     pager.innerHTML=`<button type="button" class="pg-btn" data-pg="-1" ${idx<=0?'disabled':''}>◀</button><span class="pg-info">${idx+1} / ${pages.length}</span><button type="button" class="pg-btn" data-pg="1" ${idx>=pages.length-1?'disabled':''}>▶</button>`;
     pager.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>show(idx+(+b.dataset.pg)));
+    PAGE_MEM[_pk]=idx; // v94: 패널 키별 현재 페이지 기억(행동 후 1페이지 초기화 방지)
   };
-  show(0);
+  show(PAGE_MEM[_pk]||0);
   p.classList.add('pg-on');
 }
 function panelOverflow(p){
@@ -1383,15 +1587,25 @@ function panelFit(){
   }
   try{fitMap();}catch(e){}
 }
+function panelKeyOf(p){
+  const h=p.querySelector('h2'); let k=h?h.textContent.trim():'';
+  const st=p.querySelector('.stab.on, .itab.on');
+  if(st){const d=st.dataset||{};k+='|'+(d.ttab||d.ytab||d.itab||d.tvtab||d.area||d.gown||st.textContent.trim());}
+  return k||'_';
+}
 function setPanelHtml(html,btns,cls){
   const p=$('panel'); if(!p) return p;
   p.className=cls||''; p.style.minHeight='';
   p.innerHTML='<div class="pbody">'+html+'</div><div class="pbtns"></div>';
   const pb=p.querySelector('.pbtns');
   (btns||[]).forEach(([t,f,off])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;b.disabled=!!off;pb.append(b);});
+  panelKeyCur=panelKeyOf(p);
+  if(!SHEET_HOLD)openSheet();
   if(typeof renderHud==='function')renderHud();
   if(typeof updateScene==='function')updateScene();
   if(typeof panelFit==='function')panelFit();
+  updateNavOn();
+  if(typeof B!=='undefined'&&B)requestAnimationFrame(()=>{try{bdraw()}catch(e){}});
   return p;
 }
 function panel(html,...btns){return setPanelHtml(html,btns);}
@@ -1400,10 +1614,10 @@ function renderHud(){
   const el=$('stat');if(!el)return;
   const chip=(ic,val,cls)=>`<span class="chip${cls?' '+cls:''}"><span class="ic">${ic}</span><span class="val">${val}</span></span>`;
   if(typeof S==='undefined'||!S||!S.stats){
-    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v93</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
+    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v94</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
   }
   const c=cargoParts();
-  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v93</span>`
+  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v94</span>`
     +chip('💰',fmtG(S.gold))
     +chip('🍞',Math.max(0,Math.ceil(num(S.food))))
     +chip('💧',Math.max(0,Math.ceil(num(S.water))))
@@ -1474,7 +1688,7 @@ function spawn(pirate,region,legendIdx){
   const i=rlist.length?rlist[R(rlist.length)]:R(PORTS.length);
   let j=rlist.length>1?rlist[R(rlist.length)]:(i+1)%PORTS.length;
   if(j==i)j=rlist.length>1?rlist[(rlist.indexOf(i)+1)%rlist.length]:(i+1)%PORTS.length;
-  const pos=P(i);
+  const pos=A(i).slice();
   // v84: 해역별 레벨 — REG_REQ_LV 순서대로 단조 상승 (전설의 해적은 지정된 4개 해역에만 출현)
   if(legendIdx==null&&pirate&&LEGEND_BY_REGION[reg]!=null&&Math.random()<0.10)legendIdx=LEGEND_BY_REGION[reg];
   const L=legendIdx>=0&&LEGENDS[legendIdx]?LEGENDS[legendIdx]:null;
@@ -1495,12 +1709,13 @@ function spawn(pirate,region,legendIdx){
   const gunLoad={[gunType]:gunCount};
   const rTag=reg===7?'카리브 ':'';
   const name=L?`☠ 전설의 해적 ${L.name}`:pirate?`${rTag}${PIRATE_BANDS[R(PIRATE_BANDS.length)]}`:`${PORTS[i][0]} 상선`;
-  return{pirate,region:reg,pos,dir:1,path:route(pos,P(j)),cool:30,name,lv:lv_,capName,gender:isF?'여':'남',portrait:L?36+LEGENDS.indexOf(L):npcPortraitIdx(capName,isF?'여':'남',pirate),capStats,shipIdx,gunType,gunCount,gunLoad,gunPower:gunLoadPower(gunLoad),gunRange:gunLoadRange(gunLoad),legend:L?LEGENDS.indexOf(L):null,legendTitle:L?L.title:''};
+  return{pirate,region:reg,pos,dir:1,path:route(pos,A(j)),cool:30,name,lv:lv_,capName,gender:isF?'여':'남',portrait:L?36+LEGENDS.indexOf(L):npcPortraitIdx(capName,isF?'여':'남',pirate),capStats,shipIdx,gunType,gunCount,gunLoad,gunPower:gunLoadPower(gunLoad),gunRange:gunLoadRange(gunLoad),legend:L?LEGENDS.indexOf(L):null,legendTitle:L?L.title:''};
 }
 function move(o,sp){while(sp>0&&o.path.length){const t=o.path[0],dx=wd(t[0]-o.pos[0]),dy=t[1]-o.pos[1],l=Math.hypot(dx,dy);if(Math.abs(dx)>0.05)o.dir=dx>0?1:-1;if(l<=sp){o.pos=t.slice();o.path.shift();sp-=l}else{o.pos=[(o.pos[0]+dx/l*sp+360)%360,o.pos[1]+dy/l*sp];sp=0}}}
 // ================= v93: 지도 가독성 개편 — 절차형 항구 미니어처 · 외곽선 라벨 · 점선 항로 · 나침반 · 바다 이름 =================
 const V93_FONT='"Noto Sans CJK KR","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
-const V93_ICON_W=64,V93_ICON_H=58,MAPW=360,MAPH=400,MAPS=2;
+const V93_ICON_W=64,V93_ICON_H=58;
+let MAPW=390,MAPH=600,MAPS=2; // v94: 지도 캔버스 논리 크기 = 화면 CSS 크기(전체 배경), 슈퍼샘플 배율은 fitMap이 자동 산정
 const V93_SEAS=[
   ['아드리아해',15.6,42.55,52,13],['지중해',18.0,33.0,-6,15],
   ['에게해',25.1,38.6,52,11],['흑해',34.6,43.2,0,13],['대서양',-22,28,0,16],
@@ -1763,7 +1978,7 @@ function draw(){
     c.restore();
   }
   // ---- 나침반 (좌하단 — 바다 위에 컴팩트하게) ----
-  v93Compass(c,24,374,15);
+  v93Compass(c,24,H-26,15);
   // ---- 항로 점선 (현재 항해 / 목적지) ----
   let v93RoutePts=0;
   if(me.path&&me.path.length){
@@ -1780,7 +1995,7 @@ function draw(){
   }
   // ---- 항구 아이콘 + 라벨 ----
   c.textAlign='center';c.textBaseline='alphabetic';c.lineJoin='round';c.lineCap='round';
-  const placed=[[2,354,48,398]]; // 나침반 자리 예약
+  const placed=[[2,H-46,48,H-2]]; // 나침반 자리 예약
   const hitRect=r=>placed.some(q=>r[0]<q[2]+1&&r[2]>q[0]-1&&r[1]<q[3]+1&&r[3]>q[1]-1);
   const storyTarget=(()=>{try{const cs=currentStoryObj();return cs?cs.port:null}catch(e){return null}})();
   const clueTarget=(()=>{const ids=Object.keys(clueSet()).filter(id=>DISCOVERIES[+id]&&!discSet()[+id]);return ids.length?DISCOVERIES[+ids[0]][2]:null})();
@@ -1904,7 +2119,7 @@ function draw(){
     v93log.labels.push({n:p[0],slot:ri,rect:rc.map(v=>Math.round(v*10)/10)});
   });
 
-  const atPortShip=(!me.path.length&&far(me.pos,P(S.port))<=1&&iconGeom[S.port]&&Math.abs(iconGeom[S.port].x-X(me.pos[0]))<W);
+  const atPortShip=(!me.path.length&&far(me.pos,A(S.port))<=1&&iconGeom[S.port]&&Math.abs(iconGeom[S.port].x-X(me.pos[0]))<W);
   const spg=atPortShip?iconGeom[S.port]:null;
   const mx=spg?spg.x+spg.iw*0.60:X(me.pos[0])+(me.path.length?0:11),my=spg?spg.y+1:Y(me.pos[1])-(me.path.length?0:5);
   if(shipPulse>now){const r=20+((now/35)%20);c.strokeStyle='#ffe14d';c.lineWidth=3;c.beginPath();c.arc(mx,my,r,0,7);c.stroke()}
@@ -1918,7 +2133,7 @@ function draw(){
 
 function updateScene(){
   const ps=$('portscene');if(!ps)return;
-  const atPort=(typeof S!=='undefined'&&S&&me&&!B&&!timer&&far(me.pos,P(S.port))<=1);
+  const atPort=(typeof S!=='undefined'&&S&&me&&!B&&!timer&&far(me.pos,A(S.port))<=1);
   if(atPort){
     const img=$('portscene-img'),src=portRegionBg(S.port);
     if(img&&img.getAttribute('src')!==src)img.src=src;
@@ -1929,7 +2144,7 @@ function updateScene(){
 }
 function stop(){clearInterval(timer);timer=null}
 function go(){stop();busy=false;cam=null;timer=setInterval(step,100);sailing()}
-function sailing(){const seaD=seaUndiscovered();curView=()=>sailing();panel(`<div class="p-head"><h2>⛵ 항해 중${me.dest!=null?`: ${PORTS[me.dest][0]} 행`:''}</h2></div>${seaD.length?`<div class="hint-line">✨ 근처에 <b>${seaD[0][1]}</b> 흔적이 보입니다!</div>`:''}<div class="hint-line">👆 바다를 터치하면 그곳으로 바로 조타합니다.</div>`,...(seaD.length?[[`🧭 발견물 탐험 (원주민 교섭)`,()=>{stop();tribeNegotiate(seaD[0],atSea)}]]:[]),['정지',()=>{stop();atSea()}],[`자재로 수리 (${S.mat})`,()=>{S.mat--;S.hp++;sailing()},!S.mat||S.hp>=S.max])}
+function sailing(){const seaD=seaUndiscovered();curView=()=>sailing();closeSheet();renderSailbar(seaD);try{renderHud();updateScene();}catch(e){}}
 function atSea(notice){
   busy=false;moveMarker=null;draw();save();
   curView=()=>atSea();
@@ -1944,7 +2159,7 @@ function speedDetails(){const shipPen=(lv()<(SHIP_REQ_LV[S.ship]||1))?0.7:1.0;co
 function saveCut(){return Math.min(.6,(has('save')?shipVal('save'):0)+(HEADS[S.head][1]==='save'?.20:0))}
 function dailySupplyUse(){return .3*(1-saveCut())*Math.max(.4,1-stat(1)*.015)*(1+num(S.crew)/200)}
 function sailSpeedNow(){const sd=speedDetails();const hungry=(num(S.food)<=0||num(S.water)<=0);const low=num(S.crew)<(MIN[S.ship]||0);return 1.2*sd.mult*seasonWindMult()*((hungry||low)?.5:1)}
-function routeLenTo(pi){const p=route(me.pos,P(pi));let L=0;for(let i=1;i<p.length;i++)L+=far(p[i-1],p[i]);return L}
+function routeLenTo(pi){if(typeof S!=='undefined'&&S&&me&&far(me.pos,A(S.port))<=1)return portRouteLen(S.port,pi);const p=route(me.pos,A(pi));let L=0;for(let i=1;i<p.length;i++)L+=far(p[i-1],p[i]);return L}
 function sailDaysTo(pi){const spd=sailSpeedNow()||1;return Math.max(1,Math.ceil(routeLenTo(pi)/spd))}
 function storyStatText(arr){const c={};arr.forEach(k=>c[k]=(c[k]||0)+1);return Object.keys(c).map(k=>`${STAT[k]} +${c[k]}`).join(', ')}
 function step(){
@@ -2023,7 +2238,7 @@ function step(){
       npcs.forEach((m,j)=>{if(!m.pirate&&n.cool<0&&far(n.pos,m.pos)<1.5){say(`${n.name}이 ${m.name}을 약탈했습니다!`);npcs[j]=spawn(false,m.region);n.cool=80}})}
     const nShipIdx=n.shipIdx!=null?n.shipIdx:(n.pirate?Math.min(19,10+Math.floor((n.lv||1)/3)):Math.min(29,20+Math.floor((n.lv||1)/3)));
     const nSpd=.12*((SHIP_SPD[nShipIdx]||7)/7);
-    move(n,nSpd);if(!n.path.length){const rl=typeof n.region=='number'?regPortIdxs(n.region):[];const tgt=rl.length&&Math.random()<0.85?rl[R(rl.length)]:R(PORTS.length);n.path=route(n.pos,P(tgt))}});
+    move(n,nSpd);if(!n.path.length){const rl=typeof n.region=='number'?regPortIdxs(n.region):[];const tgt=rl.length&&Math.random()<0.85?rl[R(rl.length)]:R(PORTS.length);n.path=route(n.pos,A(tgt))}});
   const hit=npcs.find(n=>far(n.pos,me.pos)<2&&(n==me.chase||(n.pirate&&n.cool<0)));
   draw();
   if(hit){stop();return meet(hit)}
@@ -2031,7 +2246,7 @@ function step(){
 }
 function arrive(){S.port=me.dest;S.seen={...S.seen,[me.dest]:1};me.dest=null;moveMarker=null;S.pos=me.pos;market();if(job(4)&&S.hp<S.max)S.hp++;say(`${PORTS[S.port][0]} 입항`);town()}
 const ready=(allowLimping)=>{if(S.ship<0){say('배가 없습니다. 조선소에서 사세요.');return false;}if(S.crew>=MIN[S.ship]||(allowLimping&&S.crew>=1))return true;say(`선원이 ${MIN[S.ship]}명 이상 필요합니다. 주점에서 고용하세요.`);return false};
-function sail(i,allowLimping){const req=portReqLv(i);if(!allowLimping&&lv()<req){say(`🔒 [${REG_NAMES[portRegion(i)]}] 해역은 Lv.${req} 이상부터 항해할 수 있습니다! (현재 Lv.${lv()})`);return;}const limping=allowLimping||(far(me.pos,P(S.port))>1&&S.crew>=1);if(!ready(limping))return;me.chase=null;me.dest=i;moveMarker=null;me.path=route(me.pos,P(i));go()}
+function sail(i,allowLimping){const req=portReqLv(i);if(!allowLimping&&lv()<req){say(`🔒 [${REG_NAMES[portRegion(i)]}] 해역은 Lv.${req} 이상부터 항해할 수 있습니다! (현재 Lv.${lv()})`);return;}const limping=allowLimping||(far(me.pos,A(S.port))>1&&S.crew>=1);if(!ready(limping))return;if(!isNav(me.pos[0],me.pos[1]))me.pos=(far(me.pos,A(S.port))<=3?A(S.port):cellMid(snapK(me.pos))).slice();me.chase=null;me.dest=i;moveMarker=null;me.path=route(me.pos,A(i));go()}
 function meet(n){
   busy=true;me.chase=null;
   const leave=()=>{n.cool=80;if(me.dest!=null)go();else atSea()};
@@ -2047,7 +2262,7 @@ function meet(n){
     panel(`<h2>${n.name}</h2>${cTag}<br>`,['교섭: 식량·물 10씩 (60G)',()=>{const a1=addSupply('food',10),a2=addSupply('water',10);S.gold=num(S.gold)-60;say(`식량 +${a1}, 물 +${a2} (남은 적재 ${freeCargo()})`);save();leave()},num(S.gold)<60],['교섭: 정보 얻기',()=>{const g=R(GOODS.length),k=PORTS.findIndex(p=>p[3].includes(g));say(`“${GOODS[g]}은(는) ${k>=0?PORTS[k][0]:'어느 항구'}에서 싸게 팔더군요.”`);leave()}],['약탈 전투',fightIt],['지나가기',leave]);
   }
 }
-let B=null;const setBattleUI=on=>{document.body.classList.toggle('in-battle',!!on)};
+let B=null;const setBattleUI=on=>{document.body.classList.toggle('in-battle',!!on);try{updateVars();}catch(e){}};
 const GCOLS=12,GROWS=9,GCELL=30,GTOP=58;
 const mdis=(a,b)=>Math.abs(a.gx-b.gx)+Math.abs(a.gy-b.gy);
 const gCenter=(gx,gy)=>[gx*GCELL+GCELL/2,GTOP+gy*GCELL+GCELL/2];
@@ -2232,7 +2447,8 @@ function cycleTarget(){
 }
 function btap(x,y){
   if(!B||B.phase!=='player')return;
-  const gx=Math.floor(x/GCELL),gy=Math.floor((y-GTOP)/GCELL);
+  const BL=battleLayout();
+  const gx=Math.floor((x-BL.bx)/BL.s/GCELL),gy=Math.floor(((y-BL.by)/BL.s-GTOP)/GCELL);
   if(gx<0||gx>=GCOLS||gy<0||gy>=GROWS)return;
   const flag=B.allies[0];
   const enemy=B.foes.find(f=>f.gx===gx&&f.gy===gy);
@@ -2356,6 +2572,7 @@ function bpanel(){
   btns.push([`🏳 도주 (${escPct}%)`,()=>{if(Math.random()<escPct/100)finish('도주 성공! 교역품과 식량·물을 모두 지켰습니다.');else{B.msg='도주 실패! 턴이 넘어갑니다.';endTurn()}}]);
   btns.push(['⏭ 턴 종료',endTurn]);
   setPanelHtml(`<div class="bhead">⚔ ${B.turn}턴 · ${B.wind} · 이동 <b>${B.moves}/2</b> · 아군 <b>${B.allies.length}/5척</b></div>${battleCompareHtml()}${aimF?'':`<div class="bmsg">${B.msg}</div>`}${aimHtml}<div class="btarget">${tline}<br><small>${fleetLine}${tradeNote}</small></div>`,btns,'cols2');
+  try{bdraw();}catch(e){}
 }
 
 function flashShot(a,b,cb){
@@ -2564,11 +2781,25 @@ function take(){
   B.target=B.foes.find(x=>x.isLeader)||nearest(flag,B.foes)||null;
   B.msg=`적선 나포! 남은 적 ${B.foes.length}척`;B.phase='player';bdraw();bpanel();
 }
+// v94: 해전판 레이아웃 — 캔버스 전체 폭을 쓰고, 시트(바텀시트/우측 패널)가 차지하지 않은 영역에 맞춰 확대
+function battleLayout(){
+  const W=MAPW,H=MAPH,tb=($('topbar')&&$('topbar').offsetHeight)||0;
+  const land=IS_LAND(); let mapW=W, mapH=H-tb-6;
+  const sd=$('side'); const r=sd?sd.getBoundingClientRect():null;
+  if(land){ if(sheetOpen&&r&&r.left>80)mapW=Math.min(W,r.left); }
+  else{ if(sheetOpen&&r&&r.top>80&&r.top<H)mapH=Math.min(mapH,r.top-tb); }
+  const s=Math.max(0.42,Math.min(mapW/360,mapH/270,1.55));
+  const bx=Math.max(0,(mapW-360*s)/2);
+  const by=land?tb+Math.max(0,(mapH-270*s)/2)-GTOP*s:tb+2;
+  return {s,bx,by,mapW,mapH};
+}
 function bdraw(){
-  const c=cv().getContext('2d');
+  const c=cv().getContext('2d'),W=MAPW,H=MAPH;
   const now=Date.now();
+  const BL=battleLayout(); try{window.__battleView=BL}catch(e){}
   c.save();c.setTransform(MAPS,0,0,MAPS,0,0);
-  c.fillStyle='#1c0c0e';c.fillRect(0,0,360,400);
+  c.fillStyle='#08192b';c.fillRect(0,0,W,H);
+  c.setTransform(MAPS*BL.s,0,0,MAPS*BL.s,MAPS*BL.bx,MAPS*BL.by);
   const shk=(B.shake&&now<B.shake)?Math.min(3,(B.shake-now)/70):0;
   if(shk)c.translate((Math.random()*2-1)*shk,(Math.random()*2-1)*shk);
   c.fillStyle='#2f4a73';c.fillRect(0,0,360,400);
@@ -2805,7 +3036,7 @@ function finish(m,defeat){stop();setBattleUI(false);say(m);if(B&&B.n)B.n.cool=80
 function wreck(){
   stop();const i=PORTS.map((p,i)=>i).sort((a,b)=>far(me.pos,P(a))-far(me.pos,P(b)))[0];
   Object.assign(S,{port:i,ship:-1,cap:0,hp:0,max:0,crew:0,cargo:{},food:0,water:0,ball:0,mat:0,gun:0,head:0,starve:0});
-  me={pos:P(i),path:[],dest:null,chase:null};cam=null;market();say(`난파했습니다. ${PORTS[i][0]}에서 구조되었습니다. 배를 새로 사야 합니다.`);town();
+  me={pos:A(i).slice(),path:[],dest:null,chase:null};cam=null;market();say(`난파했습니다. ${PORTS[i][0]}에서 구조되었습니다. 배를 새로 사야 합니다.`);town();
 }
 function over(){stop();busy=true;try{localStorage.removeItem('voyage5')}catch(e){}panel('<h2>게임 오버</h2>대출을 기한 안에 갚지 못했습니다.<br>',['새로 시작',start])}
 let infoTab='captain',gunSel='flag';
@@ -3040,7 +3271,7 @@ function info(back, tab){
     btns.push(['📜 발견물 보고',()=>sponsorView()]);
   }else{
     html+=`<div class="icard"><h3>🎯 직업 목표 (추가 보상)</h3><div class="goal-line">${goalSummaryHtml()}</div></div>`;
-    html+=`<div class="icard"><div class="istat"><span>버전 <b>v93</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
+    html+=`<div class="icard"><div class="istat"><span>버전 <b>v94</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
     btns.push(['🎒 가방·장비 장착',()=>equipView(()=>info(back,'etc'))]);
     if(nextClaimableGoal()>=0)btns.push([`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back,'etc'))]);
     btns.push((S.titleEndingSeen||S.admiralEnded||nobleTitle()==='대제독')?['👑 작위 엔딩 다시 보기',()=>openEnding('title',()=>info(back,'etc'))]:['👑 작위 엔딩 (대제독 달성 시)',()=>{},true]);
@@ -3235,7 +3466,7 @@ function fieldPos(d){
 }
 const FIELD_REACH=5;
 function seaUndiscovered(){
-  if(far(me.pos,P(S.port))<=1)return [];
+  if(far(me.pos,A(S.port))<=1)return [];
   const list=[];
   for(const d of DISCOVERIES){
     if(discSet()[d[0]]||!isFieldDisc(d))continue;
@@ -3807,7 +4038,7 @@ function activeDestPort(){
 function focusDest(){
   const idx=activeDestPort();
   if(idx==null){say('현재 진행 중인 조합 의뢰나 여급 단서가 없습니다.');return;}
-  destPortIdx=idx; cam=P(idx).slice(); if(Z<15)Z=15; destPulse=Date.now()+2600;
+  destPortIdx=idx; cam=P(idx).slice(); if(Z<18)Z=18; destPulse=Date.now()+2600; closeSheet();
   say(`📍 목적지: ${PORTS[idx][0]} 항구 위치로 이동했습니다.`);
   draw();
   let t=0;const iv=setInterval(()=>{t++;if(B||Date.now()>destPulse||t>32){clearInterval(iv);if(!B)draw();return}draw()},80);
@@ -4236,7 +4467,7 @@ function town(){
 const AREAS=['🇪🇺 유럽','🌍 아프리카·중동','🌏 아시아·오세아니아','🌎 아메리카·태평양'];
 const AREA_EMOJI=['🇪🇺','🌍','🌏','🌎'];
 const area=pi=>{const r=portRegion(pi);return (r===7||r===8)?3:(r>=10)?2:(r>=4)?1:0;};
-let departArea=null;
+let departArea=null, departPage={near:0,0:0,1:0,2:0,3:0};
 function depart(a){
   if(!ready())return town();
   if(typeof a==='number')departArea=a; else if(a!=='__keep') departArea=null;
@@ -4245,18 +4476,23 @@ function depart(a){
   const dailyUse=Math.max(0.001,dailySupplyUse());
   const days=Math.floor(Math.min(num(S.food),num(S.water))/dailyUse);
   const q=S.quest,goal=q?(q.type=='deliver'?q.to:q.from):null;
-  const all=PORTS.map((p,i)=>i).filter(i=>i!==S.port).sort((x,y)=>far(me.pos,P(x))-far(me.pos,P(y)));
-  const ar=departArea;
-  const list=typeof ar==='number'?all.filter(i=>area(i)===ar):all.slice(0,10);
+  const all=PORTS.map((p,i)=>i).filter(i=>i!==S.port).sort((x,y)=>far(me.pos,A(x))-far(me.pos,A(y)));
+  const ar=departArea, key=ar==null?'near':String(ar);
+  const list=typeof ar==='number'?all.filter(i=>area(i)===ar):all.slice(0,12);
   if(typeof ar!=='number'&&goal!=null&&goal!==S.port&&!list.includes(goal))list.unshift(goal);
-  const cNow=cargoParts(),sd=speedDetails();
+  const sd=speedDetails();
   const head=`<div class="p-head"><h2>⛵ 출항 · ${PORTS[S.port][0]}</h2><span class="p-sub">약 <b>${days}일</b> 항해 가능 · 하루 ${dailyUse.toFixed(2)} · 속도 ×${sd.mult.toFixed(2)} (${sailSpeedNow().toFixed(1)}칸/일)${sd.shipPen<1?' · ⚠Lv미달 -30%':''}</span></div>`;
   const AREA_SHORT=['🇪🇺 유럽','🌍 아프리카','🌏 아시아','🌎 아메리카'];
   const areas=`<div class="stabs areas"><button type="button" class="stab${typeof ar!=='number'?' on':''}" data-area="near">📍 근처</button>${AREA_SHORT.map((n,k)=>`<button type="button" class="stab${ar===k?' on':''}" data-area="${k}">${n}</button>`).join('')}</div>`;
-  const ports=list.map(i=>{const d=sailDaysTo(i);return `<button type="button" class="port-btn${i===goal?' goal':''}" data-sail="${i}">${i===goal?'📜 ':''}${d>=days?'⚠ ':''}<b>${PORTS[i][0]}</b><small>${d}일</small></button>`;}).join('');
-  const html=`${head}${firstVoyageGuideHtml('mini')}${areas}<div class="port-grid">${ports}</div>`;
+  // v94: 지역 탭 목록을 pageSlice로 미리 나눠(빈 1페이지 버그 수정) — 지역별 페이지 기억
+  const per=IS_LAND()?9:8;
+  const pg=pageSlice(list, departPage[key]||0, per);
+  departPage[key]=pg.page;
+  const ports=pg.items.map(i=>{const d=sailDaysTo(i);return `<button type="button" class="port-btn${i===goal?' goal':''}" data-sail="${i}">${i===goal?'📜 ':''}${d>=days?'⚠ ':''}<b>${PORTS[i][0]}</b><small>${d}일</small></button>`;}).join('');
+  const html=`${head}${firstVoyageGuideHtml('mini')}${areas}<div class="port-grid">${ports}</div>${pg.pager}`;
   const p=setPanelHtml(html,[['⬅ 항구로',town]]);
   p.querySelectorAll('[data-area]').forEach(b=>b.onclick=()=>{const v=b.dataset.area;departArea=(v==='near')?null:+v;depart(departArea==null?'__keep':departArea);});
+  p.querySelectorAll('.pager.pg-slice [data-pg]').forEach(b=>b.onclick=()=>{departPage[key]=pg.page+(+b.dataset.pg);depart('__keep');});
   p.querySelectorAll('[data-sail]').forEach(b=>b.onclick=()=>sail(+b.dataset.sail));
 }
 
@@ -4443,7 +4679,7 @@ function voyageSupplyEst(dest,fromPi){
   const from=fromPi!=null?fromPi:((typeof S!=='undefined'&&S&&S.port!=null)?S.port:0);
   let days=1;
   try{
-    if(dest!=null&&dest!==from)days=Math.max(1,Math.ceil(seaRouteLen(P(from),P(dest))/Math.max(.5,sailSpeedNow())));
+    if(dest!=null&&dest!==from)days=Math.max(1,Math.ceil(portRouteLen(from,dest)/Math.max(.5,sailSpeedNow())));
   }catch(e){
     try{days=Math.max(1,Math.ceil(dist(from,dest)/Math.max(.5,sailSpeedNow())));}catch(e2){days=1;}
   }
@@ -4631,7 +4867,7 @@ function trade(tab,page){
     });
     html+=`<div class="mk-sec"><span>🛒 ${pName} 특산품 <small>한 번에 구매</small></span><small>판매가 시세×${sellRate}%</small></div>`;
     if(!goodsHere.length)html+=`<div class="mk-card"><small>이 항구에서 파는 교역품이 없습니다.</small></div>`;
-    const per=land?2:3;
+    const per=2; // v94: 바텀시트(46dvh) 높이에 맞춰 2장씩 — 자동 페이지 분할과 겹치지 않게
     const pg=pageSlice(buyData,tradePage.buy,per);
     tradePage.buy=pg.page;
     pg.items.forEach(({g,tr,st,buyP,maxN})=>{
@@ -4651,7 +4887,7 @@ function trade(tab,page){
   }else{
     html+=`<div class="mk-sec"><span>💰 보유 교역품 팔기 <small>한 번에 판매</small></span><small>${held.length}종 보유</small></div>`;
     if(!held.length)html+=`<div class="mk-card"><small>판매할 교역품이 없습니다. 🛒 매입 탭에서 이 항구의 특산품을 사서 다른 항구에서 파세요.</small></div>`;
-    const per=land?2:2;
+    const per=2;
     const pg=pageSlice(held.map(k=>+k),tradePage.sell,per);
     tradePage.sell=pg.page;
     pg.items.forEach(gid=>{
@@ -4689,7 +4925,7 @@ function trade(tab,page){
   const p=setPanelHtml(html);
   p.querySelectorAll('button[data-act]').forEach(b=>b.onclick=()=>{const g=+b.dataset.g,n=+b.dataset.n;if(b.dataset.act==='buy')buyGood(g,n);else if(b.dataset.act==='sail')sail(+b.dataset.dest);else sellGood(g,n,+b.dataset.v);});
   p.querySelectorAll('.stab[data-ttab]').forEach(b=>b.onclick=()=>trade(b.dataset.ttab,0));
-  p.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>trade(tradeTab,tradePage[tradeTab]+(+b.dataset.pg)));
+  p.querySelectorAll('.pager.pg-slice [data-pg]').forEach(b=>b.onclick=()=>trade(tradeTab,tradePage[tradeTab]+(+b.dataset.pg)));
 }
 
 function buyGood(g,n){
@@ -4808,7 +5044,7 @@ function yard(tab,page){
       [`⚓ 도크 (보관 ${dockCnt}${resCnt?`·미배정 ${resCnt}`:''})`,()=>dockView()],
       ['⬅ 항구로',town]];
   }else if(yardTab==='ships'){
-    const per=land?10:8;
+    const per=land?6:4; // v94: 시트 높이에 맞춘 페이지당 척 수
     const pg=pageSlice(SHIPS.slice(0,30).map((_,i)=>i),yardPage,per);
     yardPage=pg.page;
     const grid=pg.items.map(i=>{
@@ -4838,7 +5074,7 @@ function yard(tab,page){
     if(lv()<req)say(`⚠ ${n} 요구 레벨(Lv.${req}) 미달! 항해 속도 -30% 페널티가 적용됩니다.`);else say(`${n} 구매 완료!`);
     yard('ships',yardPage);
   });
-  p.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>yard('ships',yardPage+(+b.dataset.pg)));
+  p.querySelectorAll('.pager.pg-slice [data-pg]').forEach(b=>b.onclick=()=>yard('ships',yardPage+(+b.dataset.pg)));
 }
 function gunManage(sel,msg,page){
   if(sel==null)sel=gunSel;
@@ -4860,7 +5096,7 @@ function gunManage(sel,msg,page){
   if(msg)html+=`<div class="mk-success">${msg}</div>`;
   if(owners.length>1)html+=`<div class="stabs">${owners.map(([id,label])=>`<button type="button" class="stab${id===sel?' on':''}" data-gown="${id}">${id===sel?'▶ ':''}${label}</button>`).join('')}</div>`;
   const list=[]; for(let i=1;i<GUNS.length;i++)list.push(i);
-  const per=land?3:5;
+  const per=land?2:3; // v94: 시트 높이에 맞춘 페이지당 포 수
   const pg=pageSlice(list,gunPage,per);
   gunPage=pg.page;
   html+=`<div class="mk-sec"><span>대포 6종 <small>장착 ${gunLoadLabel(load)}</small></span><small>창고 ${stockTxt} · 포탄 ${S.ball}발</small></div><div class="gun-list">`;
@@ -4890,12 +5126,12 @@ function gunManage(sel,msg,page){
     S.gold=num(S.gold)-can*price;load[i]=(+load[i]||0)+can;if(sel==='flag')S.gun=gunLoadPrimary(load);save();
     gunManage(sel,`${nm} ${can}문 장착! (${total+can}/${cap}문 · 화력 ${gunLoadPower(load)})`,gunPage);
   });
-  p.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>gunManage(sel,undefined,gunPage+(+b.dataset.pg)));
+  p.querySelectorAll('.pager.pg-slice [data-pg]').forEach(b=>b.onclick=()=>gunManage(sel,undefined,gunPage+(+b.dataset.pg)));
 }
 
 function guild(){
   draw();save();const q=S.quest;
-  if(q){const ready=q.type=='deliver'?(S.port==q.to||far(me.pos,P(q.to))<=2):q.type=='buy'?S.port==q.from&&(S.cargo[q.g]||0)>=10:S.port==q.from&&S.kills>=q.need;
+  if(q){const ready=q.type=='deliver'?(S.port==q.to||far(me.pos,A(q.to))<=2):q.type=='buy'?S.port==q.from&&(S.cargo[q.g]||0)>=10:S.port==q.from&&S.kills>=q.need;
     const pay=Math.round(q.pay*(1+exploreBonus()));
     const locLine=`<small>현재 위치: <b>${PORTS[S.port][0]}</b>${q.type=='deliver'?` → 목적지: <b>${PORTS[q.to][0]}</b>`:` → 보고처: <b>${PORTS[q.from][0]}</b>`}</small><br>`;
     return panel(`<h2>조합</h2>진행 중: ${q.text}<br>${locLine}보상 ${fmtG(pay)}${exploreBonus()>0?` (탐험 +${Math.round(exploreBonus()*100)}%)`:''}<br>`,['완료 보고',()=>{if(q.type=='buy'){S.cargo[q.g]-=10;if(!S.cargo[q.g])delete S.cargo[q.g]}S.gold=num(S.gold)+pay;gain(Math.round(80*(1+exploreBonus())));S.done=(S.done||0)+1;S.quest=null;say(`의뢰 완료! +${fmtG(pay)}`);guild()},!ready],['포기',()=>{S.quest=null;guild()}],['나가기',town])}
@@ -4966,52 +5202,95 @@ function tavern(tab){
 }
 
 function tap(x,y){
-  if(B)return btap(x,y);if(busy)return;
+  if(B)return btap(x,y);if(busy)return;if(sheetOpen){closeSheet();return;}
   const el=cv(),at=cam||me.pos,hit=p=>Math.hypot(wd(p[0]-at[0])*Z+MAPW/2-x,(p[1]-at[1])*Z+MAPH/2-y);
   const nearPorts=PORTS.map((p,i)=>({i,d:hit(P(i))})).filter(o=>o.d<27).sort((a,b)=>a.d-b.d);
   const n=npcs.find(n=>hit(n.pos)<18);
-  const back=()=>timer?sailing():me.path.length||far(me.pos,P(S.port))>1?atSea():town();
+  const back=()=>timer?sailing():me.path.length||far(me.pos,A(S.port))>1?atSea():town();
   const fieldHits=DISCOVERIES.filter(d=>!discSet()[d[0]]&&isFieldDisc(d)).map(d=>({d,dist:hit(fieldPos(d))})).filter(o=>o.dist<20).sort((a,b)=>a.dist-b.dist);
   if(fieldHits.length&&(!nearPorts.length||fieldHits[0].dist<nearPorts[0].d)){
     const fd=fieldHits[0].d, fp=fieldPos(fd), cur=hospMap()[fd[0]]||0;
     const close=far(me.pos,fp)<=FIELD_REACH;
     return panel(`<h2>🧭 ${fd[1]} (${fd[3]})</h2>${PORTS[fd[2]][0]} 항구 밖 발견물 · 현재 환대 <b>${cur}/100</b><br>${close?'원주민과 가위바위보로 환대 100을 채우면 발견됩니다!':'아직 멀리 있습니다. 먼저 근처 항구로 이동하세요.'}<br>`,
-      ...(close?[['🧭 원주민 교섭 (가위바위보)',()=>tribeNegotiate(fd,back)]]:[[`⛵ ${PORTS[fd[2]][0]} 쪽으로 출항`,()=>sail(fd[2],far(me.pos,P(S.port))>1)]]),
+      ...(close?[['🧭 원주민 교섭 (가위바위보)',()=>tribeNegotiate(fd,back)]]:[[`⛵ ${PORTS[fd[2]][0]} 쪽으로 출항`,()=>sail(fd[2],far(me.pos,A(S.port))>1)]]),
       ['취소',back]);
   }
   if(n&&(!nearPorts.length||hit(n.pos)<=nearPorts[0].d)){
-    return panel(`<b>${n.name}</b><br>`,['접근하기',()=>{if(!ready(far(me.pos,P(S.port))>1))return;me.chase=n;me.dest=null;me.path=route(me.pos,n.pos);go()}],['취소',back]);
+    return panel(`<b>${n.name}</b><br>`,['접근하기',()=>{if(!ready(far(me.pos,A(S.port))>1))return;me.chase=n;me.dest=null;me.path=route(me.pos,n.pos);go()}],['취소',back]);
   }
   if(nearPorts.length>1){
     return panel('<h2>어느 항구로 갈까요?</h2>근처에 여러 항구가 모여 있어요.<br>',
       ...nearPorts.slice(0,8).map(({i})=>[`${i==S.port?'📍 ':''}${PORTS[i][0]} (약 ${sailDaysTo(i)}일)`,()=>{
-        if(!timer&&far(me.pos,P(i))<1){S.port=i;market();return town()}
+        if(!timer&&far(me.pos,A(i))<1){S.port=i;market();return town()}
         panel(`<b>${PORTS[i][0]}</b>까지 약 ${sailDaysTo(i)}일 이상<br>`,['출항',()=>sail(i)],['취소',back]);
       }]),
       ['취소',back]);
   }
   if(nearPorts.length===1){
     const i=nearPorts[0].i;
-    if(!timer&&far(me.pos,P(i))<1){S.port=i;market();return town()}
+    if(!timer&&far(me.pos,A(i))<1){S.port=i;market();return town()}
     panel(`<b>${PORTS[i][0]}</b>까지 약 ${sailDaysTo(i)}일 이상<br>`,['출항',()=>sail(i)],['취소',back]);
     return;
   }
   // v84: 빈 바다를 터치하면 그 좌표로 기함이 바로 조타·이동 (육지·장애물은 바닷길로 안전 우회)
   if(typeof S!=='undefined'&&S&&S.ship>=0&&me&&!nearPorts.length){
-    if(!ready(far(me.pos,P(S.port))>1))return;
+    if(!ready(far(me.pos,A(S.port))>1))return;
     const wp=[at[0]+(x-MAPW/2)/Z, at[1]+(y-MAPH/2)/Z];
-    const cell=snapNear(wp,3);
+    const cell=snapNear(wp,6);
     if(cell<0){say('바다 위를 터치하면 그곳으로 바로 조타합니다.');return;}
-    const target=mid(cell);
+    const target=cellMid(cell);
     me.dest=null;me.chase=null;me.path=route(me.pos,target);moveMarker=target;
     say('🧭 터치한 지점으로 조타!');go();
   }
 }
 function input(){
-  const el=cv();let s,moved;
-  el.onpointerdown=e=>{s=[e.clientX,e.clientY,...(cam||me.pos)];moved=false;el.setPointerCapture(e.pointerId)};
-  el.onpointermove=e=>{if(!s||B)return;const k=MAPW/el.clientWidth,dx=(e.clientX-s[0])*k,dy=(e.clientY-s[1])*k;if(Math.hypot(dx,dy)>8){moved=true;cam=[(s[2]-dx/Z+360)%360,s[3]-dy/Z];draw()}};
-  el.onpointerup=e=>{if(s&&!moved){const r=el.getBoundingClientRect(),kx=MAPW/r.width,ky=MAPH/r.height;tap((e.clientX-r.left)*kx,(e.clientY-r.top)*ky)}s=null};
+  const el=cv();
+  let ptrs=new Map(), start=null, moved=false, pinch=null, pinchMoved=false;
+  el.addEventListener('pointerdown',e=>{
+    try{el.setPointerCapture(e.pointerId)}catch(err){}
+    ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(ptrs.size===1){start={x:e.clientX,y:e.clientY,cam:(cam||me.pos).slice()};moved=false;pinchMoved=false;pinch=null;}
+    else if(ptrs.size===2){
+      const a=[...ptrs.values()];
+      pinch={d:Math.max(1,Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)),Z:Z,cam:(cam||me.pos).slice(),mx:(a[0].x+a[1].x)/2,my:(a[0].y+a[1].y)/2};
+      moved=true;pinchMoved=false;
+    }
+  });
+  el.addEventListener('pointermove',e=>{
+    if(!ptrs.has(e.pointerId)||B)return;
+    const p=ptrs.get(e.pointerId);p.x=e.clientX;p.y=e.clientY;
+    if(ptrs.size>=2&&pinch){
+      const a=[...ptrs.values()];
+      const nd=Math.max(1,Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y));
+      if(Math.abs(nd-pinch.d)>5)pinchMoved=true; // v94: 핀치 상태 가드 — 오선택 없음
+      if(pinchMoved){
+        const mx=(a[0].x+a[1].x)/2, my=(a[0].y+a[1].y)/2;
+        const nz=Math.max(1,Math.min(42,pinch.Z*nd/pinch.d));
+        const k=MAPW/el.clientWidth||1, dx=(mx-pinch.mx)*k, dy=(my-pinch.my)*k;
+        cam=[(pinch.cam[0]-dx/nz+360)%360, pinch.cam[1]-dy/nz];
+        Z=nz; draw();
+      }
+      return;
+    }
+    if(!start)return;
+    const k=MAPW/el.clientWidth||1, dx=(e.clientX-start.x)*k, dy=(e.clientY-start.y)*k;
+    if(!moved&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>7)moved=true; // v94: 드래그 임계 7px — 이동 중 항구가 선택되지 않음
+    if(moved){cam=[(start.cam[0]-dx/Z+360)%360,start.cam[1]-dy/Z];draw();}
+  });
+  const end=e=>{
+    if(!ptrs.has(e.pointerId))return;
+    ptrs.delete(e.pointerId);
+    if(ptrs.size<2)pinch=null;
+    if(ptrs.size===0){
+      if(start&&!moved&&!pinchMoved){const r=el.getBoundingClientRect(),kx=MAPW/r.width,ky=MAPH/r.height;tap((e.clientX-r.left)*kx,(e.clientY-r.top)*ky);}
+      start=null;moved=false;pinchMoved=false;pinch=null;
+    }else if(ptrs.size===1){
+      const a=[...ptrs.values()][0];
+      start={x:a.x,y:a.y,cam:(cam||me.pos).slice()};moved=true;pinch=null;
+    }
+  };
+  el.addEventListener('pointerup',end); el.addEventListener('pointercancel',end);
+  el.addEventListener('wheel',e=>{if(B)return;e.preventDefault();Z=Math.max(1,Math.min(42,Z*(e.deltaY<0?1.18:1/1.18)));draw();},{passive:false});
   $('in').onclick=()=>{Z=Math.min(42,Z*1.35);draw()};$('out').onclick=()=>{Z=Math.max(1,Z/1.35);draw()};const v93AllBtn=$('all');if(v93AllBtn)v93AllBtn.onclick=()=>{Z=1;cam=[180,94];draw()};
 }
 // === v83: 저장 슬롯 (타이틀 '이어하기' 화면 + 게임 내 '💾 저장/불러오기') ===
@@ -5048,13 +5327,13 @@ function loadSlot(data,fromTitle){
   closeOverlays();
   ensureACtx();audioUnlocked=true;hideAudioHint();
   if(!npcs||!npcs.length){begin();}
-  me.pos=data.pos!=null?data.pos:P(S.port);
+  {let _p=data.pos!=null?data.pos:P(S.port);if(!isNav(_p[0],_p[1]))_p=far(_p,A(S.port))<=3?A(S.port).slice():cellMid(snapK(_p));me.pos=_p;}
   me.path=[];me.dest=null;me.chase=null;
   save();market();cam=null;draw();
   const sum=slotSummary(S);
   const _fn=S._fleetTrimmed?` (함대·자동무역 한도 초과 ${S._fleetTrimmed}척은 예비선으로 정리)`:'';delete S._fleetTrimmed;
   say(`${sum.jobName} · ${sum.portName} · Lv.${sum.lvN} — 저장된 항해를 불러왔습니다!${_fn}`);
-  far(me.pos,P(S.port))<=1?town():atSea();
+  far(me.pos,A(S.port))<=1?town():atSea();
   syncMusic(true);
 }
 function saveLoadView(back,fromTitle){
@@ -5112,7 +5391,7 @@ function saveLoadView(back,fromTitle){
     }]);
     btns.push([`📂 슬롯 ${k} 불러오기`,()=>{if(!data||!data.S){say(`슬롯 ${k}이 비어 있습니다.`);return;}loadSlot(data);},!data]);
   });
-  btns.push(['닫기',back||(()=>far(me.pos,P(S.port))<=1?town():atSea())]);
+  btns.push(['닫기',back||(()=>far(me.pos,A(S.port))<=1?town():atSea())]);
   const auto=entries[0];
   const autoTxt=auto.data?(()=>{const s2=slotSummary(auto.data.S);return `${s2.jobName} · ${s2.portName} · Lv.${s2.lvN} · ${s2.day} · ${s2.gold}${auto.data.ts?` · <small>${fmtSavedAt(auto.data.ts)}</small>`:''}`;})():'없음';
   const listHtml=rows.map(r=>{if(!r.data)return `• <b>슬롯 ${r.id}</b>: 비어 있음`;const s2=slotSummary(r.data.S);return `• <b>슬롯 ${r.id}</b>: ${s2.jobName} · ${s2.portName} · Lv.${s2.lvN} · ${s2.day} · ${s2.gold}${r.data.ts?` · <small>${fmtSavedAt(r.data.ts)}</small>`:''}`;}).join('<br>');
@@ -5123,14 +5402,22 @@ if(nvSL)nvSL.onclick=()=>{if(!navOk())return;saveLoadView();};
 setInterval(()=>{if(typeof S!=='undefined'&&S&&!B){try{save();}catch(e){}}},300000);
 $('dest').onclick=focusDest;
 const navOk=()=>typeof S!=='undefined'&&S&&!B;
-const atPortNow=()=>navOk()&&!timer&&far(me.pos,P(S.port))<=1;
+const atPortNow=()=>navOk()&&!timer&&far(me.pos,A(S.port))<=1;
 const nvTown=$('nv-town'),nvTrade=$('nv-trade'),nvYard=$('nv-yard'),nvTavern=$('nv-tavern'),nvInfo=$('nv-info'),nvDepart=$('nv-depart');
-if(nvTown)nvTown.onclick=()=>{if(!navOk())return;if(timer)stop();if(atPortNow())town();else atSea();};
-if(nvTrade)nvTrade.onclick=()=>{if(!navOk())return;atPortNow()?trade():say('교역소는 항구에서만 이용할 수 있습니다.');};
-if(nvYard)nvYard.onclick=()=>{if(!navOk())return;atPortNow()?yard():say('조선소·도크는 항구에서만 이용할 수 있습니다.');};
-if(nvTavern)nvTavern.onclick=()=>{if(!navOk())return;atPortNow()?tavern():say('주점은 항구에서만 이용할 수 있습니다.');};
-if(nvInfo)nvInfo.onclick=()=>{if(!navOk())return;info(atPortNow()?town:()=>atSea());};
-if(nvDepart)nvDepart.onclick=()=>{if(!navOk())return;if(atPortNow())depart();else{if(timer)stop();atSea();}};
+// v94: 탭 = 접이식 패널 열기/같은 탭 재클릭 시 닫기
+function navToggle(id,fn){
+  if(!navOk())return;
+  if(sheetOpen&&panelTabId()===id){closeSheet();return;}
+  fn();
+}
+if(nvTown)nvTown.onclick=()=>navToggle('nv-town',()=>{if(timer){stop();hideSailbar();}if(atPortNow())town();else atSea();});
+if(nvTrade)nvTrade.onclick=()=>navToggle('nv-trade',()=>{if(!atPortNow())return say('교역소는 항구에서만 이용할 수 있습니다.');if(timer){stop();hideSailbar();}trade();});
+if(nvYard)nvYard.onclick=()=>navToggle('nv-yard',()=>{if(!atPortNow())return say('조선소·도크는 항구에서만 이용할 수 있습니다.');if(timer){stop();hideSailbar();}yard();});
+if(nvTavern)nvTavern.onclick=()=>navToggle('nv-tavern',()=>{if(!atPortNow())return say('주점은 항구에서만 이용할 수 있습니다.');if(timer){stop();hideSailbar();}tavern();});
+if(nvInfo)nvInfo.onclick=()=>navToggle('nv-info',()=>{if(timer){stop();hideSailbar();}info(atPortNow()?town:()=>atSea());});
+if(nvDepart)nvDepart.onclick=()=>navToggle('nv-depart',()=>{if(atPortNow())depart();else{if(timer){stop();hideSailbar();}atSea();}});
+const _scb=$('sheetclose'); if(_scb)_scb.onclick=()=>closeSheet();
+const _shd=$('sheethead'); if(_shd)_shd.addEventListener('click',e=>{if(e.target&&e.target.id==='sheetclose')return;closeSheet();});
 // v90: 첫 항해 안내 배너의 바로가기 버튼 (보급소·교역소·출항)
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('.fv-go'):null;if(!b||!b.dataset)return;const a=b.dataset.fvGo;if(typeof S==='undefined'||!S||B)return;if(a==='supply')supply();else if(a==='trade'){let g=null;try{g=firstVoyageState();}catch(e){}trade(g&&g.step===3?'sell':'rec');}else if(a==='depart')depart();else if(a==='sail'){const d=+b.dataset.dest;if(d>=0){if(timer)stop();sail(d);}}});
   $('mine').onclick=()=>{
@@ -5143,7 +5430,7 @@ document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.targe
 function begin(){
   normalizeS(S);
   B=null;if(S.loan&&!S.loan.y){S.loan.due+=335;S.loan.y=1}
-  me={pos:S.pos||P(S.port),path:[],dest:null,chase:null,dir:1};
+  {let _p=S.pos||A(S.port);if(!isNav(_p[0],_p[1]))_p=far(_p,A(S.port))<=3?A(S.port).slice():cellMid(snapK(_p));me={pos:_p,path:[],dest:null,chase:null,dir:1};}
   npcs=[];
   REG_PORTS.forEach((_,r)=>{
     const pCnt=2,mCnt=2;
@@ -5171,7 +5458,7 @@ function openCharSelect(){
 function startJob(i){
   stop();B=null;busy=false;cam=null;
   const si=START_SHIPS[i],sp=SHIPS[si];
-  S=fresh();S.v=84;S.job=i;S.port=START_PORTS[i];S.seen={[S.port]:1};S.pos=P(S.port);
+  S=fresh();S.v=84;S.job=i;S.port=START_PORTS[i];S.seen={[S.port]:1};S.pos=A(S.port).slice();
   S.ship=si;S.cap=sp[1];S.max=S.hp=sp[2];S.crew=Math.max(10,MIN[si]+2);
   S.gunLoad={1:Math.min(2,maxGunsOf(si))};S.gun=1; // 시작 기본 포: 팔코넷 2문 (배 최대 포수 내)
   const _cap=sp[1];
@@ -5270,7 +5557,7 @@ function desiredMode(){
   const charOpen=$('char-overlay').style.display!=='none';
   if(introOpen||charOpen)return 'sea';
   if(B)return 'battle';
-  if(!timer&&me&&!me.path.length&&S&&far(me.pos,P(S.port))<1){
+  if(!timer&&me&&!me.path.length&&S&&far(me.pos,A(S.port))<1){
     const reg=portRegion(S.port);const th=REG_THEME[reg]||0;
     return th===0?'port':`reg_${th}`;
   }
@@ -5300,11 +5587,13 @@ function syncMusic(force){
 setInterval(()=>{if(!muted&&!document.hidden)syncMusic(false)},600);
 // v83: 터치 없이 바로 재생 시도(페이지 로드·타이틀 진입) + 막히면 '어느 첫 입력'이든 즉시 언락
 function tryBootMusic(){if(muted)return;ensureACtx();syncMusic(true);}
+let _gestureUnlocked=false;
 function unlockOnFirstTouch(){
-  if(muted)return;
-  ensureACtx();
-  if(audioUnlocked)return;
-  syncMusic(true);
+  if(muted)return;                         // 사용자가 직접 음소거한 경우는 존중
+  ensureACtx();                            // AudioContext 생성·resume()
+  if(_gestureUnlocked&&audioUnlocked)return;
+  _gestureUnlocked=true;
+  syncMusic(true);                         // 문서 전역 첫 제스처에서 즉시 BGM 재생(오토플레이 차단 대비 원샷 언락)
 }
 ['pointerdown','pointerup','touchstart','touchend','mousedown','click','keydown'].forEach(ev=>document.addEventListener(ev,unlockOnFirstTouch,{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{
@@ -5320,6 +5609,7 @@ function toggleSound(){
   else{ensureACtx();syncMusic(true);}
 }
 $('intro-snd').onclick=e=>{e.stopPropagation();toggleSound()};
+const _sndBtn=$('snd'); if(_sndBtn)_sndBtn.onclick=e=>{if(e)e.stopPropagation();toggleSound();}; // v94: 지도 위 🔊 버튼에도 음악 켜기/끄기 연결
 paint();input();
 function bindBattleKeys(){
   document.addEventListener('keydown',e=>{
