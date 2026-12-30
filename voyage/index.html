@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>가바보대항해</title>
-<!-- 가바보대항해 v88 — 자동무역·전투 함대 완전 분리(자동무역 장수·선박은 어떤 경로로도 전투 출전 불가) -->
+<!-- 가바보대항해 v89 — 첫 추천 교역 확정 흑자(+25%) 보장 · 예상 매도가/예상 순이익 표시 · 손해 예상 항구 추천 제외 · 고정 시세(±10%) -->
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#2b6378">
 <meta name="claude:search" content="항구를 오가며 교역하고 해적과 가위바위보로 싸우는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -222,6 +222,15 @@ body.in-battle #panel button:disabled{opacity:.42!important}
 #panel .mk-btns.mk-backrow button{flex:1 1 100%;min-height:38px;background:linear-gradient(180deg,#3b2a16,#241708);border-color:var(--gold2);color:#ffe6a3;font-weight:800}
 .mk-warn{font-size:11px;background:rgba(255,138,122,.12);border:1px solid rgba(255,138,122,.45);color:#ffc9bd;border-radius:8px;padding:5px 8px;margin:0 0 6px}
 .mk-foot{margin:2px 2px 2px;line-height:1.45}
+/* === v89: 추천 교역 · 첫 교역 확정 보장 === */
+.mk-est{font-size:11.5px;color:#e9dcb9;line-height:1.5;margin-top:3px;font-variant-numeric:tabular-nums}
+.mk-est b.up{color:#8fd8a8;font-weight:800}
+.mk-est b.down{color:#ff9b7a;font-weight:800}
+.mk-card.mk-rec{border-color:rgba(143,216,168,.55);background:linear-gradient(180deg,rgba(28,76,68,.55),rgba(14,40,44,.55))}
+.mk-card.mk-rec.first{border-color:#ffe49b;box-shadow:0 0 0 1px rgba(255,228,155,.35) inset}
+.mk-tag{display:inline-block;font-size:10px;font-weight:800;color:#1b1204;background:linear-gradient(180deg,#ffe49b,#e8c264);border-radius:99px;padding:1px 7px;line-height:1.5;white-space:nowrap}
+.mk-success{font-size:12px;line-height:1.55;background:rgba(143,216,168,.16);border:1px solid rgba(143,216,168,.6);color:#d9f7e3;border-radius:10px;padding:7px 9px;margin:0 0 6px;font-weight:700}
+.mk-success b{color:#a8f0b0}
 /* === v83: 타이틀 이어하기 — 저장 슬롯 선택 화면 === */
 #slot-overlay{position:fixed;inset:0;z-index:55;display:none;flex-direction:column;padding:calc(14px + env(safe-area-inset-top,0)) 12px calc(20px + env(safe-area-inset-bottom,0));background:linear-gradient(180deg,#0b1d2e,#122a3e 55%,#091623);color:#fbf6e6;overflow-y:auto;box-sizing:border-box}
 #slot-overlay.on{display:flex}
@@ -397,7 +406,7 @@ const goodIcon=g=>GOOD_ICONS[GOODS[g]]||'📦';
 const EXTRA_PORTS=[
   // 유럽·지중해 (12)
   ['세비야',-6,37.4,[0,1,2,3]],['바르셀로나',2.2,41.4,[0,1,4,5]],['마르세유',5.4,43.3,[0,1,12,13]],
-  ['제노바',8.9,44.4,[12,13,14,15]],['나폴리',14.3,40.8,[1,2,12,15]],['암스테르담',4.9,52.4,[6,7,8,10]],
+  ['제노바',8.9,44.4,[12,13,14,15]],['나폴리',14.3,40.8,[1,2,15]],['암스테르담',4.9,52.4,[6,7,8,10]],
   ['함부르크',10,53.5,[6,7,9,10]],['코펜하겐',12.6,55.7,[6,8,9,10]],['스톡홀름',18.1,59.3,[6,7,9,11]],
   ['더블린',-6.3,53.3,[6,7,10,11]],['아테네',23.7,37.9,[1,18,19,20]],['라구사',18.1,42.6,[12,14,16,18]],
   // 아프리카 (9)
@@ -584,6 +593,8 @@ function normalizeS(o){
   if(!o.mktTrend||typeof o.mktTrend!=='object')o.mktTrend={};
   if(!o.mktStock||typeof o.mktStock!=='object')o.mktStock={};
   if(!o.avgBuy||typeof o.avgBuy!=='object')o.avgBuy={};
+  if(o.firstTradeDone==null)o.firstTradeDone=false;
+  if(o.firstTradeResult===undefined)o.firstTradeResult=null;
   if(!o.bag||typeof o.bag!=='object')o.bag={};
   if(!o.seen||typeof o.seen!=='object')o.seen={};
   if(!o.dock||typeof o.dock!=='object')o.dock={};
@@ -898,7 +909,7 @@ function portOfficers(portIdx){
 const CAP_F=['클라라','로자','이사벨','메리','나디아','세라','카타리나','하은','아야','리나','파티마','소피아'];
 const CAP_M=['블랙','라파엘','헨리','에드워드','카림','지훈','켄지','페드로','호르헤','빅터','알렉스','오마르'];
 const PIRATE_BANDS=['검은 수염단','붉은 해골단','철갈고리단','폭풍 까마귀단','심연의 닻단','진홍 돛단'];
-const fresh=()=>({v:84,gold:3000,port:0,day:1,cargo:{},job:0,ship:0,cap:20,hp:5,max:5,crew:10,off:[],exp:0,stats:[3,3,3,3],gun:0,gunLoad:{},gunStock:{},head:0,food:10,water:10,ball:5,mat:2,quest:null,kills:0,done:0,raids:0,starve:0,bank:0,loan:null,bag:{},eqW:null,eqA:null,mktTrend:{},mktStock:{},avgBuy:{},seen:{}});
+const fresh=()=>({v:84,gold:3000,port:0,day:1,cargo:{},job:0,ship:0,cap:20,hp:5,max:5,crew:10,off:[],exp:0,stats:[3,3,3,3],gun:0,gunLoad:{},gunStock:{},head:0,food:10,water:10,ball:5,mat:2,quest:null,kills:0,done:0,raids:0,starve:0,bank:0,loan:null,bag:{},eqW:null,eqA:null,mktTrend:{},mktStock:{},avgBuy:{},seen:{},firstTradeDone:false,firstTradeResult:null,firstTradeAcc:null});
 const stat=k=>S.stats[k]+Math.floor(Math.max(0,...S.off.filter(o=>o.ship==null).map(o=>o.s[k]))/2);
 function gain(n){
   const before=lv();S.exp+=n;
@@ -940,7 +951,15 @@ function renderHud(){
     +chip('🧑‍🤝‍🧑',Math.max(0,Math.round(num(S.crew))))
     +chip('📅',day);
 }
-function market(){price=GOODS.map((g,i)=>{const near=Math.min(...PORTS.map((q,k)=>q[3].includes(i)?dist(S.port,k):999));const nearOk=(near!==null&&Number.isFinite(near)&&near>=0&&near<999);return Math.round(BASE[i]*(nearOk?Math.min(2.4,.85+near/110):.55)*(.9+Math.random()*.2))})}
+// ===== v89: 항구·품목별 고정 시세 변동(±10%) — 입항 때마다 무작위로 바뀌지 않아 '예상 매도가'가 실제와 일치 =====
+const _mktBaseCache=new Map();
+const _GOOD_PRODUCERS=GOODS.map((_,g)=>{const a=[];PORTS.forEach((p,k)=>{if((p[3]||[]).includes(g))a.push(k)});return a});
+function marketJitter(pi,g){let x=((((pi+1)*73856093)^((g+1)*19349663))>>>0);x=(x^(x>>>13))>>>0;x=Math.imul(x,1274126177)>>>0;x=(x^(x>>>16))>>>0;return 0.9+(x%1000)/1000*0.2}
+function marketBaseAt(pi,g){const key=pi*1000+g;let v=_mktBaseCache.get(key);if(v!==undefined)return v;const prod=_GOOD_PRODUCERS[g]||[];let near=999;for(const k of prod){const d=dist(pi,k);if(d<near)near=d}const nearOk=prod.length>0&&Number.isFinite(near)&&near>=0&&near<999;v=Math.round(BASE[g]*(nearOk?Math.min(2.4,.85+near/110):.55)*marketJitter(pi,g));_mktBaseCache.set(key,v);return v}
+function market(){price=GOODS.map((_,i)=>marketBaseAt(S.port,i))}
+function buyPriceAt(pi,g){return Math.max(1,Math.round(marketBaseAt(pi,g)*trendInfo(pi,g)*(job(0)?0.9:1)))}
+function sellBonusRate(){return shipVal('sell')+(HEADS[S.head]&&HEADS[S.head][1]==='sell'?.08:0)}
+function rawSellPriceAt(pi,g){const special=(PORTS[pi][3]||[]).includes(g);const baseFactor=special?.8:(.9+stat(1)*.005+sellBonusRate());return Math.max(1,Math.round(marketBaseAt(pi,g)*baseFactor*trendInfo(pi,g)))}
 const mktKey=(pi,g)=>pi+'_'+g;
 // v83: 교역품 희귀도(기본가)별 차등 최대 재고 — 식료품·생필품은 많게, 희귀품은 적게
 const MKT_TIERS=[
@@ -3306,6 +3325,97 @@ function supply(){
   panel(`<h2>🧑‍🌾 보급소 · ${PORTS[S.port][0]}</h2>${cargoLine()}<br><small>식량·물·자재·포탄·교역품 모두 <b>하나의 적재량(${c.max}칸)</b>을 함께 씁니다.${c.over?' <b style="color:#ff8a7a">⚠ 한도 초과 상태 — 팔거나 버려서 줄이면 추가 구매가 가능합니다.</b>':''}</small><br>`,
     ['⛵ 출항',()=>depart()],...rows,['나가기',town]);
 }
+// ===== v89: 첫 추천 교역 확정 흑자 보장 · 추천 교역 예상 매도가/순이익 =====
+const FIRST_TRADE_MARGIN=0.25;      // 첫 튜토리얼 추천 교역 확정 순이익률 (+25%)
+const REC_MIN_MARGIN=0.15;          // 일반 추천 교역 최소 순이익률 (+15% 미만·손해 항구는 추천하지 않음)
+// 직업별 시작 항구 기준 첫 추천 교역 — Lv.1에 열리고 보급으로 닿는 비(非)산지 항구(해적은 Lv.1 개방 항구 없음)
+const FIRST_TRADE_ROUTES=[
+  {start:2,good:12,dest:23},   // 상인: 베네치아 🪟유리 → 나폴리
+  {start:15,good:90,dest:-1},  // 해적: 하바나 설탕 → (Lv.1 개방 항구 없음 · 일반 추천만)
+  {start:0,good:0,dest:22},    // 모험가: 리스본 🍷와인 → 제노바
+  {start:1,good:6,dest:70},    // 지도제작자: 런던 🐑양모 → 보르도
+  {start:4,good:24,dest:87},   // 치료사: 알렉산드리아 ☁️면화 → 시라쿠사
+  {start:3,good:18,dest:87}    // 군인: 이스탄불 🛋️융단 → 시라쿠사
+];
+function tutorialFirstTrade(){const st=START_PORTS[S.job];const r=FIRST_TRADE_ROUTES.find(x=>x.start===st);return (r&&r.dest>=0)?r:null}
+function firstTradeGuaranteedPrice(buyP){return Math.ceil(num(buyP)*(1+FIRST_TRADE_MARGIN))}
+function firstTradeGuaranteeActive(pi,g){
+  const r=tutorialFirstTrade();if(!r||S.firstTradeDone)return false;
+  if(pi!==r.dest||g!==r.good)return false;
+  if(!(S.cargo&&num(S.cargo[g])>0))return false;
+  return num(S.avgBuy&&S.avgBuy[g])>0;
+}
+function sellPriceAt(pi,g){
+  const normal=rawSellPriceAt(pi,g);
+  const r=tutorialFirstTrade();
+  if(r&&!S.firstTradeDone&&pi===r.dest&&g===r.good){
+    let buyP=0;
+    if(S.cargo&&num(S.cargo[g])>0&&S.avgBuy&&S.avgBuy[g]!=null)buyP=num(S.avgBuy[g]);
+    else if(r.start===S.port)buyP=buyPriceAt(r.start,g);
+    if(buyP>0)return Math.max(normal,firstTradeGuaranteedPrice(buyP));
+  }
+  return normal;
+}
+function reachableDestPorts(pi0){
+  const from=pi0!=null?pi0:S.port;
+  const dailyUse=Math.max(0.001,dailySupplyUse());
+  const days=Math.floor(Math.min(num(S.food),num(S.water))/dailyUse);
+  const maxD=Math.max(8,sailSpeedNow()*Math.max(0,days)*0.9);
+  const out=[];
+  for(let i=0;i<PORTS.length;i++){
+    if(i===from)continue;
+    if(portReqLv(i)>lv())continue;
+    if(dist(from,i)>maxD)continue;
+    out.push(i);
+  }
+  return out;
+}
+function bestDestForGood(g,from,buyP){
+  from=from!=null?from:S.port;buyP=buyP!=null?buyP:buyPriceAt(from,g);
+  let best=null;
+  for(const d of reachableDestPorts(from)){
+    if((PORTS[d][3]||[]).includes(g))continue; // 그 품목 산지 항구에 되팔면 ×0.8 → 손해 위험, 추천 제외
+    const sp=sellPriceAt(d,g),profit=sp-buyP,margin=buyP>0?profit/buyP:-1;
+    if(!best||margin>best.margin||(margin===best.margin&&dist(from,d)<best.dist))best={dest:d,sell:sp,profit,margin,dist:dist(from,d)};
+  }
+  return best;
+}
+function tutorialRec(){
+  const r=tutorialFirstTrade();
+  if(!r||S.firstTradeDone||S.port!==r.start)return null;
+  const nHeld=Math.floor(num(S.cargo&&S.cargo[r.good]));
+  const avg=num(S.avgBuy&&S.avgBuy[r.good]);
+  const buyP=nHeld>0&&avg>0?avg:buyPriceAt(r.start,r.good);
+  const sell=sellPriceAt(r.dest,r.good);
+  const profit=sell-buyP,margin=buyP>0?profit/buyP:0;
+  if(profit<=0)return null;
+  return {g:r.good,dest:r.dest,buyP,sell,profit,margin,isTut:true,guaranteed:sell>=firstTradeGuaranteedPrice(buyP)};
+}
+function tradeRecommendations(){
+  const pi=S.port,goodsHere=(PORTS[pi][3]||[]),out=[];
+  const tr=tutorialRec();
+  if(tr)out.push(tr);
+  goodsHere.forEach(g=>{
+    if(tr&&g===tr.g)return;
+    const buyP=buyPriceAt(pi,g);
+    const best=bestDestForGood(g,pi,buyP);
+    if(!best)return;
+    if(best.profit>0&&best.margin>=REC_MIN_MARGIN)out.push({g,dest:best.dest,buyP,sell:best.sell,profit:best.profit,margin:best.margin,isTut:false,guaranteed:false});
+  });
+  out.sort((a,b)=>(b.isTut?1:0)-(a.isTut?1:0)||b.margin-a.margin);
+  return out;
+}
+function bestHeldSaleOption(g){
+  const avg=num(S.avgBuy&&S.avgBuy[g]);if(!(avg>0))return null;
+  let best=null;
+  const consider=d=>{const sp=sellPriceAt(d,g),profit=sp-avg,margin=(sp-avg)/avg;if(!best||margin>best.margin)best={dest:d,sell:sp,profit,margin,dist:dist(S.port,d)}};
+  consider(S.port);
+  for(const d of reachableDestPorts(S.port)){
+    if((PORTS[d][3]||[]).includes(g))continue;
+    consider(d);
+  }
+  return best;
+}
 function trade(){
   draw();save();
   if(typeof price==='undefined'||!price||!price.length)market();
@@ -3315,14 +3425,52 @@ function trade(){
   const sellRate=Math.round((0.9+stat(1)*.005+sellB)*100);
   const goodsHere=(PORTS[pi][3]||[]);
   const trendHtml=rate=>rate>100?`<span class="up">▲${rate}%</span>`:rate<100?`<span class="down">▼${rate}%</span>`:`<span class="flat">100%</span>`;
+  const pct=m=>`${m>=0?'+':''}${Math.round(m*100)}%`;
+  const signG=n=>`${n>=0?'+':'-'}${Math.abs(Math.round(n)).toLocaleString()}G`;
   let html=`<h2>📦 교역소 · ${pName}</h2>`;
   html+=`<div class="mk-cargo">${cargoLine()}</div>`;
+  // v89: 첫 교역 성공 배너
+  if(S.firstTradeDone&&S.firstTradeResult&&S.firstTradeResult.port===pi&&!(num(S.cargo&&S.cargo[S.firstTradeResult.g])>0)){
+    const tr=S.firstTradeResult;
+    html+=`<div class="mk-success">🎉 첫 교역 성공! ${goodIcon(tr.g)} ${GOODS[tr.g]} ${tr.n}개 → ${PORTS[tr.port][0]}<br>매입 ${fmtG(tr.buy)} → 판매 ${fmtG(tr.sell)} · <b>순이익 +${fmtG(tr.profit)} (${pct(tr.margin)})</b></div>`;
+  }
+  // v89: 추천 교역 — 예상 매도가·예상 순이익 미리보기 (손해·+15% 미만 항구는 추천하지 않음)
+  const recs=tradeRecommendations();
+  const recByGood={};recs.forEach(r=>{recByGood[r.g]=r});
+  if(recs.length){
+    html+=`<div class="mk-sec"><span>🎯 추천 교역 <small>예상 순이익 +${Math.round(REC_MIN_MARGIN*100)}% 이상만</small></span><small>예상 매도가·순이익 미리보기</small></div>`;
+    recs.slice(0,3).forEach(r=>{
+      const g=r.g,st=stockInfo(pi,g),nHeld=Math.floor(num(S.cargo[g]));
+      const curBuyP=buyPriceAt(pi,g);
+      const sellNow=r.isTut?sellPriceAt(r.dest,g):r.sell;
+      const avg=nHeld>0&&S.avgBuy&&S.avgBuy[g]!=null?num(S.avgBuy[g]):null;
+      const maxN=Math.max(0,Math.min(c.free,st.q,Math.floor(num(S.gold)/curBuyP)));
+      const planBuyP=nHeld>0&&avg!=null?avg:curBuyP;
+      const planSell=sellNow;
+      const unitProfit=planSell-planBuyP;
+      const unitMargin=planBuyP>0?unitProfit/planBuyP:0;
+      let plan;
+      if(nHeld>0&&avg!=null){
+        plan=`보유 ${nHeld}개(평단 ${fmtG(avg)}) → 예상 매도 ${fmtG(sellNow)}/개 · <b class="${unitProfit>=0?'up':'down'}">예상 순이익 ${signG(unitProfit*nHeld)} (${pct(unitMargin)})</b>`;
+      }else if(maxN>0){
+        plan=`최대 ${maxN}개 매입 시 ${fmtG(curBuyP*maxN)} → 예상 매도 ${fmtG(sellNow*maxN)} · <b class="up">예상 순이익 +${fmtG((sellNow-curBuyP)*maxN)} (${pct((sellNow-curBuyP)/curBuyP)})</b>`;
+      }else{
+        plan=`현재는 매입 불가(적재·금화 부족) · 1개당 예상 순이익 <b class="${unitProfit>=0?'up':'down'}">${signG(unitProfit)} (${pct(unitMargin)})</b>`;
+      }
+      let btns='';
+      if(maxN>0)btns+=`<button type="button" data-act="buy" data-g="${g}" data-n="${maxN}">${goodIcon(g)} ${GOODS[g]} 최대 ${maxN}개 매입 · ${fmtG(curBuyP*maxN)}</button>`;
+      if(r.dest!==pi&&canSailPort(r.dest))btns+=`<button type="button" data-act="sail" data-dest="${r.dest}">🧭 ${PORTS[r.dest][0]}로 출항</button>`;
+      if(!btns)btns=`<button type="button" disabled>추천 교역 준비 중</button>`;
+      const topMargin=nHeld>0&&avg!=null?unitMargin:r.margin;
+      html+=`<div class="mk-card mk-rec${r.isTut?' first':''}" data-rec="${g}"><div class="mk-head"><span class="mk-ico">${goodIcon(g)}</span><span class="mk-name">${GOODS[g]} → ${PORTS[r.dest][0]}</span>${r.isTut?'<span class="mk-tag">🎓 첫 교역 확정 보장</span>':''}<span class="mk-trend up">${pct(topMargin)}</span></div><div class="mk-est">매입 <b>${fmtG(planBuyP)}</b>/개 → <b>예상 매도 ${fmtG(planSell)}</b>/개 · 1개당 예상 순이익 <b class="${unitProfit>=0?'up':'down'}">${signG(unitProfit)}</b></div><div class="mk-est">${plan}</div><div class="mk-btns">${btns}</div></div>`;
+    });
+  }
   html+=`<div class="mk-sec"><span>🛒 ${pName} 특산품 <small>탭하면 바로 구매</small></span><small>판매가 시세×${sellRate}%</small></div>`;
   if(!goodsHere.length)html+=`<div class="mk-card"><small>이 항구에서 파는 교역품이 없습니다.</small></div>`;
   let canBuyAny=false;
   goodsHere.forEach(g=>{
     const tr=trendInfo(pi,g),st=stockInfo(pi,g);
-    const buyP=Math.max(1,Math.round(price[g]*tr*(job(0)?.9:1)));
+    const buyP=buyPriceAt(pi,g);
     const maxGold=Math.floor(num(S.gold)/buyP);
     const maxN=Math.max(0,Math.min(c.free,st.q,maxGold));
     const rate=Math.round(tr*100);
@@ -3333,7 +3481,9 @@ function trade(){
     if(maxN>=10)btns+=`<button type="button" data-act="buy" data-g="${g}" data-n="10">${ic} ${nm} 10개 · ${fmtG(buyP*10)}</button>`;
     if(maxN>=2)btns+=`<button type="button" data-act="buy" data-g="${g}" data-n="${maxN}">${ic} ${nm} 최대 ${maxN}개 · ${fmtG(maxN*buyP)}</button>`;
     if(!btns)btns=`<button type="button" disabled>${ic} ${nm} 구매 불가</button>`;
-    html+=`<div class="mk-card" data-g="${g}"><div class="mk-head"><span class="mk-ico">${ic}</span><span class="mk-name">${nm}</span><span class="mk-trend">${trendHtml(rate)}</span><span class="mk-meta">매입 <b>${fmtG(buyP)}</b> · 재고 ${st.q}/${st.cap} · 보유 ${owned}</span></div><div class="mk-btns">${btns}</div></div>`;
+    const rec=recByGood[g];
+    const estLine=rec?`<div class="mk-est">🎯 추천 매도 <b>${PORTS[rec.dest][0]}</b> · 예상 ${fmtG(rec.sell)}/개 → <b class="up">+${fmtG(rec.profit)} (${pct(rec.margin)})</b>${rec.isTut?' · 🎓 확정 보장':''}</div>`:'';
+    html+=`<div class="mk-card" data-g="${g}"><div class="mk-head"><span class="mk-ico">${ic}</span><span class="mk-name">${nm}</span><span class="mk-trend">${trendHtml(rate)}</span><span class="mk-meta">매입 <b>${fmtG(buyP)}</b> · 재고 ${st.q}/${st.cap} · 보유 ${owned}</span></div>${estLine}<div class="mk-btns">${btns}</div></div>`;
   });
   if(goodsHere.length&&!canBuyAny)html+=`<div class="mk-warn">⚠ 적재 한도가 가득 찼거나 금화가 부족해 구매할 수 없습니다. 보유 교역품을 팔거나 보급을 줄여 공간을 만드세요.</div>`;
   const held=Object.keys(S.cargo).filter(k=>num(S.cargo[k])>0);
@@ -3342,28 +3492,41 @@ function trade(){
   held.forEach(k=>{
     const gid=+k,n=Math.floor(num(S.cargo[gid]));if(!n)return;
     const ic=goodIcon(gid),nm=GOODS[gid];
-    const tr=trendInfo(pi,gid);
-    const special=goodsHere.includes(gid);
-    const baseFactor=special?.8:(.9+stat(1)*.005+sellB);
-    const v=Math.max(1,Math.round(price[gid]*baseFactor*tr));
-    const avg=(S.avgBuy&&S.avgBuy[gid]!=null)?Math.round(num(S.avgBuy[gid])):null;
+    const v=sellPriceAt(pi,gid);
+    const avg=(S.avgBuy&&S.avgBuy[gid]!=null)?num(S.avgBuy[gid]):null;
     const total=v*n;
-    const pl=avg!=null?(v-avg)*n:null;
-    const plTxt=pl!=null?`${pl>=0?'+':'-'}${Math.abs(pl).toLocaleString()}G`:`+${total.toLocaleString()}G`;
+    const unitPl=avg!=null?v-avg:null;
+    const pl=avg!=null?unitPl*n:null;
+    const margin=avg!=null&&avg>0?unitPl/avg:null;
     const plCls=pl!=null?(pl>=0?'up':'down'):'up';
-    html+=`<div class="mk-card sell"><div class="mk-head"><span class="mk-ico">${ic}</span><span class="mk-name">${nm} <span class="mk-have">×${n}</span></span><span class="mk-meta">매입 ${avg!=null?fmtG(avg):'—'} → 판매 ${fmtG(v)} · <b class="${plCls}">${plTxt}</b></span></div><div class="mk-btns"><button type="button" data-act="sell" data-g="${gid}" data-n="1" data-v="${v}">${ic} ${nm} 1개 팔기 · ${fmtG(v)}</button>${n>1?`<button type="button" data-act="sell" data-g="${gid}" data-n="${n}" data-v="${v}">${ic} ${nm} ${n}개 팔기 · ${fmtG(total)}</button>`:''}</div></div>`;
+    const plTxt=pl!=null?`${pl>=0?'+':'-'}${Math.abs(Math.round(pl)).toLocaleString()}G (${pct(margin)})`:`+${total.toLocaleString()}G`;
+    const guaranteed=firstTradeGuaranteeActive(pi,gid)&&v>=firstTradeGuaranteedPrice(avg||0);
+    let advice='';
+    const tft=tutorialFirstTrade();
+    const tutHere=!!(tft&&!S.firstTradeDone&&tft.start===pi&&tft.good===gid&&tft.dest!==pi);
+    if(pl!=null&&pl<0){
+      const bo=bestHeldSaleOption(gid);
+      const tu=tutHere?tutorialRec():null;
+      if(tu&&avg>0)advice=`<div class="mk-warn">⚠ 지금 팔면 손해! 🎓 첫 교역 추천 <b>${PORTS[tft.dest][0]}</b>에서 예상 ${fmtG(tu.sell)}/개 → ${signG((tu.sell-avg)*n)} (${pct((tu.sell-avg)/avg)})에 파세요.</div>`;
+      else if(bo&&bo.dest!==pi&&bo.margin>=REC_MIN_MARGIN&&bo.profit>0)advice=`<div class="mk-warn">⚠ 지금 팔면 손해! <b>${PORTS[bo.dest][0]}</b>에서 예상 ${fmtG(bo.sell)}/개 → ${signG(bo.profit*n)} (${pct(bo.margin)})에 파세요.</div>`;
+      else advice=`<div class="mk-warn">⚠ 지금 팔면 손해예요. 더 비싸게 파는 항구를 찾아보세요.</div>`;
+    }else if(pl!=null){
+      const bo=bestHeldSaleOption(gid);
+      if(bo&&bo.dest!==pi&&bo.margin>=REC_MIN_MARGIN&&margin!=null&&bo.margin>margin+0.05)advice=`<div class="mk-est">💡 더 남는 곳: <b>${PORTS[bo.dest][0]}</b> 예상 ${fmtG(bo.sell)}/개 (${pct(bo.margin)})</div>`;
+    }
+    html+=`<div class="mk-card sell"><div class="mk-head"><span class="mk-ico">${ic}</span><span class="mk-name">${nm} <span class="mk-have">×${n}</span></span>${guaranteed?'<span class="mk-tag">🎓 첫 교역 확정 보장</span>':''}<span class="mk-meta">예상 매도 <b>${fmtG(v)}</b>/개</span></div><div class="mk-est">매입 ${avg!=null?fmtG(avg):'—'} → <b>예상 매도 ${fmtG(v)}</b>/개 · <b class="${plCls}">예상 순이익 ${plTxt}</b></div>${advice}<div class="mk-btns"><button type="button" data-act="sell" data-g="${gid}" data-n="1" data-v="${v}">${ic} ${nm} 1개 팔기 · ${fmtG(v)}</button>${n>1?`<button type="button" data-act="sell" data-g="${gid}" data-n="${n}" data-v="${v}">${ic} ${nm} ${n}개 팔기 · ${fmtG(total)}</button>`:''}</div></div>`;
   });
-  html+=`<div class="mk-foot"><small>시세 ▲/▼는 기준가 대비 · 대량 거래 시 시세·재고가 변하고 날이 지나면 서서히 회복됩니다.</small></div>`;
+  html+=`<div class="mk-foot"><small>시세 ▲/▼는 기준가 대비 · 대량 거래 시 시세·재고가 변하고 날이 지나면 서서히 회복됩니다.<br>💡 추천 교역은 예상 순이익 +${Math.round(REC_MIN_MARGIN*100)}% 이상인 항구만 표시하며, 손해가 예상되는 항구는 추천하지 않습니다. 예상 매도가는 고정 시세·현재 시세 추세 기준입니다(대량 거래로 시세가 변하면 달라질 수 있음).</small></div>`;
   html+=`<div class="mk-btns mk-backrow"><button type="button" id="mk-back">⬅ 교역소 나가기</button></div>`;
   const p=$('panel');p.innerHTML=html;
-  p.querySelectorAll('button[data-act]').forEach(b=>b.onclick=()=>{const g=+b.dataset.g,n=+b.dataset.n;if(b.dataset.act==='buy')buyGood(g,n);else sellGood(g,n,+b.dataset.v);});
+  p.querySelectorAll('button[data-act]').forEach(b=>b.onclick=()=>{const g=+b.dataset.g,n=+b.dataset.n;if(b.dataset.act==='buy')buyGood(g,n);else if(b.dataset.act==='sail')sail(+b.dataset.dest);else sellGood(g,n,+b.dataset.v);});
   const bk=$('mk-back');if(bk)bk.onclick=town;
   renderHud();updateScene();
 }
 function buyGood(g,n){
   if(n<=0)return;
-  const pi=S.port,tr=trendInfo(pi,g),st=stockInfo(pi,g);
-  const buyP=Math.max(1,Math.round(price[g]*tr*(job(0)?.9:1)));
+  const pi=S.port,st=stockInfo(pi,g);
+  const buyP=buyPriceAt(pi,g);
   n=Math.max(0,Math.min(n,st.q,Math.floor(num(S.gold)/buyP),cargoParts().free));
   if(n<=0)return;
   const oldN=S.cargo[g]||0;
@@ -3377,11 +3540,25 @@ function sellGood(g,n,v){
   if(n<=0||!S.cargo[g])return;
   n=Math.min(n,S.cargo[g]);
   const pi=S.port;
-  S.cargo[g]-=n;if(!S.cargo[g]){delete S.cargo[g];if(S.avgBuy)delete S.avgBuy[g];}
-  S.gold=num(S.gold)+v*n;
+  const tut=firstTradeGuaranteeActive(pi,g);
+  const unit=sellPriceAt(pi,g); // v89: 렌더 시점 값과 무관하게 실제 적용가를 다시 계산(첫 교역 확정가 포함)
+  const avgBefore=(S.avgBuy&&S.avgBuy[g]!=null)?num(S.avgBuy[g]):null;
+  S.cargo[g]-=n;
+  S.gold=num(S.gold)+unit*n;
+  if(tut){
+    const acc=S.firstTradeAcc||(S.firstTradeAcc={n:0,cost:0,rev:0});
+    acc.n+=n;acc.cost+=(avgBefore!=null?avgBefore:unit)*n;acc.rev+=unit*n;
+    if(!S.cargo[g]){
+      S.firstTradeDone=true;
+      S.firstTradeResult={g,port:pi,n:acc.n,buy:Math.round(acc.cost),sell:Math.round(acc.rev),profit:Math.round(acc.rev-acc.cost),margin:acc.cost>0?(acc.rev-acc.cost)/acc.cost:0,day:Math.floor(S.day)};
+      S.firstTradeAcc=null;
+      say(`🎉 첫 교역 성공! ${GOODS[g]} ${acc.n}개 ${PORTS[pi][0]} 판매 · 순이익 +${(Math.round(acc.rev-acc.cost)).toLocaleString()}G (${Math.round((acc.rev-acc.cost)/Math.max(1,acc.cost)*100)}%)`);
+    }
+  }else if(!S.cargo[g]){S.firstTradeAcc=null;}
+  if(!S.cargo[g]){delete S.cargo[g];if(S.avgBuy)delete S.avgBuy[g];}
   const T=mktTrendMap(),key=mktKey(pi,g);T[key]=Math.max(0.6,(num(T[key])||1)-0.006*n);
   if((PORTS[pi][3]||[]).includes(g)){const st=stockInfo(pi,g);st.q=Math.min(st.cap,st.q+n);}
-  gain(Math.min(60,Math.floor(v*n/200)+3));
+  gain(Math.min(60,Math.floor(unit*n/200)+3));
   save();trade();
 }
 function dockView(){
