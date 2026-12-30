@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0907">
 <title>삼국 패권전 : 천하의 서막</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=1.1">
 </head>
 <body>
 <div id="app">
@@ -29,7 +29,7 @@
         <span>🗺 중원 전략</span><span>⚔ 실시간 진형 전투</span><span>🐉 일기토</span><span>🤝 의형제</span><span>🎵 5색 오케스트라</span>
       </div>
     </div>
-    <div class="title-corner">BGM 5곡 · 상황별 자동 전환</div>
+    <div class="title-corner">v1.1 · BGM 5곡 · 상황별 자동 전환</div>
     <button id="btn-sound-title" class="btn btn-dark btn-sm" style="position:absolute;right:14px;top:12px;z-index:6">♪ 터치하여 소리 켜기</button>
   </section>
 
@@ -69,6 +69,7 @@
         <div class="res" id="res-troops-wrap" title="총 병력"><i>⚔</i><span id="res-troops">0</span></div>
         <div class="res" id="res-order-wrap" title="민심"><i>❤</i><span id="res-order">0</span></div>
         <div class="res" id="res-fame-wrap" title="명성"><i>★</i><span id="res-fame">0</span></div>
+        <div class="res ap" id="res-ap-wrap" title="이달 행동력 (AP) — 달마다 회복"><i>⚡</i><span id="res-ap">AP 0/0</span></div>
       </div>
       <div class="tb-right">
         <div class="tb-date"><span id="tb-season">🌸</span> <span id="tb-date">194년 1월</span></div>
@@ -82,7 +83,12 @@
       <div id="map-wrap">
         <canvas id="map-canvas"></canvas>
         <div class="map-title">중원 전략도</div>
-        <div id="map-tip" class="map-tip">거점을 눌러 선택하시오</div>
+        <div id="map-tip" class="map-tip">거점을 눌러 선택하시오 · 드래그로 이동 · 휠/핀치로 확대</div>
+        <div id="map-zoom" class="map-zoom">
+          <button id="mz-in" class="mz-btn" title="확대">＋</button>
+          <button id="mz-out" class="mz-btn" title="축소">－</button>
+          <button id="mz-fit" class="mz-btn" title="전체 보기">⤢</button>
+        </div>
         <div id="toast-layer"></div>
       </div>
       <aside id="sidebar">
@@ -170,10 +176,10 @@
   <div id="fade"></div>
 </div>
 
-<script src="data.js"></script>
-<script src="audio.js"></script>
-<script src="map.js"></script>
-<script src="battle.js"></script>
-<script src="game.js"></script>
+<script src="data.js?v=1.1"></script>
+<script src="audio.js?v=1.1"></script>
+<script src="map.js?v=1.1"></script>
+<script src="battle.js?v=1.1"></script>
+<script src="game.js?v=1.1"></script>
 </body>
 </html>

@@ -1,10 +1,12 @@
 /* ============================================================
-   《삼국 패권전》 — 지도 · 타이틀 배경 렌더러
+   《삼국 패권전》 v1.1 — 지도 · 타이틀 배경 렌더러
+   - 30거점(1400×1100 논리 좌표) · 드래그 팬/휠·핀치 줌
+   - 화면 고정 크기 라벨(이름+병력 배지 일체형) · 충돌 회피 선언(겹침 0)
    ============================================================ */
 window.ST_MAP = (function () {
   'use strict';
   const D = window.ST_DATA;
-  const LW = 1024, LH = 760;
+  const LW = 1400, LH = 1100;
   const CITY = {}; D.CITIES.forEach((c) => { CITY[c.id] = c; });
 
   function mulberry(seed) { let a = seed >>> 0; return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -48,13 +50,11 @@ window.ST_MAP = (function () {
       const g = ctx.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, '#0d0806'); g.addColorStop(0.42, '#2a160c'); g.addColorStop(0.62, '#5a2a12'); g.addColorStop(0.72, '#1a0e08'); g.addColorStop(1, '#070504');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      // sun
       const sx = W * 0.70, sy = H * 0.40;
       let sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, H * 0.62);
       sg.addColorStop(0, 'rgba(255,226,160,0.95)'); sg.addColorStop(0.08, 'rgba(255,172,80,0.75)'); sg.addColorStop(0.3, 'rgba(210,88,30,0.28)'); sg.addColorStop(1, 'rgba(120,40,10,0)');
       ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
       ctx.beginPath(); ctx.arc(sx, sy, H * 0.085, 0, 6.283); ctx.fillStyle = 'rgba(255,232,180,0.92)'; ctx.fill();
-      // god rays
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 7; i++) {
         const a = 0.5 + Math.sin(t * 0.18 + i * 1.7) * 0.06;
@@ -65,9 +65,7 @@ window.ST_MAP = (function () {
         ctx.restore();
       }
       ctx.restore();
-      // far ridges
       ridge(ctx, H * 0.66, H * 0.30, 11, 'rgba(22,14,10,0.82)', 7);
-      // mist
       for (const m of mist) {
         m.x += m.sp * 0.6; if (m.x > 1.3) m.x = -0.4;
         const mx = m.x * W, my = m.y * H;
@@ -77,9 +75,7 @@ window.ST_MAP = (function () {
         ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, m.w * W * 0.5, 0, 6.283); ctx.fill(); ctx.restore();
       }
       ridge(ctx, H * 0.78, H * 0.26, 23, '#150e0a', 6);
-      // middle ridge with fortress silhouette
       ridge(ctx, H * 0.92, H * 0.22, 37, '#0d0907', 5);
-      // battle banners silhouette on foreground ridge
       ctx.fillStyle = '#090605';
       const bx = W * 0.2, by = H * 0.855;
       for (let i = 0; i < 9; i++) {
@@ -88,7 +84,6 @@ window.ST_MAP = (function () {
         const wave = Math.sin(t * 2.2 + i) * 3;
         ctx.beginPath(); ctx.moveTo(px + 2, by - ph); ctx.lineTo(px + 2 + 17, by - ph + 4 + wave); ctx.lineTo(px + 2 + 15, by - ph + 15 + wave); ctx.lineTo(px + 2, by - ph + 13); ctx.fill();
       }
-      // drifting cloud shadows over the sun
       ctx.save(); ctx.globalCompositeOperation = 'multiply';
       for (let i = 0; i < 3; i++) {
         const cx = ((t * (7 + i * 3) + i * 400) % (W + 500)) - 250, cy = H * (0.34 + i * 0.07);
@@ -98,7 +93,6 @@ window.ST_MAP = (function () {
         ctx.beginPath(); ctx.arc(cx, cy, 260, 0, 6.283); ctx.fill(); ctx.restore();
       }
       ctx.restore();
-      // embers
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       for (const e of embers) {
         e.x += e.vx * 0.016; e.y += e.vy * 0.016;
@@ -118,61 +112,100 @@ window.ST_MAP = (function () {
   }
 
   // ------------------------------------------------------------
-  // STRATEGIC MAP
+  // STRATEGIC MAP — world geometry (v1.1: 1400×1100)
   // ------------------------------------------------------------
-  let canvas, ctx, staticCv, view = { scale: 1, ox: 0, oy: 0, cw: 0, ch: 0, dpr: 1 };
-  let getState = () => null, onSelect = () => {}, onHover = () => {};
-  let hoverId = null, t0 = performance.now(), lastNow = 0;
+  let canvas, ctx, staticCv;
+  let view = { zoom: 1, cx: LW / 2, cy: LH / 2, scale: 1, fit: 1, ox: 0, oy: 0, cw: 0, ch: 0, dpr: 1, inited: false, userMoved: false };
+  let getState = () => null, onSelect = () => {};
+  let hoverId = null, t0 = performance.now();
   let marches = [];
   let particles = [];
+  let lastLabels = [];
+  let lastLayout = { cw: 0, ch: 0, zoom: 1, scale: 1, ox: 0, oy: 0 };
+
+  // 동해/남해(바다) — 해안선을 따라 오른쪽·아래쪽이 바다
+  const SEA_POLY = [
+    [1280, 0], [1255, 60], [1215, 120], [1180, 185], [1150, 250], [1130, 315], [1150, 365],
+    [1200, 392], [1260, 400], [1310, 412], [1338, 430], [1325, 462], [1280, 482], [1215, 492],
+    [1200, 540], [1215, 600], [1235, 660], [1250, 720], [1258, 780], [1245, 840], [1200, 895],
+    [1130, 950], [1040, 1005], [955, 1045], [900, 1080], [880, 1100], [1400, 1100], [1400, 0]
+  ];
+  // 요동반도(바다 위 육지)
+  const LIAODONG_POLY = [[1150, -10], [1400, -10], [1400, 150], [1350, 220], [1295, 238], [1240, 190], [1195, 120], [1160, 50]];
+
   const RIVERS = {
-    yellow: { pts: [[40, 330], [130, 270], [210, 205], [320, 175], [420, 185], [478, 232], [540, 252], [610, 236], [680, 212], [760, 200], [830, 196], [900, 180]], label: '황하', lx: 640, ly: 210, rot: -0.12 },
-    yangtze: { pts: [[20, 560], [110, 545], [190, 570], [280, 555], [360, 535], [430, 512], [500, 505], [570, 498], [640, 502], [710, 490], [780, 475], [850, 462], [910, 458], [972, 468]], label: '장강', lx: 600, ly: 480, rot: 0.04 }
+    yellow: { pts: [[40, 290], [130, 308], [230, 370], [330, 392], [420, 380], [500, 388], [575, 412], [650, 418], [730, 415], [800, 412], [870, 398], [940, 392], [1010, 386], [1080, 374], [1150, 362], [1208, 356]], label: '황하', lx: 690, ly: 398, rot: -0.02 },
+    yangtze: { pts: [[90, 820], [190, 812], [290, 806], [390, 796], [480, 800], [560, 792], [640, 798], [720, 790], [800, 748], [870, 722], [940, 696], [1010, 676], [1070, 668], [1130, 640], [1190, 618], [1238, 602]], label: '장강', lx: 900, ly: 720, rot: 0.06 }
   };
   const MOUNTAINS = [
-    [120, 385, 34], [168, 368, 30], [214, 392, 28], [150, 418, 26], [108, 432, 24],
-    [66, 472, 28], [104, 502, 26], [58, 540, 24], [92, 592, 28], [150, 604, 24], [210, 582, 22], [44, 620, 22],
-    [262, 112, 28], [312, 138, 26], [360, 104, 24], [598, 86, 26], [648, 116, 24], [700, 88, 22],
-    [356, 340, 22], [384, 358, 18], [886, 250, 20], [930, 300, 16],
-    [318, 622, 26], [368, 648, 24], [430, 662, 22], [640, 690, 24], [720, 648, 22], [884, 648, 22], [930, 610, 18]
+    [60, 470, 26], [72, 590, 30], [125, 645, 26], [62, 705, 26], [72, 845, 28], [118, 890, 24], [300, 660, 20],
+    [425, 695, 20], [330, 500, 22], [450, 470, 18], [490, 520, 20],
+    [700, 280, 20], [515, 335, 18], [665, 365, 18],
+    [900, 110, 24], [1065, 92, 20], [855, 218, 18],
+    [1040, 400, 18], [852, 500, 18],
+    [530, 705, 18], [760, 762, 16], [556, 905, 20],
+    [620, 965, 22], [705, 1000, 18], [900, 930, 22], [965, 1005, 18],
+    [985, 818, 20], [1105, 560, 16], [1118, 885, 18], [1230, 80, 18]
   ];
-  const FORESTS = [[392, 508], [416, 524], [378, 528], [650, 592], [672, 608], [626, 606], [694, 588], [620, 152], [642, 140], [232, 552], [250, 566]];
-  const REGION_LABELS = [['하북', 640, 96], ['관중', 150, 268], ['중원', 512, 212], ['형주', 438, 442], ['강동', 838, 430], ['서촉', 78, 452], ['서량', 116, 198], ['유주', 792, 78], ['회남', 706, 380]];
+  const FORESTS = [[235, 660], [420, 560], [525, 570], [880, 770], [1045, 590], [600, 930], [1010, 930], [1080, 140], [560, 465], [755, 318], [355, 880], [950, 250]];
+  const REGION_LABELS = [
+    ['유주', 1085, 100], ['하북', 735, 180], ['병주', 500, 205], ['요동', 1310, 70], ['관중', 335, 345], ['서량', 100, 250],
+    ['중원', 655, 490], ['형주', 705, 770], ['강동', 1085, 795], ['회남', 1005, 540], ['서촉', 95, 640], ['교주', 655, 1045]
+  ];
 
   function buildStatic() {
-    const S = 2; // 2x logical
+    const S = 2;
     staticCv = document.createElement('canvas');
     staticCv.width = LW * S; staticCv.height = LH * S;
     const c = staticCv.getContext('2d');
     c.scale(S, S);
     const rnd = mulberry(4242);
-    // sea
+    // sea base (whole canvas), then land
     let g = c.createLinearGradient(0, 0, LW, LH);
-    g.addColorStop(0, '#162c35'); g.addColorStop(0.5, '#10222b'); g.addColorStop(1, '#0a161d');
+    g.addColorStop(0, '#20424f'); g.addColorStop(0.5, '#16303b'); g.addColorStop(1, '#0e2029');
     c.fillStyle = g; c.fillRect(0, 0, LW, LH);
     // sea waves
     c.strokeStyle = 'rgba(170,210,220,0.07)'; c.lineWidth = 1;
-    for (let i = 0; i < 70; i++) {
-      const x = 780 + rnd() * 240, y = rnd() * LH;
+    for (let i = 0; i < 150; i++) {
+      const x = 900 + rnd() * 480, y = rnd() * LH;
       c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 14, y - 5, x + 28, y); c.stroke();
     }
-    // land shape
-    const coast = [[760, 0], [850, 40], [885, 120], [842, 205], [866, 285], [905, 352], [946, 430], [916, 512], [952, 590], [972, 655], [940, 708], [908, 760]];
-    c.beginPath(); c.moveTo(0, 0); coast.forEach((p) => c.lineTo(p[0], p[1])); c.lineTo(0, LH); c.closePath();
+    // sea polygon redraw (clean water over waves) — subtle depth gradient
+    c.save();
+    c.beginPath(); SEA_POLY.forEach((p, i) => (i === 0 ? c.moveTo(p[0], p[1]) : c.lineTo(p[0], p[1]))); c.closePath();
+    g = c.createLinearGradient(1100, 0, 1400, LH);
+    g.addColorStop(0, 'rgba(52,104,120,0.30)'); g.addColorStop(1, 'rgba(16,40,50,0.30)');
+    c.fillStyle = g; c.fill();
+    c.restore();
+    // land (everything except SEA_POLY) — fill land then cut sea
+    c.save();
+    c.beginPath(); c.rect(0, 0, LW, LH);
+    c.moveTo(SEA_POLY[0][0], SEA_POLY[0][1]);
+    for (let i = SEA_POLY.length - 1; i >= 0; i--) c.lineTo(SEA_POLY[i][0], SEA_POLY[i][1]);
+    c.closePath();
     g = c.createLinearGradient(0, 0, LW, LH);
     g.addColorStop(0, '#3b3222'); g.addColorStop(0.45, '#40381f'); g.addColorStop(0.72, '#33301c'); g.addColorStop(1, '#262316');
+    c.fillStyle = g; c.fill('evenodd');
+    c.restore();
+    // 요동반도 land
+    c.save();
+    c.beginPath(); LIAODONG_POLY.forEach((p, i) => (i === 0 ? c.moveTo(p[0], p[1]) : c.lineTo(p[0], p[1]))); c.closePath();
+    g = c.createLinearGradient(1150, 0, 1400, 240);
+    g.addColorStop(0, '#3a3222'); g.addColorStop(1, '#2e2a1a');
     c.fillStyle = g; c.fill();
+    c.restore();
     // coast shadow + foam
     c.save(); c.shadowColor = 'rgba(0,0,0,0.65)'; c.shadowBlur = 22; c.shadowOffsetX = -6; c.shadowOffsetY = 4;
-    c.strokeStyle = 'rgba(120,160,160,0.35)'; c.lineWidth = 2.5;
-    c.beginPath(); coast.forEach((p, i) => (i === 0 ? c.moveTo(p[0], p[1]) : c.lineTo(p[0], p[1]))); c.stroke();
+    c.strokeStyle = 'rgba(150,200,205,0.55)'; c.lineWidth = 3;
+    c.beginPath(); SEA_POLY.slice(0, 26).forEach((p, i) => (i === 0 ? c.moveTo(p[0], p[1]) : c.lineTo(p[0], p[1]))); c.stroke();
+    c.beginPath(); LIAODONG_POLY.slice(2).forEach((p, i) => (i === 0 ? c.moveTo(p[0], p[1]) : c.lineTo(p[0], p[1]))); c.stroke();
     c.restore();
     // warm sunlight wash
-    g = c.createRadialGradient(300, 220, 40, 300, 220, 720);
+    g = c.createRadialGradient(380, 300, 40, 380, 300, 900);
     g.addColorStop(0, 'rgba(210,160,80,0.26)'); g.addColorStop(0.5, 'rgba(150,110,50,0.10)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = g; c.fillRect(0, 0, LW, LH);
     // terrain blotches
-    for (let i = 0; i < 260; i++) {
+    for (let i = 0; i < 420; i++) {
       const x = rnd() * LW, y = rnd() * LH, r = 20 + rnd() * 70;
       const col = rnd() < 0.5 ? '90,110,60' : (rnd() < 0.5 ? '160,120,60' : '30,30,20');
       const bg = c.createRadialGradient(x, y, 0, x, y, r);
@@ -180,16 +213,17 @@ window.ST_MAP = (function () {
       c.fillStyle = bg; c.beginPath(); c.arc(x, y, r, 0, 6.283); c.fill();
     }
     // grain dots
-    for (let i = 0; i < 1600; i++) {
+    for (let i = 0; i < 2400; i++) {
       c.fillStyle = `rgba(${rnd() < 0.5 ? '0,0,0' : '255,240,200'},${0.02 + rnd() * 0.03})`;
       c.fillRect(rnd() * LW, rnd() * LH, 1 + rnd() * 1.6, 1 + rnd() * 1.6);
     }
     // roads between neighbors
-    c.strokeStyle = 'rgba(235,215,170,0.16)'; c.lineWidth = 1.4; c.setLineDash([2, 6]);
+    c.strokeStyle = 'rgba(235,215,170,0.20)'; c.lineWidth = 1.6; c.setLineDash([2, 6]);
     Object.keys(D.CITY_NEIGHBORS).forEach((id) => {
       D.CITY_NEIGHBORS[id].forEach((nid) => {
         if (id > nid) return;
         const a = CITY[id], b = CITY[nid];
+        if (!a || !b) return;
         const mx = (a.x + b.x) / 2 + (a.y - b.y) * 0.08, my = (a.y + b.y) / 2 - (b.x - a.x) * 0.08;
         c.beginPath(); c.moveTo(a.x, a.y); c.quadraticCurveTo(mx, my, b.x, b.y); c.stroke();
       });
@@ -219,18 +253,18 @@ window.ST_MAP = (function () {
     // forests
     FORESTS.forEach(([fx, fy]) => drawTree(c, fx, fy, 9 + rnd() * 3, rnd));
     // mountains
-    MOUNTAINS.sort((a, b) => a[1] - b[1]).forEach(([mx, my, ms]) => drawMount(c, mx, my, ms, rnd));
+    MOUNTAINS.slice().sort((a, b) => a[1] - b[1]).forEach(([mx, my, ms]) => drawMount(c, mx, my, ms, rnd));
     // region labels
     c.save();
-    c.font = '600 26px "Noto Serif KR","Noto Serif CJK KR",serif';
-    c.fillStyle = 'rgba(238,220,180,0.22)'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = '600 28px "Noto Serif KR","Noto Serif CJK KR",serif';
+    c.fillStyle = 'rgba(238,220,180,0.20)'; c.textAlign = 'center'; c.textBaseline = 'middle';
     REGION_LABELS.forEach(([t, x, y]) => { c.save(); c.translate(x, y); c.fillText(t, 0, 0); c.restore(); });
-    c.font = '600 17px "Noto Serif KR","Noto Serif CJK KR",serif';
+    c.font = '600 18px "Noto Serif KR","Noto Serif CJK KR",serif';
     c.fillStyle = 'rgba(200,230,235,0.5)';
     ['yellow', 'yangtze'].forEach((k) => { const R = RIVERS[k]; c.save(); c.translate(R.lx, R.ly); c.rotate(R.rot); c.fillText(R.label, 0, 0); c.restore(); });
     c.restore();
-    // compass
-    c.save(); c.translate(958, 96);
+    // compass (top-right on sea)
+    c.save(); c.translate(1345, 130);
     c.strokeStyle = 'rgba(238,215,160,0.55)'; c.fillStyle = 'rgba(238,215,160,0.75)'; c.lineWidth = 1.5;
     c.beginPath(); c.arc(0, 0, 24, 0, 6.283); c.stroke();
     c.beginPath(); c.arc(0, 0, 18, 0, 6.283); c.stroke();
@@ -245,17 +279,15 @@ window.ST_MAP = (function () {
       c.beginPath(); c.moveTo(x + 26 * sx, y); c.lineTo(x, y); c.lineTo(x, y + 26 * sy); c.stroke();
     });
     // vignette inside map
-    g = c.createRadialGradient(LW / 2, LH / 2, 220, LW / 2, LH / 2, 640);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.55)');
+    g = c.createRadialGradient(LW / 2, LH / 2, 420, LW / 2, LH / 2, 980);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.42)');
     c.fillStyle = g; c.fillRect(0, 0, LW, LH);
   }
   function drawMount(c, x, y, s, rnd) {
     c.save();
-    // mist at base
     const mg = c.createRadialGradient(x, y + s * 0.25, 0, x, y + s * 0.25, s * 1.5);
     mg.addColorStop(0, 'rgba(190,170,130,0.14)'); mg.addColorStop(1, 'rgba(190,170,130,0)');
     c.fillStyle = mg; c.beginPath(); c.ellipse(x, y + s * 0.25, s * 1.6, s * 0.5, 0, 0, 6.283); c.fill();
-    // peaks
     for (let k = 0; k < 2; k++) {
       const ox = k === 0 ? -s * 0.45 : s * 0.42, oy = k === 0 ? s * 0.08 : 0;
       const h = s * (k === 0 ? 0.95 : 1.25);
@@ -265,7 +297,6 @@ window.ST_MAP = (function () {
       c.beginPath(); c.moveTo(x + ox - w, y + oy); c.lineTo(x + ox, y + oy - h); c.lineTo(x + ox + w, y + oy); c.closePath();
       c.fillStyle = g; c.fill();
       c.strokeStyle = 'rgba(15,12,8,0.55)'; c.lineWidth = 1.2; c.stroke();
-      // lit ridge
       c.beginPath(); c.moveTo(x + ox - w * 0.15, y + oy - h * 0.72); c.lineTo(x + ox - w * 0.55, y + oy - h * 0.12); c.strokeStyle = 'rgba(235,210,160,0.22)'; c.lineWidth = 1.5; c.stroke();
     }
     c.restore();
@@ -284,50 +315,150 @@ window.ST_MAP = (function () {
   }
 
   // ------------------------------------------------------------
+  // CAMERA (pan / zoom)
+  // ------------------------------------------------------------
+  function applyView() {
+    view.scale = view.fit * view.zoom;
+    view.ox = view.cw / 2 - view.cx * view.scale;
+    view.oy = view.ch / 2 - view.cy * view.scale;
+  }
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function clampView() {
+    view.zoom = clamp(view.zoom, 1, 4);
+    view.scale = view.fit * view.zoom;
+    const hw = view.cw / 2 / view.scale, hh = view.ch / 2 / view.scale;
+    if (hw * 2 >= LW) view.cx = LW / 2; else view.cx = clamp(view.cx, hw - 30, LW - hw + 30);
+    if (hh * 2 >= LH) view.cy = LH / 2; else view.cy = clamp(view.cy, hh - 30, LH - hh + 30);
+  }
+  function defaultView() {
+    const st = getState();
+    const small = view.cw < 620;
+    view.zoom = small ? (view.cw < 480 ? 2.05 : 1.9) : 1;
+    view.scale = view.fit * view.zoom;
+    const c = small && st && st.selectedCity ? CITY[st.selectedCity] : null;
+    view.cx = c ? c.x : LW / 2; view.cy = c ? c.y : LH / 2;
+    clampView(); applyView();
+  }
+  function zoomAt(px, py, nz) {
+    nz = clamp(nz, 1, 4);
+    const wx = (px - view.ox) / view.scale, wy = (py - view.oy) / view.scale;
+    view.zoom = nz;
+    view.scale = view.fit * nz;
+    view.cx = wx - (px - view.cw / 2) / view.scale;
+    view.cy = wy - (py - view.ch / 2) / view.scale;
+    view.userMoved = true;
+    clampView(); applyView();
+  }
+  function zoomBy(f, px, py) { zoomAt(px == null ? view.cw / 2 : px, py == null ? view.ch / 2 : py, view.zoom * f); }
+  function fitAll() { view.zoom = 1; view.cx = LW / 2; view.cy = LH / 2; view.userMoved = true; clampView(); applyView(); }
+  function centerOn(cid, zoom) {
+    const c = CITY[cid]; if (!c) return;
+    if (zoom) view.zoom = clamp(zoom, 1, 4);
+    view.cx = c.x; view.cy = c.y; view.userMoved = true;
+    clampView(); applyView();
+  }
+  function resetView() { view.userMoved = false; resize(); }
+
+  // ------------------------------------------------------------
   // MAP RUNTIME
   // ------------------------------------------------------------
   function initMap(cv, callbacks) {
     canvas = cv; ctx = cv.getContext('2d');
-    if (callbacks) { onSelect = callbacks.onSelect || onSelect; onHover = callbacks.onHover || onHover; }
+    if (callbacks) { onSelect = callbacks.onSelect || onSelect; }
     if (!staticCv) buildStatic();
     resize();
     window.addEventListener('resize', resize);
-    // input
-    const toLogical = (ev) => {
-      const r = canvas.getBoundingClientRect();
-      const cx = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
-      const cy = (ev.touches ? ev.touches[0].clientY : ev.clientY) - r.top;
-      return { x: (cx - view.ox) / view.scale, y: (cy - view.oy) / view.scale };
-    };
-    const hit = (ev) => {
-      const p = toLogical(ev);
+    const local = (ev) => { const r = canvas.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; };
+    const toLogical = (ev) => { const p = local(ev); return { x: (p.x - view.ox) / view.scale, y: (p.y - view.oy) / view.scale }; };
+    const hitAt = (lx, ly) => {
       let best = null, bd = 1e9;
-      const st = getState();
-      if (!st) return null;
+      const st = getState(); if (!st) return null;
       D.CITIES.forEach((c) => {
-        const d = Math.hypot(p.x - c.x, p.y - c.y);
-        if (d < 38 && d < bd) { bd = d; best = c.id; }
+        if (!st.cities[c.id]) return;
+        const d = Math.hypot(lx - c.x, ly - c.y);
+        const rr = Math.max(24, 30 / view.scale);
+        if (d < rr && d < bd) { bd = d; best = c.id; }
       });
       return best;
     };
+    const hit = (ev) => { const p = toLogical(ev); return hitAt(p.x, p.y); };
+
+    const pointers = new Map();
+    let drag = null, pinch = null;
+    canvas.addEventListener('pointerdown', (ev) => {
+      try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+      pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (pointers.size === 1) {
+        drag = { x: ev.clientX, y: ev.clientY, cx: view.cx, cy: view.cy, moved: false };
+      } else if (pointers.size === 2) {
+        const ps = Array.from(pointers.values());
+        pinch = { d: Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y), zoom: view.zoom, cx: view.cx, cy: view.cy,
+          mx: (ps[0].x + ps[1].x) / 2, my: (ps[0].y + ps[1].y) / 2 };
+        drag = null;
+      }
+    });
     canvas.addEventListener('pointermove', (ev) => {
-      const id = hit(ev);
-      if (id !== hoverId) { hoverId = id; canvas.style.cursor = id ? 'pointer' : 'default'; }
+      if (!pointers.has(ev.pointerId)) {
+        // hover only (no button)
+        const id = hit(ev);
+        if (id !== hoverId) { hoverId = id; canvas.style.cursor = id ? 'pointer' : (view.zoom > 1 ? 'grab' : 'default'); }
+        return;
+      }
+      pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (pointers.size === 2 && pinch) {
+        const ps = Array.from(pointers.values());
+        const d = Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y);
+        const mx = (ps[0].x + ps[1].x) / 2, my = (ps[0].y + ps[1].y) / 2;
+        const r = canvas.getBoundingClientRect();
+        const nz = clamp(pinch.zoom * (d / Math.max(10, pinch.d)), 1, 4);
+        view.zoom = nz; view.scale = view.fit * nz;
+        view.cx = pinch.cx - (mx - r.left - view.cw / 2) / view.scale;
+        view.cy = pinch.cy - (my - r.top - view.ch / 2) / view.scale;
+        view.userMoved = true;
+        clampView(); applyView();
+      } else if (drag) {
+        const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+        if (Math.hypot(dx, dy) > 6) drag.moved = true;
+        if (drag.moved) {
+          if (view.zoom <= 1) { view.zoom = 1; }
+          view.cx = drag.cx - dx / view.scale;
+          view.cy = drag.cy - dy / view.scale;
+          view.userMoved = true;
+          clampView(); applyView();
+          canvas.style.cursor = 'grabbing';
+        }
+      }
     });
+    const endPointer = (ev) => {
+      if (!pointers.has(ev.pointerId)) return;
+      pointers.delete(ev.pointerId);
+      if (pointers.size < 2) pinch = null;
+      if (drag) {
+        const wasMoved = drag.moved; drag = null;
+        canvas.style.cursor = view.zoom > 1 ? 'grab' : 'default';
+        if (!wasMoved) { const id = hit(ev); if (id) onSelect(id); }
+      }
+    };
+    canvas.addEventListener('pointerup', endPointer);
+    canvas.addEventListener('pointercancel', (ev) => { pointers.delete(ev.pointerId); drag = null; pinch = null; });
     canvas.addEventListener('pointerleave', () => { hoverId = null; });
-    canvas.addEventListener('click', (ev) => {
-      const id = hit(ev);
-      if (id) onSelect(id);
-    });
-    // season particles
+    canvas.addEventListener('wheel', (ev) => {
+      ev.preventDefault();
+      const r = canvas.getBoundingClientRect();
+      const f = ev.deltaY < 0 ? 1.16 : 1 / 1.16;
+      zoomAt(ev.clientX - r.left, ev.clientY - r.top, view.zoom * f);
+    }, { passive: false });
+
+    const zi = document.getElementById('mz-in'); if (zi) zi.addEventListener('click', () => zoomBy(1.35));
+    const zo = document.getElementById('mz-out'); if (zo) zo.addEventListener('click', () => zoomBy(1 / 1.35));
+    const zf = document.getElementById('mz-fit'); if (zf) zf.addEventListener('click', () => fitAll());
+
     initParticles('spring');
     let last = performance.now();
     function loop(now) {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       const scr = document.getElementById('scr-game');
-      if (scr && scr.classList.contains('active')) {
-        drawFrame(now, dt);
-      }
+      if (scr && scr.classList.contains('active')) drawFrame(now, dt);
       requestAnimationFrame(loop);
     }
     requestAnimationFrame(loop);
@@ -337,36 +468,152 @@ window.ST_MAP = (function () {
     const r = canvas.getBoundingClientRect();
     const cw = Math.max(200, r.width), ch = Math.max(200, r.height);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
-    const scale = Math.min(cw / LW, ch / LH);
-    view = { scale, ox: (cw - LW * scale) / 2, oy: (ch - LH * scale) / 2, cw, ch, dpr };
+    const need = Math.round(cw * dpr) !== canvas.width || Math.round(ch * dpr) !== canvas.height;
+    if (need) { canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr); }
+    const sizeChanged = Math.abs(cw - view.cw) > 2 || Math.abs(ch - view.ch) > 2;
+    view.cw = cw; view.ch = ch; view.dpr = dpr; view.fit = Math.min(cw / LW, ch / LH);
+    if (!view.inited || !view.userMoved) { view.inited = true; defaultView(); return; }
+    if (sizeChanged) { view.scale = view.fit * view.zoom; clampView(); applyView(); }
   }
   function initParticles(season) {
     const rnd = Math.random;
-    particles = Array.from({ length: 42 }, () => ({
+    particles = Array.from({ length: 52 }, () => ({
       x: rnd() * LW, y: rnd() * LH, vx: (0.6 + rnd() * 1.4) * (season === 'winter' ? -1 : 1), vy: 0.5 + rnd() * 1.3,
       s: 2 + rnd() * 4, ph: rnd() * 6.28, rot: rnd() * 6.28, vr: (rnd() - 0.5) * 1.5
     }));
   }
-  function getSeason(month) {
-    return D.SEASONS.find((s) => month >= s.from && month <= s.to) || D.SEASONS[0];
-  }
-  function addMarch(fromId, toId, color) {
+  function getSeason(month) { return D.SEASONS.find((s) => month >= s.from && month <= s.to) || D.SEASONS[0]; }
+  function addMarch(fromId, toId, color, label) {
     const a = CITY[fromId], b = CITY[toId];
     if (!a || !b) return;
-    marches.push({ x0: a.x, y0: a.y, x1: b.x, y1: b.y, color: color || '#d9b25f', t0: performance.now(), dur: 1700 });
+    marches.push({ x0: a.x, y0: a.y, x1: b.x, y1: b.y, color: color || '#d9b25f', t0: performance.now(), dur: 1900, label: label || '' });
   }
   function cityAtClient(cx, cy) {
     if (!canvas) return null;
     const r = canvas.getBoundingClientRect();
     const lx = (cx - r.left - view.ox) / view.scale, ly = (cy - r.top - view.oy) / view.scale;
     let best = null, bd = 1e9;
-    D.CITIES.forEach((c) => { const d = Math.hypot(lx - c.x, ly - c.y); if (d < 40 && d < bd) { bd = d; best = c.id; } });
+    D.CITIES.forEach((c) => { const d = Math.hypot(lx - c.x, ly - c.y); if (d < 42 && d < bd) { bd = d; best = c.id; } });
     return best;
   }
   function cityClientPos(id) {
     const c = CITY[id]; const r = canvas.getBoundingClientRect();
     return { x: r.left + view.ox + c.x * view.scale, y: r.top + view.oy + c.y * view.scale };
+  }
+  function cityScreenPos(id) {
+    const c = CITY[id]; if (!c) return null;
+    return { x: view.ox + c.x * view.scale, y: view.oy + c.y * view.scale };
+  }
+
+  // ------------------------------------------------------------
+  // LABEL LAYOUT (screen space, constant size, collision-free)
+  // ------------------------------------------------------------
+  const FONT_NAME = '800 12px "Noto Serif KR","Noto Serif CJK KR",serif';
+  const FONT_TROOP = '700 10px "Noto Sans KR","Noto Sans CJK KR",sans-serif';
+  const PLATE_H = 34;
+  function rectHit(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
+  function circleRectHit(cx, cy, r, rect) {
+    const nx = clamp(cx, rect.x, rect.x + rect.w), ny = clamp(cy, rect.y, rect.y + rect.h);
+    return (cx - nx) * (cx - nx) + (cy - ny) * (cy - ny) < r * r;
+  }
+
+  function layoutLabels(st) {
+    const cw = view.cw, ch = view.ch, sc = view.scale;
+    const items = [];
+    D.CITIES.forEach((c) => {
+      const cs = st.cities[c.id]; if (!cs) return;
+      const sx = view.ox + c.x * sc, sy = view.oy + c.y * sc;
+      const rs = Math.max(7, (cs.capital ? 22 : 18) * sc);
+      if (sx < -rs - 16 || sx > cw + rs + 16 || sy < -rs - 16 || sy > ch + rs + 16) return;
+      items.push({ c, cs, sx, sy, rs });
+    });
+    const pri = (it) => (it.c.id === st.selectedCity ? 0 : (it.c.id === hoverId ? 1 : (it.cs.owner === st.faction ? 2 : (it.cs.capital ? 3 : 4))));
+    const order = items.slice().sort((a, b) => (pri(a) - pri(b)) || (a.sy - b.sy) || (a.sx - b.sx));
+    const obstacles = items.map((it) => ({ x: it.sx - it.rs - 3, y: it.sy - it.rs - 3, w: it.rs * 2 + 6, h: it.rs * 2 + 6 }));
+    const placed = [];
+    const out = [];
+    for (const it of order) {
+      ctx.font = FONT_NAME;
+      const nw = ctx.measureText(it.c.name).width;
+      const tr = Math.round(it.cs.troops / 100) * 100;
+      const trTxt = '⚔ ' + tr.toLocaleString();
+      ctx.font = FONT_TROOP;
+      const tw = ctx.measureText(trTxt).width;
+      const w = Math.max(46, Math.ceil(Math.max(nw + 14, tw + 12)));
+      const h = PLATE_H;
+      const gap = it.rs + 4;
+      const cands = [
+        [it.sx - w / 2, it.sy + gap],
+        [it.sx - w / 2, it.sy - gap - h],
+        [it.sx + gap + 2, it.sy - h / 2],
+        [it.sx - gap - 2 - w, it.sy - h / 2],
+        [it.sx + it.rs * 0.55, it.sy + it.rs * 0.55 + 2],
+        [it.sx - it.rs * 0.55 - w, it.sy + it.rs * 0.55 + 2],
+        [it.sx + it.rs * 0.55, it.sy - it.rs * 0.55 - 2 - h],
+        [it.sx - it.rs * 0.55 - w, it.sy - it.rs * 0.55 - 2 - h]
+      ];
+      let rect = null;
+      for (const [x0, y0] of cands) {
+        const x = clamp(x0, 3, Math.max(3, cw - w - 3)), y = clamp(y0, 3, Math.max(3, ch - h - 3));
+        if (Math.abs(x - x0) > 30 || Math.abs(y - y0) > 30) continue;
+        const r = { x, y, w, h };
+        if (placed.some((p) => rectHit(p, r))) continue;
+        if (obstacles.some((o) => rectHit(o, r))) continue;
+        if (items.some((o) => (o !== it) && circleRectHit(o.sx, o.sy, o.rs + 2, r))) continue;
+        if (circleRectHit(it.sx, it.sy, it.rs + 1, r)) continue;
+        rect = r; break;
+      }
+      if (!rect) { out.push({ id: it.c.id, drawn: false, sx: it.sx, sy: it.sy, rs: it.rs, x: 0, y: 0, w: 0, h: 0, tr: tr, trTxt: trTxt, it }); continue; }
+      placed.push(rect);
+      out.push({ id: it.c.id, drawn: true, x: rect.x, y: rect.y, w: rect.w, h: rect.h, sx: it.sx, sy: it.sy, rs: it.rs, tr: tr, trTxt: trTxt, it });
+    }
+    lastLabels = out;
+    lastLayout = { cw, ch, zoom: view.zoom, scale: view.scale, ox: view.ox, oy: view.oy };
+    return out;
+  }
+
+  function drawLabelLayer(st, t) {
+    const labels = layoutLabels(st);
+    ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+    for (const L of labels) {
+      if (!L.drawn) continue;
+      const cs = L.it.cs, fac = D.FACTIONS[cs.owner];
+      const isSel = st.selectedCity === L.id, isMine = cs.owner === st.faction;
+      ctx.save();
+      ctx.fillStyle = 'rgba(10,7,4,0.90)';
+      roundRect(ctx, L.x, L.y, L.w, L.h, 5); ctx.fill();
+      ctx.strokeStyle = isSel ? '#ffe6a8' : hexA(fac ? fac.color : '#888888', 0.9);
+      ctx.lineWidth = isSel ? 1.8 : 1.2;
+      roundRect(ctx, L.x, L.y, L.w, L.h, 5); ctx.stroke();
+      // name
+      ctx.fillStyle = '#f6ead0'; ctx.font = FONT_NAME; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(L.it.c.name, L.x + L.w / 2, L.y + 11);
+      // divider
+      ctx.strokeStyle = 'rgba(217,178,95,0.2)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(L.x + 5, L.y + 20.5); ctx.lineTo(L.x + L.w - 5, L.y + 20.5); ctx.stroke();
+      // troop badge
+      ctx.fillStyle = isMine ? '#9fe6c4' : '#f0c9b8'; ctx.font = FONT_TROOP;
+      ctx.fillText(L.trTxt, L.x + L.w / 2, L.y + 27.5);
+      ctx.restore();
+    }
+    // march labels
+    for (const m of marches) {
+      if (!m.label) continue;
+      const p = (t * 1000 - m.t0) / m.dur;
+      if (p < 0 || p > 1.6) continue;
+      const cp = clamp01(p);
+      const mx = (m.x0 + m.x1) / 2 + (m.y0 - m.y1) * 0.18, my = (m.y0 + m.y1) / 2 - (m.x1 - m.x0) * 0.18;
+      const q = bez(m.x0, m.y0, mx, my, m.x1, m.y1, cp);
+      const sx = view.ox + q.x * view.scale, sy = view.oy + q.y * view.scale;
+      ctx.save();
+      ctx.font = '700 11px "Noto Sans KR",sans-serif';
+      const tw = ctx.measureText(m.label).width + 14;
+      ctx.fillStyle = 'rgba(14,10,5,0.9)'; roundRect(ctx, sx - tw / 2, sy - 30, tw, 18, 9); ctx.fill();
+      ctx.strokeStyle = hexA(m.color, 0.9); ctx.lineWidth = 1.2; roundRect(ctx, sx - tw / 2, sy - 30, tw, 18, 9); ctx.stroke();
+      ctx.fillStyle = '#ffe9b8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(m.label, sx, sy - 20.5);
+      ctx.restore();
+    }
   }
 
   function drawFrame(now, dt) {
@@ -375,7 +622,8 @@ window.ST_MAP = (function () {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = '#07090a'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.setTransform(view.dpr * view.scale, 0, 0, view.dpr * view.scale, view.dpr * view.ox, view.dpr * view.oy);
+    const k = view.dpr * view.scale;
+    ctx.setTransform(k, 0, 0, k, view.dpr * view.ox, view.dpr * view.oy);
     ctx.drawImage(staticCv, 0, 0, LW, LH);
     if (!st) return;
 
@@ -383,15 +631,15 @@ window.ST_MAP = (function () {
     D.CITIES.forEach((c) => {
       const cs = st.cities[c.id]; if (!cs) return;
       const fac = D.FACTIONS[cs.owner]; if (!fac) return;
-      const r = 118;
-      const g = ctx.createRadialGradient(c.x, c.y, 8, c.x, c.y, r);
-      g.addColorStop(0, hexA(fac.color, 0.34)); g.addColorStop(0.55, hexA(fac.color, 0.16)); g.addColorStop(1, hexA(fac.color, 0));
+      const r = 80;
+      const g = ctx.createRadialGradient(c.x, c.y, 6, c.x, c.y, r);
+      g.addColorStop(0, hexA(fac.color, 0.36)); g.addColorStop(0.55, hexA(fac.color, 0.16)); g.addColorStop(1, hexA(fac.color, 0));
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, 6.283); ctx.fill();
     });
     // river shimmer
     ctx.save(); ctx.lineCap = 'round';
-    ['yellow', 'yangtze'].forEach((k, ki) => {
-      const R = RIVERS[k]; const pts = R.pts;
+    ['yellow', 'yangtze'].forEach((key, ki) => {
+      const R = RIVERS[key]; const pts = R.pts;
       for (let i = 0; i < pts.length - 1; i++) {
         const a = pts[i], b = pts[i + 1];
         for (let j = 0; j < 2; j++) {
@@ -442,7 +690,6 @@ window.ST_MAP = (function () {
       ctx.setLineDash([12, 8]); ctx.lineDashOffset = -t * 60;
       ctx.beginPath(); ctx.moveTo(m.x0, m.y0); ctx.quadraticCurveTo(mx, my, m.x0 + (m.x1 - m.x0) * cp, m.y0 + (m.y1 - m.y0) * cp); ctx.stroke();
       ctx.setLineDash([]);
-      // moving squad marker
       const q = bez(m.x0, m.y0, mx, my, m.x1, m.y1, cp);
       ctx.shadowColor = m.color; ctx.shadowBlur = 16;
       ctx.fillStyle = m.color; ctx.beginPath(); ctx.arc(q.x, q.y, 8, 0, 6.283); ctx.fill();
@@ -451,17 +698,15 @@ window.ST_MAP = (function () {
       ctx.restore();
     }
 
-    // cities
+    // cities (world space: icons only — labels drawn in screen space below)
     const selected = st.selectedCity;
     D.CITIES.forEach((c) => {
       const cs = st.cities[c.id]; if (!cs) return;
-      const fac = D.FACTIONS[cs.owner];
+      const fac = D.FACTIONS[cs.owner]; if (!fac) return;
       const isSel = selected === c.id, isHov = hoverId === c.id;
-      const isMine = cs.owner === st.faction;
       const r = cs.capital ? 22 : 18;
       ctx.save();
-      ctx.translate(c.x, c.y + (isHov ? -1 : 0));
-      // selected pulse ring
+      ctx.translate(c.x, c.y + (isHov ? -2 : 0));
       if (isSel) {
         const pr = r + 12 + Math.sin(t * 3.2) * 3;
         ctx.strokeStyle = 'rgba(255,225,150,0.9)'; ctx.lineWidth = 2.5;
@@ -469,78 +714,56 @@ window.ST_MAP = (function () {
         ctx.strokeStyle = 'rgba(255,225,150,0.3)'; ctx.lineWidth = 8;
         ctx.beginPath(); ctx.arc(0, 0, pr, 0, 6.283); ctx.stroke();
       }
-      // shadow
       ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.ellipse(2, r * 0.75, r * 1.05, r * 0.42, 0, 0, 6.283); ctx.fill();
-      // glow for player owned
       ctx.shadowColor = fac.color; ctx.shadowBlur = isSel ? 16 : 8;
-      // wall ring
       let g = ctx.createLinearGradient(-r, -r, r, r);
       g.addColorStop(0, '#6e6046'); g.addColorStop(0.5, '#3c3324'); g.addColorStop(1, '#1a150e');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.fill();
       ctx.shadowBlur = 0;
       ctx.strokeStyle = fac.color; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.arc(0, 0, r - 0.5, 0, 6.283); ctx.stroke();
       ctx.strokeStyle = 'rgba(245,228,180,0.65)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(0, 0, r - 5, 0, 6.283); ctx.stroke();
-      // battlements
       ctx.strokeStyle = 'rgba(245,228,180,0.45)'; ctx.lineWidth = 2;
-      for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; ctx.beginPath(); ctx.moveTo(Math.cos(a) * (r - 3), Math.sin(a) * (r - 3)); ctx.lineTo(Math.cos(a) * (r - 8.5), Math.sin(a) * (r - 8.5)); ctx.stroke(); }
-      // keep tower
+      for (let k2 = 0; k2 < 12; k2++) { const a = k2 / 12 * 6.283; ctx.beginPath(); ctx.moveTo(Math.cos(a) * (r - 3), Math.sin(a) * (r - 3)); ctx.lineTo(Math.cos(a) * (r - 8.5), Math.sin(a) * (r - 8.5)); ctx.stroke(); }
       ctx.fillStyle = fac.dark; ctx.fillRect(-8, -8, 16, 16);
       ctx.fillStyle = fac.color; ctx.fillRect(-5, -5, 10, 10);
       ctx.fillStyle = 'rgba(255,240,200,0.9)'; ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, 6.283); ctx.fill();
-      // capital crown
       if (cs.capital) {
         ctx.fillStyle = '#ffd96a'; ctx.strokeStyle = '#5a3a0e'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(-9, -r - 4); ctx.lineTo(-6, -r - 12); ctx.lineTo(-2.5, -r - 7); ctx.lineTo(0, -r - 13); ctx.lineTo(2.5, -r - 7); ctx.lineTo(6, -r - 12); ctx.lineTo(9, -r - 4); ctx.closePath(); ctx.fill(); ctx.stroke();
       }
-      // flag pole
       const ff = Math.sin(t * 3 + c.x * 0.05) * 2.5;
       ctx.strokeStyle = '#c9b88e'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(r - 4, -r + 2); ctx.lineTo(r - 4, -r - 22); ctx.stroke();
       ctx.fillStyle = fac.color; ctx.beginPath(); ctx.moveTo(r - 4, -r - 22); ctx.lineTo(r + 13 + ff, -r - 18); ctx.lineTo(r + 11 + ff, -r - 9); ctx.lineTo(r - 4, -r - 12); ctx.closePath(); ctx.fill();
       ctx.fillStyle = 'rgba(255,240,200,0.9)'; ctx.font = '700 8px "Noto Serif KR",serif'; ctx.textAlign = 'center'; ctx.fillText(fac.emblem, r + 2 + ff * 0.4, -r - 13.5);
-      // name plate
-      const nm = c.name;
-      const pw = Math.max(52, nm.length * 17 + 26), ph = 24;
-      const px = -pw / 2, py = r + 8;
-      ctx.fillStyle = 'rgba(12,9,5,0.86)';
-      roundRect(ctx, px, py, pw, ph, 6); ctx.fill();
-      ctx.strokeStyle = isSel ? '#ffe6a8' : hexA(fac.color, 0.85); ctx.lineWidth = isSel ? 1.8 : 1.3;
-      roundRect(ctx, px, py, pw, ph, 6); ctx.stroke();
-      ctx.fillStyle = '#f6ead0'; ctx.font = '800 15px "Noto Serif KR","Noto Serif CJK KR",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(nm, 0, py + ph / 2 + 1);
-      // troop badge
-      const tr = Math.round(cs.troops / 100) * 100;
-      const bw = 58, bx = -bw / 2, by = py + ph + 2;
-      ctx.fillStyle = 'rgba(8,6,4,0.82)'; roundRect(ctx, bx, by, bw, 16, 4); ctx.fill();
-      ctx.strokeStyle = 'rgba(217,178,95,0.28)'; ctx.lineWidth = 1; roundRect(ctx, bx, by, bw, 16, 4); ctx.stroke();
-      ctx.fillStyle = isMine ? '#9fe6c4' : '#f0c9b8'; ctx.font = '700 10.5px "Noto Sans KR",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('⚔ ' + tr.toLocaleString(), 0, by + 8.5);
       if (isHov && !isSel) { ctx.strokeStyle = 'rgba(255,230,170,0.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, r + 7, 0, 6.283); ctx.stroke(); }
       ctx.restore();
     });
 
     // warm light & cloud shadows
     ctx.save();
-    let lg = ctx.createRadialGradient(120, 40, 20, 120, 40, 760);
+    let lg = ctx.createRadialGradient(150, 60, 20, 150, 60, 1000);
     lg.addColorStop(0, 'rgba(255,214,140,0.20)'); lg.addColorStop(0.5, 'rgba(255,190,100,0.06)'); lg.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = lg; ctx.fillRect(0, 0, LW, LH);
     for (let i = 0; i < 2; i++) {
       const cx = ((t * (10 + i * 6) + i * 600) % (LW + 500)) - 250;
-      const cy = 200 + i * 260;
-      const cg = ctx.createRadialGradient(cx, cy, 0, cx, cy, 240);
+      const cy = 260 + i * 380;
+      const cg = ctx.createRadialGradient(cx, cy, 0, cx, cy, 320);
       cg.addColorStop(0, 'rgba(0,0,0,0.20)'); cg.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = cg; ctx.save(); ctx.translate(cx, cy); ctx.scale(1.9, 0.55); ctx.translate(-cx, -cy);
-      ctx.beginPath(); ctx.arc(cx, cy, 240, 0, 6.283); ctx.fill(); ctx.restore();
+      ctx.beginPath(); ctx.arc(cx, cy, 320, 0, 6.283); ctx.fill(); ctx.restore();
     }
     ctx.restore();
-    // golden dust motes
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 18; i++) {
       const x = ((i * 137.5 + t * (8 + i % 5)) % (LW + 40)) - 20;
       const y = ((i * 83.3 + Math.sin(t * 0.5 + i) * 30 + t * 4) % (LH + 20)) - 10;
       ctx.fillStyle = `rgba(255,210,130,${0.12 + 0.12 * Math.sin(t * 2 + i)})`;
       ctx.beginPath(); ctx.arc(x, y, 1.6 + (i % 3) * 0.6, 0, 6.283); ctx.fill();
     }
     ctx.restore();
+
+    // labels + troop badges (screen space)
+    drawLabelLayer(st, t);
   }
   function bez(x0, y0, cx, cy, x1, y1, tt) {
     const u = 1 - tt;
@@ -559,9 +782,13 @@ window.ST_MAP = (function () {
   function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
 
   return {
-    initTitle, initMap, resize, addMarch, cityAtClient, cityClientPos, getSeason,
+    initTitle, initMap, resize, addMarch, cityAtClient, cityClientPos, cityScreenPos, getSeason,
+    zoomIn: () => zoomBy(1.35), zoomOut: () => zoomBy(1 / 1.35), fitAll, centerOn, resetView,
     setStateGetter(fn) { getState = fn; },
     refresh() { try { resize(); } catch (e) {} },
+    getLabelRects() {
+      return { view: lastLayout, rects: lastLabels.map((L) => ({ id: L.id, drawn: !!L.drawn, x: L.x, y: L.y, w: L.w, h: L.h, sx: L.sx, sy: L.sy, rs: L.rs })) };
+    },
     hexA, roundRect, CITY, LW, LH, getView: () => view
   };
 })();
