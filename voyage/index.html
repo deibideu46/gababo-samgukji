@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>가바보대항해</title>
-<!-- 가바보대항해 v92 — 가독성 대폭 향상 · 가로/세로 전환(⤢ 버튼 + data-orient + localStorage) · UI 간소화 · 6개 탭 모두 100dvh 무스크롤(세로 1단/가로 2단) · 기존 v91 기능(voyage5 저장 호환) 전부 보존 -->
+<!-- 가바보대항해 v93 — 지도 가독성 전면 개편: 절차형 미니어처 항구 아이콘(지역 양식 변주·수도 대형화) · 굵은 흰 글자+진한 갈색 외곽선 라벨(자동 겹침 회피) · 밝은 지중해빛 바다·연청 여울·고대비 육지 지도(world-v93.jpg) · 굵은 점선 항로(외곽선) · 나침반·바다 이름·컴팩트 줌 컨트롤 · 기본 시작 줌 확대(지중해) · v92 무스크롤/가로세로 전환/교역·첫 항해·해전·voyage5 저장 100% 보존 -->
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#10273c">
 <meta name="claude:search" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
 <meta name="description" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
@@ -51,7 +51,7 @@ button:disabled{opacity:.36;cursor:not-allowed}
 #bottom-nav button span{font-size:16px;line-height:1.05}
 #bottom-nav button:active{background:rgba(232,195,106,.16);color:#ffe49b}
 body.in-battle #bottom-nav{display:none!important}
-body.in-battle #mapctrl{display:none!important}
+body.in-battle #mapctrl,body.in-battle #zoomctrl{display:none!important}
 #intro-overlay,#char-overlay{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:#081624;color:#fbf6e6;overflow-y:auto}
 #intro-overlay{align-items:center;justify-content:space-between;padding:24px 20px calc(36px + env(safe-area-inset-bottom,0));box-sizing:border-box}
 #intro-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
@@ -307,8 +307,12 @@ main{flex:1 1 auto;min-height:0;min-width:0;width:100%;max-width:none;margin:0;p
 #portscene{display:none!important}
 #mapwrap{position:relative;width:100%;height:100%;max-width:none;margin:0;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0}
 #map{display:block;width:auto;height:auto;max-width:100%;max-height:100%;border:2px solid var(--v92-gold2);border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.55);background:#0b273c}
-#mapctrl{position:absolute;right:4px;top:4px;display:flex;flex-direction:column;gap:3px;z-index:5}
-#mapctrl button{margin:0;min-height:28px;padding:2px 6px;font-size:11.5px;font-weight:800;border-radius:8px;background:rgba(8,26,44,.88);border:1px solid var(--v92-gold2);color:#ffe6a3;line-height:1.2}
+#mapctrl{position:absolute;right:5px;top:5px;display:flex;flex-direction:row;gap:4px;z-index:5}
+#mapctrl button{margin:0;min-height:26px;min-width:27px;padding:1px 4px;font-size:13px;font-weight:800;border-radius:9px;background:rgba(8,26,44,.80);border:1px solid var(--v92-gold2);color:#ffe6a3;line-height:1.2;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+#zoomctrl{position:absolute;right:5px;bottom:5px;display:flex;flex-direction:column;gap:3px;z-index:5}
+#zoomctrl button{margin:0;min-height:25px;min-width:42px;padding:1px 6px;font-size:11.5px;font-weight:900;border-radius:8px;background:rgba(8,26,44,.84);border:1px solid var(--v92-gold2);color:#ffe6a3;line-height:1.15;box-shadow:0 2px 6px rgba(0,0,0,.35);text-align:center}
+#zoomctrl #in,#zoomctrl #out{font-size:15px;min-height:23px;padding:0 6px}
+#zoomctrl button:active,#mapctrl button:active{background:rgba(34,76,112,.95)}
 #side{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;padding:0}
 html[data-orient="portrait"] main{flex-direction:column}
 html[data-orient="portrait"] #stage{flex:1 1 0}
@@ -317,7 +321,7 @@ html[data-orient="landscape"] main{flex-direction:row}
 html[data-orient="landscape"] #stage{flex:1 1 42%}
 html[data-orient="landscape"] #side{flex:1 1 58%;width:auto;max-width:660px;height:100%}
 body.in-battle #bottom-nav{display:none!important}
-body.in-battle #mapctrl{display:none!important}
+body.in-battle #mapctrl,body.in-battle #zoomctrl{display:none!important}
 html[data-orient="portrait"] body.in-battle #side{max-height:68%}
 #panel{flex:1 1 auto;min-height:0;margin:0;padding:6px 8px;display:flex;flex-direction:column;gap:4px;overflow:hidden;font-size:14px;line-height:1.34;background:linear-gradient(180deg,rgba(20,52,80,.97),rgba(11,32,52,.97));border:1.5px solid var(--v92-line);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,214,121,.1),0 6px 16px rgba(0,0,0,.4)}
 #panel .pbody{flex:0 1 auto;min-height:0;overflow:hidden;display:block}
@@ -572,7 +576,7 @@ html[data-orient="landscape"] .fv-hint{font-size:12px;line-height:1.25}
 html[data-orient="landscape"] .cap-pic{width:38px;height:48px}
 html[data-orient="landscape"] .icard{padding:3px 6px;margin-bottom:3px}
 html[data-orient="landscape"] .mk-card.mk-rec .mk-btns>button{white-space:nowrap}
-@media (max-height:520px){#mapctrl{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 8px)}}
+@media (max-height:520px){#zoomctrl button{min-height:22px}#zoomctrl #in,#zoomctrl #out{min-height:20px}}
 html[data-orient="landscape"] body.in-battle #panel button{min-height:32px!important;font-size:12px!important;padding:2px 5px!important}
 html[data-orient="landscape"] .bcmp{padding:2px 4px}
 html[data-orient="landscape"] .brow{font-size:11px;line-height:1.25;grid-template-columns:24px 1fr auto}
@@ -602,7 +606,7 @@ html[data-orient="landscape"] #panel .mk-card.mk-rec .mk-btns>button{min-height:
     <p id="intro-sub">바람을 타고 세계의 항구를 누비세요</p>
   </div>
   <div id="intro-content">
-    <div id="intro-ver">버전 v92</div>
+    <div id="intro-ver">버전 v93</div>
     <div id="audio-hint" aria-live="polite">🔈 터치하면 음악이 시작돼요</div>
     <button id="btn-continue" class="intro-btn primary">이어하기</button>
     <button id="btn-new-start" class="intro-btn secondary">새 게임 시작</button>
@@ -624,9 +628,12 @@ html[data-orient="landscape"] #panel .mk-card.mk-rec .mk-btns>button{min-height:
 <section id="stage">
   <div id="portscene" aria-hidden="true"><img id="portscene-img" src="port-bg.jpg" alt=""><div id="portscene-cap"></div></div>
   <div id="mapwrap">
-    <canvas id="map" width="360" height="400"></canvas>
+    <canvas id="map" width="720" height="800"></canvas>
     <div id="mapctrl">
-      <button id="in" title="확대">＋</button><button id="out" title="축소">－</button><button id="mine">내 배</button><button id="dest">📍 목적지</button><button id="snd">🔊 음악 끄기</button><button id="saveload">💾 저장</button>
+      <button id="dest" title="목적지 보기" aria-label="목적지 보기">📍</button><button id="snd" title="음악 끄기" aria-label="음악 끄기">🔊</button><button id="saveload" title="저장 / 불러오기" aria-label="저장 불러오기">💾</button>
+    </div>
+    <div id="zoomctrl" aria-label="지도 확대·축소">
+      <button id="in" title="확대" aria-label="확대">＋</button><button id="out" title="축소" aria-label="축소">－</button><button id="mine" title="내 배 위치로" aria-label="내 배">내 배</button><button id="all" title="전체 세계 지도" aria-label="전체 지도">전체</button>
     </div>
   </div>
 </section>
@@ -1063,7 +1070,7 @@ const R=n=>Math.floor(Math.random()*n),wd=d=>((d+540)%360)-180,far=(a,b)=>Math.h
 // 지형: NASA Blue Marble 위성 지도 (경도 -180~180, 위도 북위 75°~남위 59.29° 정밀 크롭)
 const worldImg=new Image();let worldReady=false;
 worldImg.onload=()=>{worldReady=true;if(!B&&me)draw()};
-function paint(){worldImg.src='world-earth.jpg'}
+function paint(){worldImg.src='world-v93.jpg'}
 // 리얼 선박 스프라이트 (투명 PNG)
 const SHIP_IMGS={};
 ['player','ally','merchant','pirate'].forEach(k=>{const im=new Image();im.src=`ship-${k}.png`;SHIP_IMGS[k]=im});
@@ -1098,7 +1105,7 @@ function route(a,b){
   const path=[cells[0]];for(let i=0;i<cells.length-1;){let j=Math.min(cells.length-1,i+60);while(j>i+1&&!clear(cells[i],cells[j]))j--;path.push(cells[j]);i=j}
   path.push(b.slice());return path;
 }
-let S,price,foe,me,npcs=[],timer,Z=10,cam=null,busy=false,tick=0,shipPulse=0,destPulse=0,destPortIdx=null,moveMarker=null;
+let S,price,foe,me,npcs=[],timer,Z=18,cam=null,busy=false,tick=0,shipPulse=0,destPulse=0,destPortIdx=null,moveMarker=null;
 const $=id=>document.getElementById(id),cv=()=>$('map');
 // 선원 최소/최대 (30종)
 const MIN=[5,8,10,14,18,22,28,38,46,55, 8,12,18,30,40,48,60,75,90,120, 5,9,12,16,20,26,32,42,50,62, 40,65,55, 45,60,52,35,58];
@@ -1393,10 +1400,10 @@ function renderHud(){
   const el=$('stat');if(!el)return;
   const chip=(ic,val,cls)=>`<span class="chip${cls?' '+cls:''}"><span class="ic">${ic}</span><span class="val">${val}</span></span>`;
   if(typeof S==='undefined'||!S||!S.stats){
-    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v92</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
+    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v93</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
   }
   const c=cargoParts();
-  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v92</span>`
+  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v93</span>`
     +chip('💰',fmtG(S.gold))
     +chip('🍞',Math.max(0,Math.ceil(num(S.food))))
     +chip('💧',Math.max(0,Math.ceil(num(S.water))))
@@ -1491,78 +1498,424 @@ function spawn(pirate,region,legendIdx){
   return{pirate,region:reg,pos,dir:1,path:route(pos,P(j)),cool:30,name,lv:lv_,capName,gender:isF?'여':'남',portrait:L?36+LEGENDS.indexOf(L):npcPortraitIdx(capName,isF?'여':'남',pirate),capStats,shipIdx,gunType,gunCount,gunLoad,gunPower:gunLoadPower(gunLoad),gunRange:gunLoadRange(gunLoad),legend:L?LEGENDS.indexOf(L):null,legendTitle:L?L.title:''};
 }
 function move(o,sp){while(sp>0&&o.path.length){const t=o.path[0],dx=wd(t[0]-o.pos[0]),dy=t[1]-o.pos[1],l=Math.hypot(dx,dy);if(Math.abs(dx)>0.05)o.dir=dx>0?1:-1;if(l<=sp){o.pos=t.slice();o.path.shift();sp-=l}else{o.pos=[(o.pos[0]+dx/l*sp+360)%360,o.pos[1]+dy/l*sp];sp=0}}}
+// ================= v93: 지도 가독성 개편 — 절차형 항구 미니어처 · 외곽선 라벨 · 점선 항로 · 나침반 · 바다 이름 =================
+const V93_FONT='"Noto Sans CJK KR","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+const V93_ICON_W=64,V93_ICON_H=58,MAPW=360,MAPH=400,MAPS=2;
+const V93_SEAS=[
+  ['아드리아해',15.6,42.55,52,13],['지중해',18.0,33.0,-6,15],
+  ['에게해',25.1,38.6,52,11],['흑해',34.6,43.2,0,13],['대서양',-22,28,0,16],
+  ['북해',3.6,56.4,0,11],['발트해',19.0,57.4,8,10],['인도양',76,-14,0,17],
+  ['카리브해',-75.5,15.5,0,14],['태평양',-131,12,0,17],['태평양',152,14,0,15],
+  ['남중국해',112.5,15.0,0,12],['홍해',37.2,20.5,55,9],['페르시아만',51.5,27.0,40,9],
+  ['벵골만',88.5,15.0,0,12],['오호츠크해',149,53.5,0,10]
+];
+const V93_ICONS={};
+function v93Theme(pi){
+  try{const r=portRegion(pi);const th=REG_THEME[r];return th==null?0:th;}catch(e){return 0}
+}
+function v93IconCanvas(theme,cap,variant){
+  const key=theme+'|'+(cap?1:0)+'|'+variant;
+  if(V93_ICONS[key])return V93_ICONS[key];
+  const cvs=document.createElement('canvas');cvs.width=V93_ICON_W*2;cvs.height=V93_ICON_H*2;
+  const g=cvs.getContext('2d');g.scale(2,2);g.lineJoin='round';g.lineCap='round';
+  try{v93PaintTown(g,theme,cap,variant)}catch(e){}
+  V93_ICONS[key]=cvs;return cvs;
+}
+function v93PaintTown(g,theme,cap,variant){
+  const OL='rgba(44,28,10,.92)';
+  const poly=(pts,fill,lw)=>{g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(let k=1;k<pts.length;k++)g.lineTo(pts[k][0],pts[k][1]);g.closePath();g.fillStyle=fill;g.fill();g.strokeStyle=OL;g.lineWidth=lw||1.05;g.stroke()};
+  const rect=(x,y,w,h,fill,lw)=>{g.fillStyle=fill;g.fillRect(x,y,w,h);g.strokeStyle=OL;g.lineWidth=lw||1.05;g.strokeRect(x,y,w,h)};
+  const ell=(x,y,rx,ry,fill,lw)=>{g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fillStyle=fill;g.fill();if(lw!==0){g.strokeStyle=OL;g.lineWidth=lw||0.9;g.stroke()}};
+  const lin=(y0,y1,c0,c1)=>{const gr=g.createLinearGradient(0,y0,0,y1);gr.addColorStop(0,c0);gr.addColorStop(1,c1);return gr};
+  const door=(x,y,w,h)=>{g.fillStyle='#5a3a1c';g.beginPath();g.moveTo(x,y+h);g.lineTo(x,y+h*0.35);g.quadraticCurveTo(x+w/2,y-h*0.15,x+w,y+h*0.35);g.lineTo(x+w,y+h);g.closePath();g.fill();g.strokeStyle=OL;g.lineWidth=0.8;g.stroke()};
+  const win=(x,y,w,h)=>{g.fillStyle='#3c4c60';g.fillRect(x,y,w,h);g.strokeStyle=OL;g.lineWidth=0.6;g.strokeRect(x,y,w,h)};
+  const house=(x,y,w,h,wall,roof,ry)=>{
+    rect(x,y,w,h,wall,1.0);
+    g.fillStyle='rgba(96,66,28,.14)';g.fillRect(x+0.4,y+0.4,w*0.3,h-0.8);
+    win(x+w*0.1,y+h*0.16,w*0.17,h*0.2);win(x+w*0.73,y+h*0.16,w*0.17,h*0.2);
+    door(x+w*0.38,y+h*0.58,w*0.24,h*0.42);
+    const yy=(ry!=null)?ry:y-h*0.62;
+    poly([[x-1.8,y+0.6],[x+w/2,yy],[x+w+1.8,y+0.6]],roof,1.1);
+  };
+  const palm=(x,y,s)=>{
+    g.strokeStyle='#7a5326';g.lineWidth=1.7*s;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x-2*s,y-5*s,x+0.6*s,y-10*s);g.stroke();
+    g.fillStyle='#2f8a3e';g.strokeStyle='#1c5627';g.lineWidth=0.6;
+    for(let k=0;k<5;k++){const a=-Math.PI*0.5+(k-2)*0.62;const ox=x+0.6*s,oy=y-10*s;g.beginPath();g.moveTo(ox,oy);g.quadraticCurveTo(ox+Math.cos(a)*4*s,oy+Math.sin(a)*4*s-2*s,ox+Math.cos(a)*6.5*s,oy+Math.sin(a)*6.5*s+1.6*s);g.quadraticCurveTo(ox+Math.cos(a)*3.4*s,oy+Math.sin(a)*3.4*s+1.0*s,ox,oy);g.closePath();g.fill();g.stroke();}
+  };
+  const dome=(cx,by,rx,ry,c0,c1)=>{
+    g.beginPath();g.moveTo(cx-rx,by);g.bezierCurveTo(cx-rx,by-ry*1.25,cx-rx*0.45,by-ry*1.05,cx,by-ry*1.6);g.bezierCurveTo(cx+rx*0.45,by-ry*1.05,cx+rx,by-ry*1.25,cx+rx,by);g.closePath();g.fillStyle=lin(by-ry*1.6,by,c0,c1);g.fill();g.strokeStyle=OL;g.lineWidth=1.05;g.stroke();
+  };
+  const flag=(x,y,c)=>{g.strokeStyle=OL;g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-5);g.stroke();poly([[x,y-5],[x+8,y-3.3],[x,y-1.5]],c||'#e0422f',0.8)};
+  const curveRoof=(cx,y,w,hh,fill)=>{ // 동양권 처마 지붕
+    g.beginPath();g.moveTo(cx-w/2-2.2,y+0.4);
+    g.quadraticCurveTo(cx-w*0.30,y-0.6,cx-w*0.16,y-hh);
+    g.lineTo(cx+w*0.16,y-hh);
+    g.quadraticCurveTo(cx+w*0.30,y-0.6,cx+w/2+2.2,y+0.4);
+    g.quadraticCurveTo(cx+w/2+0.6,y+1.5,cx+w*0.34,y+0.9);
+    g.lineTo(cx-w*0.34,y+0.9);
+    g.quadraticCurveTo(cx-w/2-0.6,y+1.5,cx-w/2-2.2,y+0.4);
+    g.closePath();g.fillStyle=fill;g.fill();g.strokeStyle=OL;g.lineWidth=1.0;g.stroke();
+  };
+  if(variant===1){g.save();g.translate(64,0);g.scale(-1,1);}
+  const roofA=variant===2?'#e07a3e':'#ea7d45', roofB=variant===2?'#c8552c':'#d05c2e';
+  const sandy=(theme===1||theme===3||theme===4);
+  // 발밑 그림자 + 흙둔덕
+  ell(32,53.4,25.5,3.4,'rgba(6,24,38,.34)',0);
+  ell(32,52.2,23.5,4.3,sandy?'#e6cd93':'#8daa52',0.95);
+
+  if(theme===0){
+    // 유럽: 흰 벽·붉은 기와 지붕·푸른 돔 등대
+    rect(9,41,46,10.5,'#efe2c2',1.0);
+    for(let k=0;k<7;k++){if(k%2===0)rect(9.5+k*6.3,38.6,4.2,2.8,'#efe2c2',0.85)}
+    house(11,31,15,19.5,'#fbf5e6',roofA);
+    house(38,35,13,15.5,'#f6eedb',roofB);
+    rect(26.5,19,11,31.5,'#fdf8ec',1.1);
+    g.fillStyle='rgba(178,146,96,.25)';g.fillRect(26.8,41.2,10.4,2.6);
+    win(30.5,23.5,3.2,3.4);win(30.5,31.5,3.2,3.4);
+    door(30.2,43,4.4,7.5);
+    g.beginPath();g.moveTo(25.6,19);g.quadraticCurveTo(32,6.6,38.4,19);g.closePath();g.fillStyle=lin(8,19,'#74b2ea','#2a5f9e');g.fill();g.strokeStyle=OL;g.lineWidth=1.1;g.stroke();
+    ell(32,9.2,1.45,1.45,'#ffd75e',0.8);
+    g.strokeStyle=OL;g.lineWidth=1;g.beginPath();g.moveTo(32,8);g.lineTo(32,3.2);g.stroke();
+    poly([[32,3.1],[40,4.9],[32,6.7]],'#e0422f',0.8);
+    ell(8.6,46,2.2,5.4,'#3f6b34',0.8);ell(55.6,46.8,2.0,4.8,'#3f6b34',0.8);
+    if(cap){
+      rect(8.5,31,9.5,20.5,'#f3e9d2',1.0);
+      poly([[7.2,31.6],[13.3,22.6],[19.4,31.6]],'#d95a30',1.0);
+      rect(46,31,9.5,20.5,'#f3e9d2',1.0);
+      poly([[44.6,31.6],[50.7,22.6],[56.8,31.6]],'#d95a30',1.0);
+      // 왕관 깃발
+      g.strokeStyle=OL;g.lineWidth=1;g.beginPath();g.moveTo(24.6,19);g.lineTo(24.6,5.4);g.stroke();
+      poly([[24.6,5.4],[16.6,7.3],[24.6,9.2]],'#ffcf3d',0.8);
+      door(11.4,44,3.4,7.5);door(48.6,44,3.4,7.5);
+    }
+  }else if(theme===1){
+    // 카리브: 스페인풍 흙빛 집 + 감시탑 + 야자수
+    house(12,32,16,19.5,'#f9f0d8','#d8693a');
+    house(37,35,14,16.5,'#f3e5c6','#c9552f');
+    rect(28,25,8.5,26.5,'#ead9b6',1.0);
+    poly([[26,25.6],[32.2,14.6],[38.5,25.6]],'#b6552e',1.05);
+    win(30.3,30,3.6,3.6);
+    palm(50,51.5,0.95);
+    ell(9,46.2,2.2,5.4,'#3f7a3a',0.8);
+    if(cap){
+      rect(7.5,33,8,18.5,'#f3e5c6',1.0);
+      poly([[6.2,33.6],[11.5,25.6],[16.8,33.6]],'#c9552f',1.0);
+      rect(47,33,8,18.5,'#f3e5c6',1.0);
+      poly([[45.7,33.6],[51,25.6],[56.3,33.6]],'#c9552f',1.0);
+      flag(32.2,14.6,'#ffcf3d');
+    }
+  }else if(theme===2){
+    // 남미: 흰 벽 + 노란 종탑 + 붉은 돔
+    house(11,33,14,18.5,'#faf3e4','#cf5330');
+    house(40,35,13,16.5,'#faf3e4','#c9482a');
+    rect(25.5,23,13,29,'#f5c95b',1.05);
+    win(30,29,3.8,4.2);
+    door(29.6,45,4.6,7);
+    g.beginPath();g.moveTo(24.8,23);g.quadraticCurveTo(32,12,39.2,23);g.closePath();g.fillStyle=lin(13,23,'#ec7a50','#a83322');g.fill();g.strokeStyle=OL;g.lineWidth=1.05;g.stroke();
+    g.strokeStyle='#ffe08a';g.lineWidth=1.5;g.beginPath();g.moveTo(32,13.6);g.lineTo(32,6.8);g.moveTo(29.4,9.4);g.lineTo(34.6,9.4);g.stroke();
+    ell(8.6,46.4,2.1,5.2,'#3f6b34',0.8);
+    if(cap){
+      rect(8,34,8.5,17.5,'#f7e2a0',1.0);
+      poly([[6.6,34.6],[12.2,27],[17.9,34.6]],'#cf5330',1.0);
+      rect(47.5,34,8.5,17.5,'#f7e2a0',1.0);
+      poly([[46.1,34.6],[51.8,27],[57.4,34.6]],'#cf5330',1.0);
+      flag(32,6.8,'#ffcf3d');
+    }
+  }else if(theme===3){
+    // 아프리카: 흙벽 사각 집·원뿔 지붕 오두막·흙탑
+    rect(11,34,19,17.5,'#e2b974',1.05);
+    rect(11,31,19,3.2,'#d2a460',0.9);
+    rect(30.5,38,12.5,13.5,'#d9ae6b',1.05);
+    poly([[33.5,52],[35,19],[41.5,19],[43,52]],'#c99a58',1.05);
+    g.strokeStyle='#6b4420';g.lineWidth=1.1;
+    for(let k=0;k<3;k++){g.beginPath();g.moveTo(35+k*2.6,25+k*6);g.lineTo(31.6+k*2.6,25+k*6);g.stroke()}
+    ell(50.4,47.4,5.6,4.6,'#e7d3a8',0.9);
+    poly([[43.6,45.6],[50.4,35],[57.2,45.6]],'#b98546',1.0);
+    win(15,38,3.6,3.6);win(22,38,3.6,3.6);
+    door(17.4,44.4,5,7.2);
+    g.fillStyle='#5a3a1c';g.fillRect(34.4,46.4,3.6,5.2);
+    if(cap){
+      rect(7.5,36,8,15.5,'#d9ae6b',1.0);
+      poly([[37.5,19],[38.2,10],[38.9,19]],'#a87a3e',0.9);
+      flag(38.3,19,'#e0422f');
+      rect(48.5,37,8,14.5,'#d2a460',1.0);
+    }
+  }else if(theme===4){
+    // 이슬람·오스만: 황금 돔 + 미나렛 첨탑
+    rect(9,40,46,11.5,'#f2e3c0',1.0);
+    house(10.5,34,13,17.5,'#f9f0da','#d9a35a');
+    rect(42,36,13,15.5,'#f6ebd0',1.05);
+    // 미나렛
+    rect(46.5,15,7,36.5,'#f7ecd3',1.05);
+    rect(45,21,10,3.2,'#e2c98f',0.9);
+    poly([[46.5,15],[50,6.6],[53.5,15]],'#2f6e4f',1.0);
+    ell(50,5.9,1.3,1.3,'#ffd75e',0.8);
+    // 중앙 황금 돔
+    rect(20,29,18,22.5,'#fbf2dc',1.05);
+    door(26.6,44.5,5.6,7.0);
+    win(22.6,33,3,3.4);win(32.6,33,3,3.4);
+    dome(29,29,10.5,9.5,'#ffe27a','#d99a1e');
+    g.strokeStyle=OL;g.lineWidth=1;g.beginPath();g.moveTo(29,15);g.lineTo(29,10);g.stroke();
+    ell(29,9.4,1.4,1.4,'#ffd75e',0.8);
+    if(cap){
+      rect(7,35,8.5,16.5,'#f3e5c2',1.0);
+      dome(11.2,35,5.2,4.4,'#ffe27a','#d99a1e');
+      rect(9.5,28,3.4,7,'#f3e5c2',0.9);
+      flag(50,6.6,'#e0422f');
+    }
+  }else if(theme===5){
+    // 인도·동남아: 계단식 황금 사원 첨탑 + 야자수
+    house(9.5,36,13,16,'#fbf3e1','#d97a3a');
+    rect(24,39,16,13,'#f4e6c8',1.0);
+    poly([[23,39],[25.6,31.5],[38.4,31.5],[41,39]],'#f2b03e',1.0);
+    poly([[25.6,31.5],[27.8,25],[36.2,25],[38.4,31.5]],'#f7c85a',1.0);
+    poly([[27.6,25],[29.6,19.6],[34.4,19.6],[36.4,25]],'#f2b03e',1.0);
+    poly([[29.4,19.6],[32,13.4],[34.6,19.6]],'#ffd571',1.0);
+    ell(32,12.6,1.6,1.6,'#ffd75e',0.8);
+    door(29.6,44.5,4.8,7.0);
+    win(26.2,42,2.8,3.4);win(35,42,2.8,3.4);
+    palm(51,51.5,0.92);
+    if(cap){
+      house(46,37,9.5,15,'#f9edd2','#c9652f');
+      flag(32,12.6,'#e0422f');
+      ell(8.4,46.6,2.1,5,'#3f7a3a',0.8);
+    }
+  }else{
+    // 동아시아: 처마 지붕 누각 + 붉은 기둥
+    rect(26.5,33,11,19,'#f6efe0',1.0);
+    g.fillStyle='#b93a2c';g.fillRect(28,35,2.4,17);g.fillRect(33.6,35,2.4,17);
+    curveRoof(32,33.4,20,8,'#2f6e72');
+    rect(28.5,21,7,12.4,'#f6efe0',1.0);
+    g.fillStyle='#b93a2c';g.fillRect(30,23,1.6,10.6);g.fillRect(32.4,23,1.6,10.6);
+    curveRoof(32,21.4,13,6.4,'#2f6e72');
+    g.strokeStyle='#ffd75e';g.lineWidth=1.4;g.beginPath();g.moveTo(32,15);g.lineTo(32,9.6);g.stroke();
+    ell(32,9.2,1.3,1.3,'#ffd75e',0.8);
+    // 옆집
+    house(9,37,13,15,'#f8f2e4','#b8452e');
+    curveRoof(15.5,37.6,17,6,'#2f6e72');
+    // 측면 집
+    house(42.5,38,12,14,'#f8f2e4','#b8452e');
+    curveRoof(48.5,38.6,16,5.6,'#2f6e72');
+    // 홍등
+    ell(21.6,36,1.6,1.9,'#e2412f',0.6);ell(42.4,37.4,1.5,1.8,'#e2412f',0.6);
+    door(29.6,45,4.6,7);
+    if(cap){
+      rect(6.5,34,7,18,'#f6efe0',1.0);
+      curveRoof(10,34.4,11,5,'#2f6e72');
+      flag(32,9.2,'#e0422f');
+    }
+  }
+  if(variant===1)g.restore();
+}
+function v93Compass(c,x,y,r){
+  c.save();c.translate(x,y);
+  c.beginPath();c.arc(0,0,r,0,7);c.fillStyle='rgba(10,26,42,.66)';c.fill();
+  c.lineWidth=1.8;c.strokeStyle='#f2d58a';c.stroke();
+  c.beginPath();c.arc(0,0,r-3.2,0,7);c.lineWidth=0.8;c.strokeStyle='rgba(242,213,138,.55)';c.stroke();
+  for(let k=0;k<8;k++){
+    const a=k*Math.PI/4-Math.PI/2,long=(k%2===0);
+    const len=long?r*0.80:r*0.44,wid=long?r*0.18:r*0.13;
+    c.save();c.rotate(a);
+    c.beginPath();c.moveTo(0,-len);c.lineTo(wid,0);c.lineTo(0,len*0.16);c.lineTo(-wid,0);c.closePath();
+    c.fillStyle=long?(k===0?'#ef5a44':'#f8ecc8'):'#cbb98c';c.fill();
+    c.strokeStyle='rgba(36,22,8,.85)';c.lineWidth=0.7;c.stroke();
+    c.beginPath();c.moveTo(0,-len);c.lineTo(wid,0);c.lineTo(0,len*0.16);c.closePath();
+    c.fillStyle=long?(k===0?'rgba(120,18,10,.55)':'rgba(64,46,18,.42)'):'rgba(56,42,18,.42)';c.fill();
+    c.restore();
+  }
+  c.beginPath();c.arc(0,0,r*0.14,0,7);c.fillStyle='#ffe8a0';c.fill();c.strokeStyle='#5a3a14';c.lineWidth=1;c.stroke();
+  c.font='900 '+Math.round(r*0.5)+'px Georgia,serif';c.textAlign='center';c.textBaseline='middle';
+  c.lineWidth=2.4;c.strokeStyle='#2a1a0c';c.strokeText('N',0,-r-r*0.30);c.fillStyle='#fff6d8';c.fillText('N',0,-r-r*0.30);
+  c.restore();
+}
 function draw(){
   if(B)return bdraw();
   if(typeof S==='undefined'||!S||!me)return;
-  const el=cv(),c=el.getContext('2d'),W=el.width,H=el.height,at=cam||me.pos;
+  const el=cv(),c=el.getContext('2d'),W=MAPW,H=MAPH,at=cam||me.pos;
   const X=u=>W/2+wd(u-at[0])*Z,Y=v=>H/2+(v-at[1])*Z;
-  c.fillStyle='#465c58';c.fillRect(0,0,W,H);
+  const now=Date.now();
+  c.save();c.setTransform(MAPS,0,0,MAPS,0,0);
+  c.fillStyle='#257c9c';c.fillRect(0,0,W,H);
   c.imageSmoothingEnabled=true;
-  if(worldReady)[-360,0,360].forEach(o=>c.drawImage(worldImg,W/2+(o-at[0])*Z,H/2-at[1]*Z,360*Z,188*Z));
-  c.textAlign='center';c.font='bold 12px serif';c.lineWidth=3;c.strokeStyle='#0d1a24';
-  const text=(t,x,y,col)=>{c.strokeText(t,x,y);c.fillStyle=col;c.fillText(t,x,y)};
-  const placed=[];
+  try{c.imageSmoothingQuality='high'}catch(e){}
+  if(worldReady)[-360,0,360].forEach(o=>{
+    const dx=W/2+(o-at[0])*Z,dw=360*Z;
+    if(dx+dw<-2||dx>W+2)return;
+    c.drawImage(worldImg,dx,H/2-at[1]*Z,dw,188*Z);
+  });
+  // ---- 바다 이름: 옅고 기울어진 반투명 글자 ----
+  if(Z>=6.5){
+    c.save();c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+    V93_SEAS.forEach(([nm,lo,la,ang,sz])=>{
+      const x=X(lo+180),y=Y((75-la)*1.4);
+      if(x<-70||x>W+70||y<-30||y>H+30)return;
+      const fsz=Math.max(9,Math.min(17,sz*Z/16));
+      c.save();c.translate(x,y);c.rotate(ang*Math.PI/180);
+      c.font='italic 700 '+fsz.toFixed(1)+'px '+V93_FONT;
+      c.lineWidth=Math.max(1.4,fsz*0.18);c.strokeStyle='rgba(8,44,64,.30)';
+      const chars=[...nm],sp=fsz*0.16;
+      const ws=chars.map(ch=>c.measureText(ch).width);
+      let tw=ws.reduce((a,b)=>a+b+sp,0)-sp,cx=-tw/2;
+      c.fillStyle='rgba(230,249,252,.55)';
+      chars.forEach((ch,k)=>{c.strokeText(ch,cx+ws[k]/2,0);c.fillText(ch,cx+ws[k]/2,0);cx+=ws[k]+sp});
+      c.restore();
+    });
+    c.restore();
+  }
+  // ---- 나침반 (좌하단 — 바다 위에 컴팩트하게) ----
+  v93Compass(c,24,374,15);
+  // ---- 항로 점선 (현재 항해 / 목적지) ----
+  let v93RoutePts=0;
+  if(me.path&&me.path.length){
+    const pts=[me.pos,...me.path];
+    v93RoutePts=pts.length;
+    const dashOff=-(now/80)%16;
+    c.save();c.lineJoin='round';c.lineCap='round';
+    const trace=()=>{c.beginPath();pts.forEach((p,k)=>{const px=X(p[0]),py=Y(p[1]);if(k===0)c.moveTo(px,py);else c.lineTo(px,py)})};
+    const wOut=Math.max(4.5,Math.min(8,Z*0.36)),wIn=Math.max(2.2,Math.min(4.2,Z*0.2));
+    const dash=Math.max(7,Math.min(11,Z*0.6)),gap=Math.max(4.5,Math.min(7.5,Z*0.4));
+    c.setLineDash([]);trace();c.strokeStyle='rgba(8,30,48,.88)';c.lineWidth=wOut;c.stroke();
+    c.setLineDash([dash,gap]);c.lineDashOffset=dashOff;trace();c.strokeStyle='#fff6c4';c.lineWidth=wIn;c.stroke();
+    c.restore();
+  }
+  // ---- 항구 아이콘 + 라벨 ----
+  c.textAlign='center';c.textBaseline='alphabetic';c.lineJoin='round';c.lineCap='round';
+  const placed=[[2,354,48,398]]; // 나침반 자리 예약
+  const hitRect=r=>placed.some(q=>r[0]<q[2]+1&&r[2]>q[0]-1&&r[1]<q[3]+1&&r[3]>q[1]-1);
   const storyTarget=(()=>{try{const cs=currentStoryObj();return cs?cs.port:null}catch(e){return null}})();
   const clueTarget=(()=>{const ids=Object.keys(clueSet()).filter(id=>DISCOVERIES[+id]&&!discSet()[+id]);return ids.length?DISCOVERIES[+ids[0]][2]:null})();
   const pScore=i=>{let sc=0;if(i===S.port)sc+=1000;if(i===me.dest)sc+=900;if(i===storyTarget||i===clueTarget||i===destPortIdx)sc+=800;if(typeof SPONSOR_HUBS!=='undefined'&&SPONSOR_HUBS.has(i))sc+=200;if(typeof OFFICER_HUBS!=='undefined'&&OFFICER_HUBS.has(i))sc+=80;if(typeof HOSTESS_HUBS!=='undefined'&&HOSTESS_HUBS.has(i))sc+=30;return sc};
-  const showTier=Z>=13?3:Z>=10?2:Z>=7?1:0;
   const portOrder=PORTS.map((_,i)=>i).sort((a,b)=>pScore(b)-pScore(a));
-  portOrder.forEach(i=>{
-    const p=PORTS[i],[u,v]=P(i),x=X(u),y=Y(v);
-    if(x<-40||x>W+40||y<-40||y>H+40)return;
+  const baseW=Math.max(10,Math.min(38,9+Z*1.35));
+  const info={};
+  const vis=portOrder.filter(i=>{const q=P(i),x=X(q[0]),y=Y(q[1]);if(x<-60||x>W+60||y<-60||y>H+60)return false;info[i]=[x,y];return true});
+  const iconGeom={};
+  // 1) 중요도 낮은 항구부터 그려 현재 항구·목적지가 위에 오도록
+  for(let k=vis.length-1;k>=0;k--){
+    const i=vis[k],p=PORTS[i],[x,y]=info[i];
     const isCap=typeof SPONSOR_HUBS!=='undefined'&&SPONSOR_HUBS.has(i);
-    const hasUndisc=typeof DISCOVERIES!=='undefined'&&DISCOVERIES.some(d=>d[2]===i&&!discSet()[d[0]]&&!isFieldDisc(d));
-    if(i==S.port||i==me.dest){c.fillStyle=i==S.port?'rgba(255,210,63,.42)':'rgba(126,224,138,.42)';c.beginPath();c.arc(x,y,14,0,7);c.fill()}
-    const cw=isCap?14:10,ch=isCap?9:6;
-    c.fillStyle='rgba(15,20,18,0.75)';c.fillRect(x-cw/2-1,y-ch/2-1,cw+2,ch+2);
-    c.fillStyle=isCap?'#ffea9f':'#f7f3e8';c.fillRect(x-cw/2,y-ch/2,cw,ch);
-    const tw=isCap?[-7,-1.5,4]:[-5,-1,3];
-    tw.forEach(k=>c.fillRect(x+k,y-ch/2-4,isCap?3:2,4));
-    c.fillStyle=i==S.port?'#c87d1a':'#2d3530';c.fillRect(x-1.5,y-1,3,ch/2+1);
-    if(hasUndisc){const px=x+cw/2+5,py=y-ch/2-5;c.fillStyle='#19b86c';c.strokeStyle='#0d291b';c.lineWidth=1;c.beginPath();c.arc(px,py,4.6,0,7);c.fill();c.stroke();c.fillStyle='#fff';c.font='bold 8px sans-serif';c.textAlign='center';c.fillText('!',px,py+2.8);c.font='bold 12px serif';}
-    const sc=pScore(i);
-    const isMain=(i===S.port||i===me.dest||i===storyTarget||i===clueTarget||i===destPortIdx);
-    const eligible=isMain||isCap||(showTier>=1&&sc>=80)||(showTier>=2&&sc>=30)||showTier>=3;
-    if(eligible){
-      const w=c.measureText(p[0]).width+6,bx=x-w/2,by=y+5,bw=w,bh=14;
-      const clash=placed.some(r=>bx<r[2]+1&&bx+bw>r[0]-1&&by<r[3]+1&&by+bh>r[1]-1);
-      if(!clash||isMain){placed.push([bx,by,bx+bw,by+bh]);const locked=lv()<portReqLv(i);text(locked?`🔒${p[0]}`:p[0],x,y+17,i==S.port?'#ffe169':i==me.dest?'#a8f0b0':locked?'#d0c6b5':'#fff')}
+    const iw=isCap?Math.min(46,baseW*1.26):baseW,ih=iw*(V93_ICON_H/V93_ICON_W);
+    iconGeom[i]={x,y,iw,ih,isCap};
+    if(i===S.port||i===me.dest){
+      const rx=iw*0.74,gl=c.createRadialGradient(x,y,rx*0.12,x,y,rx);
+      gl.addColorStop(0,i===S.port?'rgba(255,216,72,.82)':'rgba(90,236,154,.76)');
+      gl.addColorStop(0.55,i===S.port?'rgba(255,216,72,.30)':'rgba(90,236,154,.28)');
+      gl.addColorStop(1,'rgba(0,0,0,0)');
+      c.fillStyle=gl;c.beginPath();c.ellipse(x,y+2,rx,rx*0.55,0,0,7);c.fill();
+      c.lineWidth=1.8;c.strokeStyle=i===S.port?'rgba(255,222,110,.9)':'rgba(120,245,175,.9)';
+      c.beginPath();c.ellipse(x,y+2,rx*0.78,rx*0.42,0,0,7);c.stroke();
     }
+    if(Z<2.6){
+      // 전체 지도: 미니어처 대신 작고 선명한 항구 점
+      c.beginPath();c.arc(x,y,isCap?3.4:2.2,0,7);
+      c.fillStyle=isCap?'#ffd95e':'#fdf6e3';c.fill();
+      c.lineWidth=1;c.strokeStyle='#2a190a';c.stroke();
+      continue;
+    }
+    const ic=v93IconCanvas(v93Theme(i),isCap,(i*7+3)%3);
+    c.drawImage(ic,x-iw/2,y+2-ih,iw,ih);
+  }
+  vis.forEach(i=>{const g=iconGeom[i];placed.push([g.x-g.iw*0.42,g.y+2-g.ih,g.x+g.iw*0.42,g.y+3])});
+  // 2) 발견물 ! 배지
+  vis.forEach(i=>{
+    const p=PORTS[i],[x,y]=info[i],g=iconGeom[i];
+    const hasUndisc=typeof DISCOVERIES!=='undefined'&&DISCOVERIES.some(d=>d[2]===i&&!discSet()[d[0]]&&!isFieldDisc(d));
+    if(!hasUndisc)return;
+    const br=Math.max(4.2,Math.min(6.4,g.iw*0.15));
+    const bx=x+g.iw*0.38,by=y+2-g.ih+br*0.5;
+    c.beginPath();c.arc(bx,by,br,0,7);c.fillStyle='#19b86c';c.fill();c.strokeStyle='#0b3a24';c.lineWidth=1.4;c.stroke();
+    c.fillStyle='#fff';c.font='900 '+(br*1.5).toFixed(1)+'px '+V93_FONT;c.textAlign='center';c.textBaseline='middle';c.fillText('!',bx,by+0.4);
   });
-  // v84: 배 종류별 외형 — ship.idx(선형)에 따라 돛·선체·노·누각이 확실히 다름
-  const boat=(x,y,kind,dir,label,lcol,shipIdx)=>{
-    const sw=Math.round(Math.max(14,Math.min(24,11+Z*0.55)))+(kind=='player'?3:0);
-    if(x<-sw*2||x>W+sw*2||y<-sw*2||y>H+sw*2)return;
-    drawShipShape(c,x,y+3,shipIdx,{kind,dir:dir||1,size:sw});
-    if(label)text(label,x,y-Math.round(sw*1.05)-4,lcol||'#fff');
-  };
-  npcs.forEach(n=>boat(X(n.pos[0]),Y(n.pos[1]),n.pirate?'pirate':'merchant',n.dir||1,Z>5?(n.legend!=null?`☠전설 Lv.${n.lv||1}`:n.pirate?`☠ Lv.${n.lv||1}`:`Lv.${n.lv||1}`):'',n.pirate?'#ff8a7a':'#cde8ff',n.shipIdx!=null?n.shipIdx:(n.pirate?10:20)));
-  // Draw visible outdoor (field) discovery pins outside ports!
+  c.textAlign='center';c.textBaseline='alphabetic';
+  // ---- 발견물 핀 (항구 밖) ----
   if(typeof DISCOVERIES!=='undefined')DISCOVERIES.forEach(d=>{
     if(discSet()[d[0]]||!isFieldDisc(d))return;
     const fp=fieldPos(d),fx=X(fp[0]),fy=Y(fp[1]);
-    if(fx<-20||fx>380||fy<-20||fy>420)return;
+    if(fx<-20||fx>W+20||fy<-20||fy>H+20)return;
+    placed.push([fx-7,fy-7,fx+7,fy+7]);
     c.save();c.translate(fx,fy);
-    c.fillStyle='#ffb82e';c.strokeStyle='#2c1012';c.lineWidth=1.4;
+    c.fillStyle='#ffb82e';c.strokeStyle='#2c1012';c.lineWidth=1.6;
     c.beginPath();c.moveTo(0,-7.5);c.lineTo(7,0);c.lineTo(0,7.5);c.lineTo(-7,0);c.closePath();c.fill();c.stroke();
-    c.fillStyle='#2c1012';c.font='bold 9px sans-serif';c.textAlign='center';c.fillText('!',0,3.2);
+    c.fillStyle='#2c1012';c.font='900 9px '+V93_FONT;c.textAlign='center';c.textBaseline='alphabetic';c.fillText('!',0,3.2);
     c.restore();
-    if(Z>7){
+    if(Z>6){
       const hp=hospMap()[d[0]]||0;
       const lbl=hp>0?`${d[1]} (${hp}%)`:d[1];
-      c.font='bold 9.5px sans-serif';c.textAlign='center';
-      const w=c.measureText(lbl).width+4,bx=fx-w/2,by=fy+6,bw=w,bh=12;
-      const clash=placed.some(r=>bx<r[2]+1&&bx+bw>r[0]-1&&by<r[3]+1&&by+bh>r[1]-1);
-      if(!clash){placed.push([bx,by,bx+bw,by+bh]);text(lbl,fx,fy+16,'#ffe17d');}
+      c.font='900 10px '+V93_FONT;c.textAlign='center';c.textBaseline='alphabetic';
+      const w=c.measureText(lbl).width+4,bx=fx-w/2,by=fy+6;
+      const r=[bx,by,bx+w,by+12];
+      if(!hitRect(r)){
+        placed.push(r);
+        c.save();c.lineWidth=2.8;c.strokeStyle='#2a190a';c.strokeText(lbl,fx,fy+16);c.fillStyle='#ffe17d';c.fillText(lbl,fx,fy+16);c.restore();
+      }
     }
   });
-  const mx=X(me.pos[0])+(me.path.length?0:11),my=Y(me.pos[1])-(me.path.length?0:5);
-  if(shipPulse>Date.now()){const r=20+((Date.now()/35)%20);c.strokeStyle='#ffe14d';c.lineWidth=3;c.beginPath();c.arc(mx,my,r,0,7);c.stroke()}
-  if(destPulse>Date.now()&&destPortIdx!=null&&PORTS[destPortIdx]){const dp=P(destPortIdx),dx=X(dp[0]),dy=Y(dp[1]);const r=18+((Date.now()/30)%22);c.strokeStyle='#00e5ff';c.lineWidth=3.5;c.beginPath();c.arc(dx,dy,r,0,7);c.stroke();c.fillStyle='#00e5ff';c.font='bold 12px sans-serif';c.fillText('📍 목적지',dx+12,dy-10)}
-  boat(mx,my,'player',me.dir||1,'★ 내 배','#ffe46b',S.ship);
-  if(moveMarker&&me.path.length){const tx=X(moveMarker[0]),ty=Y(moveMarker[1]);c.save();c.strokeStyle='#7fe8ff';c.lineWidth=2;c.setLineDash([5,4]);c.beginPath();c.arc(tx,ty,9+Math.sin(Date.now()/180)*2,0,7);c.stroke();c.setLineDash([]);c.beginPath();c.moveTo(tx-5,ty);c.lineTo(tx+5,ty);c.moveTo(tx,ty-5);c.lineTo(tx,ty+5);c.stroke();c.restore();}
+  // ---- 배들 ----
+  const boat=(x,y,kind,dir,label,lcol,shipIdx,fsz)=>{
+    const sw=Math.round(Math.max(15,Math.min(26,11+Z*0.55)))+(kind==='player'?4:0);
+    if(x<-sw*2||x>W+sw*2||y<-sw*2||y>H+sw*2)return;
+    drawShipShape(c,x,y+3,shipIdx,{kind,dir:dir||1,size:sw});
+    if(label){
+      const f2=fsz||Math.max(10.5,Math.min(14,8.5+Z*0.3));
+      c.font='900 '+f2.toFixed(1)+'px '+V93_FONT;c.textAlign='center';c.textBaseline='alphabetic';
+      c.save();c.lineWidth=Math.max(3,f2*0.28);c.strokeStyle='#26170a';c.lineJoin='round';
+      c.strokeText(label,x,y-Math.round(sw*1.05)-4);c.fillStyle=lcol||'#fff';c.fillText(label,x,y-Math.round(sw*1.05)-4);c.restore();
+    }
+  };
+  npcs.forEach(n=>boat(X(n.pos[0]),Y(n.pos[1]),n.pirate?'pirate':'merchant',n.dir||1,Z>5?(n.legend!=null?`☠전설 Lv.${n.lv||1}`:n.pirate?`☠ Lv.${n.lv||1}`:`Lv.${n.lv||1}`):'',n.pirate?'#ff9d8f':'#d6ecff',n.shipIdx!=null?n.shipIdx:(n.pirate?10:20),Math.max(9,Math.min(11.5,7+Z*0.22))));
+
+  // 3) 라벨 — 굵은 흰 글자 + 진한 갈색 외곽선, 겹침 자동 회피
+  const fs=Math.max(10,Math.min(16.5,7+Z*0.5));
+  const v93log={Z:+Z.toFixed(2),labels:[],icons:vis.length,fs:+fs.toFixed(1),skipped:[],route:v93RoutePts>1,routePts:v93RoutePts,cam:cam?cam.slice():null};
+  vis.forEach(i=>{
+    const p=PORTS[i],[x,y]=info[i],g=iconGeom[i];
+    const sc=pScore(i);
+    const isMain=(i===S.port||i===me.dest||i===storyTarget||i===clueTarget||i===destPortIdx);
+    const isCap=g.isCap;
+    const eligible=isMain||(Z>=3.5&&isCap)||(Z>=5.5&&sc>=80)||(Z>=8&&sc>=30)||Z>=11;
+    if(!eligible)return;
+    const locked=lv()<portReqLv(i);
+    const txt=locked?('🔒'+p[0]):p[0];
+    c.font='900 '+fs.toFixed(1)+'px '+V93_FONT;
+    const tw=c.measureText(txt).width+4,th=fs+3;
+    const cands=[
+      [x-tw/2,y+3,x+tw/2,y+3+th],
+      [x-tw/2,y+2-g.ih-th-1,x+tw/2,y+2-g.ih-1],
+      [x+g.iw*0.42+1,y+2-g.ih*0.62-th*0.3,x+g.iw*0.42+1+tw,y+2-g.ih*0.62+th*0.7],
+      [x-g.iw*0.42-1-tw,y+2-g.ih*0.62-th*0.3,x-g.iw*0.42-1,y+2-g.ih*0.62+th*0.7]
+    ];
+    let rc=null,ri=-1;
+    for(let k=0;k<cands.length;k++){
+      const r=cands[k];
+      if(r[0]<2||r[2]>W-2||r[1]<2||r[3]>H-2)continue;
+      if(!hitRect(r)){rc=r;ri=k;break}
+    }
+    if(!rc){if(!isMain){v93log.skipped.push(p[0]);return}rc=cands[0];ri=0}
+    placed.push(rc);
+    const cx=(rc[0]+rc[2])/2,baseY=(rc[1]+rc[3])/2+fs*0.345;
+    const col=i===S.port?'#ffe169':i===me.dest?'#a8f0b0':locked?'#e6dcc2':'#ffffff';
+    c.save();
+    c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=2.2;c.shadowOffsetY=1;
+    c.lineWidth=Math.max(2.6,fs*0.30);c.strokeStyle='#2a190a';c.lineJoin='round';c.miterLimit=2;
+    c.strokeText(txt,cx,baseY);
+    c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetY=0;
+    c.fillStyle=col;c.fillText(txt,cx,baseY);
+    c.restore();
+    v93log.labels.push({n:p[0],slot:ri,rect:rc.map(v=>Math.round(v*10)/10)});
+  });
+
+  const atPortShip=(!me.path.length&&far(me.pos,P(S.port))<=1&&iconGeom[S.port]&&Math.abs(iconGeom[S.port].x-X(me.pos[0]))<W);
+  const spg=atPortShip?iconGeom[S.port]:null;
+  const mx=spg?spg.x+spg.iw*0.60:X(me.pos[0])+(me.path.length?0:11),my=spg?spg.y+1:Y(me.pos[1])-(me.path.length?0:5);
+  if(shipPulse>now){const r=20+((now/35)%20);c.strokeStyle='#ffe14d';c.lineWidth=3;c.beginPath();c.arc(mx,my,r,0,7);c.stroke()}
+  if(destPulse>now&&destPortIdx!=null&&PORTS[destPortIdx]){const dp=P(destPortIdx),dx=X(dp[0]),dy=Y(dp[1]);const r=20+((now/30)%22);c.strokeStyle='#00e5ff';c.lineWidth=3.5;c.beginPath();c.arc(dx,dy,r,0,7);c.stroke();c.fillStyle='#00e5ff';c.font='900 12px '+V93_FONT;c.fillText('📍 목적지',dx+12,dy-14)}
+  boat(mx,my,'player',me.dir||1,atPortShip?'':'★ 내 배','#ffe46b',S.ship,Math.max(11,Math.min(14.5,9+Z*0.3)));
+  if(moveMarker&&me.path.length){const tx=X(moveMarker[0]),ty=Y(moveMarker[1]);c.save();c.strokeStyle='#7fe8ff';c.lineWidth=2;c.setLineDash([5,4]);c.beginPath();c.arc(tx,ty,9+Math.sin(now/180)*2,0,7);c.stroke();c.setLineDash([]);c.beginPath();c.moveTo(tx-5,ty);c.lineTo(tx+5,ty);c.moveTo(tx,ty-5);c.lineTo(tx,ty+5);c.stroke();c.restore();}
+  c.restore();
+  try{window.__v93last=v93log}catch(e){}
   renderHud();updateScene();
 }
+
 function updateScene(){
   const ps=$('portscene');if(!ps)return;
   const atPort=(typeof S!=='undefined'&&S&&me&&!B&&!timer&&far(me.pos,P(S.port))<=1);
@@ -2214,7 +2567,7 @@ function take(){
 function bdraw(){
   const c=cv().getContext('2d');
   const now=Date.now();
-  c.save();
+  c.save();c.setTransform(MAPS,0,0,MAPS,0,0);
   c.fillStyle='#1c0c0e';c.fillRect(0,0,360,400);
   const shk=(B.shake&&now<B.shake)?Math.min(3,(B.shake-now)/70):0;
   if(shk)c.translate((Math.random()*2-1)*shk,(Math.random()*2-1)*shk);
@@ -2687,7 +3040,7 @@ function info(back, tab){
     btns.push(['📜 발견물 보고',()=>sponsorView()]);
   }else{
     html+=`<div class="icard"><h3>🎯 직업 목표 (추가 보상)</h3><div class="goal-line">${goalSummaryHtml()}</div></div>`;
-    html+=`<div class="icard"><div class="istat"><span>버전 <b>v92</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
+    html+=`<div class="icard"><div class="istat"><span>버전 <b>v93</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
     btns.push(['🎒 가방·장비 장착',()=>equipView(()=>info(back,'etc'))]);
     if(nextClaimableGoal()>=0)btns.push([`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back,'etc'))]);
     btns.push((S.titleEndingSeen||S.admiralEnded||nobleTitle()==='대제독')?['👑 작위 엔딩 다시 보기',()=>openEnding('title',()=>info(back,'etc'))]:['👑 작위 엔딩 (대제독 달성 시)',()=>{},true]);
@@ -3454,7 +3807,7 @@ function activeDestPort(){
 function focusDest(){
   const idx=activeDestPort();
   if(idx==null){say('현재 진행 중인 조합 의뢰나 여급 단서가 없습니다.');return;}
-  destPortIdx=idx; cam=P(idx).slice(); if(Z<10)Z=10; destPulse=Date.now()+2600;
+  destPortIdx=idx; cam=P(idx).slice(); if(Z<15)Z=15; destPulse=Date.now()+2600;
   say(`📍 목적지: ${PORTS[idx][0]} 항구 위치로 이동했습니다.`);
   draw();
   let t=0;const iv=setInterval(()=>{t++;if(B||Date.now()>destPulse||t>32){clearInterval(iv);if(!B)draw();return}draw()},80);
@@ -3791,7 +4144,7 @@ function storyView(cutIdx){
     `진행 단계: <b>${st+1} / ${list.length}장</b><br>`+
     `다음 목적지: <b>${PORTS[cur.port][0]}</b> 항구${meetTag}<br>`+
     `<small>※ 지도 위 <b>📍 목적지</b> 버튼을 누르면 스토리 항구 위치가 바로 표시됩니다!</small><br>`,
-    [`📍 ${PORTS[cur.port][0]} 위치 보기`,()=>{destPortIdx=cur.port;cam=P(cur.port).slice();if(Z<10)Z=10;destPulse=Date.now()+2600;say(`📍 스토리 목적지: ${PORTS[cur.port][0]}`);draw();let t=0;const iv=setInterval(()=>{t++;if(B||Date.now()>destPulse||t>32){clearInterval(iv);if(!B)draw();return}draw()},80);town();}],
+    [`📍 ${PORTS[cur.port][0]} 위치 보기`,()=>{destPortIdx=cur.port;cam=P(cur.port).slice();if(Z<15)Z=15;destPulse=Date.now()+2600;say(`📍 스토리 목적지: ${PORTS[cur.port][0]}`);draw();let t=0;const iv=setInterval(()=>{t++;if(B||Date.now()>destPulse||t>32){clearInterval(iv);if(!B)draw();return}draw()},80);town();}],
     ['항구로',town]
   );
 }
@@ -4614,8 +4967,8 @@ function tavern(tab){
 
 function tap(x,y){
   if(B)return btap(x,y);if(busy)return;
-  const el=cv(),at=cam||me.pos,hit=p=>Math.hypot(wd(p[0]-at[0])*Z+el.width/2-x,(p[1]-at[1])*Z+el.height/2-y);
-  const nearPorts=PORTS.map((p,i)=>({i,d:hit(P(i))})).filter(o=>o.d<24).sort((a,b)=>a.d-b.d);
+  const el=cv(),at=cam||me.pos,hit=p=>Math.hypot(wd(p[0]-at[0])*Z+MAPW/2-x,(p[1]-at[1])*Z+MAPH/2-y);
+  const nearPorts=PORTS.map((p,i)=>({i,d:hit(P(i))})).filter(o=>o.d<27).sort((a,b)=>a.d-b.d);
   const n=npcs.find(n=>hit(n.pos)<18);
   const back=()=>timer?sailing():me.path.length||far(me.pos,P(S.port))>1?atSea():town();
   const fieldHits=DISCOVERIES.filter(d=>!discSet()[d[0]]&&isFieldDisc(d)).map(d=>({d,dist:hit(fieldPos(d))})).filter(o=>o.dist<20).sort((a,b)=>a.dist-b.dist);
@@ -4646,7 +4999,7 @@ function tap(x,y){
   // v84: 빈 바다를 터치하면 그 좌표로 기함이 바로 조타·이동 (육지·장애물은 바닷길로 안전 우회)
   if(typeof S!=='undefined'&&S&&S.ship>=0&&me&&!nearPorts.length){
     if(!ready(far(me.pos,P(S.port))>1))return;
-    const wp=[at[0]+(x-el.width/2)/Z, at[1]+(y-el.height/2)/Z];
+    const wp=[at[0]+(x-MAPW/2)/Z, at[1]+(y-MAPH/2)/Z];
     const cell=snapNear(wp,3);
     if(cell<0){say('바다 위를 터치하면 그곳으로 바로 조타합니다.');return;}
     const target=mid(cell);
@@ -4657,9 +5010,9 @@ function tap(x,y){
 function input(){
   const el=cv();let s,moved;
   el.onpointerdown=e=>{s=[e.clientX,e.clientY,...(cam||me.pos)];moved=false;el.setPointerCapture(e.pointerId)};
-  el.onpointermove=e=>{if(!s||B)return;const k=el.width/el.clientWidth,dx=(e.clientX-s[0])*k,dy=(e.clientY-s[1])*k;if(Math.hypot(dx,dy)>8){moved=true;cam=[(s[2]-dx/Z+360)%360,s[3]-dy/Z];draw()}};
-  el.onpointerup=e=>{if(s&&!moved){const r=el.getBoundingClientRect(),kx=el.width/r.width,ky=el.height/r.height;tap((e.clientX-r.left)*kx,(e.clientY-r.top)*ky)}s=null};
-  $('in').onclick=()=>{Z=Math.min(40,Z*1.4);draw()};$('out').onclick=()=>{Z=Math.max(2,Z/1.4);draw()};
+  el.onpointermove=e=>{if(!s||B)return;const k=MAPW/el.clientWidth,dx=(e.clientX-s[0])*k,dy=(e.clientY-s[1])*k;if(Math.hypot(dx,dy)>8){moved=true;cam=[(s[2]-dx/Z+360)%360,s[3]-dy/Z];draw()}};
+  el.onpointerup=e=>{if(s&&!moved){const r=el.getBoundingClientRect(),kx=MAPW/r.width,ky=MAPH/r.height;tap((e.clientX-r.left)*kx,(e.clientY-r.top)*ky)}s=null};
+  $('in').onclick=()=>{Z=Math.min(42,Z*1.35);draw()};$('out').onclick=()=>{Z=Math.max(1,Z/1.35);draw()};const v93AllBtn=$('all');if(v93AllBtn)v93AllBtn.onclick=()=>{Z=1;cam=[180,94];draw()};
 }
 // === v83: 저장 슬롯 (타이틀 '이어하기' 화면 + 게임 내 '💾 저장/불러오기') ===
 function readSlotData(){
@@ -4783,7 +5136,7 @@ document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.targe
   $('mine').onclick=()=>{
     if(B){say('전투 중에는 노란 돛이 내 기함입니다! 바다를 터치해 이동하세요.');return}
     if(!me||!S)return;
-    cam=null;if(Z<10)Z=10;shipPulse=Date.now()+1800;draw();
+    cam=null;if(Z<18)Z=18;shipPulse=Date.now()+1800;draw();
     say(`★ 내 배(${ship()[0]}) 위치로 이동했습니다.`);
     let t=0;const iv=setInterval(()=>{t++;if(B||Date.now()>shipPulse||t>25){clearInterval(iv);if(!B)draw();return}draw()},80);
   };
@@ -4909,7 +5262,7 @@ function playFanfare(kind){
 function updateSndBtns(){
   const t=muted?'🔇 음악 켜기':'🔊 음악 끄기';
   const b1=$('snd'),b2=$('intro-snd');
-  if(b1)b1.textContent=t;
+  if(b1){b1.textContent=muted?'🔇':'🔊';b1.title=t;b1.setAttribute('aria-label',t);}
   if(b2)b2.textContent=muted?'🔇 소리 켜기':'🔊 소리 끄기';
 }
 function desiredMode(){
