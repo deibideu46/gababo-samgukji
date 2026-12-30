@@ -313,33 +313,134 @@
     const rt = S && S.officers[id]; if (!rt) return false;
     return Core.isLord(id) && rt.lord && rt.lord !== S.playerFaction && Core.factionAlive(rt.lord);
   };
-  // 나머지 세력 장수 중 최고 책임자(능력치·충성·통솔 순) 승계
-  Core.pickSuccessor = function (fid) {
-    const pool = YG.OFFICER_IDS.filter(function (id) {
-      const r = S.officers[id], o = OFF[id];
-      return r && r.status === 'faction' && r.lord === fid && o.type === 'faction';
-    });
-    pool.sort(function (a, b) {
-      const A = OFF[a], B = OFF[b];
-      return (B.lead * 1.2 + B.int + B.war * 0.6 + B.loy * 0.1) - (A.lead * 1.2 + A.int + A.war * 0.6 + A.loy * 0.1);
-    });
-    return pool[0] || null;
+  // ---------- v4.6: 군주 후계자 — 혈연·직계 vs 능력치 최고, 상황 맞춤 랜덤 승계 ----------
+  //  군주 id → 후계 우선순위(직계 아들 → 형제·종친·측근 → 최측근). 생존·소속·시나리오 적격 장수만 실제 후보로 남는다.
+  //  실제 게임 DB(YG.OFFICERS)에 존재하는 id만 사용한다. (selfTest가 전수 검사)
+  Core.SUCCESSOR_KIN = {
+    // 조조 — 아들(조비·조창·조식·조앙·조예) → 형제·종친(하후돈·하후연·조인·조홍·조순·조휴·하후상·하후패)
+    caocao: ['caopi', 'caozhang', 'caozhi', 'caoang', 'caorui', 'xiahoudun', 'xiahouyuan', 'caoren', 'caohong', 'caochun', 'caoxiu', 'xiahoushang', 'xiahouba'],
+    // 조비 — 아들 조예 → 이복 형제 조창·조식 → 종친(조진·조휴·조홍·조인)
+    caopi: ['caorui', 'caozhang', 'caozhi', 'caozhen', 'caoxiu', 'caohong', 'caoren'],
+    // 손견 — 아들 손책·손권·손익 → 조카·족친(손유·손교·손소·손환)
+    sunjian: ['sunce', 'sunquan', 'sunyi', 'sunyu', 'sunjiao', 'sunshao', 'sunhuan'],
+    // 손책 — 아우 손권 → 손익 → 족친
+    sunce: ['sunquan', 'sunyi', 'sunyu', 'sunjiao', 'sunshao', 'sunhuan'],
+    // 손권 — 아우 손익·손유·손교 → 족친 손소·손환 (손량·손등은 게임 DB에 없음)
+    sunquan: ['sunyi', 'sunyu', 'sunjiao', 'sunshao', 'sunhuan'],
+    // 유비 — 아들 유선 → 양자 유봉 → 의형제 관우·장비
+    liubei: ['liushan', 'liufeng', 'guanyu', 'zhangfei'],
+    // 원소 — 아들 원담·원상·원희 → 생질 고간
+    yuanshao: ['yuantan', 'yuanshang', 'yuanxi', 'gaogan'],
+    // 원술 — 일족 원윤
+    yuanshu: ['yuanyin'],
+    // 유표 — 아들 유기·유종 → 조카 유현
+    liubiao: ['liuqi', 'liucong', 'liuxian'],
+    // 마등 — 아들 마초·마철·마휴 → 조카 마대(데이터상 유비군이라 후보 필터에서 자동 제외)
+    mateng: ['machao', 'matie', 'maxiu', 'madai'],
+    // 공손찬 — 아우 공손월 → 일족 공손속·공손범 → 요동 공손씨(공손강·공손연·공손공)
+    gongsunzan: ['gongsunyue', 'gongsunxu', 'gongsunfan', 'gongsunkang', 'gongsunyeon', 'gongsungong'],
+    gongsundu: ['gongsunkang', 'gongsunyeon', 'gongsungong'],
+    gongsunkang: ['gongsunyeon', 'gongsungong'],
+    gongsunyeon: ['gongsungong'],
+    // 장로 — 아우 장위
+    zhanglu: ['zhangwei'],
+    // 사섭 — 아들 사휘 → 아우 사일·사무·사이·사유 → 조카 사광
+    shixie: ['shihui', 'shiyi', 'shiwu', 'shier', 'shiyou', 'shiguang'],
+    // 동탁 — 아우 동민·사위 우보·이유 → 측근 이각·곽사·화웅·여포·장료·번조·장제
+    dongzhuo: ['dongmin', 'niufu', 'liru', 'lijue', 'guosi', 'huaxiong', 'lvbu', 'zhangliao', 'fanchou', 'zhangji'],
+    // 이각 — 서량 동료 곽사·번조·장제
+    lijue: ['guosi', 'fanchou', 'zhangji'],
+    // 여포 — 심복 진궁·고순·장료 → 후성·송헌·성렴·위속·조성·화웅
+    lvbu: ['chengong', 'gaoshun', 'zhangliao', 'houcheng', 'songxian', 'chenglian', 'weixu', 'caoxing', 'huaxiong'],
+    // 유장 — 처남 오의 → 일족 유괴 (아버지 유언은 194년 이후 사망)
+    liuzhang: ['wuyi', 'liugui', 'liuyan'],
+    // 유언 — 아들 유장 → 일족 유괴·오의
+    liuyan: ['liuzhang', 'liugui', 'wuyi'],
+    // 장수(張繡) — 숙부 장제
+    zhangxiu: ['zhangji'],
+    // 장각 — 아우 장보·장량 (게임에서는 산적 두목)
+    zhangjue: ['zhangbao2', 'zhangliang']
   };
-  // 군주 처형 → 후계자 승계
-  Core.executeLord = function (id) {
+  Core.successorScore = function (id) {
+    const o = OFF[id]; if (!o) return -1;
+    return o.lead * 1.2 + o.int + o.war * 0.6 + o.loy * 0.1;
+  };
+  // 후계 후보군: 살아 있고(status==='faction') 이 세력 소속(lord===fid) · 세력 장수(type==='faction') · 시나리오 적격 · 전 군주 제외
+  Core.successorPool = function (fid, lordId) {
+    if (!S || !fid) return [];
+    return YG.OFFICER_IDS.filter(function (id) {
+      const r = S.officers[id], o = OFF[id];
+      return r && o && r.status === 'faction' && r.lord === fid && o.type === 'faction' && id !== lordId && Core.isOfficerEligibleInScenario(id);
+    });
+  };
+  // 상황 맞춤 혈연·직계 승계 확률(40~65%) — 위기(성 1~2곳)·혈연 후보 능력/충성 낮음 → 실력 추대↑, 대세력(성 5곳+)·충성 높음 → 혈연↑
+  Core.successionKinChance = function (fid, kinId, bestId) {
+    let p = 0.55;
+    const castles = (S && fid) ? Core.castlesOf(fid).length : 0;
+    if (castles >= 5) p += 0.08; else if (castles <= 2) p -= 0.10;
+    const ks = Core.successorScore(kinId), bs = Core.successorScore(bestId);
+    if (bs > 0 && ks < bs * 0.80) p -= 0.05;
+    const loy = OFF[kinId] ? OFF[kinId].loy : 0;
+    if (loy >= 85) p += 0.02; else if (loy < 50) p -= 0.05;
+    return Math.round(Core.clamp(p, 0.40, 0.65) * 100) / 100;
+  };
+  // v4.6 — 후계자 + 승계 사유. opts.lordId(처형된 전 군주, 기본 S.lords[fid]) · opts.roll(0~1 고정 난수, 테스트용)
+  Core.pickSuccessorWithReason = function (fid, opts) {
+    opts = opts || {};
+    const lordId = opts.lordId || (S && S.lords && S.lords[fid]) || (YG.FACTIONS[fid] ? YG.FACTIONS[fid].lord : null);
+    const oldName = (lordId && OFF[lordId]) ? OFF[lordId].name : '';
+    const pool = Core.successorPool(fid, lordId);
+    if (!pool.length) return { id: null, reason: 'none', label: '', detail: '', hadKin: false, kinId: null, bestId: null, chance: null, roll: null };
+    const order = {}; YG.OFFICER_IDS.forEach(function (id, ix) { order[id] = ix; });
+    pool.sort(function (a, b) { return (Core.successorScore(b) - Core.successorScore(a)) || (order[a] - order[b]); });
+    const statBest = pool[0];
+    const kinList = Core.SUCCESSOR_KIN[lordId] || [];
+    const kinPool = pool.filter(function (id) { return kinList.indexOf(id) >= 0; })
+      .sort(function (a, b) { return kinList.indexOf(a) - kinList.indexOf(b); });
+    // 혈연·직계 후보 없음 → 능력치 최고 추대
+    if (!kinPool.length) {
+      return { id: statBest, reason: 'merit', label: '능력치 추대 승계', detail: '혈연·직계 후보가 없어 세력 내 능력치 1위로 추대', hadKin: false, kinId: null, bestId: statBest, chance: null, roll: null };
+    }
+    const kinPick = kinPool[0];
+    // 혈연·직계 후보가 곧 능력치 1위 → 이견 없이 승계
+    if (kinPick === statBest) {
+      return { id: kinPick, reason: 'both', label: '직계·최고 능력치 승계', detail: '혈연·직계이자 세력 내 능력치 1위 — 이견 없이 승계', hadKin: true, kinId: kinPick, bestId: statBest, chance: null, roll: null };
+    }
+    // 상황 맞춤 가중 랜덤: 혈연·직계 승계 vs 실력 추대 승계
+    const chance = Core.successionKinChance(fid, kinPick, statBest);
+    const roll = (typeof opts.roll === 'number' && isFinite(opts.roll)) ? opts.roll : Math.random();
+    if (roll < chance) {
+      return { id: kinPick, reason: 'bloodline', label: '혈연·직계 승계', detail: oldName + '의 혈연·직계 후보 1순위로 승계', hadKin: true, kinId: kinPick, bestId: statBest, chance: chance, roll: roll };
+    }
+    return { id: statBest, reason: 'merit', label: '실력 추대 승계', detail: '혈연·직계 후보(' + OFF[kinPick].name + ')를 제치고 세력 내 능력치 1위로 추대', hadKin: true, kinId: kinPick, bestId: statBest, chance: chance, roll: roll };
+  };
+  // 하위 호환: id만 반환
+  Core.pickSuccessor = function (fid, opts) {
+    return Core.pickSuccessorWithReason(fid, opts).id;
+  };
+  // 군주 처형 → 후계자 승계 (v4.6: 혈연·직계 vs 능력치 최고 상황 맞춤 랜덤 · 사유 반환)
+  Core.executeLord = function (id, opts) {
     const rt = S.officers[id]; if (!rt) return { ok: false };
     const fid = rt.lord, name = OFF[id].name;
+    const prevFactionName = fid ? Core.factionName(fid) : '';
     rt.status = 'dead'; rt.lord = null; rt.castle = null; rt.cityId = null; rt.capturedBy = null;
-    const succ = Core.factionAlive(fid) ? Core.pickSuccessor(fid) : null;
+    const res = Core.factionAlive(fid) ? Core.pickSuccessorWithReason(fid, Object.assign({ lordId: id }, opts || {})) : { id: null, reason: 'none' };
+    const succ = res.id;
     if (succ) {
       S.lords[fid] = succ;
       const nid = OFF[succ].name;
-      Core.addLog(S, name + ' 처형! ' + YG.FACTIONS[fid].name + '의 새 군주로 ' + nid + '이(가) 오른다.', 'bad');
-      return { ok: true, faction: fid, successor: succ, successorName: nid, factionName: YG.FACTIONS[fid].name };
+      const phrase = res.reason === 'bloodline' ? '혈연·직계 승계로' : (res.reason === 'merit' ? (res.hadKin ? '실력 추대로' : '능력치 추대로') : (res.reason === 'both' ? '직계·최고 능력치 승계로' : '승계로'));
+      Core.addLog(S, name + ' 처형! ' + phrase + ' ' + nid + '이(가) ' + prevFactionName + '의 새 군주로 오른다.', 'bad');
+      return {
+        ok: true, faction: fid, successor: succ, successorName: nid,
+        factionName: YG.FACTIONS[fid].name, prevFactionName: prevFactionName, newFactionName: Core.factionName(fid),
+        executedName: name, successionReason: res.reason, successionLabel: res.label, reasonDetail: res.detail,
+        successionChance: res.chance, successionRoll: res.roll, kinCandidate: res.kinId || null
+      };
     }
     if (fid) S.lords[fid] = null;
-    Core.addLog(S, name + '을(를) 처형했다. ' + (fid ? YG.FACTIONS[fid].name + '에 남은 자가 없다.' : ''), 'bad');
-    return { ok: true, faction: fid, successor: null };
+    Core.addLog(S, name + '을(를) 처형했다. ' + (fid ? prevFactionName + '에 남은 자가 없다.' : ''), 'bad');
+    return { ok: true, faction: fid, successor: null, executedName: name, successionReason: 'none', successionLabel: '', reasonDetail: '' };
   };
   Core.jailList = function () {
     if (!S) return [];
@@ -944,13 +1045,13 @@
     Core.addLog(S, OFF[id].name + '의 설득에 다시 실패했다. 감옥에서 달이 지날수록 확률이 오른다.', 'bad');
     return { ok: true, joined: false, name: OFF[id].name, chance: ch };
   };
-  // 석방/처형 — 군주면 후계자 승계 결과를 돌려준다
-  Core.freePrisoner = function (id, how) {
+  // 석방/처형 — 군주면 후계자 승계 결과를 돌려준다 (v4.6: opts.roll 등 승계 옵션 전달)
+  Core.freePrisoner = function (id, how, opts) {
     const rt = S.officers[id];
     const name = OFF[id].name;
     if (how === 'execute') {
       if (Core.isLordCaptive(id) || (Core.isLord(id) && rt.lord && Core.factionAlive(rt.lord))) {
-        return Object.assign({ name: name, executed: true }, Core.executeLord(id));
+        return Object.assign({ name: name, executed: true }, Core.executeLord(id, opts));
       }
       rt.status = 'dead'; rt.lord = null; rt.castle = null; rt.cityId = null; rt.jailMonths = 0; rt.jailStart = -1;
       Core.addLog(S, name + '을(를) 처형했다.', 'bad');
@@ -2393,7 +2494,7 @@
       ok(detourMaps.length >= 3, 'v3.5 굽이진 우회로: 대각선 최단경로보다 더 돌아가는 전장 ' + detourMaps.length + '곳 (' + detourMaps.join(',') + ')');
       const midBad = diag.filter(function (k) { const a = V3.audit(k); return a.mid_obs < 4; });
       ok(midBad.length === 0, 'v3.5 대각선 20개 전장 모두 중앙(열 8~15·행 5~9)에 장애물 4칸 이상 (우회 강제)');
-      ok(V3.version === '4.5' && YG.VERSION === 'v4.5', 'v4.5 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
+      ok(V3.version === '4.6' && YG.VERSION === 'v4.6', 'v4.6 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
     }
     {
       const added = YG.V35_ADDED || [];
@@ -3304,6 +3405,175 @@
       ok(keepPlayers.split(',').every(function (id) { return S.officers[id] && S.officers[id].status === 'player'; }) && YG.OFFICER_IDS.every(function (id) { return !!S.officers[id]; }),
         'v4.5 ⑤ v4.2 저장의 아군 장수 ' + keepPlayers.split(',').length + '명 전원 보존 + 신규 77명 보충 → 장수 ' + YG.OFFICER_IDS.length + '명 전부 존재');
       ok(S.lords.sunquan === 'sunce' && Core.factionName('sunquan') === '손책군', 'v4.5 ⑤ v4.2 194년 저장의 낡은 군주(손권)를 역사 군주 손책으로 이행 (' + Core.factionName('sunquan') + ')');
+    }
+    // ================= v4.6: 군주 후계자 — 혈연·직계 vs 능력치 최고 상황 맞춤 랜덤 승계 =================
+    {
+      // ① 매핑 테이블 전수 검사 — 모든 군주 키·후보 id가 실제 YG.OFFICERS에 존재, 중복·자기참조 없음
+      const KIN = Core.SUCCESSOR_KIN;
+      const kinIds = Object.keys(KIN);
+      const badKin = [], dupKin = [];
+      kinIds.forEach(function (lord) {
+        if (!OFF[lord] || YG.OFFICER_IDS.indexOf(lord) < 0) badKin.push('lord:' + lord);
+        const seen = {};
+        (KIN[lord] || []).forEach(function (id) {
+          if (!OFF[id] || YG.OFFICER_IDS.indexOf(id) < 0) badKin.push(lord + '→' + id);
+          if (id === lord) badKin.push('self:' + lord);
+          if (seen[id]) dupKin.push(lord + '→' + id);
+          seen[id] = true;
+          if (OFF[id] && OFF[lord] && OFF[lord].type === 'faction' && OFF[id].type !== 'faction') badKin.push('type:' + lord + '→' + id);
+        });
+      });
+      ok(badKin.length === 0, 'v4.6 ① 혈연·직계 매핑 테이블 — 군주 ' + kinIds.length + '명 · 후보 ' + kinIds.reduce(function (n, k) { return n + KIN[k].length; }, 0) + '건 전원 YG.OFFICERS에 존재(세력 장수)·자기참조 0', badKin.slice(0, 6).join(','));
+      ok(dupKin.length === 0, 'v4.6 ① 매핑 테이블 후보 중복 0건', dupKin.slice(0, 6).join(','));
+      const mustHave = ['caocao', 'caopi', 'sunjian', 'sunce', 'sunquan', 'liubei', 'yuanshao', 'yuanshu', 'liubiao', 'mateng', 'gongsunzan', 'zhanglu', 'shixie', 'dongzhuo', 'lijue', 'lvbu', 'liuzhang', 'liuyan'];
+      const missingKin = mustHave.filter(function (k) { return !KIN[k] || !KIN[k].length; });
+      ok(missingKin.length === 0, 'v4.6 ① 주요 세력 군주 매핑 누락 0 (' + mustHave.length + '명: 조조·조비·손견·손책·손권·유비·원소·원술·유표·마등·공손찬·장로·사섭·동탁·이각·여포·유장·유언)', missingKin.join(','));
+
+      // ② 혈연·직계 후보 있음 & 능력치 1위와 다름 — 194 조조군: roll 0 → 혈연(조앙), roll 0.99 → 실력(하후돈)
+      Core.newGame('194', 'liubei');
+      const pool194 = Core.successorPool('caocao', 'caocao');
+      const expectKin194 = pool194.filter(function (id) { return (KIN.caocao || []).indexOf(id) >= 0; }).sort(function (a, b) { return KIN.caocao.indexOf(a) - KIN.caocao.indexOf(b); })[0];
+      const expectBest194 = pool194.slice().sort(function (a, b) { return Core.successorScore(b) - Core.successorScore(a); })[0];
+      ok(expectKin194 === 'caoang' && expectBest194 === 'xiahoudun', 'v4.6 ② 194년 조조군 후보 — 혈연 1순위 ' + (OFF[expectKin194] ? OFF[expectKin194].name : '?') + ' · 능력치 1위 ' + (OFF[expectBest194] ? OFF[expectBest194].name : '?') + ' (서로 다름)');
+      const r0 = Core.executeLord('caocao', { roll: 0 });
+      ok(r0.ok && r0.successor === 'caoang' && r0.successionReason === 'bloodline' && r0.successionLabel === '혈연·직계 승계' && S.lords.caocao === 'caoang' && S.officers.caocao.status === 'dead' && !!r0.reasonDetail && !!r0.prevFactionName,
+        'v4.6 ② 194년 조조 처형 roll=0 → 혈연·직계 승계: ' + r0.successorName + ' (' + r0.successionLabel + ' · ' + r0.reasonDetail + ') · S.lords 갱신');
+      ok(S.log[0].text.indexOf('혈연·직계 승계로') >= 0 && S.log[0].text.indexOf(r0.successorName) >= 0, 'v4.6 ② 로그에 승계 사유 기록 「' + S.log[0].text + '」');
+      Core.newGame('194', 'liubei');
+      const r1 = Core.executeLord('caocao', { roll: 0.99 });
+      ok(r1.ok && r1.successor === 'xiahoudun' && r1.successionReason === 'merit' && r1.successionLabel === '실력 추대 승계' && S.lords.caocao === 'xiahoudun' && S.officers.xiahoudun.status === 'faction',
+        'v4.6 ② 194년 조조 처형 roll=0.99 → 실력 추대 승계: ' + r1.successorName + ' (' + r1.successionLabel + ' · ' + r1.reasonDetail + ') · S.lords 갱신');
+      ok(S.log[0].text.indexOf('실력 추대로') >= 0, 'v4.6 ② 로그에 실력 추대 사유 기록 「' + S.log[0].text + '」');
+
+      // ③ 경계값: roll < chance면 혈연, roll = chance면 실력 (194 조조군 확률 실측)
+      Core.newGame('194', 'liubei');
+      const ch194 = Core.successionKinChance('caocao', 'caoang', 'xiahoudun');
+      ok(ch194 >= 0.40 && ch194 <= 0.65, 'v4.6 ③ 상황 보정 혈연 승계 확률 40~65% 범위 (194 조조군 ' + Math.round(ch194 * 100) + '%, 성 ' + Core.castlesOf('caocao').length + '곳)');
+      const rb = Core.executeLord('caocao', { roll: ch194 - 0.0001 });
+      ok(rb.successor === 'caoang' && rb.successionReason === 'bloodline', 'v4.6 ③ roll=확률-0.0001 → 혈연 승계 (' + rb.successorName + ')');
+      Core.newGame('194', 'liubei');
+      const re = Core.executeLord('caocao', { roll: ch194 });
+      ok(re.successor === 'xiahoudun' && re.successionReason === 'merit', 'v4.6 ③ roll=확률 → 실력 추대 승계 (' + re.successorName + ')');
+
+      // ④ 손책군(200)·유표군(194)에서도 roll에 따라 두 결과 모두 발생
+      Core.newGame('200', 'liubei');
+      const sb = Core.executeLord('sunce', { roll: 0 });
+      const sbLord = S.lords.sunquan;
+      Core.newGame('200', 'liubei');
+      const sm = Core.executeLord('sunce', { roll: 0.99 });
+      ok(sb.successor === 'sunquan' && sb.successionReason === 'bloodline' && sm.successor === 'zhouyu' && sm.successionReason === 'merit' && sbLord === 'sunquan' && S.lords.sunquan === 'zhouyu',
+        'v4.6 ④ 200년 손책 처형 — roll=0 혈연 ' + sb.successorName + ' / roll=0.99 실력 ' + sm.successorName + ' 둘 다 발생 · S.lords 갱신');
+      Core.newGame('194', 'liubei');
+      const lb = Core.executeLord('liubiao', { roll: 0 });
+      Core.newGame('194', 'liubei');
+      const lm = Core.executeLord('liubiao', { roll: 0.99 });
+      ok(lb.successor === 'liuqi' && lb.successionReason === 'bloodline' && lm.successor === 'wenpin' && lm.successionReason === 'merit',
+        'v4.6 ④ 194년 유표 처형 — roll=0 혈연 ' + lb.successorName + ' / roll=0.99 실력 ' + lm.successorName + ' 둘 다 발생');
+
+      // ⑤ 혈연 후보 == 능력치 1위 → both (190년 손견군 → 손책)
+      Core.newGame('190', 'liubei');
+      const bothR = Core.executeLord('sunjian', { roll: 0.99 });
+      ok(bothR.successor === 'sunce' && bothR.successionReason === 'both' && bothR.successionLabel === '직계·최고 능력치 승계' && bothR.successionChance === null,
+        'v4.6 ⑤ 190년 손견 처형 → 손책은 혈연·직계이자 능력치 1위: ' + bothR.successionLabel + ' (' + bothR.reasonDetail + ')');
+
+      // ⑥ 혈연·직계 후보가 없는 세력 → 능력치 최고 장수 (184년 손견군 → 정보 · 190년 마등군 → 방덕)
+      Core.newGame('184', 'liubei');
+      const noKinPool = Core.successorPool('sunquan', 'sunjian').filter(function (id) { return (KIN.sunjian || []).indexOf(id) >= 0; });
+      const meritNoKin = Core.executeLord('sunjian', { roll: 0 });
+      ok(noKinPool.length === 0 && meritNoKin.successor === 'chengpu' && meritNoKin.successionReason === 'merit' && meritNoKin.successionLabel === '능력치 추대 승계' && meritNoKin.successionChance === null,
+        'v4.6 ⑥ 184년 손견군 — 혈연·직계 후보 0명(손책·손권 등 미출생) → 능력치 1위 정보 승계 (' + meritNoKin.successionLabel + ')');
+      Core.newGame('190', 'liubei');
+      const meritMateng = Core.executeLord('mateng', { roll: 0 });
+      ok(meritMateng.successor === 'pangde' && meritMateng.successionReason === 'merit' && meritMateng.successionLabel === '능력치 추대 승계',
+        'v4.6 ⑥ 190년 마등군 — 혈연·직계 후보 0명 → 능력치 1위 방덕 승계 (' + meritMateng.successionLabel + ')');
+      Core.newGame('194', 'liubei');
+      const meritSunce194 = Core.executeLord('sunce', { roll: 0 });
+      ok(meritSunce194.successor === 'zhouyu' && meritSunce194.successionReason === 'merit' && meritSunce194.successionLabel === '능력치 추대 승계',
+        'v4.6 ⑥ 194년 손책군 — 손권(182년생) 미출사로 혈연·직계 후보 0명 → 능력치 1위 주유 승계');
+
+      // ⑦ 처형된 전 군주는 다시 후보에 잡히지 않음 (자기 자신 제외 · 사망)
+      Core.newGame('194', 'liubei');
+      const oldLordTop = S.lords.yuanshao;   // 194 원소=세력 능력치 1위(238.3)
+      const yr0 = Core.executeLord('yuanshao', { roll: 0 });
+      const again = Core.pickSuccessorWithReason('yuanshao', { lordId: oldLordTop, roll: 0 });
+      ok(yr0.successor && yr0.successor !== oldLordTop && S.officers[oldLordTop].status === 'dead' && Core.successorPool('yuanshao', oldLordTop).indexOf(oldLordTop) < 0 && again.id !== oldLordTop,
+        'v4.6 ⑦ 194년 원소(세력 능력치 1위) 처형 후에도 후보에서 제외 — 새 군주 ' + yr0.successorName + ', 처형 전 군주 재선출 0');
+      const lp = Core.pickSuccessorWithReason('yuanshao', { lordId: 'yuanshao', roll: 0 }).id;
+      ok(lp && lp !== 'yuanshao', 'v4.6 ⑦ pickSuccessorWithReason(lordId=전 군주)도 전 군주를 반환하지 않음 (' + (OFF[lp] ? OFF[lp].name : '?') + ')');
+
+      // ⑧ 하위 호환 pickSuccessor(fid) → id 반환 · roll 미지정 시 확률 분포(200회 중 혈연·실력 둘 다)
+      Core.newGame('194', 'liubei');
+      const legacyId = Core.pickSuccessor('caocao');
+      ok(typeof legacyId === 'string' && (legacyId === 'caoang' || legacyId === 'xiahoudun') && legacyId !== 'caocao', 'v4.6 ⑧ 하위 호환 pickSuccessor(fid) → id만 반환 (' + (OFF[legacyId] ? OFF[legacyId].name : String(legacyId)) + ')');
+      let cntB = 0, cntM = 0;
+      for (let i = 0; i < 200; i++) {
+        Core.newGame('194', 'liubei');
+        const rr = Core.executeLord('caocao', {});
+        if (rr.successionReason === 'bloodline') cntB++; else if (rr.successionReason === 'merit') cntM++;
+      }
+      ok(cntB > 30 && cntM > 30 && cntB + cntM === 200, 'v4.6 ⑧ roll 미지정(실난수) 200회 — 혈연 ' + cntB + '회 / 실력 ' + cntM + '회 (설정 확률 ' + Math.round(ch194 * 100) + '%)');
+
+      // ⑨ 상황 보정: 위기(성 1~2곳)는 실력 추대↑, 대세력(성 5곳+)·충성 높은 혈연은 혈연↑, 능력이 80% 미만인 혈연 후보는 확률↓ (0.40~0.65)
+      Core.newGame('194', 'lvbu');     // 여포군 성1 · 진궁(221.4) vs 장료(251.6)
+      const chCrisis = Core.successionKinChance('lvbu', 'chengong', 'zhangliao');
+      const cLvbu = Core.castlesOf('lvbu').length;
+      Core.newGame('220', 'liubei');    // 조비군 성22 · 조예(223) vs 등애(255.2)
+      const chBig = Core.successionKinChance('caocao', 'caorui', 'dengai');
+      const cCao = Core.castlesOf('caocao').length;
+      Core.newGame('220', 'caocao');    // 유비군 성5 · 유선(120.8) vs 조운(252.3) — 능력 80% 미만 패널티
+      const chWeak = Core.successionKinChance('liubei', 'liushan', 'zhaoyun');
+      const cLiu = Core.castlesOf('liubei').length;
+      ok(cLvbu <= 2 && chCrisis <= 0.45 && cCao >= 5 && chBig >= 0.65 && chBig > chCrisis && chWeak >= 0.40 && chWeak <= 0.58 && chWeak < chBig && cLiu >= 5,
+        'v4.6 ⑨ 상황 보정 — 위기 여포군(성 ' + cLvbu + '곳) ' + Math.round(chCrisis * 100) + '% < 대세력 조비군(성 ' + cCao + '곳) ' + Math.round(chBig * 100) + '% · 약한 혈연 유선(유비군 성 ' + cLiu + '곳) ' + Math.round(chWeak * 100) + '%');
+
+      // ⑩ 전 시나리오 × 전 세력 전수 — roll 0 / 0.999로 처형해도 반드시 후계자 승계·S.lords 갱신·처형 전 군주 제외
+      const succBad = [];
+      let succCases = 0, kinCases = 0, meritCases = 0, bothCases = 0, noneKinCases = 0;
+      YG.SCENARIOS.forEach(function (sc) {
+        const owners = [];
+        YG.CASTLES.forEach(function (c) { const f = sc.owner[c.id]; if (f && owners.indexOf(f) < 0) owners.push(f); });
+        owners.forEach(function (fid) {
+          [0, 0.999].forEach(function (rv) {
+            const pf = sc.playable[0] === fid ? sc.playable[1] : sc.playable[0];
+            Core.newGame(sc.id, pf);
+            const lord = S.lords[fid];
+            if (!lord) return;
+            if (!Core.successorPool(fid, lord).length) return;
+            succCases++;
+            const rr = Core.executeLord(lord, { roll: rv });
+            if (!rr.ok || !rr.successor || rr.successor === lord || S.lords[fid] !== rr.successor || S.officers[lord].status !== 'dead' || !rr.successionReason || !rr.successionLabel || !rr.reasonDetail) succBad.push(sc.id + '/' + fid + '/' + rv);
+            else {
+              if (rr.successionReason === 'bloodline') kinCases++;
+              else if (rr.successionReason === 'merit') meritCases++;
+              else if (rr.successionReason === 'both') bothCases++;
+              if (rr.successionReason === 'merit' && rr.successionChance === null) noneKinCases++;
+              if (rr.successionChance != null && (rr.successionChance < 0.40 || rr.successionChance > 0.65)) succBad.push('chance:' + sc.id + '/' + fid + '=' + rr.successionChance);
+            }
+          });
+        });
+      });
+      ok(succBad.length === 0 && succCases >= 80, 'v4.6 ⑩ 전 시나리오 7종 × 전 세력 × roll 2종(' + succCases + '회) 처형 — 후계자 승계·사유 반환·S.lords 갱신·전 군주 제외 전원 정상 (혈연 ' + kinCases + ' · 실력 ' + meritCases + ' · 직계=1위 ' + bothCases + ' · 혈연후보 없음 ' + noneKinCases + ')', succBad.slice(0, 6).join(','));
+      ok(kinCases > 0 && meritCases > 0 && bothCases > 0 && noneKinCases > 0, 'v4.6 ⑩ 전 시나리오 전수에서 네 가지 승계 유형 모두 발생 (혈연 ' + kinCases + ' · 실력 ' + meritCases + ' · 직계=1위 ' + bothCases + ' · 혈연후보 없음 ' + noneKinCases + ')');
+
+      // ⑪ 현행(v4.5)·이전(v4.2 형식) 저장 호환 + 승계 후 지휘
+      Core.newGame('194', 'liubei');
+      const saved46 = JSON.parse(JSON.stringify(S));
+      const keepG46 = S.gold;
+      const ld46 = Core.loadFromRaw(JSON.stringify(saved46), { allowMissing: true });
+      const afterLoad = Core.executeLord('caocao', { roll: 0 });
+      ok(ld46 && afterLoad.successor === 'caoang' && afterLoad.successionReason === 'bloodline' && S.lords.caocao === 'caoang' && Core.isLord('caoang') && S.gold === keepG46,
+        'v4.6 ⑪ 현행(v4.5) 저장 형식 로드 후에도 후계자 승계 정상 — 금화 ' + S.gold + ' 보존 · ' + afterLoad.successorName + ' 승계');
+      ok(Core.isLord(afterLoad.successor) && Core.castlesOf('caocao').some(function (c) { return Core.castleGarrison(c.id).indexOf(afterLoad.successor) >= 0; }),
+        'v4.6 ⑪ 새 군주가 세력 지휘를 이어받는다 (보유 성에 주둔)');
+      Core.newGame('194', 'liubei');
+      const oldSave46 = JSON.parse(JSON.stringify(S));
+      const oldG46 = S.gold;
+      (YG.V43_ADDED || []).forEach(function (id) { delete oldSave46.officers[id]; });
+      delete oldSave46.autoSavedAt; delete oldSave46.savedAt;
+      const ldOld46 = Core.loadFromRaw(JSON.stringify(oldSave46), { allowMissing: true });
+      const afterOld = Core.executeLord('caocao', { roll: 0.99 });
+      ok(ldOld46 && afterOld.successor === 'xiahoudun' && afterOld.successionReason === 'merit' && S.lords.caocao === 'xiahoudun' && S.gold === oldG46,
+        'v4.6 ⑪ 이전(v4.2 형식 · 신규 77명 키 없음) 저장 로드 후에도 승계 정상 — ' + afterOld.successorName + ' 실력 추대 · 금화 ' + oldG46 + ' 보존');
     }
     if (backup) {
       (S && S.genericIds ? S.genericIds : []).forEach(function (gid) { if (backupGen.indexOf(gid) < 0) delete OFF[gid]; });

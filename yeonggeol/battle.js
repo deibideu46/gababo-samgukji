@@ -3955,8 +3955,15 @@
   }
   function showSuccessorModal(res, after) {
     const S = C.state(), o = OFF[res.successor];
-    const html = '<div class="res-head win"><h2>👑 새 군주 승계</h2><p>' + C.factionName(res.faction) + '의 군주가 처형되어, 남은 장수 중 최고 책임자가 새 군주가 되었다.</p></div>' +
-      '<div class="succ-box"><div class="succ-port">' + YGArt.portraitSVG(res.successor, o) + '</div><div><b>' + o.name + ' <small>' + o.han + '</small></b><small>새 군주 · ' + C.factionName(res.faction) + '</small><p>' + C.esc(o.desc || '') + '</p></div></div>' +
+    const reason = res.successionReason || 'merit';
+    const label = res.successionLabel || (reason === 'bloodline' ? '혈연·직계 승계' : (reason === 'both' ? '직계·최고 능력치 승계' : '능력치 추대 승계'));
+    const detail = res.reasonDetail || '남은 장수 중 최고 책임자가 새 군주가 되었다.';
+    const prevName = res.prevFactionName || C.factionName(res.faction);
+    const newName = res.newFactionName || C.factionName(res.faction);
+    const badgeCls = (reason === 'bloodline' || reason === 'both' || reason === 'merit') ? reason : 'merit';
+    const html = '<div class="res-head win"><h2>👑 새 군주 승계</h2><p>' + C.esc(prevName) + '의 군주가 처형되어 새 군주가 올랐다.</p></div>' +
+      '<div class="succ-reason"><span class="succ-badge ' + badgeCls + '">' + C.esc(label) + '</span><span class="succ-why">' + C.esc(detail) + '</span></div>' +
+      '<div class="succ-box"><div class="succ-port">' + YGArt.portraitSVG(res.successor, o) + '</div><div><b>' + o.name + ' <small>' + o.han + '</small></b><small>새 군주 · ' + C.esc(newName) + '</small><p>' + C.esc(o.desc || '') + '</p></div></div>' +
       '<div class="m-btns"><button class="btn gold" id="succ-ok">확인</button></div>';
     YG.UI.modal(html, { cls: 'res-modal' });
     const m = el('modal-body');
