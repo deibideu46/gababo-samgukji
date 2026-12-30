@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0907">
+<title>삼국 패권전 : 천하의 서막</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== TITLE ===================== -->
+  <section id="scr-title" class="screen active">
+    <canvas id="title-fx"></canvas>
+    <div class="title-vignette"></div>
+    <div class="title-content">
+      <div class="title-seal">三國</div>
+      <div class="title-kicker">天下의 서막 · 群雄割據</div>
+      <h1 class="title-logo"><span>삼국</span> 패권전</h1>
+      <div class="title-sub">三國 霸權傳 — 천하의 서막</div>
+      <p class="title-line">전략의 삼국지 · 영웅의 일지 · 진형의 전장</p>
+      <div class="title-btns">
+        <button id="btn-new" class="btn btn-gold btn-xl">새 천하 시작</button>
+        <button id="btn-continue" class="btn btn-dark btn-xl" hidden>이어하기</button>
+      </div>
+      <div class="title-feat">
+        <span>🗺 중원 전략</span><span>⚔ 실시간 진형 전투</span><span>🐉 일기토</span><span>🤝 의형제</span><span>🎵 5색 오케스트라</span>
+      </div>
+    </div>
+    <div class="title-corner">BGM 5곡 · 상황별 자동 전환</div>
+    <button id="btn-sound-title" class="btn btn-dark btn-sm" style="position:absolute;right:14px;top:12px;z-index:6">♪ 터치하여 소리 켜기</button>
+  </section>
+
+  <!-- ===================== SETUP ===================== -->
+  <section id="scr-setup" class="screen">
+    <header class="setup-head">
+      <button id="btn-setup-back" class="btn btn-ghost btn-sm">← 타이틀</button>
+      <div class="setup-title">천하의 서막 — 시나리오와 군주를 고르시오</div>
+      <button id="btn-sound-setup" class="btn btn-ghost btn-sm" style="margin-left:auto">♪ 터치하여 소리 켜기</button>
+    </header>
+    <div class="setup-body">
+      <div class="setup-sec">
+        <div class="sec-label">1 · 시나리오</div>
+        <div id="scenario-list" class="scenario-list"></div>
+      </div>
+      <div class="setup-sec">
+        <div class="sec-label">2 · 군주</div>
+        <div id="ruler-list" class="ruler-list"></div>
+      </div>
+    </div>
+    <footer class="setup-foot">
+      <div id="setup-summary" class="setup-summary"></div>
+      <button id="btn-start-game" class="btn btn-gold btn-xl">천하에 나아가다 ⚔</button>
+    </footer>
+  </section>
+
+  <!-- ===================== MAIN GAME ===================== -->
+  <section id="scr-game" class="screen">
+    <header id="topbar">
+      <div class="tb-left">
+        <div id="tb-crest" class="crest">蜀</div>
+        <div class="tb-ruler"><span id="tb-ruler-name">유비</span><small id="tb-faction-name">유비군</small></div>
+      </div>
+      <div class="tb-res">
+        <div class="res" id="res-gold-wrap" title="금화"><i>💰</i><span id="res-gold">0</span></div>
+        <div class="res" id="res-food-wrap" title="군량"><i>🌾</i><span id="res-food">0</span></div>
+        <div class="res" id="res-troops-wrap" title="총 병력"><i>⚔</i><span id="res-troops">0</span></div>
+        <div class="res" id="res-order-wrap" title="민심"><i>❤</i><span id="res-order">0</span></div>
+        <div class="res" id="res-fame-wrap" title="명성"><i>★</i><span id="res-fame">0</span></div>
+      </div>
+      <div class="tb-right">
+        <div class="tb-date"><span id="tb-season">🌸</span> <span id="tb-date">194년 1월</span></div>
+        <button id="btn-save" class="btn btn-ghost btn-sm">저장</button>
+        <button id="btn-sound" class="btn btn-ghost btn-sm">♪</button>
+        <button id="btn-to-title" class="btn btn-ghost btn-sm">메뉴</button>
+        <button id="btn-endturn" class="btn btn-gold">다음 달 ▶</button>
+      </div>
+    </header>
+    <div id="main">
+      <div id="map-wrap">
+        <canvas id="map-canvas"></canvas>
+        <div class="map-title">중원 전략도</div>
+        <div id="map-tip" class="map-tip">거점을 눌러 선택하시오</div>
+        <div id="toast-layer"></div>
+      </div>
+      <aside id="sidebar">
+        <nav id="tabs">
+          <button class="tab active" data-tab="city">🏯 거점</button>
+          <button class="tab" data-tab="officers">👤 장수</button>
+          <button class="tab" data-tab="diplomacy">🕊 외교</button>
+        </nav>
+        <div id="side-body" class="side-body"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===================== BATTLE ===================== -->
+  <section id="scr-battle" class="screen">
+    <canvas id="battle-canvas"></canvas>
+    <div id="b-top">
+      <div class="b-title-wrap">
+        <div id="b-name" class="b-name">전장</div>
+        <div id="b-obj" class="b-obj">적 전군을 격파하라</div>
+      </div>
+      <div class="b-vs">
+        <div class="b-side ally">
+          <div class="b-side-head"><span id="b-ally-name">아군</span><b id="b-ally-men">0</b></div>
+          <div class="bar"><i id="b-ally-bar"></i></div>
+        </div>
+        <div class="b-mid"><div id="b-timer">01:40</div><div class="b-mid-lbl">전투</div></div>
+        <div class="b-side enemy">
+          <div class="b-side-head"><b id="b-enemy-men">0</b><span id="b-enemy-name">적군</span></div>
+          <div class="bar"><i id="b-enemy-bar"></i></div>
+        </div>
+      </div>
+      <div class="b-ctrl-top">
+        <button id="b-speed" class="b-chip">1×</button>
+        <button id="b-pause" class="b-chip">⏸</button>
+        <button id="b-auto" class="b-chip">🤖 자동</button>
+      </div>
+    </div>
+    <div id="b-log" class="b-log"></div>
+    <div id="b-hint" class="b-hint">부대를 고른 뒤 적을 누르면 공격 · 땅을 누르면 이동 · 오른쪽 진형 버튼으로 지휘</div>
+    <div id="b-bottom">
+      <div id="b-cards" class="b-cards"></div>
+      <div id="b-cmds" class="b-cmds">
+        <div class="cmd-row">
+          <button class="cmd-btn fm" data-fm="hakik">학익진</button>
+          <button class="cmd-btn fm" data-fm="bangwon">방원진</button>
+          <button class="cmd-btn fm" data-fm="bongsi">봉시진</button>
+          <button class="cmd-btn fm" data-fm="volley">일제사격</button>
+        </div>
+        <div class="cmd-row">
+          <button id="b-duel" class="cmd-btn duel" disabled>⚔ 일기토</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== DUEL ===================== -->
+  <div id="duel-layer">
+    <div class="duel-aura"></div>
+    <div class="duel-banner">一騎討</div>
+    <div class="duel-side dl">
+      <div id="duel-portrait-l" class="duel-portrait"></div>
+      <div class="duel-plate"><span id="duel-name-l"></span><small id="duel-sub-l"></small></div>
+      <div class="duel-hp"><i id="duel-hp-l"></i></div>
+    </div>
+    <div class="duel-side dr">
+      <div id="duel-portrait-r" class="duel-portrait"></div>
+      <div class="duel-plate"><span id="duel-name-r"></span><small id="duel-sub-r"></small></div>
+      <div class="duel-hp"><i id="duel-hp-r"></i></div>
+    </div>
+    <div id="duel-clash" class="duel-clash"></div>
+    <div id="duel-result" class="duel-result"></div>
+    <div class="duel-flash"></div>
+  </div>
+
+  <!-- ===================== MODAL ===================== -->
+  <div id="modal-layer">
+    <div id="modal" class="modal">
+      <div class="modal-head"><h3 id="modal-title"></h3><span id="modal-tag" class="m-tag" hidden></span><button id="modal-x" class="modal-x">✕</button></div>
+      <div id="modal-body" class="modal-body"></div>
+      <div id="modal-foot" class="modal-foot"></div>
+    </div>
+  </div>
+
+  <div id="fade"></div>
+</div>
+
+<script src="data.js"></script>
+<script src="audio.js"></script>
+<script src="map.js"></script>
+<script src="battle.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

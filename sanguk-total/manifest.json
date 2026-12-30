@@ -1,0 +1,11 @@
+{
+  "name": "삼국 패권전 : 천하의 서막",
+  "short_name": "삼국 패권전",
+  "description": "전략 삼국지 · 영웅 일지 · 실시간 진형 전투 — 세 전설의 재미를 하나로",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0b0907",
+  "theme_color": "#0b0907",
+  "lang": "ko"
+}

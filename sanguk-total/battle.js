@@ -1,0 +1,1378 @@
+/* ============================================================
+   《삼국 패권전》 — 실시간 진형 전장 (Canvas 2D)
+   부대 = 개별 병사 8~16명 스쿼드 · 진형 4종 · 상성 · 지형 · 사기/패주
+   화살비 · 기병 돌격 · 일기토 컷인 · 1×/2× · 일시정지 · 자동 지휘
+   ============================================================ */
+window.ST_BATTLE = (function () {
+  'use strict';
+  const D = window.ST_DATA;
+  const W = 1280, H = 720;
+  const B = {
+    canvas: null, ctx: null, dpr: 1, view: { scale: 1, ox: 0, oy: 0, cw: 0, ch: 0 },
+    phase: 'idle', // idle | intro | fight | duel | over
+    t: 0, timeLeft: 100, speed: 1, paused: false, auto: false,
+    squads: [], byId: {}, selected: null, hoverEnemy: null,
+    projectiles: [], stuck: [], particles: [], rings: [], floats: [],
+    terrainCv: null, zones: null, rnd: Math.random,
+    selectedFx: null, shake: 0, duelCd: 0,
+    cfg: null, onEnd: null, ended: false,
+    logList: [], sfxT: 0, hudT: 0, cardRefs: {},
+    mouse: { x: 0, y: 0 },
+    gen: 0
+  };
+  const TYPES = D.TYPES, COUNTER = D.CMD_COUNTER;
+  const BASE_SPEED = { I: 52, S: 50, C: 88, A: 46 };
+  const RADIUS = { I: 25, S: 25, C: 29, A: 23 };
+  const SOLDIERS = { I: 16, S: 16, C: 8, A: 11 };
+  const RANGE = { I: 999, S: 999, C: 999, A: 200 };
+  const FM_NAME = { hakik: '학익진', bangwon: '방원진', bongsi: '봉시진', volley: '일제사격' };
+
+  function mulberry(seed) { let a = seed >>> 0; return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  function angDiff(a, b) { let d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; }
+  function angLerp(a, b, t) { return a + angDiff(b, a) * clamp(t, 0, 1); }
+
+  // ------------------------------------------------------------
+  // terrain zones (logical)
+  // ------------------------------------------------------------
+  const HILLS = [{ x: 1010, y: 170, rx: 200, ry: 122 }, { x: 215, y: 588, rx: 185, ry: 100 }];
+  const FORESTS = [{ x: 398, y: 126, rx: 132, ry: 70 }, { x: 858, y: 572, rx: 142, ry: 78 }];
+  const RIVER = { cx: 608, slope: 0.16, half: 36 };
+  function riverX(y) { return RIVER.cx + (y - 360) * RIVER.slope; }
+  function inHill(x, y) { return HILLS.some((h) => ((x - h.x) / h.rx) ** 2 + ((y - h.y) / h.ry) ** 2 < 1); }
+  function inForest(x, y) { return FORESTS.some((f) => ((x - f.x) / f.rx) ** 2 + ((y - f.y) / f.ry) ** 2 < 1); }
+  function inRiver(x, y) { return Math.abs(x - riverX(y)) < RIVER.half; }
+
+  // ------------------------------------------------------------
+  // formation offsets
+  // ------------------------------------------------------------
+  function formationOffsets(kind, n) {
+    const a = [];
+    if (kind === 'bangwon') {
+      const cols = Math.max(3, Math.ceil(Math.sqrt(n * 1.25))), rows = Math.ceil(n / cols);
+      for (let i = 0; i < n; i++) { const r = Math.floor(i / cols), c = i % cols; a.push({ x: (c - (cols - 1) / 2) * 8.2, y: (r - (rows - 1) / 2) * 8.2 }); }
+    } else if (kind === 'hakik') {
+      for (let i = 0; i < n; i++) {
+        const t = n > 1 ? i / (n - 1) - 0.5 : 0;
+        a.push({ x: t * Math.min(108, n * 6.2), y: Math.abs(t) * 46 - 14 + ((i % 3) - 1) * 7 });
+      }
+    } else if (kind === 'bongsi') {
+      let idx = 0, row = 0, len = 1;
+      while (idx < n) {
+        const l = Math.min(len, n - idx);
+        for (let c = 0; c < l; c++) a.push({ x: (c - (l - 1) / 2) * 8.4, y: 30 - row * 9.6 });
+        idx += l; row++; len = Math.min(len + 1, 6);
+      }
+    } else { // volley (archer line)
+      for (let i = 0; i < n; i++) a.push({ x: (i - (n - 1) / 2) * 7.6, y: (i % 2) * 11 - 5 });
+    }
+    return a;
+  }
+
+  // ------------------------------------------------------------
+  // squads
+  // ------------------------------------------------------------
+  function makeSquad(side, u, idx, men, faction) {
+    const type = u.type;
+    const n = SOLDIERS[type] || 14;
+    const color = faction.color, light = faction.light, dark = faction.dark;
+    const sq = {
+      id: side + '_' + idx, side, idx,
+      officer: u, name: u.name, type, isCommander: !!u.isCommander,
+      men, maxMen: men, morale: 100, maxMorale: 100,
+      x: 0, y: 0, facing: side === 'ally' ? 0 : Math.PI,
+      formation: type === 'A' ? 'volley' : (type === 'C' ? 'bongsi' : 'hakik'),
+      order: { type: 'auto' }, targetId: null, state: 'idle',
+      routed: false, eliminated: false, killed: 0, speed: 0,
+      meleeTimer: 0.4 + Math.random() * 0.3, volleyTimer: 1.2 + Math.random() * 0.8,
+      chargeCd: 0, hitFlash: 0, lastHurt: 0, volleyFlash: 0,
+      color, light, dark,
+      soldiers: [], baseCount: n,
+      bond: !!u.bonded, weaponAtk: u.weaponAtk || 0, chargeBonus: u.chargeBonus || 0,
+      hpShown: 100
+    };
+    for (let i = 0; i < n; i++) sq.soldiers.push({ alive: true, deadT: 0, x: 0, y: 0, face: sq.facing, phase: Math.random() * 6.28, atk: 0, walk: Math.random() * 6.28, tx: 0, ty: 0, moving: 0 });
+    return sq;
+  }
+  function applyFormation(sq, kind, silent) {
+    if (kind === 'volley' && sq.type !== 'A') return false;
+    sq.formation = kind;
+    const offs = formationOffsets(kind, sq.baseCount);
+    sq.soldiers.forEach((s, i) => { s.ox = offs[i].x; s.oy = offs[i].y; });
+    if (!silent && sq.side === 'ally') { pushLog(`${sq.name} 부대 — ${FM_NAME[kind]}`, 'good'); }
+    return true;
+  }
+
+  // ------------------------------------------------------------
+  // setup
+  // ------------------------------------------------------------
+  function init(canvas) {
+    B.canvas = canvas; B.ctx = canvas.getContext('2d');
+    resize();
+    window.addEventListener('resize', resize);
+    canvas.addEventListener('pointermove', (ev) => {
+      const p = evToLogical(ev); B.mouse = p;
+      B.hoverEnemy = null;
+      if (B.phase === 'fight') {
+        for (const s of B.squads) {
+          if (s.side === 'enemy' && !s.routed && Math.hypot(s.x - p.x, s.y - p.y) < 46) { B.hoverEnemy = s.id; break; }
+        }
+      }
+    });
+    canvas.addEventListener('click', (ev) => {
+      if (B.phase !== 'fight' || B.paused) return;
+      const p = evToLogical(ev);
+      let clicked = null;
+      for (const s of B.squads) {
+        if (s.routed) continue;
+        if (Math.hypot(s.x - p.x, s.y - p.y) < 48) { clicked = s; break; }
+      }
+      if (clicked) {
+        if (clicked.side === 'ally') { selectSquad(clicked.id); window.ST_AUDIO && ST_AUDIO.sfx('click'); }
+        else if (B.selected) {
+          const sel = B.byId[B.selected];
+          if (sel && !sel.routed) {
+            sel.order = { type: 'attack', targetId: clicked.id }; sel.targetId = clicked.id;
+            pushLog(`${sel.name} → ${clicked.name} 돌격!`, 'good');
+            ST_AUDIO.sfx('horn', 0.6);
+            spawnRing(clicked.x, clicked.y, 34, '#ff9c86');
+          }
+        }
+        return;
+      }
+      // ground → move
+      if (B.selected) {
+        const sel = B.byId[B.selected];
+        if (sel && !sel.routed) {
+          sel.order = { type: 'move', x: clamp(p.x, 30, W - 30), y: clamp(p.y, 30, H - 30) };
+          spawnRing(p.x, p.y, 20, '#ffe6a8');
+          ST_AUDIO.sfx('click', 0.7);
+        }
+      }
+    });
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      const scr = document.getElementById('scr-battle');
+      if (scr && scr.classList.contains('active')) {
+        if (B.phase === 'fight' && !B.paused) {
+          const scaled = dt * B.speed;
+          let remain = scaled;
+          while (remain > 0) { const step = Math.min(remain, 0.033); stepSim(step); remain -= step; }
+        }
+        if (B.phase === 'fight') updateAmbient(dt);
+        render(now, dt);
+        B.hudT += dt; if (B.hudT > 0.12) { B.hudT = 0; updateHUD(); }
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  }
+  function resize() {
+    const c = B.canvas; if (!c) return;
+    const r = c.getBoundingClientRect(); const cw = Math.max(200, r.width), ch = Math.max(200, r.height);
+    B.dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(cw * B.dpr); c.height = Math.round(ch * B.dpr);
+    const scale = Math.min(cw / W, ch / H);
+    B.view = { scale, ox: (cw - W * scale) / 2, oy: (ch - H * scale) / 2, cw, ch };
+  }
+  function evToLogical(ev) {
+    const r = B.canvas.getBoundingClientRect();
+    const cx = (ev.clientX != null ? ev.clientX : ev.touches[0].clientX) - r.left;
+    const cy = (ev.clientY != null ? ev.clientY : ev.touches[0].clientY) - r.top;
+    return { x: (cx - B.view.ox) / B.view.scale, y: (cy - B.view.oy) / B.view.scale };
+  }
+  function squadClientPos(id) {
+    const s = B.byId[id]; if (!s) return null;
+    const r = B.canvas.getBoundingClientRect();
+    return { x: r.left + B.view.ox + s.x * B.view.scale, y: r.top + B.view.oy + s.y * B.view.scale };
+  }
+
+  // ------------------------------------------------------------
+  // start / config
+  // ------------------------------------------------------------
+  function start(config, onEnd) {
+    B.gen++;
+    B.cfg = config; B.onEnd = onEnd; B.ended = false;
+    const seed = config.seed || 20261230;
+    B.rnd = mulberry(seed);
+    B.t = 0; B.timeLeft = config.timeLimit || 100; B.speed = 1; B.paused = false; B.auto = false;
+    B.squads = []; B.byId = {}; B.selected = null; B.hoverEnemy = null;
+    B.projectiles = []; B.stuck = []; B.particles = []; B.rings = []; B.floats = [];
+    B.shake = 0; B.duelCd = 4; B.logList = []; B.cardRefs = {};
+    const allyY = spreadY(config.ally.units.length), enemyY = spreadY(config.enemy.units.length);
+    const splitMen = (units, total) => {
+      if (units.length === 1) return [total];
+      const ws = units.map((u) => u.weight || 1); const sw = ws.reduce((a, b) => a + b, 0);
+      return ws.map((w) => Math.round(total * w / sw));
+    };
+    const allyMenArr = splitMen(config.ally.units, config.ally.men), enemyMenArr = splitMen(config.enemy.units, config.enemy.men);
+    config.ally.units.forEach((u, i) => {
+      const sq = makeSquad('ally', u, i, allyMenArr[i], config.ally.faction);
+      sq.x = 214 + (i % 2) * 26; sq.y = allyY[i];
+      applyFormation(sq, sq.formation, true);
+      B.squads.push(sq); B.byId[sq.id] = sq;
+    });
+    config.enemy.units.forEach((u, i) => {
+      const sq = makeSquad('enemy', u, i, enemyMenArr[i], config.enemy.faction);
+      sq.x = 1062 - (i % 2) * 26; sq.y = enemyY[i];
+      applyFormation(sq, sq.formation, true);
+      B.squads.push(sq); B.byId[sq.id] = sq;
+    });
+    // seed initial positions of soldiers
+    B.squads.forEach((sq) => sq.soldiers.forEach((s) => syncSoldierPos(s, sq, 1)));
+    // terrain
+    buildTerrain(seed);
+    // ui
+    document.getElementById('b-name').textContent = config.title || '전 장';
+    document.getElementById('b-ally-name').textContent = config.ally.name;
+    document.getElementById('b-enemy-name').textContent = config.enemy.name;
+    document.getElementById('b-obj').textContent = '적 전군을 격파하라';
+    const logEl = document.getElementById('b-log'); if (logEl) logEl.innerHTML = '';
+    buildCards();
+    setLog('전투 개시! 적을 격파하라.', 'good');
+    updateHUD();
+    B.phase = 'intro';
+    const hint = document.getElementById('b-hint'); if (hint) { hint.style.opacity = '1'; setTimeout(() => { hint.style.opacity = '0'; }, 7000); }
+    setTimeout(() => { if (B.phase === 'intro') { B.phase = 'fight'; flushLog(); } }, 420);
+  }
+  function spreadY(n) {
+    if (n <= 1) return [360];
+    const top = 360 - (n - 1) * 62, out = [];
+    for (let i = 0; i < n; i++) out.push(clamp(top + i * 124, 110, 610));
+    return out;
+  }
+
+  // ------------------------------------------------------------
+  // terrain art (offscreen)
+  // ------------------------------------------------------------
+  function buildTerrain(seed) {
+    const S = 1.5;
+    const cv = document.createElement('canvas'); cv.width = W * S; cv.height = H * S;
+    const c = cv.getContext('2d'); c.scale(S, S);
+    const rnd = mulberry(seed ^ 0x9e3779b9);
+    // base grass
+    let g = c.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#6d7440'); g.addColorStop(0.35, '#5f6b38'); g.addColorStop(0.7, '#566330'); g.addColorStop(1, '#3f4e28');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    // large warm/cool patches
+    for (let i = 0; i < 90; i++) {
+      const x = rnd() * W, y = rnd() * H, r = 60 + rnd() * 180;
+      const warm = rnd() < 0.5;
+      const pg = c.createRadialGradient(x, y, 0, x, y, r);
+      pg.addColorStop(0, warm ? `rgba(170,150,70,${0.05 + rnd() * 0.07})` : `rgba(40,70,30,${0.05 + rnd() * 0.08})`);
+      pg.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = pg; c.beginPath(); c.arc(x, y, r, 0, 6.283); c.fill();
+    }
+    // dirt road across center
+    const road = (w, col, dash) => {
+      c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = col; c.lineWidth = w; if (dash) c.setLineDash(dash);
+      c.beginPath(); c.moveTo(-20, 438); c.bezierCurveTo(300, 400, 500, 350, 660, 356); c.bezierCurveTo(830, 362, 1040, 325, 1300, 318); c.stroke(); c.restore();
+    };
+    road(86, 'rgba(60,46,28,0.55)'); road(68, 'rgba(112,86,54,0.95)'); road(46, 'rgba(138,110,74,0.95)'); road(4, 'rgba(70,52,32,0.6)', [18, 16]);
+    // road ruts + speckles
+    for (let i = 0; i < 240; i++) {
+      const t = rnd(); const x = -20 + t * 1320; const y = 438 - Math.sin(t * Math.PI) * 82 + (rnd() - 0.5) * 52;
+      c.fillStyle = `rgba(${rnd() < 0.5 ? '40,30,18' : '190,160,110'},${0.12 + rnd() * 0.18})`;
+      c.fillRect(x, y, 1.5 + rnd() * 3, 1 + rnd() * 2);
+    }
+    // grass blades
+    for (let i = 0; i < 4200; i++) {
+      const x = rnd() * W, y = rnd() * H;
+      const shade = rnd();
+      const col = shade < 0.35 ? 'rgba(120,140,66,0.5)' : (shade < 0.7 ? 'rgba(60,84,36,0.55)' : (shade < 0.9 ? 'rgba(146,140,70,0.42)' : 'rgba(40,56,26,0.5)'));
+      c.strokeStyle = col; c.lineWidth = 1;
+      const len = 2.5 + rnd() * 4.5, lean = (rnd() - 0.5) * 3;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + lean, y - len); c.stroke();
+    }
+    // little wildflowers
+    for (let i = 0; i < 130; i++) {
+      const x = rnd() * W, y = rnd() * H;
+      c.fillStyle = rnd() < 0.6 ? 'rgba(240,220,120,0.65)' : 'rgba(235,235,230,0.6)';
+      c.beginPath(); c.arc(x, y, 1.1 + rnd(), 0, 6.283); c.fill();
+    }
+    // river
+    c.save();
+    const rvPath = (off) => { c.beginPath(); c.moveTo(riverX(-20) + off, -20); c.bezierCurveTo(riverX(180) + off + 22, 180, riverX(420) + off - 26, 420, riverX(740) + off, 740); };
+    c.lineCap = 'round';
+    rvPath(0); c.strokeStyle = 'rgba(22,30,26,0.75)'; c.lineWidth = 92; c.stroke();
+    rvPath(0); c.strokeStyle = '#213d48'; c.lineWidth = 78; c.stroke();
+    rvPath(0); c.strokeStyle = '#2e5967'; c.lineWidth = 62; c.stroke();
+    rvPath(0); c.strokeStyle = 'rgba(86,142,156,0.85)'; c.lineWidth = 44; c.stroke();
+    rvPath(-8); c.strokeStyle = 'rgba(190,228,232,0.18)'; c.lineWidth = 8; c.stroke();
+    // ripples
+    for (let i = 0; i < 70; i++) {
+      const y = rnd() * H; const x = riverX(y) + (rnd() - 0.5) * 56;
+      c.strokeStyle = `rgba(220,245,248,${0.10 + rnd() * 0.16})`; c.lineWidth = 1.2;
+      c.beginPath(); c.moveTo(x - 6, y); c.quadraticCurveTo(x, y - 2.5, x + 6, y); c.stroke();
+    }
+    c.restore();
+    // hills
+    HILLS.forEach((h) => {
+      // shadow side
+      let sg = c.createRadialGradient(h.x + 26, h.y + 30, 10, h.x + 26, h.y + 30, h.rx * 1.15);
+      sg.addColorStop(0, 'rgba(20,24,12,0.45)'); sg.addColorStop(0.75, 'rgba(20,24,12,0.20)'); sg.addColorStop(1, 'rgba(20,24,12,0)');
+      c.save(); c.translate(h.x + 26, h.y + 30); c.scale(1, h.ry / h.rx * 1.12); c.translate(-(h.x + 26), -(h.y + 30));
+      c.fillStyle = sg; c.beginPath(); c.arc(h.x + 26, h.y + 30, h.rx * 1.15, 0, 6.283); c.fill(); c.restore();
+      // lit top
+      let lg = c.createRadialGradient(h.x - h.rx * 0.25, h.y - h.ry * 0.35, 6, h.x, h.y, h.rx);
+      lg.addColorStop(0, 'rgba(176,170,92,0.72)'); lg.addColorStop(0.55, 'rgba(120,124,64,0.45)'); lg.addColorStop(1, 'rgba(90,104,52,0)');
+      c.save(); c.translate(h.x, h.y); c.scale(1, h.ry / h.rx); c.translate(-h.x, -h.y);
+      c.fillStyle = lg; c.beginPath(); c.arc(h.x, h.y, h.rx, 0, 6.283); c.fill();
+      // contour rings
+      for (let k = 0.9; k > 0.2; k -= 0.22) {
+        c.strokeStyle = `rgba(40,48,22,${0.14 + (1 - k) * 0.12})`; c.lineWidth = 1.4;
+        c.beginPath(); c.arc(h.x, h.y, h.rx * k, 0, 6.283); c.stroke();
+      }
+      c.restore();
+      // rocks
+      for (let i = 0; i < 7; i++) {
+        const a = rnd() * 6.28, rr = rnd() * 0.7;
+        const rx = h.x + Math.cos(a) * h.rx * rr, ry = h.y + Math.sin(a) * h.ry * rr;
+        drawRock(c, rx, ry, 4 + rnd() * 6, rnd);
+      }
+    });
+    // forests
+    FORESTS.forEach((f) => {
+      c.save(); c.fillStyle = 'rgba(16,24,12,0.42)';
+      c.beginPath(); c.ellipse(f.x + 6, f.y + 8, f.rx * 0.95, f.ry * 0.95, 0, 0, 6.283); c.fill(); c.restore();
+      const trees = [];
+      for (let i = 0; i < 26; i++) {
+        const a = rnd() * 6.28, rr = Math.sqrt(rnd()) * 0.95;
+        trees.push({ x: f.x + Math.cos(a) * f.rx * rr, y: f.y + Math.sin(a) * f.ry * rr, s: 15 + rnd() * 12 });
+      }
+      trees.sort((a, b) => a.y - b.y).forEach((t) => drawBattleTree(c, t.x, t.y, t.s, rnd));
+    });
+    // camps
+    drawCamp(c, 58, 360, 1, '#2f9e6b', rnd, true);   // ally camp (color overwritten at runtime? keep neutral wood + flags generic)
+    drawCamp(c, 1224, 360, -1, '#a02a8a', rnd, false);
+    // scattered debris & bushes
+    for (let i = 0; i < 26; i++) {
+      const x = rnd() * W, y = rnd() * H;
+      if (Math.abs(x - riverX(y)) < 60) continue;
+      drawBush(c, x, y, 7 + rnd() * 8, rnd);
+    }
+    for (let i = 0; i < 8; i++) {
+      const x = 200 + rnd() * 880, y = 200 + rnd() * 420;
+      c.save(); c.translate(x, y); c.rotate(rnd() * 6.28);
+      c.strokeStyle = 'rgba(60,42,24,0.75)'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 0); c.lineTo(26, 0); c.stroke();
+      c.fillStyle = 'rgba(180,185,190,0.8)'; c.beginPath(); c.moveTo(26, -2.5); c.lineTo(34, 0); c.lineTo(26, 2.5); c.fill();
+      c.fillStyle = 'rgba(120,36,26,0.75)'; c.beginPath(); c.moveTo(6, 0); c.lineTo(12, -6); c.lineTo(16, 0); c.lineTo(10, 4); c.fill();
+      c.restore();
+    }
+    // global light from top-left + film grain
+    let sl = c.createRadialGradient(240, 60, 30, 240, 60, 900);
+    sl.addColorStop(0, 'rgba(255,214,130,0.28)'); sl.addColorStop(0.45, 'rgba(255,190,100,0.07)'); sl.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = sl; c.fillRect(0, 0, W, H);
+    let vg = c.createRadialGradient(W / 2, H / 2, 260, W / 2, H / 2, 780);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(4,6,3,0.62)');
+    c.fillStyle = vg; c.fillRect(0, 0, W, H);
+    B.terrainCv = cv;
+    // grain tile
+    const gc = document.createElement('canvas'); gc.width = 180; gc.height = 180;
+    const gx = gc.getContext('2d'); const im = gx.createImageData(180, 180);
+    for (let i = 0; i < im.data.length; i += 4) { const v = Math.floor(rnd() * 255); im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 16; }
+    gx.putImageData(im, 0, 0); B.grainCv = gc;
+    // dust motes
+    B.motes = Array.from({ length: 34 }, () => ({ x: rnd() * W, y: rnd() * H, s: 1 + rnd() * 2.2, ph: rnd() * 6.28, vx: 6 + rnd() * 14, vy: -3 + rnd() * 6 }));
+  }
+  function drawRock(c, x, y, s, rnd) {
+    c.save();
+    c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(x + s * 0.25, y + s * 0.4, s * 1.05, s * 0.5, 0, 0, 6.283); c.fill();
+    const g = c.createLinearGradient(x - s, y - s, x + s, y + s);
+    g.addColorStop(0, '#9a9382'); g.addColorStop(0.5, '#5c584c'); g.addColorStop(1, '#2c2922');
+    c.fillStyle = g; c.beginPath();
+    c.moveTo(x - s, y + s * 0.3); c.lineTo(x - s * 0.5, y - s * 0.6); c.lineTo(x + s * 0.2, y - s * 0.8); c.lineTo(x + s, y + s * 0.1); c.lineTo(x + s * 0.6, y + s * 0.5); c.lineTo(x - s * 0.6, y + s * 0.5); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(20,18,12,0.5)'; c.lineWidth = 1; c.stroke();
+    c.restore();
+  }
+  function drawBush(c, x, y, r, rnd) {
+    c.save(); c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(x + 2, y + r * 0.5, r * 1.1, r * 0.45, 0, 0, 6.283); c.fill();
+    for (let k = 0; k < 4; k++) {
+      const ox = (rnd() - 0.5) * r, oy = (rnd() - 0.5) * r * 0.5;
+      const g = c.createRadialGradient(x + ox - r * 0.3, y + oy - r * 0.3, 1, x + ox, y + oy, r * 0.9);
+      g.addColorStop(0, '#7e8f48'); g.addColorStop(1, '#2c3d20');
+      c.fillStyle = g; c.beginPath(); c.arc(x + ox, y + oy, r * 0.72, 0, 6.283); c.fill();
+    }
+    c.restore();
+  }
+  function drawBattleTree(c, x, y, s, rnd) {
+    c.save();
+    c.fillStyle = 'rgba(0,0,0,0.4)'; c.beginPath(); c.ellipse(x + s * 0.35, y + s * 0.75, s * 0.95, s * 0.35, 0, 0, 6.283); c.fill();
+    c.fillStyle = '#3a2a1a'; c.fillRect(x - s * 0.09, y - s * 0.1, s * 0.18, s * 0.85);
+    const blobs = [[-0.35, -0.45, 0.55], [0.3, -0.55, 0.5], [0, -0.85, 0.52], [-0.15, -0.2, 0.45], [0.35, -0.15, 0.42]];
+    blobs.forEach(([bx, by, br]) => {
+      const cx = x + bx * s, cy = y + by * s, rr = br * s;
+      const g = c.createRadialGradient(cx - rr * 0.35, cy - rr * 0.4, 1, cx, cy, rr * 1.15);
+      g.addColorStop(0, '#8a9a4e'); g.addColorStop(0.45, '#4f652f'); g.addColorStop(1, '#22301a');
+      c.fillStyle = g; c.beginPath(); c.arc(cx, cy, rr, 0, 6.283); c.fill();
+    });
+    c.restore();
+  }
+  function drawCamp(c, x, y, dir, color, rnd, leftSide) {
+    c.save(); c.translate(x, y);
+    // tents
+    for (let i = -1; i <= 1; i++) {
+      const tx = 0, ty = i * 86 + (leftSide ? 0 : 0);
+      if (Math.abs(i) === 0) continue;
+      c.save(); c.translate(tx + dir * -22, ty);
+      c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(4, 20, 34, 12, 0, 0, 6.283); c.fill();
+      let g = c.createLinearGradient(-28, -26, 28, 22);
+      g.addColorStop(0, '#c9b88f'); g.addColorStop(0.5, '#8f7c58'); g.addColorStop(1, '#4a3c26');
+      c.fillStyle = g; c.beginPath(); c.moveTo(-30, 20); c.lineTo(0, -30); c.lineTo(30, 20); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(30,22,12,0.6)'; c.lineWidth = 1.4; c.stroke();
+      c.fillStyle = 'rgba(30,20,10,0.55)'; c.beginPath(); c.moveTo(-7, 20); c.lineTo(0, -4); c.lineTo(7, 20); c.closePath(); c.fill();
+      c.restore();
+    }
+    // main pavilion
+    c.save(); c.translate(dir * -6, 0);
+    c.fillStyle = 'rgba(0,0,0,0.4)'; c.beginPath(); c.ellipse(4, 34, 42, 14, 0, 0, 6.283); c.fill();
+    let g = c.createLinearGradient(-36, -44, 36, 36);
+    g.addColorStop(0, '#d8c79c'); g.addColorStop(0.5, '#9a855d'); g.addColorStop(1, '#4e3f27');
+    c.fillStyle = g; c.beginPath(); c.moveTo(-38, 32); c.lineTo(0, -48); c.lineTo(38, 32); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(30,22,12,0.65)'; c.lineWidth = 1.8; c.stroke();
+    c.fillStyle = 'rgba(30,20,10,0.6)'; c.beginPath(); c.moveTo(-10, 32); c.lineTo(0, -8); c.lineTo(10, 32); c.closePath(); c.fill();
+    // banner
+    c.strokeStyle = '#b7a57a'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -48); c.lineTo(0, -92); c.stroke();
+    c.fillStyle = color; c.beginPath(); c.moveTo(0, -92); c.lineTo(28, -84); c.lineTo(24, -68); c.lineTo(0, -72); c.closePath(); c.fill();
+    c.restore();
+    c.restore();
+  }
+
+  // ------------------------------------------------------------
+  // simulation
+  // ------------------------------------------------------------
+  function stepSim(dt) {
+    B.t += dt; B.timeLeft -= dt;
+    B.duelCd = Math.max(0, B.duelCd - dt);
+    // update squads
+    for (const sq of B.squads) {
+      if (sq.eliminated) { sq.soldiers.forEach((s) => { if (!s.alive && s.deadT > 0 && s.deadT < 6) s.deadT += dt; }); continue; }
+      if (sq.routed) { updateRout(sq, dt); continue; }
+      if (sq.hitFlash > 0) sq.hitFlash -= dt;
+      if (sq.volleyFlash > 0) sq.volleyFlash -= dt;
+      if (sq.chargeCd > 0) sq.chargeCd -= dt;
+      if (sq.men <= 0) { eliminate(sq); continue; }
+      // target selection
+      let tgt = null;
+      if (sq.order.type === 'attack') { tgt = B.byId[sq.order.targetId]; if (!tgt || tgt.routed) { sq.order = { type: 'auto' }; tgt = null; } }
+      if (!tgt) tgt = pickTarget(sq);
+      sq.targetId = tgt ? tgt.id : null;
+      // decide desired position
+      let aimX = sq.x, aimY = sq.y, wantFace = sq.facing, moving = false, speed = 0;
+      const fmod = formationSpeed(sq.formation, sq.type) * terrainSpeed(sq.x, sq.y) * (sq.morale < 30 ? 0.88 : 1.0);
+      if (!tgt) { aimX = sq.x; aimY = sq.y; }
+      else if (sq.order.type === 'move') {
+        aimX = sq.order.x; aimY = sq.order.y;
+        if (Math.hypot(aimX - sq.x, aimY - sq.y) < 14) { sq.order = { type: 'auto' }; tgt = pickTarget(sq); }
+      } else {
+        const d = Math.hypot(tgt.x - sq.x, tgt.y - sq.y);
+        const isArcher = sq.type === 'A';
+        const engage = RADIUS[sq.type] + RADIUS[tgt.type] + 12;
+        let stopAt;
+        if (isArcher) stopAt = (sq.formation === 'volley' ? RANGE.A * 0.88 : RANGE.A * 0.78);
+        else stopAt = engage - 4;
+        if (d > stopAt + 4) {
+          const dx = (tgt.x - sq.x) / d, dy = (tgt.y - sq.y) / d;
+          // slight flanking offset for cavalry & wedge formations
+          let offA = 0;
+          if (sq.formation === 'bongsi' && sq.type === 'C') offA = (sq.idx % 2 === 0 ? 1 : -1) * 0.42;
+          const ang = Math.atan2(dy, dx) + offA;
+          aimX = sq.x + Math.cos(ang) * d; aimY = sq.y + Math.sin(ang) * d;
+          moving = true; speed = BASE_SPEED[sq.type] * fmod * (sq.formation === 'bongsi' ? 1.22 : 1);
+        } else if (isArcher && d < 70) {
+          // archer kites back
+          const dx = (sq.x - tgt.x) / (d || 1), dy = (sq.y - tgt.y) / (d || 1);
+          aimX = clamp(sq.x + dx * 80, 40, W - 40); aimY = clamp(sq.y + dy * 80, 40, H - 40);
+          moving = true; speed = BASE_SPEED.A * 0.85 * fmod;
+          wantFace = Math.atan2(tgt.y - sq.y, tgt.x - sq.x);
+        } else {
+          wantFace = Math.atan2(tgt.y - sq.y, tgt.x - sq.x);
+        }
+      }
+      if (moving) {
+        const dx = aimX - sq.x, dy = aimY - sq.y; const dist = Math.hypot(dx, dy);
+        if (dist > 2) {
+          const step = Math.min(dist, speed * dt);
+          sq.x += dx / dist * step; sq.y += dy / dist * step;
+          if (sq.order.type !== 'move' || !sq.targetId) wantFace = Math.atan2(dy, dx);
+          sq.state = 'move';
+        }
+        sq.speed = speed;
+      } else sq.speed = 0;
+      // keep inside field
+      sq.x = clamp(sq.x, 44, W - 44); sq.y = clamp(sq.y, 46, H - 46);
+      sq.facing = angLerp(sq.facing, wantFace, dt * 6);
+      // separation from other same-side squads
+      for (const o of B.squads) {
+        if (o === sq || o.side !== sq.side || o.routed) continue;
+        const dx = sq.x - o.x, dy = sq.y - o.y; const d = Math.hypot(dx, dy);
+        if (d > 0 && d < 52) { const push = (52 - d) * 0.5 * dt * 6; sq.x += dx / d * push; sq.y += dy / d * push; }
+      }
+      // combat
+      if (tgt && sq.order.type !== 'move') {
+        const d = Math.hypot(tgt.x - sq.x, tgt.y - sq.y);
+        const engage = RADIUS[sq.type] + RADIUS[tgt.type] + 14;
+        if (sq.type === 'A') {
+          sq.volleyTimer -= dt;
+          if (d <= RANGE.A * (sq.formation === 'volley' ? 1.25 : 1) && d > 46) {
+            sq.state = 'volley';
+            if (sq.volleyTimer <= 0) { fireVolley(sq, tgt); sq.volleyTimer = sq.formation === 'volley' ? 1.55 : 2.45; }
+          }
+          if (d <= engage) { sq.state = 'fight'; meleeTick(sq, tgt, dt); }
+        } else if (d <= engage) {
+          sq.state = 'fight';
+          // charge!
+          if (sq.formation === 'bongsi' && sq.speed > 40 && sq.chargeCd <= 0) doCharge(sq, tgt);
+          meleeTick(sq, tgt, dt);
+        } else sq.state = 'move';
+      }
+      // morale regen
+      if (B.t - sq.lastHurt > 2.6 && sq.state !== 'fight') {
+        sq.morale = Math.min(sq.maxMorale, sq.morale + (sq.bond ? 2.4 : 1.4) * dt);
+      }
+      if (sq.morale < 26 && sq.state !== 'fight') sq.morale -= 0.25 * dt;
+      if (sq.morale <= 0) routSquad(sq);
+      // living/dead soldier sync
+      syncSoldiers(sq, dt);
+    }
+    // projectiles
+    for (let i = B.projectiles.length - 1; i >= 0; i--) {
+      const p = B.projectiles[i]; p.t += dt;
+      if (p.t >= p.dur) {
+        // impact
+        const tgt = B.byId[p.targetId];
+        if (tgt && !tgt.routed) {
+          damageSquad(tgt, p.dmg, p.owner, { ranged: true, arrow: true });
+          B.stuck.push({ x: p.x1, y: p.y1, a: p.ang, t: 0 });
+          if (B.stuck.length > 90) B.stuck.shift();
+          spawnDust(p.x1, p.y1, 2, '#c9b58a');
+        }
+        B.projectiles.splice(i, 1);
+      }
+    }
+    for (let i = B.stuck.length - 1; i >= 0; i--) { B.stuck[i].t += dt; if (B.stuck[i].t > 5) B.stuck.splice(i, 1); }
+    if (B.timeLeft <= 0) { endBattle(allyMen() >= enemyMen() ? 'ally' : 'enemy', '시간 종료'); }
+    else if (aliveCount('enemy') === 0) endBattle('ally', '적 전군 격파');
+    else if (aliveCount('ally') === 0) endBattle('enemy', '아군 전군 궤멸');
+  }
+  function formationSpeed(fm, type) { return fm === 'bangwon' ? 0.74 : (fm === 'bongsi' ? 1.0 : 1.0); }
+  function terrainSpeed(x, y) { let m = 1; if (inRiver(x, y)) m *= 0.62; if (inForest(x, y)) m *= 0.86; return m; }
+  function pickTarget(sq) {
+    let best = null, bs = 1e9;
+    for (const o of B.squads) {
+      if (o.side === sq.side || o.routed) continue;
+      let d = Math.hypot(o.x - sq.x, o.y - sq.y);
+      // preferences: cavalry hunts archers, spear hunts cavalry
+      if (sq.type === 'C' && o.type === 'A') d *= 0.72;
+      if (sq.type === 'S' && o.type === 'C') d *= 0.8;
+      if (sq.type === 'A' && o.type === 'S') d *= 0.88;
+      if (o.isCommander) d *= 0.94;
+      if (d < bs) { bs = d; best = o; }
+    }
+    return best;
+  }
+  function doCharge(sq, tgt) {
+    sq.chargeCd = 7;
+    const cMult = COUNTER[sq.type][tgt.type];
+    const fm = sq.formation === 'bongsi' ? 1.6 : 1;
+    const bonus = (sq.type === 'C' ? 1.0 : 0.55) * fm * cMult * (1 + sq.chargeBonus);
+    const dmg = (18 + sq.men * 0.022) * bonus * (0.8 + (sq.officer.wuli / 100) * 0.5);
+    damageSquad(tgt, dmg, sq, { charge: true });
+    tgt.morale -= 9 + (sq.type === 'C' ? 5 : 0);
+    tgt.lastHurt = B.t; tgt.hitFlash = 0.35;
+    // knockback
+    const a = Math.atan2(tgt.y - sq.y, tgt.x - sq.x);
+    tgt.x = clamp(tgt.x + Math.cos(a) * 14, 44, W - 44); tgt.y = clamp(tgt.y + Math.sin(a) * 14, 46, H - 46);
+    for (let i = 0; i < 10; i++) spawnDust(tgt.x + (B.rnd() - 0.5) * 50, tgt.y + (B.rnd() - 0.5) * 30, 1, '#cdb98d');
+    spawnRing(tgt.x, tgt.y, 50, sq.side === 'ally' ? '#ffe6a8' : '#ff9c86');
+    addFloat(tgt.x, tgt.y - 34, `돌격! -${Math.round(dmg)}`, sq.side === 'ally' ? 'gold' : 'bad');
+    B.shake = Math.max(B.shake, 7);
+    if (sq.side === 'ally') ST_AUDIO.sfx('horse'); else ST_AUDIO.sfx('horse', 0.6);
+    pushLog(`${sq.name}의 돌격! ${tgt.name} 부대가 밀렸다`, sq.side === 'ally' ? 'good' : 'bad');
+  }
+  function officerAtk(sq) {
+    if (sq.type === 'A') return 0.45 * sq.officer.wuli + 0.75 * sq.officer.zhili;
+    return 0.4 * sq.officer.wuli + 0.72 * sq.officer.zhili + sq.officer.wuli * 0.45;
+  }
+  function meleeTick(sq, tgt, dt) {
+    sq.meleeTimer -= dt;
+    if (sq.meleeTimer > 0) return;
+    sq.meleeTimer = 0.62;
+    const cMult = COUNTER[sq.type][tgt.type];
+    const fmAtk = sq.formation === 'hakik' ? 1.16 : (sq.formation === 'bangwon' ? 0.95 : (sq.formation === 'bongsi' ? 1.04 : 1.0));
+    const statM = (sq.type === 'A' ? 0.62 : 0.72) + (officerAtk(sq) / 200) * 0.55;
+    // flank / rear
+    let flank = 1;
+    const fa = Math.atan2(sq.y - tgt.y, sq.x - tgt.x);
+    const rel = Math.abs(angDiff(fa, tgt.facing)); // tgt facing points toward its target
+    if (rel > 2.35) flank = 1.36; else if (rel > 1.15) flank = 1.17;
+    const hgt = inHill(sq.x, sq.y) && !inHill(tgt.x, tgt.y) ? 1.15 : 1.0;
+    const bond = sq.bond ? 1.15 : 1.0;
+    const terr = inForest(tgt.x, tgt.y) ? 0.9 : 1.0;
+    let dmg = 21 * (sq.men / 1000 + 0.36) * statM * cMult * fmAtk * flank * hgt * bond * terr * (0.86 + B.rnd() * 0.28);
+    if (dmg < 2) dmg = 2;
+    const applied = damageSquad(tgt, dmg, sq, { melee: true, flank: flank > 1.2 });
+    tgt.lastHurt = B.t; tgt.hitFlash = 0.22;
+    // soldier attack anims
+    sq.soldiers.forEach((s) => { if (s.alive && B.rnd() < 0.5) s.atk = 1; });
+    // fx
+    const cx = (sq.x + tgt.x) / 2 + (B.rnd() - 0.5) * 30, cy = (sq.y + tgt.y) / 2 + (B.rnd() - 0.5) * 26;
+    spawnSpark(cx, cy, flank > 1.2 ? 8 : 4, flank > 1.2 ? '#ffd27a' : '#ffe8b0');
+    if (flank > 1.2 && B.t - (tgt._lastFlankLog || -99) > 2.4) { tgt._lastFlankLog = B.t; pushLog(`${sq.name}, ${tgt.name} 측면을 찌른다!`, sq.side === 'ally' ? 'good' : 'bad'); }
+    if (B.sfxT <= 0) { ST_AUDIO.sfx('clash', 0.7); B.sfxT = 0.18; }
+  }
+  function defenseMods(tgt, kind) {
+    let m = 1;
+    if (tgt.formation === 'bangwon') { m *= 0.76; if (kind === 'charge') m *= 0.68; }
+    if (inForest(tgt.x, tgt.y)) m *= (kind === 'ranged' ? 0.62 : 0.84);
+    if (inRiver(tgt.x, tgt.y)) m *= 1.12;
+    if (kind === 'charge') m *= 0.9;
+    return m;
+  }
+  function damageSquad(tgt, dmg, owner, opts) {
+    if (tgt.routed) return 0;
+    opts = opts || {};
+    let d = dmg * defenseMods(tgt, opts.charge ? 'charge' : (opts.ranged ? 'ranged' : 'melee'));
+    // weather/dmg clamp
+    d = Math.max(0, Math.min(tgt.men, d));
+    tgt.men -= d;
+    if (owner) owner.killed += d;
+    // morale
+    const resil = 1.15 - tgt.officer.tongsu / 320;
+    let ml = (d / tgt.maxMen) * 100 * 0.62 * resil + (opts.ranged ? 0.9 : 1.25);
+    if (opts.flank) ml += 3.2;
+    if (opts.charge) ml += 2.2;
+    if (tgt.men < tgt.maxMen * 0.35) ml += 0.5;
+    if (tgt.officer.bonded && tgt.side === 'ally') ml *= 0.82;
+    tgt.morale = Math.max(0, tgt.morale - ml);
+    if (tgt.morale <= 0) routSquad(tgt);
+    return d;
+  }
+  function fireVolley(sq, tgt) {
+    const n = Math.min(10, Math.max(4, sq.soldiers.filter((s) => s.alive).length));
+    const vol = sq.formation === 'volley' ? 1.3 : 1.0;
+    const cMult = COUNTER.A[tgt.type];
+    const statM = 0.62 + (officerAtk(sq) / 200) * 0.6;
+    const hgt = inHill(sq.x, sq.y) && !inHill(tgt.x, tgt.y) ? 1.15 : 1.0;
+    const dmgBase = 4.4 * statM * cMult * vol * hgt;
+    const shooters = sq.soldiers.filter((s) => s.alive).slice(0, n);
+    shooters.forEach((s, i) => {
+      const tx = tgt.x + (B.rnd() - 0.5) * 46 + (tgt.x - sq.x) * 0.06, ty = tgt.y + (B.rnd() - 0.5) * 40 + (tgt.y - sq.y) * 0.06;
+      B.projectiles.push({ x0: s.x, y0: s.y - 10, x1: tx, y1: ty, t: 0, dur: 0.62 + B.rnd() * 0.2, h: 62 + B.rnd() * 46, dmg: dmgBase, owner: sq, targetId: tgt.id, ang: Math.atan2(ty - s.y, tx - s.x) });
+      s.atk = 1;
+    });
+    sq.volleyFlash = 0.5;
+    tgt.morale = Math.max(0, tgt.morale - 2.0);
+    if (tgt.morale <= 0) routSquad(tgt);
+    ST_AUDIO.sfx('arrow', sq.side === 'ally' ? 0.9 : 0.55);
+    spawnDust(sq.x, sq.y, 2, '#e0d2a8');
+  }
+  function routSquad(sq) {
+    if (sq.routed) return;
+    sq.routed = true; sq.morale = 0; sq.state = 'rout'; sq.order = { type: 'none' };
+    for (const s of sq.soldiers) { s.atk = 0; }
+    pushLog(`${sq.name} 부대 패주! ${sq.isCommander ? '총대장이 무너졌다!' : ''}`, sq.side === 'ally' ? 'bad' : 'good');
+    addFloat(sq.x, sq.y - 40, '패주!', sq.side === 'ally' ? 'bad' : 'gold');
+    ST_AUDIO.sfx('horn', sq.side === 'ally' ? 0.9 : 0.7);
+    ST_AUDIO.sfx('shout', 0.7);
+    if (sq.isCommander) {
+      for (const o of B.squads) {
+        if (o.side === sq.side && !o.routed) { o.morale = Math.max(0, o.morale - 20); if (o.morale <= 0) routSquad(o); }
+      }
+    }
+    if (B.selected === sq.id) { B.selected = null; refreshCards(); }
+  }
+  function eliminate(sq) {
+    if (sq.routed) return;
+    sq.men = 0; sq.routed = true; sq.eliminated = true; sq.morale = 0; sq.state = 'dead';
+    sq.soldiers.forEach((s) => { if (s.alive) { s.alive = false; s.deadT = 0.001; } });
+    pushLog(`${sq.name} 부대 전멸!`, sq.side === 'ally' ? 'bad' : 'good');
+    if (sq.isCommander) {
+      for (const o of B.squads) {
+        if (o.side === sq.side && !o.routed) { o.morale = Math.max(0, o.morale - 20); if (o.morale <= 0) routSquad(o); }
+      }
+    }
+    if (B.selected === sq.id) { B.selected = null; refreshCards(); }
+  }
+  function updateRout(sq, dt) {
+    const dir = sq.side === 'ally' ? -1 : 1;
+    sq.x += dir * 118 * dt; sq.y += Math.sin(B.t * 3 + sq.idx) * 22 * dt;
+    sq.facing = angLerp(sq.facing, dir > 0 ? 0 : Math.PI, dt * 6);
+    sq.soldiers.forEach((s) => { if (s.alive) { s.walk += dt * 16; } else if (s.deadT < 5) s.deadT += dt; });
+    syncSoldierOnly(sq, dt, true);
+    if (sq.x < -70 || sq.x > W + 70) sq.eliminated = true;
+  }
+  function syncSoldiers(sq, dt) {
+    // alive target by remaining men
+    const n = sq.soldiers.length;
+    let targetAlive = Math.max(0, Math.min(n, Math.round(n * sq.men / sq.maxMen * 1.05)));
+    if (sq.men > 0 && targetAlive === 0) targetAlive = 1;
+    let alive = 0; for (const s of sq.soldiers) if (s.alive) alive++;
+    // kill
+    for (let i = n - 1; i >= 0 && alive > targetAlive; i--) {
+      const s = sq.soldiers[i];
+      if (s.alive) { s.alive = false; s.deadT = 0.001; alive--; spawnDust(s.x, s.y, 1, '#b89a78'); }
+    }
+    syncSoldierOnly(sq, dt, false);
+  }
+  function syncSoldierPos(s, sq, snap) {
+    const off = s.ox || 0, oy = s.oy || 0;
+    const cf = Math.cos(sq.facing), sf = Math.sin(sq.facing);
+    const tx = sq.x + cf * oy - sf * off, ty = sq.y + sf * oy + cf * off;
+    if (snap) { s.x = tx; s.y = ty; s.tx = tx; s.ty = ty; }
+    return { tx, ty };
+  }
+  function syncSoldierOnly(sq, dt, routing) {
+    const fwd = sq.state === 'fight' || sq.state === 'volley';
+    sq.soldiers.forEach((s, i) => {
+      if (!s.alive) { if (s.deadT > 0 && s.deadT < 6) s.deadT += dt; return; }
+      const { tx, ty } = syncSoldierPos(s, sq, false);
+      // jitter for life
+      const jx = Math.sin(B.t * 2.1 + s.phase) * (sq.speed > 5 || routing ? 1.5 : 0.7);
+      const jy = Math.cos(B.t * 1.7 + s.phase * 1.3) * 0.8;
+      const k = clamp(dt * (sq.speed > 5 || routing ? 9 : 4.5), 0, 1);
+      s.x += (tx + jx - s.x) * k; s.y += (ty + jy - s.y) * k;
+      if (sq.speed > 5 || routing) s.walk += dt * (routing ? 16 : (sq.type === 'C' ? 14 : 10));
+      if (s.atk > 0) s.atk = Math.max(0, s.atk - dt * 2.8);
+      s.moving = sq.speed > 5 || routing ? 1 : 0;
+    });
+  }
+  function advance(now, dt) {
+    // deterministic dt=1/60 for idle/over
+  }
+
+  // ------------------------------------------------------------
+  // helpers counts
+  // ------------------------------------------------------------
+  function allyMen() { return B.squads.reduce((a, s) => a + (s.side === 'ally' && !s.routed ? s.men : 0), 0); }
+  function enemyMen() { return B.squads.reduce((a, s) => a + (s.side === 'enemy' && !s.routed ? s.men : 0), 0); }
+  function aliveCount(side) { return B.squads.filter((s) => s.side === side && !s.routed).length; }
+  function totalMen(side) { return B.squads.reduce((a, s) => a + (s.side === side ? s.maxMen : 0), 0); }
+  function avgMorale(side) {
+    const arr = B.squads.filter((s) => s.side === side && !s.routed);
+    if (!arr.length) return 0;
+    return arr.reduce((a, s) => a + s.morale, 0) / arr.length;
+  }
+
+  // ------------------------------------------------------------
+  // commands (also used by tests)
+  // ------------------------------------------------------------
+  function selectSquad(id) { const s = B.byId[id]; if (!s || s.side !== 'ally' || s.routed) return; B.selected = id; refreshCards(); }
+  function setFormation(fm) {
+    if (B.phase !== 'fight') return false;
+    if (fm === 'volley') {
+      const sel = B.byId[B.selected];
+      if (sel && sel.type === 'A' && !sel.routed) { applyFormation(sel, 'volley'); sel.volleyTimer = 0; }
+      else {
+        // all archers → volley + immediate volley at nearest enemy of selected/nearest
+        let any = false;
+        for (const s of B.squads) if (s.side === 'ally' && s.type === 'A' && !s.routed) { applyFormation(s, 'volley'); s.volleyTimer = 0; any = true; }
+        if (any) pushLog('궁병대 일제사격 준비!', 'good');
+      }
+    } else {
+      const sel = B.byId[B.selected];
+      if (sel && !sel.routed) { applyFormation(sel, fm); }
+      else { // no selection → all ally squads
+        for (const s of B.squads) if (s.side === 'ally' && !s.routed) applyFormation(s, fm, true);
+        pushLog(`아군 전군 — ${FM_NAME[fm]}`, 'good');
+      }
+    }
+    ST_AUDIO.sfx('drum', 0.8);
+    refreshCards();
+    return true;
+  }
+  function orderAttack(id) {
+    if (B.phase !== 'fight' || !B.selected) return false;
+    const sel = B.byId[B.selected], tgt = B.byId[id];
+    if (!sel || !tgt || sel.routed || tgt.routed || tgt.side === 'ally') return false;
+    sel.order = { type: 'attack', targetId: id }; sel.targetId = id;
+    pushLog(`${sel.name} → ${tgt.name} 돌격!`, 'good');
+    ST_AUDIO.sfx('horn', 0.6);
+    return true;
+  }
+  function orderMove(x, y) {
+    if (B.phase !== 'fight' || !B.selected) return false;
+    const sel = B.byId[B.selected]; if (!sel || sel.routed) return false;
+    sel.order = { type: 'move', x: clamp(x, 30, W - 30), y: clamp(y, 30, H - 30) };
+    spawnRing(x, y, 20, '#ffe6a8');
+    return true;
+  }
+  function setSpeed() { B.speed = B.speed === 1 ? 2 : 1; updateTopButtons(); return B.speed; }
+  function togglePause() { B.paused = !B.paused; updateTopButtons(); return B.paused; }
+  function toggleAuto() { B.auto = !B.auto; if (B.auto) for (const s of B.squads) if (s.side === 'ally' && !s.routed) s.order = { type: 'auto' }; updateTopButtons(); return B.auto; }
+  function updateTopButtons() {
+    const sp = document.getElementById('b-speed'); if (sp) sp.textContent = B.speed === 2 ? '2×' : '1×';
+    const sp2 = document.getElementById('b-speed'); if (sp2) sp2.classList.toggle('on', B.speed === 2);
+    const pa = document.getElementById('b-pause'); if (pa) { pa.textContent = B.paused ? '▶' : '⏸'; pa.classList.toggle('on', B.paused); }
+    const au = document.getElementById('b-auto'); if (au) au.classList.toggle('on', B.auto);
+  }
+  function duelReady() {
+    if (B.phase !== 'fight' || B.duelCd > 0 || !B.selected) return null;
+    const sel = B.byId[B.selected];
+    if (!sel || sel.routed || sel.side !== 'ally' || sel.type === 'A') return null;
+    const cmd = B.squads.find((s) => s.side === 'enemy' && s.isCommander && !s.routed);
+    if (!cmd) return null;
+    if (Math.hypot(cmd.x - sel.x, cmd.y - sel.y) > 340) return null;
+    return { sel, cmd };
+  }
+  function tryDuel() {
+    const r = duelReady(); if (!r) return false;
+    const { sel, cmd } = r;
+    B.phase = 'duel'; B.duelCd = 24;
+    // compute outcome
+    const bonusL = (sel.bond ? 8 : 0) + (sel.weaponAtk || 0) * 0.5 + (sel.officer.level || 1) * 2;
+    const bonusR = (cmd.weaponAtk || 0) * 0.5;
+    const scoreL = sel.officer.wuli + sel.officer.zhili * 0.15 + bonusL + B.rnd() * 12;
+    const scoreR = cmd.officer.wuli + cmd.officer.zhili * 0.15 + bonusR + B.rnd() * 10;
+    const win = scoreL >= scoreR;
+    runDuelCutscene(sel.officer, cmd.officer, win, () => {
+      if (win) {
+        cmd.men = Math.max(1, cmd.men * 0.58);
+        cmd.morale = Math.max(0, cmd.morale - 42);
+        for (const o of B.squads) if (o.side === 'enemy' && !o.routed) { o.morale = Math.max(0, o.morale - 22); }
+        sel.morale = Math.min(100, sel.morale + 18);
+        for (const o of B.squads) if (o.side === 'ally' && !o.routed) o.morale = Math.min(100, o.morale + 6);
+        spawnRing(cmd.x, cmd.y, 70, '#ffe6a8'); spawnRing(cmd.x, cmd.y, 110, '#ff9c6a');
+        addFloat(cmd.x, cmd.y - 36, '일기토 승리! 적군 사기 -22', 'gold');
+        B.shake = 12;
+        pushLog(`일기토! ${sel.name}, ${cmd.officer.name}을 꺾다! 적군 사기 폭락!`, 'good');
+        if (cmd.morale <= 0) routSquad(cmd);
+        // cascade rout checks
+        for (const o of B.squads) if (o.side === 'enemy' && !o.routed && o.morale <= 0) routSquad(o);
+      } else {
+        sel.men = Math.max(1, sel.men * 0.65);
+        sel.morale = Math.max(0, sel.morale - 32);
+        for (const o of B.squads) if (o.side === 'ally' && !o.routed) o.morale = Math.max(0, o.morale - 10);
+        addFloat(sel.x, sel.y - 36, '일기토 패배...', 'bad');
+        B.shake = 10;
+        pushLog(`일기토! ${sel.name}, ${cmd.officer.name}에게 밀렸다...`, 'bad');
+        if (sel.morale <= 0) routSquad(sel);
+        for (const o of B.squads) if (o.side === 'ally' && !o.routed && o.morale <= 0) routSquad(o);
+      }
+      B.phase = 'fight';
+    });
+    return true;
+  }
+
+  // ------------------------------------------------------------
+  // duel cutscene (DOM)
+  // ------------------------------------------------------------
+  function runDuelCutscene(oL, oR, win, done) {
+    const layer = document.getElementById('duel-layer');
+    document.getElementById('duel-portrait-l').innerHTML = D.portraitHTML(oL.portrait, '', oL.name);
+    document.getElementById('duel-portrait-r').innerHTML = D.portraitHTML(oR.portrait, '', oR.name);
+    document.getElementById('duel-name-l').textContent = oL.name;
+    document.getElementById('duel-sub-l').textContent = oL.title || '';
+    document.getElementById('duel-name-r').textContent = oR.name;
+    document.getElementById('duel-sub-r').textContent = oR.title || '';
+    const hpL = document.getElementById('duel-hp-l'), hpR = document.getElementById('duel-hp-r');
+    hpL.style.width = '100%'; hpR.style.width = '100%';
+    const clash = document.getElementById('duel-clash'), res = document.getElementById('duel-result');
+    clash.className = 'duel-clash'; res.className = 'duel-result'; res.textContent = '';
+    layer.classList.remove('show', 'in', 'flash', 'shake'); void layer.offsetWidth;
+    layer.classList.add('show');
+    requestAnimationFrame(() => layer.classList.add('in'));
+    ST_AUDIO.playBgm('duel', { fade: 0.25 });
+    ST_AUDIO.sfx('gong', 0.9);
+    const words = win ? ['쾅!', '철컥!', '번쩍!', '천하무쌍!'] : ['쾅!', '철컥!', '번쩍!', '버티지 못했다!'];
+    const hpSeqL = win ? [80, 64, 50, 26] : [78, 52, 26, 0];
+    const hpSeqR = win ? [72, 46, 20, 0] : [84, 68, 52, 22];
+    const timers = [];
+    const add = (ms, fn) => timers.push(setTimeout(() => { if (layer.classList.contains('show')) fn(); }, ms));
+    for (let i = 0; i < 4; i++) {
+      add(760 + i * 640, () => {
+        clash.textContent = words[i];
+        clash.classList.remove('pop'); void clash.offsetWidth; clash.classList.add('pop');
+        hpL.style.width = hpSeqL[i] + '%'; hpR.style.width = hpSeqR[i] + '%';
+        layer.classList.remove('flash', 'shake'); void layer.offsetWidth;
+        layer.classList.add(i === 3 ? 'flash' : 'shake');
+        ST_AUDIO.sfx(i === 3 ? 'gong' : 'clash', 1);
+        ST_AUDIO.sfx(i === 3 ? 'thunder' : 'clash', 0.7);
+      });
+    }
+    add(3320, () => {
+      res.textContent = win ? '승 리!' : '패 배...';
+      res.classList.add('show', win ? 'win' : 'lose');
+      ST_AUDIO.sfx(win ? 'victory' : 'fail', 1);
+    });
+    add(4780, () => {
+      layer.classList.remove('show', 'in', 'flash', 'shake');
+      timers.forEach(clearTimeout);
+      ST_AUDIO.playBgm('battle', { fade: 0.6 });
+      done();
+    });
+    B.duelTimers = timers;
+  }
+
+  // ------------------------------------------------------------
+  // end
+  // ------------------------------------------------------------
+  function endBattle(winner, reason) {
+    if (B.ended) return;
+    B.ended = true; B.phase = 'over';
+    const ally = B.squads.filter((s) => s.side === 'ally');
+    const enemy = B.squads.filter((s) => s.side === 'enemy');
+    const res = {
+      winner, reason,
+      allyMenLeft: Math.round(allyMen()), enemyMenLeft: Math.round(enemyMen()),
+      allyLost: Math.round(ally.reduce((a, s) => a + (s.maxMen - Math.max(0, s.men)), 0)),
+      enemyLost: Math.round(enemy.reduce((a, s) => a + (s.maxMen - Math.max(0, s.men)), 0)),
+      allyUnits: ally.map((s) => ({ id: s.officer.id, name: s.name, men: Math.max(0, Math.round(s.men)), maxMen: s.maxMen, routed: s.routed, killed: Math.round(s.killed) })),
+      enemyUnits: enemy.map((s) => ({ id: s.officer.id, name: s.name, men: Math.max(0, Math.round(s.men)), maxMen: s.maxMen, routed: s.routed, isCommander: s.isCommander, killed: Math.round(s.killed) })),
+      duration: Math.round((B.cfg.timeLimit || 100) - Math.max(0, B.timeLeft))
+    };
+    if (winner === 'ally') { ST_AUDIO.playBgm('victory', { fade: 0.5 }); ST_AUDIO.sfx('victory'); ST_AUDIO.sfx('drum2'); }
+    pushLog(winner === 'ally' ? `대승! ${reason}` : `패배... ${reason}`, winner === 'ally' ? 'good' : 'bad');
+    setTimeout(() => { if (typeof B.onEnd === 'function') B.onEnd(res); }, 1100);
+  }
+
+  // ------------------------------------------------------------
+  // ambient fx
+  // ------------------------------------------------------------
+  function spawnSpark(x, y, n, color) {
+    for (let i = 0; i < n; i++) {
+      const a = B.rnd() * 6.283, v = 30 + B.rnd() * 90;
+      B.particles.push({ type: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, life: 0.25 + B.rnd() * 0.25, max: 0.5, color: color || '#ffe8b0' });
+    }
+    if (B.particles.length > 320) B.particles.splice(0, B.particles.length - 320);
+  }
+  function spawnDust(x, y, n, color) {
+    for (let i = 0; i < n; i++) {
+      B.particles.push({ type: 'dust', x: x + (B.rnd() - 0.5) * 14, y: y + (B.rnd() - 0.5) * 8, vx: (B.rnd() - 0.5) * 26, vy: -10 - B.rnd() * 22, life: 0.5 + B.rnd() * 0.5, max: 1.0, r: 4 + B.rnd() * 6, color: color || '#c9b58a' });
+    }
+    if (B.particles.length > 320) B.particles.splice(0, B.particles.length - 320);
+  }
+  function spawnRing(x, y, r, color) { B.rings.push({ x, y, r0: r * 0.3, r1: r, t: 0, life: 0.6, color: color || '#ffe6a8' }); }
+  function addFloat(x, y, text, kind) { B.floats.push({ x, y, text, kind, t: 0 }); }
+  function updateAmbient(dt) {
+    B.shake = Math.max(0, B.shake - dt * 26);
+    B.sfxT = Math.max(0, B.sfxT - dt);
+    for (let i = B.particles.length - 1; i >= 0; i--) {
+      const p = B.particles[i]; p.life -= dt; if (p.life <= 0) { B.particles.splice(i, 1); continue; }
+      p.x += (p.vx || 0) * dt; p.y += (p.vy || 0) * dt; if (p.type === 'spark') p.vy += 120 * dt; if (p.type === 'dust') p.vy -= 8 * dt;
+    }
+    for (let i = B.rings.length - 1; i >= 0; i--) { B.rings[i].t += dt; if (B.rings[i].t >= B.rings[i].life) B.rings.splice(i, 1); }
+    for (let i = B.floats.length - 1; i >= 0; i--) { B.floats[i].t += dt; if (B.floats[i].t > 1.6) B.floats.splice(i, 1); }
+    if (B.motes) for (const m of B.motes) { m.x += m.vx * dt; m.y += m.vy * dt; if (m.x > W + 10) m.x = -10; if (m.y < -10) m.y = H + 10; }
+  }
+
+  // ------------------------------------------------------------
+  // HUD / cards / log
+  // ------------------------------------------------------------
+  function buildCards() {
+    const wrap = document.getElementById('b-cards'); if (!wrap) return;
+    wrap.innerHTML = ''; B.cardRefs = {};
+    B.squads.filter((s) => s.side === 'ally').forEach((sq) => {
+      const t = TYPES[sq.type];
+      const el = document.createElement('div');
+      el.className = 'b-card'; el.dataset.id = sq.id;
+      el.innerHTML = `<div class="pt">${D.portraitHTML(sq.officer.portrait, '', sq.name)}</div>` +
+        `<div class="bc-main"><div class="bc-name">${sq.name} <small>${t.name}</small></div>` +
+        `<div class="bc-men"><span class="bc-mor">사기 100</span><span class="bc-count">0</span></div>` +
+        `<div class="bc-morale"><i style="width:100%"></i></div></div>` +
+        `<span class="bc-fm">${FM_NAME[sq.formation]}</span>${sq.bond ? '<span class="bc-flag">의형제</span>' : ''}`;
+      el.addEventListener('click', () => { selectSquad(sq.id); ST_AUDIO.sfx('click', 0.6); });
+      wrap.appendChild(el);
+      B.cardRefs[sq.id] = { el, mor: el.querySelector('.bc-mor'), count: el.querySelector('.bc-count'), bar: el.querySelector('.bc-morale'), barI: el.querySelector('.bc-morale i'), fm: el.querySelector('.bc-fm') };
+    });
+  }
+  function refreshCards() {
+    Object.keys(B.cardRefs).forEach((id) => {
+      const r = B.cardRefs[id], sq = B.byId[id];
+      r.el.classList.toggle('sel', B.selected === id);
+      r.el.classList.toggle('rout', sq.routed);
+      r.el.classList.toggle('dead', sq.eliminated);
+      r.fm.textContent = FM_NAME[sq.formation];
+    });
+  }
+  function updateHUD() {
+    if (!B.cfg) return;
+    const am = Math.round(allyMen()), em = Math.round(enemyMen());
+    const aT = totalMen('ally') || 1, eT = totalMen('enemy') || 1;
+    setText('b-ally-men', am.toLocaleString()); setText('b-enemy-men', em.toLocaleString());
+    const ab = document.getElementById('b-ally-bar'), eb = document.getElementById('b-enemy-bar');
+    if (ab) ab.style.width = Math.max(0, am / aT * 100).toFixed(1) + '%';
+    if (eb) eb.style.width = Math.max(0, em / eT * 100).toFixed(1) + '%';
+    const tl = Math.max(0, B.timeLeft); setText('b-timer', String(Math.floor(tl / 60)).padStart(2, '0') + ':' + String(Math.floor(tl % 60)).padStart(2, '0'));
+    // cards
+    B.squads.filter((s) => s.side === 'ally').forEach((sq) => {
+      const r = B.cardRefs[sq.id]; if (!r) return;
+      r.count.textContent = Math.max(0, Math.round(sq.men)).toLocaleString();
+      r.mor.textContent = sq.routed ? '패주' : ('사기 ' + Math.round(sq.morale));
+      r.barI.style.width = Math.max(0, sq.morale) + '%';
+      r.bar.classList.toggle('low', sq.morale < 35);
+      r.el.classList.toggle('sel', B.selected === sq.id);
+      r.el.classList.toggle('rout', sq.routed && !sq.eliminated);
+      r.el.classList.toggle('dead', sq.eliminated);
+      r.fm.textContent = FM_NAME[sq.formation];
+    });
+    // command buttons
+    document.querySelectorAll('.cmd-btn.fm').forEach((b) => {
+      const fm = b.dataset.fm; const sel = B.byId[B.selected];
+      const active = sel ? sel.formation === fm : (fm === 'volley' ? B.squads.some((s) => s.side === 'ally' && s.type === 'A' && s.formation === 'volley') : false);
+      b.classList.toggle('active', !!active && !!sel);
+      if (fm === 'volley') b.disabled = !B.squads.some((s) => s.side === 'ally' && s.type === 'A' && !s.routed);
+      else b.disabled = false;
+    });
+    const dbtn = document.getElementById('b-duel');
+    if (dbtn) {
+      const rdyObj = duelReady();
+      const rdy = !!rdyObj;
+      dbtn.disabled = !rdy;
+      dbtn.classList.toggle('ready', rdy);
+      if (rdy) dbtn.textContent = `⚔ 일기토 — ${rdyObj.sel.name} vs ${rdyObj.cmd.officer.name}`;
+      else if (B.duelCd > 0) dbtn.textContent = `⚔ 일기토 (${Math.ceil(B.duelCd)}초)`;
+      else dbtn.textContent = '⚔ 일기토';
+    }
+  }
+  function setText(id, txt) { const el = document.getElementById(id); if (el && el.textContent !== txt) el.textContent = txt; }
+  function pushLog(text, cls) {
+    B.logList.push({ text, cls, t: B.t });
+    if (B.logList.length > 3) B.logList.shift();
+    flushLog();
+  }
+  function flushLog() {
+    const el = document.getElementById('b-log'); if (!el) return;
+    el.innerHTML = B.logList.slice(-3).map((l) => `<div class="${l.cls || ''}">${l.text}</div>`).join('');
+  }
+  function setLog(text, cls) { B.logList = [{ text, cls, t: B.t }]; flushLog(); }
+
+  // ------------------------------------------------------------
+  // render
+  // ------------------------------------------------------------
+  let grainPattern = null;
+  function render(now, dt) {
+    const c = B.ctx; if (!c) return;
+    const t = now / 1000;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = '#050604'; c.fillRect(0, 0, B.canvas.width, B.canvas.height);
+    if (!B.cfg) return;
+    const shx = B.shake > 0 ? (B.rnd() - 0.5) * B.shake : 0, shy = B.shake > 0 ? (B.rnd() - 0.5) * B.shake * 0.6 : 0;
+    c.setTransform(B.dpr * B.view.scale, 0, 0, B.dpr * B.view.scale, B.dpr * B.view.ox + shx, B.dpr * B.view.oy + shy);
+    if (B.terrainCv) c.drawImage(B.terrainCv, 0, 0, W, H);
+    // river shimmer
+    c.save(); c.lineCap = 'round';
+    for (let i = 0; i < 12; i++) {
+      const y = ((i * 67 + t * 26) % H); const x = riverX(y) + Math.sin(y * 0.05 + t * 2) * 18;
+      c.strokeStyle = `rgba(225,248,250,${0.16 + 0.1 * Math.sin(t * 3 + i)})`; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(x - 10, y); c.quadraticCurveTo(x, y - 3, x + 10, y); c.stroke();
+    }
+    c.restore();
+    // god rays
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 5; i++) {
+      const a = 0.45 + Math.sin(t * 0.25 + i * 1.3) * 0.07;
+      c.save(); c.translate(-40, -40); c.rotate(a + i * 0.2);
+      const rg = c.createLinearGradient(0, 0, 1100, 0);
+      rg.addColorStop(0, 'rgba(255,214,140,0.13)'); rg.addColorStop(1, 'rgba(255,214,140,0)');
+      c.fillStyle = rg; c.beginPath(); c.moveTo(0, 0); c.lineTo(1150, -90); c.lineTo(1150, 110); c.closePath(); c.fill(); c.restore();
+    }
+    // dust motes
+    if (B.motes) for (const m of B.motes) {
+      const tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 1.5 + m.ph));
+      c.fillStyle = `rgba(255,220,150,${0.22 * tw})`; c.beginPath(); c.arc(m.x, m.y, m.s, 0, 6.283); c.fill();
+    }
+    c.restore();
+    // cloud shadows
+    c.save();
+    for (let i = 0; i < 3; i++) {
+      const cx = ((t * (16 + i * 9) + i * 520) % (W + 560)) - 280, cy = 150 + i * 190;
+      const cg = c.createRadialGradient(cx, cy, 0, cx, cy, 280);
+      cg.addColorStop(0, 'rgba(6,10,6,0.24)'); cg.addColorStop(1, 'rgba(6,10,6,0)');
+      c.fillStyle = cg; c.save(); c.translate(cx, cy); c.scale(2.1, 0.6); c.translate(-cx, -cy); c.beginPath(); c.arc(cx, cy, 280, 0, 6.283); c.fill(); c.restore();
+    }
+    c.restore();
+    // stuck arrows
+    for (const a of B.stuck) {
+      const al = a.t > 4 ? Math.max(0, 1 - (a.t - 4)) : 1;
+      c.save(); c.translate(a.x, a.y); c.rotate(a.a + 0.5); c.globalAlpha = al * 0.85;
+      c.strokeStyle = '#4a3520'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, 12); c.lineTo(0, -10); c.stroke();
+      c.fillStyle = '#cfd6dc'; c.beginPath(); c.moveTo(-2, -10); c.lineTo(0, -16); c.lineTo(2, -10); c.closePath(); c.fill();
+      c.strokeStyle = '#d8d0c0'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-2, 12); c.lineTo(0, 8); c.lineTo(2, 12); c.stroke();
+      c.restore();
+    }
+    // selection / order markers (under soldiers)
+    const sel = B.selected ? B.byId[B.selected] : null;
+    if (sel && !sel.routed) {
+      c.save();
+      c.strokeStyle = 'rgba(255,226,150,0.95)'; c.lineWidth = 2.5; c.setLineDash([8, 7]); c.lineDashOffset = -t * 26;
+      c.beginPath(); c.ellipse(sel.x, sel.y + 4, 44, 30, 0, 0, 6.283); c.stroke(); c.setLineDash([]);
+      if (sel.order.type === 'move') {
+        c.strokeStyle = 'rgba(255,226,150,0.5)'; c.lineWidth = 1.6; c.setLineDash([4, 6]);
+        c.beginPath(); c.moveTo(sel.x, sel.y); c.lineTo(sel.order.x, sel.order.y); c.stroke(); c.setLineDash([]);
+      } else if (sel.order.type === 'attack' && B.byId[sel.order.targetId] && !B.byId[sel.order.targetId].routed) {
+        const tg = B.byId[sel.order.targetId];
+        c.strokeStyle = 'rgba(255,150,120,0.55)'; c.lineWidth = 1.8; c.setLineDash([6, 6]);
+        c.beginPath(); c.moveTo(sel.x, sel.y); c.lineTo(tg.x, tg.y); c.stroke(); c.setLineDash([]);
+      }
+      c.restore();
+    }
+    if (B.hoverEnemy && sel) {
+      const tg = B.byId[B.hoverEnemy];
+      if (tg && !tg.routed) { c.save(); c.strokeStyle = 'rgba(255,120,90,0.9)'; c.lineWidth = 2; c.beginPath(); c.ellipse(tg.x, tg.y + 4, 44, 30, 0, 0, 6.283); c.stroke(); c.restore(); }
+    }
+    // rings
+    for (const r of B.rings) {
+      const p = r.t / r.life; const rad = lerp(r.r0, r.r1, p);
+      c.save(); c.globalAlpha = (1 - p) * 0.9; c.strokeStyle = r.color; c.lineWidth = 3 * (1 - p) + 1;
+      c.beginPath(); c.ellipse(r.x, r.y, rad, rad * 0.68, 0, 0, 6.283); c.stroke(); c.restore();
+    }
+    // dead soldiers, then alive sorted by y
+    const drawList = [];
+    for (const sq of B.squads) {
+      for (let i = 0; i < sq.soldiers.length; i++) {
+        const s = sq.soldiers[i];
+        if (!s.alive) { if (s.deadT > 0 && s.deadT < 5) drawDead(c, s, sq, t); }
+        else drawList.push({ s, sq, i });
+      }
+    }
+    drawList.sort((a, b) => a.s.y - b.s.y);
+    for (const d of drawList) drawSoldier(c, d.s, d.sq, d.i, t);
+    // projectiles
+    for (const p of B.projectiles) {
+      const pr = clamp(p.t / p.dur, 0, 1);
+      const x = lerp(p.x0, p.x1, pr), y = lerp(p.y0, p.y1, pr) - Math.sin(Math.PI * pr) * p.h;
+      const pr2 = clamp(pr + 0.03, 0, 1);
+      const x2 = lerp(p.x0, p.x1, pr2), y2 = lerp(p.y0, p.y1, pr2) - Math.sin(Math.PI * pr2) * p.h;
+      const a = Math.atan2(y2 - y, x2 - x);
+      c.save(); c.translate(x, y); c.rotate(a);
+      c.strokeStyle = 'rgba(235,225,200,0.75)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-13, 0); c.lineTo(6, 0); c.stroke();
+      c.fillStyle = '#e8edf0'; c.beginPath(); c.moveTo(6, -1.8); c.lineTo(12, 0); c.lineTo(6, 1.8); c.closePath(); c.fill();
+      c.restore();
+    }
+    // particles
+    for (const p of B.particles) {
+      const a = clamp(p.life / p.max, 0, 1);
+      if (p.type === 'spark') {
+        c.save(); c.globalAlpha = a; c.strokeStyle = p.color; c.lineWidth = 1.8; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.03, p.y - p.vy * 0.03); c.stroke(); c.restore();
+      } else if (p.type === 'dust') {
+        const rg = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * (1.6 - a * 0.6));
+        rg.addColorStop(0, hexA(p.color, 0.34 * a)); rg.addColorStop(1, hexA(p.color, 0));
+        c.fillStyle = rg; c.beginPath(); c.arc(p.x, p.y, p.r * (1.6 - a * 0.6), 0, 6.283); c.fill();
+      }
+    }
+    // floats
+    for (const f of B.floats) {
+      const pr = f.t / 1.6; c.save(); c.globalAlpha = pr < 0.15 ? pr / 0.15 : Math.max(0, 1 - (pr - 0.6) / 0.4);
+      c.font = '900 17px "Noto Serif KR","Noto Serif CJK KR",serif'; c.textAlign = 'center';
+      c.lineWidth = 4; c.strokeStyle = 'rgba(10,8,5,0.85)'; c.strokeText(f.text, f.x, f.y - pr * 26);
+      c.fillStyle = f.kind === 'bad' ? '#ff9c86' : '#ffe6a0'; c.fillText(f.text, f.x, f.y - pr * 26); c.restore();
+    }
+    // squad labels
+    for (const sq of B.squads) {
+      if (sq.routed) continue;
+      drawSquadLabel(c, sq, t);
+    }
+    // film grain + vignette
+    if (B.grainCv) {
+      if (!grainPattern) grainPattern = c.createPattern(B.grainCv, 'repeat');
+      c.save(); c.globalAlpha = 0.55; c.fillStyle = grainPattern; c.fillRect(0, 0, W, H); c.restore();
+    }
+    const vg = c.createRadialGradient(W / 2, H / 2, 300, W / 2, H / 2, 800);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)');
+    c.fillStyle = vg; c.fillRect(0, 0, W, H);
+    // intro white flash fade
+    if (B.phase === 'intro') {
+      const a = 1 - clamp((performance.now() % 500) / 420, 0, 1);
+      c.fillStyle = `rgba(8,6,4,${a})`; c.fillRect(0, 0, W, H);
+    }
+    if (B.paused && B.phase === 'fight') {
+      c.fillStyle = 'rgba(6,4,3,0.42)'; c.fillRect(0, 0, W, H);
+      c.fillStyle = '#ffe6a8'; c.font = '900 44px "Noto Serif KR",serif'; c.textAlign = 'center';
+      c.fillText('일시정지', W / 2, H / 2);
+      c.font = '600 16px "Noto Sans KR",sans-serif'; c.fillStyle = '#e0d3b6';
+      c.fillText('▶ 버튼을 누르면 전투가 계속됩니다', W / 2, H / 2 + 36);
+    }
+  }
+  function hexA(hex, a) { const h = hex.replace('#', ''); const n = parseInt(h, 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; }
+
+  function drawSquadLabel(c, sq, t) {
+    const label = sq.name + (sq.isCommander ? ' ★' : '');
+    const w = 74, h = 20;
+    const x = sq.x - w / 2, y = sq.y - 58;
+    c.save();
+    c.fillStyle = 'rgba(10,8,5,0.78)'; SK_MAP_RR(c, x, y, w, h, 5); c.fill();
+    c.strokeStyle = sq.side === 'ally' ? hexA(sq.light, 0.8) : hexA(sq.light, 0.7); c.lineWidth = 1.2; SK_MAP_RR(c, x, y, w, h, 5); c.stroke();
+    c.fillStyle = '#f6ead0'; c.font = '800 11px "Noto Serif KR",serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(label, sq.x, y + 8);
+    // morale mini bar
+    c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(x + 5, y + 15, w - 10, 3);
+    c.fillStyle = sq.morale < 35 ? '#e0654c' : (sq.side === 'ally' ? '#8ee6bc' : '#f0b060');
+    c.fillRect(x + 5, y + 15, (w - 10) * clamp(sq.morale / 100, 0, 1), 3);
+    // type icon circle
+    c.fillStyle = sq.color; c.beginPath(); c.arc(x - 8, y + 10, 8, 0, 6.283); c.fill();
+    c.strokeStyle = 'rgba(255,240,210,0.6)'; c.lineWidth = 1; c.stroke();
+    c.fillStyle = '#fff'; c.font = '700 9px "Noto Sans KR",sans-serif'; c.fillText(TYPES[sq.type].short, x - 8, y + 10.5);
+    if (sq.formation === 'bangwon') { c.strokeStyle = 'rgba(160,200,255,0.7)'; c.lineWidth = 1.6; c.strokeRect(sq.x - 30, sq.y - 22, 60, 44); }
+    else if (sq.formation === 'hakik') { c.strokeStyle = 'rgba(255,210,130,0.6)'; c.lineWidth = 1.4; c.beginPath(); c.arc(sq.x, sq.y + 24, 30, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); }
+    else if (sq.formation === 'bongsi') { c.strokeStyle = 'rgba(255,160,120,0.65)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(sq.x - 16, sq.y - 4); c.lineTo(sq.x + 16, sq.y - 4); c.lineTo(sq.x, sq.y + 28); c.closePath(); c.stroke(); }
+    c.restore();
+  }
+  function SK_MAP_RR(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
+    c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath();
+  }
+
+  // individual soldier painting (facing right in local space)
+  function drawDead(c, s, sq, t) {
+    const a = Math.max(0, 1 - s.deadT / 5);
+    c.save(); c.globalAlpha = a * 0.8; c.translate(s.x, s.y);
+    c.fillStyle = 'rgba(20,14,10,0.55)'; c.beginPath(); c.ellipse(0, 2, 11, 4, 0, 0, 6.283); c.fill();
+    c.rotate(s.phase % 6.28);
+    c.fillStyle = sq.dark; c.beginPath(); c.ellipse(0, 0, 9, 3.6, 0, 0, 6.283); c.fill();
+    c.fillStyle = '#6a7480'; c.beginPath(); c.arc(5, -1, 2.4, 0, 6.283); c.fill();
+    if (sq.type === 'C') { c.fillStyle = '#4a2e1c'; c.beginPath(); c.ellipse(-3, 0, 11, 4.4, 0, 0, 6.283); c.fill(); }
+    c.restore();
+  }
+
+  function drawSoldier(c, s, sq, i, t) {
+    const type = sq.type;
+    const moving = s.moving;
+    const f = sq.facing;
+    c.save();
+    c.translate(s.x, s.y);
+    c.scale(1.16, 1.16);
+    // shadow
+    c.fillStyle = 'rgba(0,0,0,0.34)'; c.beginPath(); c.ellipse(2.5, 3, type === 'C' ? 11 : 6.4, type === 'C' ? 3.8 : 2.4, 0, 0, 6.283); c.fill();
+    c.rotate(f);
+    const sw = moving ? Math.sin(s.walk) : Math.sin(t * 2 + s.phase) * 0.25;
+    const atkK = s.atk > 0 ? Math.sin((1 - s.atk) * Math.PI) : 0;
+    if (type === 'C') {
+      // ---- cavalry ----
+      const legSw = Math.sin(s.walk) * 5;
+      const horseCol = sq.side === 'ally' ? '#5c3d27' : '#3a2b24';
+      const horseHi = sq.side === 'ally' ? '#8a6038' : '#5e463a';
+      // legs
+      c.strokeStyle = '#2a1b10'; c.lineWidth = 2.2; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-7, 2); c.lineTo(-7 + legSw, 8); c.moveTo(-4, 2); c.lineTo(-4 - legSw, 8);
+      c.moveTo(6, 2); c.lineTo(6 - legSw, 8); c.moveTo(9, 2); c.lineTo(9 + legSw, 8); c.stroke();
+      // tail
+      c.strokeStyle = '#231610'; c.lineWidth = 2; c.beginPath(); c.moveTo(-11, -2); c.quadraticCurveTo(-16, 0, -14, 5 + sw * 2); c.stroke();
+      // body
+      let hg = c.createLinearGradient(-12, -8, 12, 6);
+      hg.addColorStop(0, horseHi); hg.addColorStop(1, horseCol);
+      c.fillStyle = hg; c.beginPath(); c.ellipse(0, -1, 12.5, 5.8, 0, 0, 6.283); c.fill();
+      // neck + head
+      c.beginPath(); c.moveTo(7, -4); c.quadraticCurveTo(12, -8, 14, -10); c.lineTo(17, -8); c.quadraticCurveTo(13, -3, 9, 1); c.closePath(); c.fill();
+      c.beginPath(); c.ellipse(17, -9, 4.4, 2.6, 0.35, 0, 6.283); c.fill();
+      c.fillStyle = '#221610'; c.beginPath(); c.moveTo(14, -12); c.lineTo(15, -15); c.lineTo(16.5, -12); c.closePath(); c.fill();
+      // saddle cloth
+      c.fillStyle = sq.color; c.beginPath(); c.moveTo(-6, -6); c.lineTo(5, -6); c.lineTo(4, 2); c.lineTo(-5, 2); c.closePath(); c.fill();
+      c.fillStyle = hexA('#ffffff', 0.25); c.fillRect(-5, -6, 9, 1.5);
+      // rider
+      c.save(); c.translate(-1, -10);
+      // rider legs
+      c.strokeStyle = sq.dark; c.lineWidth = 2.4; c.beginPath(); c.moveTo(0, 2); c.lineTo(3, 6); c.moveTo(-2, 2); c.lineTo(1, 6); c.stroke();
+      // torso
+      let ag = c.createLinearGradient(-4, -8, 4, 4);
+      ag.addColorStop(0, '#9aa6b4'); ag.addColorStop(0.5, '#5a6675'); ag.addColorStop(1, '#2b333d');
+      c.fillStyle = ag; c.beginPath(); c.ellipse(0.5, -2, 4.2, 5.4, 0, 0, 6.283); c.fill();
+      c.fillStyle = sq.color; c.beginPath(); c.moveTo(-4.5, -2); c.lineTo(5, -2); c.lineTo(4, 1); c.lineTo(-4, 1); c.closePath(); c.fill();
+      // head + helmet
+      c.fillStyle = '#d9a47a'; c.beginPath(); c.arc(1.5, -9.5, 3.1, 0, 6.283); c.fill();
+      c.fillStyle = '#6d7784'; c.beginPath(); c.arc(1.5, -10.3, 3.4, Math.PI, 0); c.fill();
+      c.fillRect(-1.2, -10.6, 6.4, 1.2);
+      c.fillStyle = sq.light; c.beginPath(); c.moveTo(0.5, -13.4); c.lineTo(2.6, -13.4); c.lineTo(1.8, -18 - sw * 1.5); c.closePath(); c.fill();
+      // weapon
+      const wa = -0.55 - atkK * 1.15;
+      c.save(); c.translate(4, -3); c.rotate(wa);
+      if (sq.officer.weapon === 'qinglong' || sq.officer.weapon === 'fangtian' || sq.officer.weapon === 'zhangba') {
+        c.strokeStyle = '#5b3a1b'; c.lineWidth = 1.9; c.beginPath(); c.moveTo(0, 0); c.lineTo(22, 0); c.stroke();
+        c.fillStyle = '#dfe6ec'; c.beginPath(); c.moveTo(22, -1.8); c.lineTo(31, -4.5); c.lineTo(27, 1.5); c.closePath(); c.fill();
+        c.fillStyle = '#c9332a'; c.beginPath(); c.arc(22, 0, 1.6, 0, 6.283); c.fill();
+      } else {
+        c.strokeStyle = '#5b3a1b'; c.lineWidth = 1.7; c.beginPath(); c.moveTo(0, 0); c.lineTo(19, 0); c.stroke();
+        c.fillStyle = '#d7dee4'; c.beginPath(); c.moveTo(19, -2.2); c.lineTo(27, 0); c.lineTo(19, 2.2); c.closePath(); c.fill();
+      }
+      c.restore();
+      c.restore();
+    } else {
+      // ---- foot soldier ----
+      // legs
+      c.strokeStyle = '#2b1e13'; c.lineWidth = 2.4; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-1.2, -1); c.lineTo(-1.2 + sw * 3.2, 5.2); c.moveTo(1.4, -1); c.lineTo(1.4 - sw * 3.2, 5.2); c.stroke();
+      // torso armor
+      let ag = c.createLinearGradient(-4, -8, 4, 3);
+      ag.addColorStop(0, '#a7b3c0'); ag.addColorStop(0.45, '#5f6b78'); ag.addColorStop(1, '#28303a');
+      c.fillStyle = ag; c.beginPath(); c.moveTo(-3.8, 2); c.lineTo(-4.2, -4.5); c.quadraticCurveTo(0, -7.8, 4.2, -4.5); c.lineTo(3.8, 2); c.closePath(); c.fill();
+      // tunic sash
+      c.fillStyle = sq.color; c.beginPath(); c.moveTo(-4, -2.2); c.lineTo(4, -2.2); c.lineTo(3.4, 0.4); c.lineTo(-3.6, 0.4); c.closePath(); c.fill();
+      c.fillStyle = hexA('#ffffff', 0.22); c.fillRect(-3.8, -2.2, 7.6, 0.9);
+      // shoulder guard
+      c.fillStyle = '#8b97a5'; c.beginPath(); c.arc(-1.6, -5.4, 2.7, 0, 6.283); c.fill();
+      c.strokeStyle = 'rgba(20,24,30,0.5)'; c.lineWidth = 0.8; c.stroke();
+      // head + helmet
+      c.fillStyle = '#d9a47a'; c.beginPath(); c.arc(1.1, -9.4, 3.0, 0, 6.283); c.fill();
+      c.fillStyle = '#6d7784'; c.beginPath(); c.arc(1.1, -10.1, 3.3, Math.PI, 0); c.fill();
+      c.fillRect(-1.6, -10.5, 5.6, 1.1);
+      c.fillStyle = sq.light; c.beginPath(); c.moveTo(0.2, -13.1); c.lineTo(2.2, -13.1); c.lineTo(1.2, -17.4 - sw * 1.2); c.closePath(); c.fill();
+      // weapons by type
+      if (type === 'S') {
+        const tilt = -0.15 - atkK * 0.75;
+        c.save(); c.translate(3, -2); c.rotate(tilt);
+        c.strokeStyle = '#5e4123'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(-8, 0); c.lineTo(20, 0); c.stroke();
+        c.fillStyle = '#d7dee4'; c.beginPath(); c.moveTo(20, -2.2); c.lineTo(28, 0); c.lineTo(20, 2.2); c.closePath(); c.fill();
+        c.fillStyle = '#c9332a'; c.beginPath(); c.arc(20, 0, 1.4, 0, 6.283); c.fill();
+        c.restore();
+      } else if (type === 'A') {
+        // bow
+        c.save(); c.translate(6.5, -3); c.rotate(-0.15 + atkK * 0.2);
+        c.strokeStyle = '#8a5a2c'; c.lineWidth = 1.7; c.beginPath(); c.arc(0, 0, 7, -1.15, 1.15); c.stroke();
+        c.strokeStyle = 'rgba(240,235,220,0.8)'; c.lineWidth = 0.9;
+        const pull = atkK * 3;
+        c.beginPath(); c.moveTo(7 * Math.cos(-1.15), 7 * Math.sin(-1.15)); c.lineTo(-2 - pull, 0); c.lineTo(7 * Math.cos(1.15), 7 * Math.sin(1.15)); c.stroke();
+        if (atkK > 0.1) { c.strokeStyle = '#d9c9a0'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-2 - pull, 0); c.lineTo(9, 0); c.stroke(); }
+        c.restore();
+        // quiver
+        c.fillStyle = '#4a3320'; c.save(); c.translate(-4.5, -4); c.rotate(0.5); c.fillRect(-1.5, -4, 3, 8); c.restore();
+      } else if (type === 'I') {
+        // sword + shield
+        const sw2 = -0.7 - atkK * 1.25;
+        c.save(); c.translate(3.2, -2.4); c.rotate(sw2);
+        const isNamed = sq.officer.weapon === 'qinglong' || sq.officer.weapon === 'shuanggu' || sq.officer.weapon === 'yitian';
+        const len = isNamed ? 15 : 11;
+        c.strokeStyle = isNamed ? '#eef3f7' : '#cfd8df'; c.lineWidth = isNamed ? 2.3 : 1.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.lineTo(len, 0); c.stroke();
+        if (sq.officer.weapon === 'qinglong') { c.fillStyle = '#2e8b57'; c.beginPath(); c.moveTo(len, -2.4); c.lineTo(len + 6, -4); c.lineTo(len + 3, 1.4); c.closePath(); c.fill(); }
+        c.fillStyle = '#8a6428'; c.fillRect(-1.8, -1.2, 2.4, 2.4);
+        c.restore();
+        // shield
+        c.save(); c.translate(-1.6, -1.8);
+        c.fillStyle = '#5a3b20'; c.beginPath(); c.ellipse(0, 0, 3.2, 5.2, 0, 0, 6.283); c.fill();
+        c.strokeStyle = sq.color; c.lineWidth = 1.3; c.stroke();
+        c.fillStyle = '#c9b070'; c.beginPath(); c.arc(0.6, 0, 1.1, 0, 6.283); c.fill();
+        c.restore();
+      }
+    }
+    // flag bearer (index 0 of each squad)
+    if (i === 0) {
+      const wave = Math.sin(t * 4.5 + s.phase) * 3;
+      c.strokeStyle = '#c9b88e'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(-5, 4); c.lineTo(-5, type === 'C' ? -30 : -26); c.stroke();
+      const top = type === 'C' ? -30 : -26;
+      let fg = c.createLinearGradient(-5, top, 14, top + 14);
+      fg.addColorStop(0, sq.light); fg.addColorStop(0.55, sq.color); fg.addColorStop(1, sq.dark);
+      c.fillStyle = fg; c.beginPath(); c.moveTo(-5, top); c.lineTo(11 + wave, top + 3 + wave * 0.4); c.lineTo(9 + wave, top + 14 + wave * 0.4); c.lineTo(-5, top + 12); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(255,245,215,0.85)'; c.beginPath(); c.arc(2.5 + wave * 0.4, top + 7, 2.4, 0, 6.283); c.fill();
+      c.fillStyle = sq.dark; c.font = '700 4.2px serif'; c.textAlign = 'center'; c.fillText('軍', 2.5 + wave * 0.4, top + 8.6);
+    }
+    c.restore();
+  }
+
+  // ------------------------------------------------------------
+  // public API
+  // ------------------------------------------------------------
+  return {
+    init, start, resize, squadClientPos,
+    selectSquad, setFormation, orderAttack, orderMove, setSpeed, togglePause, toggleAuto, tryDuel,
+    duelReady, B, W, H, FM_NAME,
+    getState() {
+      return {
+        phase: B.phase, timeLeft: B.timeLeft, speed: B.speed, paused: B.paused, auto: B.auto, selected: B.selected,
+        duelCd: B.duelCd, allyMen: Math.round(allyMen()), enemyMen: Math.round(enemyMen()),
+        squads: B.squads.map((s) => ({ id: s.id, side: s.side, name: s.name, type: s.type, men: Math.round(s.men), maxMen: s.maxMen, morale: Math.round(s.morale), routed: s.routed, eliminated: s.eliminated, formation: s.formation, isCommander: s.isCommander, x: Math.round(s.x), y: Math.round(s.y), aliveSoldiers: s.soldiers.filter((x) => x.alive).length }))
+      };
+    }
+  };
+})();
