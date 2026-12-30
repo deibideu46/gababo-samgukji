@@ -1,0 +1,2469 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#08161f">
+<title>대항해 : 황금 항로의 제독</title>
+<style>
+:root{
+  --ink:#06121a; --panel:rgba(12,28,39,.93); --gold:#f2c96b; --gold2:#ffe6a8; --gold3:#c9983f;
+  --teal:#2bb5a8; --line:rgba(242,201,107,.28); --text:#f4ecd8; --muted:#9fb4be; --red:#e0684f; --green:#57c78a;
+  --panelW: min(420px, 44vw);
+  --fsans:'Noto Sans CJK KR','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;
+  --fserif:'Noto Serif CJK KR','Noto Serif KR','Batang',Georgia,serif;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; padding:0; width:100%; height:100%; position:fixed; inset:0; overflow:hidden; background:#06121a; color:var(--text); font-family:var(--fsans); font-size:14px; user-select:none;}
+button{font-family:inherit; cursor:pointer;}
+.hidden{display:none !important;}
+#map{position:fixed; inset:0; width:100vw; height:100dvh; display:block; touch-action:none;}
+
+/* ---------- top bar ---------- */
+#topbar{position:fixed; left:0; right:0; top:0; height:46px; z-index:30; display:flex; align-items:center; gap:8px; padding:0 10px;
+  background:linear-gradient(180deg, rgba(5,16,24,.94), rgba(5,16,24,.62) 78%, rgba(5,16,24,0)); pointer-events:none;}
+#topbar>*{pointer-events:auto;}
+.tb-brand{font-family:var(--fserif); font-weight:700; font-size:16px; color:var(--gold2); letter-spacing:.5px; text-shadow:0 2px 6px rgba(0,0,0,.7); white-space:nowrap; display:flex; align-items:center; gap:4px;}
+.tb-stats{display:flex; align-items:center; gap:10px; margin-left:4px; font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden;}
+#tb-gold{color:#ffe08a; text-shadow:0 1px 3px rgba(0,0,0,.8);}
+#tb-day{color:#cfe3ea; text-shadow:0 1px 3px rgba(0,0,0,.8);}
+#tb-title{color:var(--gold2); display:flex; align-items:center; gap:5px; text-shadow:0 1px 3px rgba(0,0,0,.8);}
+#tb-ren{display:inline-block; width:44px; height:5px; border-radius:3px; background:rgba(255,255,255,.18); overflow:hidden; vertical-align:middle;}
+#tb-ren i{display:block; height:100%; width:0%; background:linear-gradient(90deg,#e8b85a,#ffe6a8);}
+.tb-btns{margin-left:auto; display:flex; gap:5px;}
+.tb-btns button{background:rgba(8,24,34,.72); color:var(--text); border:1px solid var(--line); border-radius:9px; padding:5px 8px; font-size:12.5px; font-weight:700; line-height:1;}
+.tb-btns button:active{transform:scale(.96);}
+.tb-btns button.off{opacity:.65;}
+@media (max-width:640px){ .tb-btns button span{display:none;} .tb-btns button{padding:6px 8px; font-size:15px;} .tb-brand span{display:none;} .tb-stats{gap:7px; font-size:11.5px;} #tb-ren{width:30px;} }
+@media (max-width:380px){ .tb-brand{font-size:14px;} }
+
+/* ---------- compass ---------- */
+#compass{position:fixed; top:52px; left:50%; transform:translateX(-50%); z-index:25; width:52px; height:52px; border-radius:50%;
+  background:radial-gradient(circle at 50% 40%, rgba(20,48,62,.9), rgba(6,18,26,.86)); border:1px solid var(--line); display:flex; align-items:center; justify-content:center;
+  box-shadow:0 4px 14px rgba(0,0,0,.45); transition:left .25s;}
+#compass::before{content:'N'; position:absolute; top:2px; font-size:8px; color:#e9d9ad; font-weight:700;}
+#windArrow{width:34px; height:34px; display:flex; align-items:center; justify-content:center; transition:transform .9s linear;}
+#windArrow svg{width:32px; height:32px; filter:drop-shadow(0 1px 2px rgba(0,0,0,.7));}
+#windText{position:fixed; top:106px; left:50%; transform:translateX(-50%); z-index:25; font-size:11px; font-weight:700; color:#e9f4f7; background:rgba(6,18,26,.7); border:1px solid rgba(242,201,107,.18); padding:2px 9px; border-radius:12px; white-space:nowrap; text-shadow:0 1px 2px #000; transition:left .25s;}
+
+@media (max-aspect-ratio: 1/1){
+  #compass{left:12px; transform:none;}
+  #windText{left:12px; transform:none;}
+}
+/* ---------- sail HUD ---------- */
+#sailHud{position:fixed; left:12px; right:12px; bottom:12px; margin:0 auto; max-width:520px; z-index:26; background:rgba(9,24,34,.9); border:1px solid var(--line); border-radius:14px; padding:8px 10px 9px; box-shadow:0 8px 24px rgba(0,0,0,.5);}
+#sailHud .sh-row1{display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700;}
+#sailHud .sh-row1 b{color:var(--gold2); font-size:14px;}
+#sh-eta{color:var(--muted); font-weight:600; margin-left:auto; white-space:nowrap;}
+#sailHud .sh-row2{display:flex; align-items:center; gap:8px; margin-top:6px;}
+#sh-wind{font-size:11.5px; color:#bfe3dd; white-space:nowrap; font-weight:700;}
+.sh-sailbtns{margin-left:auto; display:flex; gap:4px;}
+.sh-sailbtns button{background:rgba(255,255,255,.07); color:var(--text); border:1px solid rgba(242,201,107,.25); border-radius:8px; font-size:11.5px; font-weight:700; padding:4px 8px;}
+.sh-sailbtns button.on{background:linear-gradient(180deg,#f0c569,#c9983f); color:#221605; border-color:#ffe6a8;}
+#sh-prog{display:block; height:4px; border-radius:2px; background:rgba(255,255,255,.14); margin-top:6px; overflow:hidden;}
+#sh-prog i{display:block; height:100%; width:0%; background:linear-gradient(90deg,#2bb5a8,#ffe6a8);}
+#btn-center{position:fixed; right:12px; bottom:104px; z-index:27; width:42px; height:42px; border-radius:50%; background:rgba(9,24,34,.88); color:var(--gold2); border:1px solid var(--line); font-size:18px; box-shadow:0 4px 12px rgba(0,0,0,.45);}
+
+/* ---------- sheet ---------- */
+#sheet{position:fixed; z-index:40; display:flex; flex-direction:column; color:var(--text); background:linear-gradient(180deg, rgba(15,33,46,.96), rgba(8,21,30,.975)); border:1px solid var(--line); box-shadow:0 -8px 34px rgba(0,0,0,.55); transition:transform .28s ease, opacity .22s;}
+@media (max-aspect-ratio: 1/1){
+  #sheet{left:0; right:0; bottom:0; height:60dvh; max-height:560px; border-radius:18px 18px 0 0;}
+  #sheet.closed{transform:translateY(106%); opacity:0; pointer-events:none;}
+  #btn-center{bottom:auto; top:150px;}
+}
+@media (min-aspect-ratio: 1/1){
+  #sheet{top:46px; right:0; bottom:0; width:var(--panelW); border-radius:0; border-left:1px solid var(--line);}
+  #sheet.closed{transform:translateX(104%); opacity:0; pointer-events:none;}
+  body.sheet-open #compass, body.sheet-open #windText{left:calc((100vw - var(--panelW))/2);}
+  body.sheet-open #sailHud{right:calc(var(--panelW) + 12px);}
+  body.sheet-open #btn-center{right:calc(var(--panelW) + 12px);}
+}
+.sheet-head{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 12px 7px; border-bottom:1px solid var(--line);}
+.sh-title{display:flex; align-items:baseline; gap:7px; min-width:0;}
+.sh-title .reg{font-size:10.5px; color:var(--gold3); border:1px solid rgba(201,152,63,.5); border-radius:6px; padding:1px 5px; font-weight:700; white-space:nowrap;}
+.sh-title h2{margin:0; font-family:var(--fserif); font-size:20px; color:var(--gold2); letter-spacing:.5px; white-space:nowrap;}
+.ev-badge{font-size:11px; font-weight:800; padding:2px 7px; border-radius:9px; white-space:nowrap;}
+.ev-badge.boom{background:rgba(224,104,79,.25); color:#ffb199; border:1px solid rgba(244,145,110,.6);}
+.ev-badge.crash{background:rgba(80,150,210,.22); color:#a9d4f5; border:1px solid rgba(120,180,230,.5);}
+.sh-actions{display:flex; align-items:center; gap:7px;}
+#sp-gold{font-size:12px; color:#ffe08a; font-weight:700; white-space:nowrap;}
+#btn-depart{background:linear-gradient(180deg,#f0c569,#c9983f); color:#221605; border:0; border-radius:9px; padding:6px 9px; font-weight:800; font-size:12px; white-space:nowrap;}
+.tabs{display:flex; gap:4px; padding:6px 8px; border-bottom:1px solid rgba(242,201,107,.16);}
+.tabs button{flex:1; background:rgba(255,255,255,.045); color:var(--muted); border:1px solid transparent; border-radius:8px; padding:7px 2px; font-size:12.5px; font-weight:700; white-space:nowrap;}
+.tabs button.on{background:rgba(242,201,107,.14); color:var(--gold2); border-color:var(--line);}
+.sheet-body{flex:1; overflow-y:auto; overflow-x:hidden; padding:8px 10px 16px; -webkit-overflow-scrolling:touch;}
+.sheet-body::-webkit-scrollbar{width:5px;} .sheet-body::-webkit-scrollbar-thumb{background:rgba(242,201,107,.3); border-radius:3px;}
+
+/* market */
+.mkt-top{display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px; flex-wrap:wrap;}
+.chips{font-size:11.5px; color:var(--muted);}
+.chips b{color:var(--text);}
+#btn-sellall{margin-left:auto; background:linear-gradient(180deg,#e9b45e,#b5772c); color:#1d1204; border:0; border-radius:8px; padding:5px 9px; font-size:11.5px; font-weight:800;}
+#btn-sellall:disabled{opacity:.35;}
+.grow{display:grid; grid-template-columns:28px 1fr auto; grid-template-areas:"ic nm pr" "ic hint bt"; column-gap:6px; row-gap:3px; padding:6px 5px; border-bottom:1px solid rgba(255,255,255,.055); align-items:center;}
+.grow.has{background:rgba(242,201,107,.07); border-radius:6px;}
+.grow.boom{background:linear-gradient(90deg, rgba(224,104,79,.16), rgba(224,104,79,.03)); border-radius:6px;}
+.gi{grid-area:ic; font-size:20px; text-align:center; line-height:1;}
+.gname{grid-area:nm; font-size:13px; font-weight:700; display:flex; align-items:center; gap:5px; flex-wrap:wrap; min-width:0;}
+.gname .tag{font-size:9.5px; padding:1px 4px; border-radius:4px; font-weight:700;}
+.tag.prod{background:rgba(43,181,168,.22); color:#7fe0d5;}
+.tag.dem{background:rgba(224,104,79,.22); color:#ffab95;}
+.tag.neu{background:rgba(255,255,255,.08); color:#a9bcc4;}
+.gprice{grid-area:pr; font-size:12.5px; color:#ffe08a; font-weight:800; text-align:right; white-space:nowrap;}
+.gprice small{color:var(--muted); font-weight:600; font-size:10.5px; margin-left:3px;}
+.gprice em{font-style:normal; font-size:10.5px; margin-left:3px; padding:1px 4px; border-radius:4px;}
+.gprice em.bo{background:rgba(224,104,79,.3); color:#ffb199;}
+.gprice em.cr{background:rgba(80,150,210,.3); color:#a9d4f5;}
+.ghint{grid-area:hint; font-size:10.5px; color:#8fd6c8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.ghint .hold{color:#ffe08a; font-weight:700; margin-right:5px;}
+.gbtns{grid-area:bt; display:flex; gap:3px; justify-content:flex-end;}
+.gbtns button{border:0; border-radius:6px; padding:4px 6px; font-size:11px; font-weight:800; white-space:nowrap;}
+.gbtns button:disabled{opacity:.3;}
+.b-buy{background:#1f8a7f; color:#fff;} .b-max{background:#1b6f77; color:#fff;} .b-sell{background:#a86b2e; color:#fff;}
+
+/* yard / build / route */
+.card{background:rgba(255,255,255,.045); border:1px solid rgba(242,201,107,.16); border-radius:10px; padding:8px 9px; margin-bottom:7px;}
+.card h4{margin:0 0 4px; font-size:13.5px; color:var(--gold2); display:flex; align-items:center; gap:5px;}
+.card h4 small{color:var(--muted); font-weight:600; font-size:11px;}
+.card p{margin:2px 0; font-size:11.5px; color:var(--muted); line-height:1.45;}
+.card p b{color:var(--text);}
+.statline{display:flex; flex-wrap:wrap; gap:4px 10px; font-size:11.5px; color:#dfe9ec; margin:4px 0 6px;}
+.statline span b{color:#ffe08a;}
+.upgrid{display:grid; grid-template-columns:1fr 1fr; gap:5px;}
+.upgrid button, .rowbtn{background:rgba(43,181,168,.16); border:1px solid rgba(43,181,168,.4); color:#c9f1ea; border-radius:8px; padding:5px 6px; font-size:11.5px; font-weight:700; text-align:left;}
+.upgrid button small{display:block; color:#ffe08a; font-size:10.5px; font-weight:700;}
+.upgrid button:disabled, .rowbtn:disabled{opacity:.4;}
+.sec-title{font-family:var(--fserif); font-size:12.5px; color:var(--gold); margin:11px 0 5px; letter-spacing:.4px; display:flex; align-items:center; gap:6px;}
+.sec-title small{color:var(--muted); font-family:var(--fsans); font-weight:600; font-size:11px;}
+.ship-row{display:flex; align-items:center; gap:8px; padding:6px 7px; border:1px solid rgba(242,201,107,.14); border-radius:9px; margin-bottom:5px; background:rgba(255,255,255,.035);}
+.ship-row .si{font-size:20px;}
+.ship-row .sn{flex:1; min-width:0; font-size:12.5px; font-weight:700;}
+.ship-row .sn small{display:block; color:var(--muted); font-weight:600; font-size:10.5px;}
+.ship-row button{background:linear-gradient(180deg,#f0c569,#c9983f); color:#221605; border:0; border-radius:8px; padding:5px 8px; font-size:11.5px; font-weight:800; white-space:nowrap;}
+.ship-row button:disabled{background:rgba(255,255,255,.1); color:var(--muted);}
+.ship-row.owned{border-color:rgba(43,181,168,.4);}
+.bld-card{display:flex; align-items:center; gap:8px; padding:7px 8px; border:1px solid rgba(242,201,107,.14); border-radius:9px; margin-bottom:5px; background:rgba(255,255,255,.035);}
+.bld-card .bi{font-size:21px;}
+.bld-card .bn{flex:1; min-width:0; font-size:12.5px; font-weight:700;}
+.bld-card .bn small{display:block; color:var(--muted); font-weight:600; font-size:10.5px;}
+.bld-card button{background:linear-gradient(180deg,#f0c569,#c9983f); color:#221605; border:0; border-radius:8px; padding:5px 8px; font-size:11.5px; font-weight:800; white-space:nowrap;}
+.bld-card button:disabled{background:rgba(255,255,255,.1); color:var(--muted);}
+.wrow{display:flex; align-items:center; gap:6px; padding:5px 6px; border-bottom:1px solid rgba(255,255,255,.055); font-size:12px;}
+.wrow .wn{flex:1; font-weight:700;}
+.wrow small{color:var(--muted); font-weight:600;}
+.wrow button{background:#a86b2e; color:#fff; border:0; border-radius:6px; padding:4px 7px; font-size:11px; font-weight:800;}
+.wrow button:disabled{opacity:.35;}
+.evcard{display:flex; align-items:center; gap:8px; padding:7px 8px; border-radius:9px; margin-bottom:5px; background:rgba(255,255,255,.04); border:1px solid rgba(242,201,107,.16); font-size:12px;}
+.evcard.boom{background:linear-gradient(90deg, rgba(224,104,79,.18), rgba(255,255,255,.03)); border-color:rgba(240,140,110,.5);}
+.evcard.crash{background:linear-gradient(90deg, rgba(80,150,210,.16), rgba(255,255,255,.03)); border-color:rgba(120,180,230,.4);}
+.evcard .en{flex:1; font-weight:700;} .evcard .en small{display:block; color:var(--muted); font-weight:600; font-size:10.5px;}
+.evcard b{color:#ffe08a;}
+.destgrid{display:grid; grid-template-columns:1fr 1fr; gap:4px;}
+.destgrid button{display:flex; align-items:center; gap:4px; background:rgba(255,255,255,.045); border:1px solid rgba(242,201,107,.15); border-radius:8px; padding:6px 6px; color:var(--text); font-size:11.5px; font-weight:700; text-align:left;}
+.destgrid button small{color:var(--muted); font-weight:600; margin-left:auto; font-size:10.5px; white-space:nowrap;}
+.destgrid button .regd{color:var(--gold3); font-size:9.5px;}
+
+/* ---------- overlays / modals ---------- */
+.overlay{position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; padding:12px; background:rgba(3,10,16,.74);}
+.modal-card{width:min(580px, 96vw); max-height:93dvh; display:flex; flex-direction:column; background:linear-gradient(180deg,#0f2433,#0a1822); border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.6);}
+.modal-card header{display:flex; align-items:center; justify-content:space-between; padding:9px 13px; border-bottom:1px solid var(--line);}
+.modal-card header h2{margin:0; font-family:var(--fserif); font-size:17px; color:var(--gold2); letter-spacing:.4px;}
+.mclose{background:rgba(255,255,255,.08); color:var(--text); border:1px solid var(--line); border-radius:8px; width:28px; height:28px; font-size:13px;}
+.mc-body{padding:10px 13px 14px; overflow-y:auto;}
+.mc-body::-webkit-scrollbar{width:5px;} .mc-body::-webkit-scrollbar-thumb{background:rgba(242,201,107,.3); border-radius:3px;}
+.cv-card{border:1px solid rgba(242,201,107,.2); border-radius:10px; padding:8px 10px; margin-bottom:7px; background:rgba(255,255,255,.04);}
+.cv-card .cv-top{display:flex; align-items:center; gap:6px; font-size:13px; font-weight:800; color:var(--gold2);}
+.cv-card .cv-top small{color:var(--muted); font-weight:600; font-size:11px;}
+.cv-card .cv-top button{margin-left:auto; background:rgba(224,104,79,.2); color:#ffb199; border:1px solid rgba(224,104,79,.5); border-radius:7px; padding:3px 8px; font-size:11px; font-weight:700;}
+.cv-card p{margin:3px 0; font-size:11.5px; color:#cfdfe4; line-height:1.45;}
+.cv-card p b{color:#ffe08a;}
+.cfield{margin:7px 0;}
+.cfield label{display:block; font-size:11px; color:var(--gold3); font-weight:700; margin-bottom:3px;}
+.chipbtns{display:flex; flex-wrap:wrap; gap:4px;}
+.chipbtns button{background:rgba(255,255,255,.06); border:1px solid rgba(242,201,107,.2); color:var(--text); border-radius:8px; padding:5px 8px; font-size:11.5px; font-weight:700;}
+.chipbtns button.on{background:linear-gradient(180deg,#f0c569,#c9983f); color:#221605; border-color:#ffe6a8;}
+.chipbtns button:disabled{opacity:.32;}
+.legrow{display:grid; grid-template-columns:1fr 1fr 1fr auto; gap:4px; align-items:center; margin-bottom:4px;}
+.legrow select{width:100%; background:#0c2030; color:var(--text); border:1px solid rgba(242,201,107,.25); border-radius:7px; padding:5px 4px; font-size:11.5px; font-weight:700; min-width:0;}
+.legrow .del{background:rgba(224,104,79,.2); color:#ffb199; border:0; border-radius:7px; width:26px; height:28px;}
+.legprev{font-size:11px; color:#8fd6c8; margin:0 0 6px 2px; font-weight:700;}
+.legprev.bad{color:#ffab95;}
+.rowflex{display:flex; gap:6px; flex-wrap:wrap; margin-top:7px;}
+.btn-ghost{background:rgba(255,255,255,.07); border:1px solid rgba(242,201,107,.25); color:var(--text); border-radius:9px; padding:6px 10px; font-size:12px; font-weight:700;}
+.btn-gold{background:linear-gradient(180deg,#f4cf7a,#c9983f); color:#221605; border:0; border-radius:10px; padding:8px 14px; font-size:13px; font-weight:800; box-shadow:0 4px 14px rgba(201,152,63,.35);}
+.btn-gold:active{transform:scale(.97);}
+.btn-gold:disabled{filter:grayscale(.8); opacity:.5;}
+.empty{font-size:12px; color:var(--muted); padding:8px 4px; line-height:1.5;}
+
+/* admiral */
+.adm-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin:6px 0;}
+.adm-job{background:rgba(255,255,255,.045); border:1px solid rgba(242,201,107,.16); border-radius:9px; padding:7px 6px; text-align:center;}
+.adm-job .ji{font-size:19px;} .adm-job .jn{font-size:11px; color:var(--muted); font-weight:700;} .adm-job .jl{font-size:14px; color:var(--gold2); font-weight:800;}
+.adm-skill{display:flex; align-items:center; gap:6px; font-size:12px; padding:4px 2px; border-bottom:1px solid rgba(255,255,255,.05);}
+.adm-skill .skn{width:70px; font-weight:700;} .adm-skill .skl{color:#ffe08a; font-weight:800; width:34px;} .adm-skill .skd{color:var(--muted); font-size:11px; flex:1;}
+.adm-bar{height:5px; border-radius:3px; background:rgba(255,255,255,.12); overflow:hidden; margin-top:4px;}
+.adm-bar i{display:block; height:100%; background:linear-gradient(90deg,#2bb5a8,#ffe6a8);}
+.title-path{display:flex; gap:3px; margin:6px 0 2px;}
+.title-path span{flex:1; text-align:center; font-size:10px; padding:4px 1px; border-radius:6px; background:rgba(255,255,255,.05); color:var(--muted); font-weight:700; border:1px solid transparent;}
+.title-path span.on{background:rgba(242,201,107,.18); color:var(--gold2); border-color:var(--line);}
+.title-path span.cur{background:linear-gradient(180deg,#f0c569,#c9983f); color:#221605;}
+.disc-list{display:flex; flex-wrap:wrap; gap:4px; margin-top:5px;}
+.disc-list span{font-size:10.5px; padding:3px 6px; border-radius:7px; background:rgba(255,255,255,.05); color:var(--muted); border:1px solid rgba(255,255,255,.07);}
+.disc-list span.on{color:#ffe6a8; border-color:var(--line); background:rgba(242,201,107,.1);}
+
+/* promo */
+#modalPromo{z-index:75; background:radial-gradient(circle at 50% 42%, rgba(40,28,8,.86), rgba(3,10,16,.92));}
+.promo-card{position:relative; width:min(430px, 92vw); text-align:center; padding:26px 20px 22px; border-radius:18px; border:1px solid #e6bd63; background:radial-gradient(circle at 50% 20%, #3d2d12, #0e1c27 72%); box-shadow:0 0 60px rgba(230,189,99,.35), inset 0 0 40px rgba(230,189,99,.12); overflow:hidden;}
+.promo-rays{position:absolute; left:50%; top:44px; width:520px; height:520px; margin-left:-260px; margin-top:-260px; background:conic-gradient(from 0deg, rgba(255,214,120,.0) 0deg, rgba(255,214,120,.18) 20deg, rgba(255,214,120,0) 40deg, rgba(255,214,120,0) 60deg, rgba(255,214,120,.16) 80deg, rgba(255,214,120,0) 100deg, rgba(255,214,120,0) 120deg, rgba(255,214,120,.18) 140deg, rgba(255,214,120,0) 160deg, rgba(255,214,120,0) 180deg, rgba(255,214,120,.16) 200deg, rgba(255,214,120,0) 220deg, rgba(255,214,120,0) 240deg, rgba(255,214,120,.18) 260deg, rgba(255,214,120,0) 280deg, rgba(255,214,120,0) 300deg, rgba(255,214,120,.16) 320deg, rgba(255,214,120,0) 340deg, rgba(255,214,120,.18) 360deg); animation:spin 24s linear infinite; pointer-events:none;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.promo-emblem{position:relative; font-size:54px; filter:drop-shadow(0 0 16px rgba(255,214,120,.75));}
+.promo-kicker{position:relative; margin-top:4px; font-size:11.5px; letter-spacing:5px; color:#e6bd63; font-weight:700;}
+#promo-title{position:relative; margin:6px 0 8px; font-family:var(--fserif); font-size:32px; color:#ffeec0; letter-spacing:1px; text-shadow:0 2px 16px rgba(255,205,100,.5);}
+#promo-desc{position:relative; margin:0 0 10px; font-size:12.5px; color:#d8cfb8; line-height:1.55;}
+#promo-bonus{position:relative; display:inline-block; margin:0 0 14px; padding:5px 14px; border-radius:20px; background:rgba(255,214,120,.16); border:1px solid rgba(255,214,120,.55); color:#ffe08a; font-weight:800; font-size:13px;}
+#btn-promo-ok{position:relative; border:0; border-radius:12px; padding:11px 26px; font-size:14.5px; font-weight:800; color:#221605; background:linear-gradient(180deg,#ffe09a,#c9983f); box-shadow:0 6px 20px rgba(201,152,63,.45);}
+
+/* discovery */
+#modalDisc .modal-card{width:min(420px, 94vw);}
+#disc-img{display:block; width:100%; aspect-ratio:16/9; object-fit:cover; background:#0b2230;}
+.disc-body{padding:10px 14px 14px;}
+.disc-kind{font-size:10.5px; letter-spacing:3px; color:#e6bd63; font-weight:700;}
+#disc-name{margin:3px 0 7px; font-family:var(--fserif); font-size:21px; color:var(--gold2);}
+#disc-desc{margin:0 0 11px; font-size:12.5px; color:#d5dee2; line-height:1.55;}
+.disc-btns{display:flex; gap:7px;}
+.disc-btns button{flex:1; border-radius:10px; padding:9px 8px; font-size:12.5px; font-weight:800; border:0;}
+#btn-disc-report{background:linear-gradient(180deg,#f0c569,#c9983f); color:#221605;}
+#btn-disc-treasure{background:rgba(255,255,255,.08); color:var(--text); border:1px solid var(--line);}
+
+/* battle */
+#modalBattle{z-index:65; padding:8px; background:rgba(2,8,13,.88);}
+.battle-wrap{position:relative; width:min(1080px, 100%); max-height:96dvh; display:flex; flex-direction:column; gap:6px;}
+.battle-top{display:flex; align-items:center; gap:10px; font-size:12px;}
+.bside{flex:1; background:rgba(9,24,34,.85); border:1px solid var(--line); border-radius:10px; padding:5px 8px;}
+.bside .bnm{font-weight:800; font-size:12.5px; color:var(--gold2); display:flex; justify-content:space-between;}
+.bside.enemy .bnm{color:#ffab95;}
+.bbar{display:flex; align-items:center; gap:4px; font-size:10px; color:var(--muted); margin-top:2px;}
+.bbar span{width:24px;}
+.bbar div{flex:1; height:5px; border-radius:3px; background:rgba(255,255,255,.12); overflow:hidden;}
+.bbar div i{display:block; height:100%; width:100%; transition:width .25s;}
+.bbar.hull i{background:linear-gradient(90deg,#57c78a,#a5f0c5);}
+.bside.enemy .bbar.hull i{background:linear-gradient(90deg,#e0684f,#ffb199);}
+.bbar.sail i{background:#e8c169;} .bbar.men i{background:#7db7e8;}
+#bcvs{display:block; width:100%; aspect-ratio:16/9; max-height:66dvh; background:#07293b; border-radius:12px; border:1px solid var(--line); box-shadow:0 10px 40px rgba(0,0,0,.55);}
+.battle-btns{display:flex; gap:6px; justify-content:center; flex-wrap:wrap;}
+.battle-btns button{border-radius:11px; padding:10px 14px; font-size:13px; font-weight:800; border:1px solid rgba(242,201,107,.3); background:rgba(10,28,40,.92); color:var(--text);}
+.battle-btns button.hot{background:linear-gradient(180deg,#ff9a6b,#c94f2e); color:#fff; border-color:#ffc3a8; box-shadow:0 0 18px rgba(255,120,70,.5);}
+.battle-btns button.gold{background:linear-gradient(180deg,#ffe09a,#c9983f); color:#221605; border:0;}
+.battle-btns button:disabled{opacity:.38;}
+.battle-btns button.hot:not(:disabled){animation:pulseHot .8s ease-in-out infinite alternate;}
+@keyframes pulseHot{to{box-shadow:0 0 26px rgba(255,140,80,.95);}}
+#battleResult{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(3,10,16,.55); border-radius:12px;}
+.br-card{width:min(400px, 88%); text-align:center; padding:20px 18px; border-radius:16px; border:1px solid #e6bd63; background:radial-gradient(circle at 50% 20%, #3a2c12, #0d1b26 75%); box-shadow:0 0 50px rgba(230,189,99,.3);}
+#br-title{font-family:var(--fserif); font-size:26px; color:#ffeec0; margin:4px 0 8px;}
+#br-lines{font-size:12.5px; color:#e4dcc8; line-height:1.65; margin:0 0 14px;}
+#br-lines b{color:#ffe08a;}
+#btn-battle-close{border:0; border-radius:11px; padding:10px 22px; font-size:13.5px; font-weight:800; color:#221605; background:linear-gradient(180deg,#ffe09a,#c9983f);}
+
+@media (max-height: 520px){
+  #modalDisc .modal-card{flex-direction:row; width:min(680px, 96vw); align-items:stretch;}
+  #disc-img{width:44%; aspect-ratio:auto; object-fit:cover; height:auto; max-height:340px;}
+  .disc-body{flex:1; overflow-y:auto; padding:8px 12px 10px;}
+  #disc-name{font-size:17px; margin:2px 0 5px;}
+  #disc-desc{font-size:11.5px; margin-bottom:8px; line-height:1.45;}
+  .disc-btns button{padding:7px 6px; font-size:11.5px;}
+  .promo-card{padding:14px 16px 14px;}
+  #promo-title{font-size:24px; margin:2px 0 6px;}
+  .promo-emblem{font-size:38px;}
+  #promo-desc{font-size:11.5px; margin-bottom:6px;}
+  #promo-bonus{margin-bottom:8px;}
+  #btn-promo-ok{padding:8px 20px; font-size:13px;}
+}
+/* toasts */
+#toasts{position:fixed; top:56px; left:50%; transform:translateX(-50%); z-index:80; display:flex; flex-direction:column; gap:4px; align-items:center; pointer-events:none; width:min(92vw, 480px);}
+.toast{background:rgba(6,18,26,.88); border:1px solid var(--line); color:#f6eedb; font-size:12.5px; font-weight:700; padding:6px 13px; border-radius:20px; box-shadow:0 4px 14px rgba(0,0,0,.4); animation:toastIn .22s ease; max-width:100%; text-align:center;}
+.toast.gold{border-color:#e6bd63; color:#ffe9b3;}
+.toast.bad{border-color:rgba(224,104,79,.7); color:#ffb199;}
+@keyframes toastIn{from{opacity:0; transform:translateY(-6px);} to{opacity:1; transform:none;}}
+
+/* title screen */
+#titleScreen{position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center; background:radial-gradient(ellipse at 50% 34%, rgba(8,24,36,.42), rgba(2,8,13,.9) 78%); text-align:center; padding:16px;}
+.ts-inner{max-width:760px; width:100%;}
+.ts-emblem{width:74px; height:74px; margin:0 auto 10px; border-radius:50%; border:2px solid var(--gold); display:flex; align-items:center; justify-content:center; font-size:36px; background:radial-gradient(circle at 50% 35%, rgba(242,201,107,.28), rgba(6,18,26,.7)); box-shadow:0 0 34px rgba(242,201,107,.35), inset 0 0 18px rgba(242,201,107,.2);}
+.ts-kicker{font-size:12px; letter-spacing:7px; color:#e6bd63; font-weight:700; margin-bottom:6px;}
+#titleScreen h1{margin:0; font-family:var(--fserif); font-weight:700; font-size:clamp(28px, 5.4vw, 56px); color:#fbecc4; letter-spacing:2px; text-shadow:0 3px 22px rgba(0,0,0,.85), 0 0 42px rgba(242,201,107,.28); line-height:1.15;}
+#titleScreen h1 span{color:var(--gold);}
+.ts-sub{margin:10px 0 14px; font-size:clamp(12px, 1.8vw, 15.5px); color:#d6e2e6; letter-spacing:1px; text-shadow:0 2px 8px #000;}
+.ts-feats{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:22px;}
+.ts-feats span{font-size:11.5px; font-weight:700; padding:4px 10px; border-radius:16px; background:rgba(8,24,34,.7); border:1px solid rgba(242,201,107,.25); color:#efe2c2;}
+.ts-btns{display:flex; flex-direction:column; align-items:center; gap:8px;}
+.ts-btn{border:0; border-radius:12px; padding:13px 34px; font-size:16px; font-weight:800; letter-spacing:1px;}
+.ts-btn.primary{background:linear-gradient(180deg,#ffe09a,#c9983f); color:#221605; box-shadow:0 8px 26px rgba(201,152,63,.45); animation:btnGlow 1.8s ease-in-out infinite alternate;}
+@keyframes btnGlow{to{box-shadow:0 8px 36px rgba(255,214,120,.8);}}
+.ts-btn.ghost{background:rgba(255,255,255,.06); color:#d8e4e8; border:1px solid rgba(242,201,107,.3); font-size:12.5px; padding:8px 20px;}
+.ts-foot{margin-top:16px; font-size:11px; color:#93a8b2; letter-spacing:1px;}
+</style>
+</head>
+<body>
+<canvas id="map"></canvas>
+
+<header id="topbar">
+  <div class="tb-brand">⛵ <span>대항해</span></div>
+  <div class="tb-stats">
+    <span id="tb-gold">💰 12,000</span>
+    <span id="tb-day">📅 1일</span>
+    <span id="tb-title">🎖️ <em id="tb-tname" style="font-style:normal">자유상인</em> <i id="tb-ren"><i></i></i></span>
+  </div>
+  <div class="tb-btns">
+    <button id="btn-convoy" title="자동 무역 호송대">🚚 <span>호송대</span></button>
+    <button id="btn-admiral" title="제독 정보">👤 <span>제독</span></button>
+    <button id="btn-audio" title="소리" class="off">🔇</button>
+  </div>
+</header>
+
+<div id="compass"><div id="windArrow"><svg viewBox="0 0 32 32"><path d="M16 3 L22 25 L16 20 L10 25 Z" fill="#f6d27f" stroke="#5a3d12" stroke-width="1.4"/></svg></div></div>
+<div id="windText">풍속 3</div>
+
+<div id="sailHud" class="hidden">
+  <div class="sh-row1">🧭 <b id="sh-dest">—</b> <span id="sh-eta">—</span></div>
+  <div class="sh-row2">
+    <span id="sh-wind">🌬 —</span>
+    <div class="sh-sailbtns" id="sailBtns">
+      <button data-sail="1">돛1</button><button data-sail="2" class="on">돛2</button><button data-sail="3">돛3</button>
+    </div>
+  </div>
+  <span id="sh-prog"><i></i></span>
+</div>
+<button id="btn-center" title="내 배">🎯</button>
+
+<aside id="sheet" class="closed">
+  <div class="sheet-head">
+    <div class="sh-title"><span class="reg" id="sp-region">유럽</span><h2 id="sp-name">리스본</h2><span id="sp-event" class="ev-badge hidden"></span></div>
+    <div class="sh-actions"><span id="sp-gold">💰 12,000</span><button id="btn-depart">🚢 출항</button></div>
+  </div>
+  <nav class="tabs" id="portTabs">
+    <button data-tab="market" class="on">🏪 시장</button>
+    <button data-tab="yard">⚓ 조선소</button>
+    <button data-tab="build">🏭 사업장</button>
+    <button data-tab="route">🧭 항로</button>
+  </nav>
+  <div class="sheet-body" id="sheetBody"></div>
+</aside>
+
+<div id="modalConvoy" class="overlay hidden">
+  <div class="modal-card">
+    <header><h2>🚚 자동 무역 호송대</h2><button class="mclose" id="btn-convoy-close">✕</button></header>
+    <div class="mc-body" id="convoyBody"></div>
+  </div>
+</div>
+
+<div id="modalAdmiral" class="overlay hidden">
+  <div class="modal-card">
+    <header><h2>👤 제독 정보</h2><button class="mclose" id="btn-admiral-close">✕</button></header>
+    <div class="mc-body" id="admiralBody"></div>
+  </div>
+</div>
+
+<div id="modalPromo" class="overlay hidden">
+  <div class="promo-card">
+    <div class="promo-rays"></div>
+    <div class="promo-emblem">🎖️</div>
+    <div class="promo-kicker">왕 실 칙 서</div>
+    <h2 id="promo-title">백작 작위 수여</h2>
+    <p id="promo-desc"></p>
+    <div id="promo-bonus"></div><br>
+    <button id="btn-promo-ok">영예를 받으라</button>
+  </div>
+</div>
+
+<div id="modalDisc" class="overlay hidden">
+  <div class="modal-card">
+    <img id="disc-img" src="../voyage/disc-ruin.jpg" alt="">
+    <div class="disc-body">
+      <div class="disc-kind" id="disc-kind">발견물 · 유적</div>
+      <h2 id="disc-name">—</h2>
+      <p id="disc-desc"></p>
+      <div class="disc-btns">
+        <button id="btn-disc-report">📜 왕실에 보고</button>
+        <button id="btn-disc-treasure">💰 보물만 챙긴다</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modalBattle" class="overlay hidden">
+  <div class="battle-wrap">
+    <div class="battle-top">
+      <div class="bside player">
+        <div class="bnm"><span id="b-player-name">내 함선</span><span id="b-player-gold"></span></div>
+        <div class="bbar hull"><span>선체</span><div><i id="bp-hull"></i></div></div>
+        <div class="bbar sail"><span>돛</span><div><i id="bp-sail"></i></div></div>
+        <div class="bbar men"><span>선원</span><div><i id="bp-men"></i></div></div>
+      </div>
+      <div class="bside enemy">
+        <div class="bnm"><span id="b-enemy-name">해적선</span><span id="b-enemy-tag"></span></div>
+        <div class="bbar hull"><span>선체</span><div><i id="be-hull"></i></div></div>
+        <div class="bbar sail"><span>돛</span><div><i id="be-sail"></i></div></div>
+        <div class="bbar men"><span>선원</span><div><i id="be-men"></i></div></div>
+      </div>
+    </div>
+    <canvas id="bcvs" width="960" height="540"></canvas>
+    <div class="battle-btns">
+      <button id="btn-volley">⚡ 일제 포격</button>
+      <button id="btn-fire">🔥 화염탄</button>
+      <button id="btn-board">🪝 나포</button>
+      <button id="btn-flee">🏳️ 도주</button>
+    </div>
+    <div id="battleResult" class="hidden">
+      <div class="br-card">
+        <div style="font-size:40px">🏆</div>
+        <div id="br-title">나포 성공!</div>
+        <p id="br-lines"></p>
+        <button id="btn-battle-close">계속 항해</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<div id="titleScreen">
+  <div class="ts-inner">
+    <div class="ts-emblem">⚓</div>
+    <div class="ts-kicker">황 금 항 로 를 지 배 하 라</div>
+    <h1>대항해 <span>:</span> 황금 항로의 제독</h1>
+    <p class="ts-sub">모험가 · 상인 · 군인 — 그리고 나만의 무역 제국</p>
+    <div class="ts-feats">
+      <span>🧭 실시간 바람 항해</span><span>🏪 동적 수요·공급 시세</span><span>🚚 자동 무역 호송대</span><span>🏭 항구 사업장</span><span>⚔️ 함대 해전·나포</span><span>🎖️ 총독 승급</span>
+    </div>
+    <div class="ts-btns">
+      <button id="btn-continue" class="ts-btn primary">⚓ 항해 시작</button>
+      <button id="btn-newgame" class="ts-btn ghost hidden">새 항해 시작</button>
+    </div>
+    <div class="ts-foot">BGM 5곡 · 자동 저장 · 40개 항구 · 발견물 16종</div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* =====================================================================
+   대항해 : 황금 항로의 제독 — 단일 파일 웹게임
+   대항해시대 온라인(직업/스킬/바람·돛/조선소/발견물)
+   + 대항해의 길(Map-First 대지도/실시간 시세 급등·황금 무역로/바람 항해)
+   + 포트 로얄(동적 재고 경제/자동 무역 호송대/항구 사업장/총독 승격/함대 해전·나포)
+   ===================================================================== */
+
+// ---------- 상수 & 데이터 ----------
+const DAY_SEC = 2.0;          // 1일 = 2초
+const BASE_KM_DAY = 300;      // 기준 항속(km/일)
+const SAVE_KEY = 'port_royale_save_v1';
+const MW = 720, MH = 376;     // 바다 마스크 0.5° 셀 (720×376)
+const LAT_TOP = 75, LAT_BOT = -59.29;
+const VPERDEG = 1.4;          // 위도 1° = 1.4 uv 단위 (u = lon+180, v = (75-lat)*1.4)
+
+const GOODS = [
+  {id:'wine',name:'포도주',icon:'🍷',base:120},
+  {id:'olive',name:'올리브유',icon:'🫒',base:95},
+  {id:'salt',name:'소금',icon:'🧂',base:70},
+  {id:'grain',name:'곡물',icon:'🌾',base:55},
+  {id:'timber',name:'목재',icon:'🪵',base:80},
+  {id:'iron',name:'철광석',icon:'⛏️',base:115},
+  {id:'wool',name:'모직물',icon:'🧶',base:150},
+  {id:'cloth',name:'직물',icon:'🧵',base:190},
+  {id:'silk',name:'비단',icon:'🧣',base:430},
+  {id:'coffee',name:'커피',icon:'☕',base:270},
+  {id:'tea',name:'차',icon:'🍵',base:310},
+  {id:'spice',name:'향신료',icon:'🌶️',base:350},
+  {id:'sugar',name:'설탕',icon:'🍬',base:140},
+  {id:'tobacco',name:'담배',icon:'🍃',base:210},
+  {id:'ivory',name:'상아',icon:'🦷',base:390},
+  {id:'porcelain',name:'도자기',icon:'🏺',base:370},
+  {id:'rum',name:'럼주',icon:'🥃',base:195},
+  {id:'silver',name:'은',icon:'🪙',base:500},
+];
+const GOOD = {}; GOODS.forEach((g,i)=>GOOD[g.id]=i);
+
+const PORTS_RAW = [
+  ['리스본','Lisbon',-9.14,38.72,'유럽',['wine','olive'],['spice','cloth']],
+  ['포르투','Porto',-8.65,41.15,'유럽',['wine','salt'],['sugar','silk']],
+  ['세비야','Seville',-6.3,36.7,'유럽',['olive','wool'],['spice','tobacco']],
+  ['보르도','Bordeaux',-1.15,44.95,'유럽',['wine','salt'],['coffee','porcelain']],
+  ['런던','London',0.3,51.0,'유럽',['wool','cloth'],['wine','spice']],
+  ['암스테르담','Amsterdam',4.5,52.5,'유럽',['cloth','timber'],['spice','sugar']],
+  ['함부르크','Hamburg',8.1,54.0,'유럽',['grain','timber'],['wine','tobacco']],
+  ['베네치아','Venice',12.5,44.9,'유럽',['porcelain','silk'],['salt','coffee']],
+  ['제노바','Genoa',8.95,44.3,'지중해',['olive','cloth'],['ivory','tea']],
+  ['나폴리','Naples',14.2,40.75,'지중해',['olive','grain'],['silk','sugar']],
+  ['스톡홀름','Stockholm',18.5,59.0,'북유럽',['timber','iron'],['wine','spice']],
+  ['단치히','Gdansk',18.75,54.5,'북유럽',['grain','timber'],['salt','cloth']],
+  ['이스탄불','Istanbul',29.0,40.9,'오스만',['coffee','cloth'],['wine','ivory']],
+  ['튀니스','Tunis',10.4,36.95,'아프리카',['olive','wool'],['timber','tea']],
+  ['알렉산드리아','Alexandria',29.85,31.3,'아프리카',['grain','sugar'],['timber','silk']],
+  ['세네갈','Senegal',-17.3,14.8,'아프리카',['ivory','salt'],['cloth','wine']],
+  ['골드코스트','Gold Coast',-1.3,5.0,'아프리카',['ivory','sugar'],['wine','iron']],
+  ['케이프타운','Cape Town',18.35,-33.85,'아프리카',['wine','wool'],['spice','coffee']],
+  ['모잠비크','Mozambique',40.8,-15.0,'아프리카',['ivory','spice'],['cloth','grain']],
+  ['몸바사','Mombasa',39.7,-4.1,'아프리카',['coffee','spice'],['wine','silk']],
+  ['아덴','Aden',45.1,12.7,'중동',['coffee','spice'],['timber','cloth']],
+  ['무스카트','Muscat',58.7,23.7,'중동',['spice','salt'],['grain','wine']],
+  ['봄베이','Bombay',72.75,18.85,'인도',['cloth','spice'],['coffee','ivory']],
+  ['캘리컷','Calicut',75.7,11.2,'인도',['spice','silk'],['wine','timber']],
+  ['콜롬보','Colombo',79.8,6.9,'인도',['spice','tea'],['iron','olive']],
+  ['말라카','Malacca',102.5,2.1,'동남아',['spice','porcelain'],['wool','wine']],
+  ['바타비아','Batavia',106.8,-6.1,'동남아',['coffee','spice'],['grain','cloth']],
+  ['광저우','Guangzhou',113.8,22.4,'동아시아',['tea','silk'],['sugar','ivory']],
+  ['나가사키','Nagasaki',129.85,32.7,'동아시아',['porcelain','silk'],['coffee','spice']],
+  ['하바나','Havana',-82.3,23.2,'카리브',['sugar','tobacco'],['cloth','grain']],
+  ['포트로얄','Port Royal',-76.9,17.85,'카리브',['rum','sugar'],['silk','wine']],
+  ['산토도밍고','Santo Domingo',-69.9,18.5,'카리브',['tobacco','sugar'],['spice','iron']],
+  ['카르타헤나','Cartagena',-75.6,10.5,'카리브',['silver','tobacco'],['wine','cloth']],
+  ['베라크루스','Veracruz',-96.0,19.3,'카리브',['silver','sugar'],['porcelain','wine']],
+  ['아카풀코','Acapulco',-99.9,16.8,'카리브',['silver','tobacco'],['silk','spice']],
+  ['리마','Lima',-77.2,-12.0,'남미',['silver','wool'],['cloth','wine']],
+  ['리우데자네이루','Rio',-43.2,-22.9,'남미',['sugar','coffee'],['cloth','iron']],
+  ['부에노스아이레스','Buenos Aires',-57.0,-34.9,'남미',['grain','wool'],['silk','coffee']],
+  ['보스턴','Boston',-70.8,42.3,'신대륙',['rum','iron'],['tea','spice']],
+  ['뉴암스테르담','New Amsterdam',-74.0,40.7,'신대륙',['cloth','timber'],['sugar','tobacco']],
+];
+const PORTS = PORTS_RAW.map((r,i)=>({
+  i, name:r[0], en:r[1], lon:r[2], lat:r[3], region:r[4],
+  prod:r[5].map(id=>GOOD[id]), dem:r[6].map(id=>GOOD[id]),
+  u: r[2]+180, v: (LAT_TOP-r[3])*VPERDEG
+}));
+
+const SHIPS = [
+  {name:'코그', icon:'⛵', cargo:40,  cannons:4,  hull:140, sailors:30,  speed:1.00, price:0},
+  {name:'카라벨', icon:'⛵', cargo:70,  cannons:10, hull:220, sailors:50,  speed:1.18, price:4200},
+  {name:'플류트', icon:'🚢', cargo:130, cannons:8,  hull:270, sailors:60,  speed:1.02, price:9000},
+  {name:'갤리온', icon:'🛳️', cargo:190, cannons:22, hull:480, sailors:110, speed:1.06, price:22000},
+  {name:'프리깃', icon:'⚓', cargo:220, cannons:32, hull:620, sailors:140, speed:1.32, price:48000},
+  {name:'전열함', icon:'🔥', cargo:300, cannons:48, hull:900, sailors:200, speed:1.08, price:110000},
+];
+const CAPTAINS = [
+  {name:'루카스 반 데르', trade:0.12, speed:0.00},
+  {name:'이사벨라 세라노', trade:0.10, speed:0.05},
+  {name:'올리버 크랜트', trade:0.06, speed:0.15},
+  {name:'하산 이븐 살림', trade:0.08, speed:0.10},
+  {name:'메리 본', trade:0.14, speed:0.00},
+  {name:'로드리고 데 라 베가', trade:0.09, speed:0.08},
+];
+const TITLES = [
+  {name:'자유상인', ren:0, bonus:0},
+  {name:'남작', ren:120, bonus:500},
+  {name:'백작', ren:350, bonus:1200},
+  {name:'후작', ren:700, bonus:2500},
+  {name:'해역 총독', ren:1200, bonus:5000},
+];
+const BLD_COST = [0, 1500, 2800, 4500];
+const BLD_NAME = {wine:'포도원', olive:'올리브 농장', salt:'제염소', grain:'곡물 농장', timber:'벌목장', iron:'제철소', wool:'목축장', cloth:'직물공방', silk:'비단 공방', coffee:'커피 농장', tea:'찻밭', spice:'향신료 농장', sugar:'설탕 농장', tobacco:'담배 농장', ivory:'교역소', porcelain:'도자기 공방', rum:'증류소', silver:'은광'};
+const DISCOVERIES = [
+  {name:'성 빈센트 곶의 고대 유적', kind:'유적', lon:-8.9, lat:36.8, img:'disc-ruin.jpg', desc:'폭풍이 걷힌 절벽 아래, 이베리아 항해자들이 세운 석조 등대의 터가 드러났다.'},
+  {name:'아조레스의 용천', kind:'비경', lon:-28.2, lat:37.8, img:'disc-nature.jpg', desc:'대서양 한가운데 솟는 푸른 온천. 뱃사람들은 이 물을 만병통치라 불렀다.'},
+  {name:'버뮤다 산호미궁', kind:'비경', lon:-64.8, lat:32.3, img:'disc-fish.jpg', desc:'수면 아래 펼쳐진 거대한 산호 미로. 안개가 걷힐 때만 입구가 보인다.'},
+  {name:'카나리아 화산섬', kind:'비경', lon:-16.5, lat:28.1, img:'disc-nature.jpg', desc:'불의 산이 바다를 내려다보는 섬. 검은 모래 해변에 향신료 나무가 자란다.'},
+  {name:'미노스의 궁전 유적', kind:'유적', lon:24.8, lat:35.8, img:'disc-arch.jpg', desc:'지중해 한가운데 잠긴 미궁의 벽화. 황소 머리 문양이 아직 선명하다.'},
+  {name:'희망봉 폭풍의 곶', kind:'비경', lon:17.5, lat:-36.0, img:'disc-nature.jpg', desc:'두 대양이 맞부딪히는 곳. 폭풍의 눈에서 하늘로 오르는 물길이 보인다.'},
+  {name:'바오바브 해안', kind:'희귀 생물', lon:43.5, lat:-20.5, img:'disc-animal.jpg', desc:'거대한 바오바브 숲에 사는 흰여우원숭이 떼를 발견했다.'},
+  {name:'세이셸 거대거북', kind:'희귀 생물', lon:55.5, lat:-4.5, img:'disc-animal.jpg', desc:'등껍질이 닻만 한 거북이 백 년 넘게 이 백사장을 지켜 왔다.'},
+  {name:'몰디브 산호 환초', kind:'비경', lon:73.0, lat:3.5, img:'disc-fish.jpg', desc:'하늘에서 내려앉은 듯한 청록빛 환초. 물고기 떼가 은빛으로 물결친다.'},
+  {name:'안다만 해저 유적', kind:'유적', lon:92.5, lat:11.5, img:'disc-arch.jpg', desc:'썰물 때만 드러나는 사원의 첨탑. 금빛 종소리가 물속에서 울린다.'},
+  {name:'남중국해 용궁', kind:'유적', lon:112.5, lat:10.5, img:'disc-sphinx.jpg', desc:'산호 속에 잠든 거대한 석상. 동방 항해자들의 전설이 실재했다.'},
+  {name:'갈라파고스 거북', kind:'희귀 생물', lon:-91.0, lat:-0.5, img:'disc-animal.jpg', desc:'바다거북 수백 마리가 섬을 가득 메운 번식지를 찾아냈다.'},
+  {name:'이스터섬 모아이', kind:'유적', lon:-109.3, lat:-27.1, img:'disc-sphinx.jpg', desc:'바다를 향해 선 거대한 석상들. 이 섬의 항해자들은 어디로 갔을까.'},
+  {name:'카리브 해저 유적', kind:'유적', lon:-80.5, lat:19.5, img:'disc-ruin.jpg', desc:'해적들의 항로 아래 가라앉은 무역선과 고대 신전의 조각을 발견했다.'},
+  {name:'북해 바이킹 유적', kind:'유적', lon:3.5, lat:57.0, img:'disc-arch.jpg', desc:'파도에 깎인 룬 문자 석판. 북방 항해자들의 기록이 남아 있다.'},
+  {name:'마데이라 구름숲', kind:'비경', lon:-17.0, lat:32.5, img:'disc-nature.jpg', desc:'구름이 머무는 낭떠러지 숲. 이슬이 향기로운 차나무를 적신다.'},
+];
+const ZONES = [
+  {name:'폭풍의 곶 해적단', lon:-11.25, lat:34.46, r:1.9, clsBonus:0},
+  {name:'카리브 해적 연합', lon:-77.0, lat:22.0, r:2.2, clsBonus:1},
+  {name:'인도양 해적단', lon:63.25, lat:-11.96, r:2.4, clsBonus:1},
+  {name:'남중국해 해적', lon:115.75, lat:15.54, r:2.0, clsBonus:1},
+];
+
+// ---------- 유틸 ----------
+const clamp = (x,a,b)=>Math.max(a,Math.min(b,x));
+const fmt = n=>Math.round(n).toLocaleString('en-US');
+const $ = id=>document.getElementById(id);
+const TARGET = [420, 70, 130];     // 생산/수요/중립 기준 재고
+const BMULT = [0.70, 1.40, 1.0];  // 기준가 배수
+const ELAST = [0.30, 0.55, 0.45]; // 재고 탄력도
+function roleOf(pi,gi){ const p=PORTS[pi]; return p.prod.includes(gi)?0:(p.dem.includes(gi)?1:2); }
+function roleName(r){ return r===0?'특산':r===1?'수요':'일반'; }
+function uvOf(lon,lat){ return [lon+180, (LAT_TOP-lat)*VPERDEG]; }
+function lonlatOf(u,v){ return [u-180, LAT_TOP - v/VPERDEG]; }
+function haversineKm(a,b){ // a,b = [lon,lat]
+  const R=6371, dLat=(b[1]-a[1])*Math.PI/180, dLon=(b[0]-a[0])*Math.PI/180;
+  const s=Math.sin(dLat/2)**2 + Math.cos(a[1]*Math.PI/180)*Math.cos(b[1]*Math.PI/180)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.min(1,Math.sqrt(s)));
+}
+function segKm(a,b){ const la=(75-(a[1]+b[1])/2/VPERDEG)*Math.PI/180; const dx=(b[0]-a[0])*111.32*Math.cos(la); const dy=(b[1]-a[1])/VPERDEG*111.32; return Math.hypot(dx,dy); }
+
+// ---------- 런타임 ----------
+const RT = {
+  ready:false, maskReady:false, sea:null, world:null, worldIsFallback:false,
+  cvs:null, ctx:null, cw:0, ch:0, dpr:1,
+  cam:{u:180, v:94, s:24, tu:180, tv:94, ts:24},
+  anchors:[], zonesUV:[],
+  ship:{docked:true, port:0, u:0, v:0, dest:-1, path:null, cum:null, total:0, km:0, moving:false, heading:0, sail:2, windFactor:1, wake:[]},
+  wind:{dir:0.5, curDir:0.5, speed:0.8, t:0},
+  floats:[], follow:true,
+  screen:'title', modal:null, titleT:0, discPending:-1, promoQueue:[],
+  draft:null, battle:null, sheetOpen:false, tab:'market',
+  followCam:false, lastDayInt:1, hudT:0, wakeAcc:0, encAcc:0,
+};
+let S = null;
+let pathCache = new Map();
+let prevArr = null, queueArr = null;
+
+// ---------- 상태 ----------
+function newState(){
+  const ps = PORTS.map(p=>{
+    const stock = GOODS.map((g,gi)=>{
+      const r = roleOf(p.i, gi); const tg = TARGET[r];
+      return Math.round(tg * (0.88 + 0.24*Math.random()));
+    });
+    return {stock, bld:{}, ware:{}};
+  });
+  return {
+    v:1, day:1, gold:12000, renown:0, title:0,
+    job:{merce:0, admiral:0, explore:0},
+    skill:{helm:0, nego:0, gunnery:0, survey:0},
+    flagship:0,
+    ships:[
+      {cls:1, name:'산타 마리아호', up:{cargo:0, armor:0, cannon:0, sailor:0}},
+      {cls:0, name:'황금물고기호', up:{cargo:0, armor:0, cannon:0, sailor:0}},
+    ],
+    docketName:null,
+    hold: GOODS.map(()=>0), holdCost: GOODS.map(()=>0),
+    captains: CAPTAINS.map(()=>({busy:false})),
+    convoys: [], portState: ps,
+    discovered: DISCOVERIES.map(()=>false),
+    zones: ZONES.map(()=>({rearmDay:0})),
+    events: [
+      {port:2, good:GOOD.wine, type:'boom', pct:52, endDay:10},
+      {port:5, good:GOOD.spice, type:'crash', pct:30, endDay:7},
+    ],
+    nextEventDay: 4,
+    stats:{tradeProfit:0, battleWins:0, captures:0, builds:0, laps:0},
+    visits: PORTS.map(()=>false),
+    dockedPort: 0,
+  };
+}
+
+// ---------- 오디오 ----------
+const AudioMgr = {
+  ctx:null, unlocked:false, muted:false, cur:null, curName:'', pending:null, els:{}, master:null,
+  init(){
+    ['title','port','sea','battle','victory'].forEach(n=>{
+      const a = new Audio('assets/bgm/'+n+'.mp3'); a.loop = true; a.preload = 'auto'; a.volume = 0; this.els[n] = a;
+    });
+  },
+  unlock(){
+    if(this.unlocked) return;
+    try{
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.gain.value = 0.55; this.master.connect(this.ctx.destination);
+      this.unlocked = true;
+    }catch(e){}
+    this.updateBtn();
+    if(this.pending){ const n = this.pending; this.pending = null; this.play(n); }
+  },
+  _fade(el, to, ms, stop){
+    if(el._ft) clearInterval(el._ft);
+    const from = el.volume, t0 = performance.now();
+    el._ft = setInterval(()=>{
+      const k = Math.min(1, (performance.now()-t0)/ms); el.volume = clamp(from + (to-from)*k, 0, 1);
+      if(k>=1){ clearInterval(el._ft); el._ft = null; if(stop){ el.pause(); el.volume = 0; } }
+    }, 40);
+  },
+  play(name){
+    this.curName = name;
+    if(!this.unlocked){ this.pending = name; this.updateBtn(); return; }
+    const el = this.els[name]; if(!el) return;
+    if(this.muted){ this.updateBtn(); return; }
+    if(this.cur === el && !el.paused) return;
+    Object.entries(this.els).forEach(([k,a])=>{ if(k!==name && !a.paused) this._fade(a, 0, 350, true); });
+    if(this.cur !== el){ try{ el.currentTime = 0; }catch(e){} }
+    el.volume = 0;
+    const pr = el.play();
+    if(pr && pr.then) pr.then(()=>this._fade(el, 0.5, 650, false)).catch(()=>{});
+    else this._fade(el, 0.5, 650, false);
+    this.cur = el; this.updateBtn();
+  },
+  setMuted(m){
+    this.muted = m;
+    if(m){ Object.values(this.els).forEach(a=>{ try{a.pause();}catch(e){} }); this.cur = null; }
+    else if(this.curName){ this.cur = null; this.play(this.curName); }
+    this.updateBtn();
+  },
+  updateBtn(){
+    const b = $('btn-audio'); if(!b) return;
+    const playing = !!(this.cur && !this.cur.paused && !this.muted);
+    b.textContent = (!this.unlocked || this.muted) ? '🔇' : '🔊';
+    b.title = !this.unlocked ? '화면을 터치하면 소리가 켜집니다' : (this.muted ? '소리 꺼짐 — 누르면 켜기' : '소리 켜짐 — 누르면 끄기');
+    b.classList.toggle('off', !playing);
+    b.setAttribute('aria-pressed', playing ? 'true' : 'false');
+  },
+  sfx(kind){
+    if(!this.unlocked || this.muted || !this.ctx) return;
+    const c = this.ctx, t = c.currentTime;
+    const tone = (freq, dur, type, vol, f2)=>{
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type||'sine'; o.frequency.setValueAtTime(freq, t);
+      if(f2) o.frequency.exponentialRampToValueAtTime(f2, t+dur);
+      g.gain.setValueAtTime(vol||0.2, t); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+      o.connect(g); g.connect(this.master); o.start(t); o.stop(t+dur+0.02);
+    };
+    const noise = (dur, freq, q, vol, type)=>{
+      const n = Math.floor(c.sampleRate*dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+      for(let i=0;i<n;i++) d[i] = (Math.random()*2-1)*(1-i/n);
+      const src = c.createBufferSource(); src.buffer = buf;
+      const f = c.createBiquadFilter(); f.type = type||'lowpass'; f.frequency.value = freq; if(q) f.Q.value = q;
+      const g = c.createGain(); g.gain.setValueAtTime(vol||0.3, t); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+      src.connect(f); f.connect(g); g.connect(this.master); src.start(t);
+    };
+    switch(kind){
+      case 'click': tone(720, 0.045, 'triangle', 0.12); break;
+      case 'coin': tone(1320, 0.08, 'sine', 0.16); setTimeout(()=>{ if(this.unlocked&&!this.muted) { const o=c.createOscillator(), g=c.createGain(); o.frequency.value=1760; g.gain.setValueAtTime(0.14,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.14); o.connect(g); g.connect(this.master); o.start(); o.stop(t+0.16);} }, 70); break;
+      case 'bell': tone(880, 0.9, 'sine', 0.2); tone(1320, 0.7, 'sine', 0.08); break;
+      case 'wave': noise(0.9, 480, 0, 0.22, 'lowpass'); break;
+      case 'cannon': noise(0.45, 190, 0, 0.55, 'lowpass'); tone(120, 0.4, 'sine', 0.45, 38); break;
+      case 'splash': noise(0.35, 900, 1.2, 0.18, 'bandpass'); break;
+      case 'alarm': tone(520, 0.18, 'sawtooth', 0.14); setTimeout(()=>{ if(this.unlocked&&!this.muted) tone(420,0.22,'sawtooth',0.14); }, 190); break;
+      case 'fanfare':
+        [523,659,784,1047].forEach((f,i)=>setTimeout(()=>{ if(this.unlocked&&!this.muted){ const o=c.createOscillator(), g=c.createGain(); o.type='triangle'; o.frequency.value=f; g.gain.setValueAtTime(0.22,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.5); o.connect(g); g.connect(this.master); o.start(); o.stop(t+0.52);} }, i*120));
+        break;
+    }
+  }
+};
+
+// ---------- 토스트 / 저장 ----------
+function toast(text, cls){
+  const box = $('toasts'); if(!box) return;
+  while(box.children.length >= 3) box.removeChild(box.firstChild);
+  const d = document.createElement('div'); d.className = 'toast' + (cls ? ' '+cls : ''); d.textContent = text; box.appendChild(d);
+  setTimeout(()=>{ if(d.parentNode) d.parentNode.removeChild(d); }, 2800);
+}
+let saveTimer = null;
+function save(){ try{ S.dockedPort = RT.ship.docked ? RT.ship.port : S.dockedPort; localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
+function saveSoon(){ if(saveTimer) return; saveTimer = setTimeout(()=>{ saveTimer = null; save(); }, 250); }
+function loadSave(){
+  try{ const raw = localStorage.getItem(SAVE_KEY); if(!raw) return null; const o = JSON.parse(raw); if(!o || o.v!==1 || !Array.isArray(o.portState) || o.portState.length!==PORTS.length) return null; return o; }catch(e){ return null; }
+}
+
+// ---------- 스킬 / 작위 ----------
+function skillLv(id){ return Math.min(10, 1 + Math.floor(Math.sqrt((S.skill[id]||0)/40))); }
+function addSkill(id, x){ if(x>0) S.skill[id] = (S.skill[id]||0) + x; }
+function jobLv(xp){ return Math.min(20, 1 + Math.floor(Math.sqrt((xp||0)/80))); }
+function addJob(id, x){ if(x>0) S.job[id] = (S.job[id]||0) + x; }
+function addRenown(x){
+  if(!(x>0)) return;
+  S.renown = Math.round((S.renown + x)*10)/10;
+  while(S.title + 1 < TITLES.length && S.renown >= TITLES[S.title+1].ren){
+    S.title++; RT.promoQueue.push(S.title);
+  }
+  if(RT.promoQueue.length && RT.screen==='game' && !RT.modal && !RT.battle) showPromo();
+  updateTopbar();
+}
+function showPromo(){
+  if(RT.modal || RT.battle || RT.screen!=='game' || !RT.promoQueue.length) return;
+  const tier = RT.promoQueue.shift(); const T = TITLES[tier];
+  S.gold += T.bonus;
+  RT.modal = 'promo';
+  $('promo-title').textContent = `${T.name} 작위 수여`;
+  $('promo-desc').textContent = `누적 명성 ${fmt(S.renown)} — 그대의 공적을 인정하여 오늘부로 '${T.name}'에 봉한다.`;
+  $('promo-bonus').textContent = `하사금 +${fmt(T.bonus)} G`;
+  show($('modalPromo'));
+  AudioMgr.sfx('fanfare'); setBgm('victory');
+  saveSoon();
+}
+function closePromo(){
+  hide($('modalPromo')); RT.modal = null; AudioMgr.sfx('click');
+  if(RT.promoQueue.length){ setTimeout(showPromo, 120); return; }
+  setBgm(RT.ship.docked ? 'port' : 'sea');
+}
+function setBgm(n){ AudioMgr.play(n); }
+
+// ---------- 경제 ----------
+function evOf(pi, gi){ for(const e of S.events) if(e.port===pi && e.good===gi) return e; return null; }
+function evMult(pi, gi){ let m=1; for(const e of S.events) if(e.port===pi && e.good===gi) m *= e.type==='boom' ? (1+e.pct/100) : (1-e.pct/100); return m; }
+function priceRaw(pi, gi, stock){
+  const r = roleOf(pi, gi);
+  let p = GOODS[gi].base * BMULT[r] * (1 + ELAST[r]*(1 - stock/TARGET[r]));
+  p = clamp(p, GOODS[gi].base*0.30, GOODS[gi].base*2.9);
+  return p;
+}
+function buyPrice(pi, gi, stock){
+  const nego = skillLv('nego');
+  let p = priceRaw(pi, gi, stock) * evMult(pi, gi) * (1 - 0.006*(nego-1));
+  return Math.max(1, p);
+}
+function sellPrice(pi, gi, stock){
+  const nego = skillLv('nego');
+  let p = priceRaw(pi, gi, stock) * evMult(pi, gi) * (1 + 0.006*(nego-1));
+  return Math.max(1, p);
+}
+function curBuy(pi, gi){ return buyPrice(pi, gi, S.portState[pi].stock[gi]); }
+function curSell(pi, gi){ return sellPrice(pi, gi, S.portState[pi].stock[gi]); }
+function cargoCap(){ const s = S.ships[S.flagship]; return SHIPS[s.cls].cargo + s.up.cargo*20; }
+function holdUsed(){ return S.hold.reduce((a,b)=>a+b, 0); }
+
+function buyFromMarket(pi, gi, n){
+  const ps = S.portState[pi]; let bought=0, cost=0;
+  n = Math.min(n, Math.floor(ps.stock[gi]), cargoCap()-holdUsed());
+  for(let k=0;k<n;k++){
+    const pr = buyPrice(pi, gi, ps.stock[gi]);
+    if(S.gold - cost < pr) break;
+    cost += pr; ps.stock[gi] -= 1; bought++;
+  }
+  if(bought>0){
+    S.gold -= cost; S.hold[gi] += bought; S.holdCost[gi] += cost;
+    addSkill('nego', 0.6 + bought*0.25); addJob('merce', 1 + bought*0.15);
+    AudioMgr.sfx('coin');
+  } else { toast('매입 불가 — 자금 또는 선창(화물칸) 부족', 'bad'); }
+  return {bought, cost};
+}
+function maxAffordable(pi, gi, maxN){
+  const ps = S.portState[pi]; let cost=0, n=0, st=ps.stock[gi];
+  maxN = Math.min(maxN, Math.floor(st));
+  while(n < maxN){ const pr = buyPrice(pi, gi, st); if(S.gold - cost < pr) break; cost += pr; st -= 1; n++; }
+  return n;
+}
+function sellToMarket(pi, gi, n){
+  const ps = S.portState[pi]; let sold=0, rev=0;
+  n = Math.min(n, S.hold[gi]);
+  if(n<=0) return {sold:0, rev:0, profit:0};
+  const basisPer = S.holdCost[gi] / S.hold[gi];
+  for(let k=0;k<n;k++){ const pr = sellPrice(pi, gi, ps.stock[gi]); ps.stock[gi] += 1; rev += pr; sold++; }
+  const cost = basisPer * sold;
+  S.hold[gi] -= sold; S.holdCost[gi] -= cost;
+  S.gold += rev;
+  const profit = Math.round(rev - cost);
+  if(profit > 0){ S.stats.tradeProfit += profit; addRenown(profit/20); addJob('merce', profit/12 + 2); }
+  else addJob('merce', 1);
+  addSkill('nego', 0.5 + sold*0.2);
+  if(sold>0) AudioMgr.sfx('coin');
+  return {sold, rev, profit};
+}
+function sellAllHold(pi){
+  let rev=0, profit=0, sold=0;
+  for(let gi=0; gi<GOODS.length; gi++){ if(S.hold[gi]>0){ const r = sellToMarket(pi, gi, S.hold[gi]); rev+=r.rev; profit+=r.profit; sold+=r.sold; } }
+  if(sold>0){
+    toast(`💰 ${fmt(rev)}G 매도! 순이익 ${profit>=0?'+':''}${fmt(profit)}G · 명성 +${fmt(Math.max(0,profit)/20)}`, 'gold');
+    spawnFloat(mapPinPos(pi)[0], mapPinPos(pi)[1], `+${fmt(rev)}G`, '#ffe08a');
+  } else toast('선내에 팔 화물이 없습니다.', 'bad');
+  return {rev, profit};
+}
+
+// ---------- 바다 마스크 & 경로 ----------
+function buildFallbackWorld(){
+  const c = document.createElement('canvas'); c.width = 1440; c.height = 752; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0,0,0,752); g.addColorStop(0,'#0f4a66'); g.addColorStop(.5,'#1a6a8c'); g.addColorStop(1,'#0f4058');
+  x.fillStyle = g; x.fillRect(0,0,1440,752);
+  // 대략적 대륙 폴백 (해시 기반 단순 도형)
+  x.fillStyle = '#6f7a3a';
+  const blobs = [[-100,40,120,90],[-60,-15,70,120],[15,10,90,110],[20,50,80,50],[75,30,100,70],[120,-25,60,60],[-130,60,60,40],[-10,20,40,50]];
+  for(const [lon,lat,w,h] of blobs){ const u=(lon+180)*4, v=(LAT_TOP-lat)*VPERDEG*4; x.beginPath(); x.ellipse(u, v, w*2, h*2, 0, 0, Math.PI*2); x.fill(); }
+  x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(0,0,1440,752);
+  return c;
+}
+function buildMaskFrom(drawable){
+  const c = document.createElement('canvas'); c.width = MW; c.height = MH; const x = c.getContext('2d');
+  x.drawImage(drawable, 0, 0, MW, MH);
+  let data; try{ data = x.getImageData(0,0,MW,MH).data; }catch(e){ return null; }
+  const sea = new Uint8Array(MW*MH);
+  for(let i=0;i<MW*MH;i++){
+    const r=data[i*4], g=data[i*4+1], b=data[i*4+2];
+    sea[i] = (b - r > 25 && b - g > -10 && b > 105) ? 1 : 0;
+  }
+  // 해안 발광(밝은 청록) 1셀을 바다로 넓혀 좁은 해협(지브롤터·카테가트·호르무즈)을 잇는다
+  const out = new Uint8Array(sea);
+  for(let y=1;y<MH-1;y++) for(let x=1;x<MW-1;x++){
+    const i = y*MW+x; if(sea[i]) continue;
+    if(sea[i-1]||sea[i+1]||sea[i-MW]||sea[i+MW]||sea[i-MW-1]||sea[i-MW+1]||sea[i+MW-1]||sea[i+MW+1]) out[i] = 1;
+  }
+  // 가장 큰 바다 연결요소를 찾아 표시 (고립 항구는 운하를 뚫어 연결)
+  const comp = new Int32Array(MW*MH).fill(0);
+  let bestId=0, bestSize=0, cid=0;
+  for(let i=0;i<MW*MH;i++){
+    if(!out[i] || comp[i]) continue;
+    cid++; const q=[i]; comp[i]=cid; let n=0;
+    while(q.length){ const cur=q.pop(); n++; const cx=cur%MW, cy=(cur-cx)/MW;
+      if(cx+1<MW && out[cur+1] && !comp[cur+1]){ comp[cur+1]=cid; q.push(cur+1); }
+      if(cx-1>=0 && out[cur-1] && !comp[cur-1]){ comp[cur-1]=cid; q.push(cur-1); }
+      if(cy+1<MH && out[cur+MW] && !comp[cur+MW]){ comp[cur+MW]=cid; q.push(cur+MW); }
+      if(cy-1>=0 && out[cur-MW] && !comp[cur-MW]){ comp[cur-MW]=cid; q.push(cur-MW); }
+    }
+    if(n>bestSize){ bestSize=n; bestId=cid; }
+  }
+  out._comp = comp; out._mainId = bestId;
+  return out;
+}
+function initAnchors(){
+  const comp = RT.sea._comp, mainId = RT.sea._mainId;
+  // 주요 항구 셀을 기준으로 고립된 바다(발트해·마르마라해 등)에 좁은 운하를 뚫어 연결
+  const mainCells = [];
+  // 최대 연결요소 대표 셀 목록(샘플링) 구축: 모든 셀을 탐색하면 비싸므로 해안 항구 검색 시 온디맨드
+  const isMain = (nx, ny)=> nx>=0 && nx<MW && ny>=0 && ny<MH && RT.sea[ny*MW+nx] === 1 && comp[ny*MW+nx] === mainId;
+  const carve = (ax, ay)=>{
+    // 가장 가까운 주요 바다 셀 링 검색
+    for(let r=0;r<=90;r++){
+      for(let dy=-r; dy<=r; dy++) for(let dx=-r; dx<=r; dx++){
+        if(Math.max(Math.abs(dx),Math.abs(dy))!==r) continue;
+        const nx=ax+dx, ny=ay+dy;
+        if(!isMain(nx, ny)) continue;
+        // 앵커 → 주요 바다 셀 직선 운하 (4-연결 보장: 대각 이동 시 두 방향 셀 모두 뚫음)
+        const steps = Math.max(Math.abs(dx), Math.abs(dy), 1);
+        let px=-1, py=-1;
+        for(let k=0;k<=steps;k++){
+          const cx=Math.round(ax+dx*k/steps), cy=Math.round(ay+dy*k/steps);
+          const put=(qx,qy)=>{ if(qx>=0&&qx<MW&&qy>=0&&qy<MH){ RT.sea[qy*MW+qx]=1; comp[qy*MW+qx]=mainId; } };
+          put(cx,cy); put(cx,cy+1); put(cx+1,cy);
+          if(px>=0 && px!==cx && py!==cy){ put(px,cy); put(cx,py); }
+          px=cx; py=cy;
+        }
+        return true;
+      }
+    }
+    return false;
+  };
+  RT.anchors = PORTS.map(p=>{
+    let cx = clamp(Math.floor(p.u*2), 0, MW-1), cy = clamp(Math.floor(p.v*2), 0, MH-1);
+    let best = null, bestScore = -1;
+    for(let r=0; r<=18; r++){
+      for(let dy=-r; dy<=r; dy++) for(let dx=-r; dx<=r; dx++){
+        if(Math.max(Math.abs(dx),Math.abs(dy))!==r) continue;
+        const nx = cx+dx, ny = cy+dy; if(nx<0||nx>=MW||ny<0||ny>=MH) continue;
+        if(!RT.sea[ny*MW+nx]) continue;
+        // 주변 바다 이웃 수(해안 개방도) 점수 + 주요 연결요소 우선
+        let nb = 0; for(const [ax,ay] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){ const mx=nx+ax, my=ny+ay; if(mx>=0&&mx<MW&&my>=0&&my<MH&&RT.sea[my*MW+mx]) nb++; }
+        const inMain = comp && comp[ny*MW+nx] === mainId;
+        const score = nb*100 - r + (inMain ? 1000 : 0);
+        if(nb>=4 && score>bestScore){ bestScore=score; best=[nx,ny]; }
+        if(r===18 && !best){ return [(cx+0.5)*0.5, (cy+0.5)*0.5]; }
+      }
+      if(r>=3 && best && bestScore >= 700) break;
+    }
+    if(!best){ // 낙관적 폴백: 가장 가까운 바다 셀
+      for(let r=0;r<60 && !best;r++) for(let dy=-r;dy<=r && !best;dy++) for(let dx=-r;dx<=r && !best;dx++){ const nx=cx+dx, ny=cy+dy; if(nx>=0&&nx<MW&&ny>=0&&ny<MH&&RT.sea[ny*MW+nx]) best=[nx,ny]; }
+    }
+    if(!best) best=[cx,cy];
+    if(comp && comp[best[1]*MW+best[0]] !== mainId){ carve(best[0], best[1]); }
+    return [(best[0]+0.5)*0.5, (best[1]+0.5)*0.5];
+  });
+  RT.zonesUV = ZONES.map(z=>uvOf(z.lon, z.lat));
+}
+function isSeaUV(u, v){
+  const x = Math.floor(u*2), y = Math.floor(v*2);
+  if(x<0||x>=MW||y<0||y>=MH) return false;
+  return RT.sea[y*MW+x] === 1;
+}
+function cellSea(cx, cy){ return cx>=0 && cx<MW && cy>=0 && cy<MH && RT.sea[cy*MW+cx] === 1; }
+function losSea(a, b){
+  // 수퍼커버 격자 순회(Amanatides–Woo): 선분이 스치는 모든 0.5° 셀을 검사 — 육지 모서리 관통 금지
+  let cx = Math.floor(a[0]*2), cy = Math.floor(a[1]*2);
+  const tx = Math.floor(b[0]*2), ty = Math.floor(b[1]*2);
+  if(!cellSea(cx,cy) || !cellSea(tx,ty)) return false;
+  const ax = a[0]*2, ay = a[1]*2, bx = b[0]*2, by = b[1]*2;
+  const dx = bx - ax, dy = by - ay;
+  const stepX = dx > 0 ? 1 : -1, stepY = dy > 0 ? 1 : -1;
+  const tDeltaX = dx !== 0 ? Math.abs(1/dx) : Infinity;
+  const tDeltaY = dy !== 0 ? Math.abs(1/dy) : Infinity;
+  let tMaxX = dx !== 0 ? (stepX > 0 ? (cx + 1 - ax) : (ax - cx)) * tDeltaX : Infinity;
+  let tMaxY = dy !== 0 ? (stepY > 0 ? (cy + 1 - ay) : (ay - cy)) * tDeltaY : Infinity;
+  let guard = 0;
+  while((cx !== tx || cy !== ty) && guard++ < 4000){
+    if(tMaxX < tMaxY){ cx += stepX; tMaxX += tDeltaX; }
+    else if(tMaxY < tMaxX){ cy += stepY; tMaxY += tDeltaY; }
+    else {
+      // 꼭짓점 통과: 양옆 셀도 바다여야 함
+      if(!cellSea(cx + stepX, cy) || !cellSea(cx, cy + stepY)) return false;
+      cx += stepX; cy += stepY; tMaxX += tDeltaX; tMaxY += tDeltaY;
+    }
+    if(!cellSea(cx, cy)) return false;
+  }
+  return guard < 4000;
+}
+function cellOf(u, v){ return [clamp(Math.floor(u*2),0,MW-1), clamp(Math.floor(v*2),0,MH-1)]; }
+function snapSeaPoint(uv, maxR){
+  let [cx,cy] = cellOf(uv[0], uv[1]);
+  if(RT.sea[cy*MW+cx]) return uv;
+  for(let r=1;r<=(maxR||6);r++){
+    for(let dy=-r; dy<=r; dy++) for(let dx=-r; dx<=r; dx++){
+      if(Math.max(Math.abs(dx),Math.abs(dy))!==r) continue;
+      const nx=cx+dx, ny=cy+dy; if(nx<0||nx>=MW||ny<0||ny>=MH) continue;
+      if(RT.sea[ny*MW+nx]) return [(nx+0.5)*0.5, (ny+0.5)*0.5];
+    }
+  }
+  return uv;
+}
+function bfsCells(sx, sy, tx, ty){
+  if(!prevArr) prevArr = new Int32Array(MW*MH);
+  if(!queueArr) queueArr = new Int32Array(MW*MH);
+  const prev = prevArr, q = queueArr;
+  if(!RT.sea[sy*MW+sx] || !RT.sea[ty*MW+tx]) return null;
+  // 방문 표시: prev = -2 미방문, 시작은 -1
+  const visited = [];
+  const start = sy*MW+sx, goal = ty*MW+tx;
+  // 전체 초기화 대신 방문 목록만 초기화(빠름)
+  // 이전 호출의 값이 남아 있으므로 visited 마킹 시 세대 토큰 사용
+  // 간단하게는 전체 fill (270k) — 호출 빈도 낮음
+  prev.fill(-2);
+  let qh=0, qt=0; prev[start] = -1; q[qt++] = start;
+  let found = false;
+  while(qh<qt){
+    const cur = q[qh++]; if(cur===goal){ found=true; break; }
+    const cx = cur % MW, cy = (cur - cx) / MW;
+    if(cx+1<MW){ const ni=cur+1; if(prev[ni]===-2 && RT.sea[ni]){ prev[ni]=cur; q[qt++]=ni; } }
+    if(cx-1>=0){ const ni=cur-1; if(prev[ni]===-2 && RT.sea[ni]){ prev[ni]=cur; q[qt++]=ni; } }
+    if(cy+1<MH){ const ni=cur+MW; if(prev[ni]===-2 && RT.sea[ni]){ prev[ni]=cur; q[qt++]=ni; } }
+    if(cy-1>=0){ const ni=cur-MW; if(prev[ni]===-2 && RT.sea[ni]){ prev[ni]=cur; q[qt++]=ni; } }
+  }
+  if(prev[goal]===-2) return null;
+  const cells=[]; let c=goal; while(c!==start){ cells.push(c); c=prev[c]; } cells.push(start); cells.reverse();
+  return cells;
+}
+function smoothPath(pts){
+  const n = pts.length; if(n<=2) return pts;
+  const out=[pts[0]]; let i=0;
+  while(i < n-1){
+    let j = Math.min(n-1, i+70);
+    while(j > i+1 && !losSea(pts[i], pts[j])) j--;
+    out.push(pts[j]); i = j;
+  }
+  return out;
+}
+function findPath(from, to){
+  const f = snapSeaPoint(from, 6), t = snapSeaPoint(to, 6);
+  const [sx,sy] = cellOf(f[0], f[1]); const [tx,ty] = cellOf(t[0], t[1]);
+  const key = sx+','+sy+'>'+tx+','+ty;
+  if(pathCache.has(key)) return pathCache.get(key);
+  const cells = bfsCells(sx, sy, tx, ty);
+  if(!cells) return null;
+  const pts = [f];
+  for(const c of cells){ const cx = c % MW, cy = (c - cx) / MW; pts.push([(cx+0.5)*0.5, (cy+0.5)*0.5]); }
+  pts.push(t);
+  const sm = smoothPath(pts);
+  pathCache.set(key, sm);
+  return sm;
+}
+function pathKm(path){
+  const cum = [0]; for(let i=1;i<path.length;i++) cum.push(cum[i-1] + segKm(path[i-1], path[i]));
+  return cum;
+}
+function pointAt(path, cum, km){
+  const n = path.length; if(n===1) return {u:path[0][0], v:path[0][1], heading:0, seg:0};
+  if(km<=0) return {u:path[0][0], v:path[0][1], heading:Math.atan2(path[1][1]-path[0][1], path[1][0]-path[0][0]), seg:0};
+  const total = cum[n-1]; if(km>=total){ const a=path[n-2], b=path[n-1]; return {u:b[0], v:b[1], heading:Math.atan2(b[1]-a[1], b[0]-a[0]), seg:n-2}; }
+  let lo=0, hi=n-1; while(hi-lo>1){ const mid=(lo+hi)>>1; if(cum[mid]<=km) lo=mid; else hi=mid; }
+  const a=path[lo], b=path[lo+1], seg = cum[lo+1]-cum[lo];
+  const f = seg>0 ? (km-cum[lo])/seg : 0;
+  return {u:a[0]+(b[0]-a[0])*f, v:a[1]+(b[1]-a[1])*f, heading:Math.atan2(b[1]-a[1], b[0]-a[0]), seg:lo};
+}
+
+// ---------- 이벤트(시세 급등/폭락) ----------
+function spawnEvent(){
+  if(S.events.length >= 5) return;
+  for(let tries=0; tries<30; tries++){
+    const type = Math.random() < 0.58 ? 'boom' : 'crash';
+    const gi = Math.floor(Math.random()*GOODS.length);
+    const cands = PORTS.filter(p=> roleOf(p.i, gi) === (type==='boom' ? 1 : 0));
+    if(!cands.length) continue;
+    const p = cands[Math.floor(Math.random()*cands.length)];
+    if(evOf(p.i, gi)) continue;
+    const pct = type==='boom' ? 40 + Math.floor(Math.random()*26) : 30;
+    S.events.push({port:p.i, good:gi, type, pct, endDay: Math.round((S.day + 7 + Math.random()*3)*10)/10});
+    const word = type==='boom' ? `🔥 시세 폭등 +${pct}%` : `❄️ 시세 폭락 -30%`;
+    toast(`📣 ${p.name} — ${GOODS[gi].name} ${word}`, type==='boom' ? 'gold' : '');
+    AudioMgr.sfx('bell');
+    return;
+  }
+}
+function expireEvents(){
+  for(let i=S.events.length-1; i>=0; i--) if(S.day >= S.events[i].endDay) S.events.splice(i,1);
+}
+function bestSupplier(boomPort, gi){
+  const target = lonlatOf(PORTS[boomPort].u, PORTS[boomPort].v);
+  let best=-1, bd=1e9;
+  for(const p of PORTS){ if(!p.prod.includes(gi) || p.i===boomPort) continue; const d = haversineKm(target, [p.lon,p.lat]); if(d<bd){ bd=d; best=p.i; } }
+  return best;
+}
+
+// ---------- 일일 tick ----------
+function dayTick(){
+  S.day = Math.floor(S.day);
+  // 1) 재고 재생/소비 → 가격 형성
+  for(const p of PORTS){
+    const ps = S.portState[p.i];
+    for(let gi=0; gi<GOODS.length; gi++){
+      const r = roleOf(p.i, gi); const tg = r===0 ? TARGET[0]*1.35 : TARGET[r];
+      let st = ps.stock[gi];
+      if(st < tg) st = Math.min(tg, st + (r===0?5.0:r===1?2.2:2.6));
+      else st = Math.max(tg, st - (r===0?1.6:4.5));
+      ps.stock[gi] = st;
+    }
+  }
+  // 2) 사업장 생산 → 창고
+  for(const p of PORTS){
+    const ps = S.portState[p.i]; const wareLv = ps.bld.ware||0; const cap = 100 + 80*wareLv;
+    for(const gi of p.prod){
+      const lv = ps.bld[String(gi)]||0; if(lv<=0) continue;
+      const cur = ps.ware[gi]||0; const add = 8*lv;
+      const total = Object.values(ps.ware).reduce((a,b)=>a+b,0);
+      const room = Math.max(0, cap - total);
+      ps.ware[gi] = Math.min(cur + add, cur + Math.max(0, Math.min(add, room)));
+    }
+  }
+  // 3) 이벤트
+  expireEvents();
+  if(S.day >= S.nextEventDay){ spawnEvent(); S.nextEventDay = S.day + 4; }
+  // 4) 상단바/시트 갱신
+  updateTopbar();
+  if(RT.screen==='game' && RT.sheetOpen && !RT.modal && (RT.tab==='market' || RT.tab==='build' || RT.tab==='route')) renderSheet(true);
+  saveSoon();
+}
+
+// ---------- 항해 (플레이어) ----------
+function curCls(){ return S.ships[S.flagship].cls; }
+function shipBaseSpeed(){ return BASE_KM_DAY * SHIPS[curCls()].speed * (1 + 0.015*(skillLv('helm')-1)); }
+function sailFactor(){ return [0.65, 1.0, 1.32][clamp(RT.ship.sail,1,3)-1]; }
+function windFactorFor(heading){
+  const az = heading + Math.PI/2;
+  const c = Math.cos(az - RT.wind.curDir);
+  RT.ship.windCos = c;
+  return 1 + 0.32 * c * RT.wind.speed;
+}
+function windLabel(){
+  const c = RT.ship.windCos || 0;
+  const pct = Math.round(Math.abs(0.32 * c * RT.wind.speed) * 100);
+  if(c >= 0.3) return `🌬 순풍 +${pct}%`;
+  if(c <= -0.3) return `🌬 역풍 -${pct}%`;
+  return `🌬 측풍 ${c>=0?'+':'-'}${pct}%`;
+}
+function depart(pi){
+  if(RT.screen!=='game' || RT.modal || RT.battle || !RT.maskReady) return;
+  if(RT.ship.docked && RT.ship.port === pi){ openSheet(pi); return; }
+  if(RT.ship.moving && RT.ship.dest === pi) return;
+  const from = RT.ship.docked ? RT.anchors[RT.ship.port] : [RT.ship.u, RT.ship.v];
+  const path = findPath(from, RT.anchors[pi]);
+  if(!path){ toast('⚠ 항로를 찾을 수 없습니다', 'bad'); return; }
+  const cum = pathKm(path);
+  RT.ship.docked = false; RT.ship.dest = pi; RT.ship.path = path; RT.ship.cum = cum;
+  RT.ship.total = cum[cum.length-1]; RT.ship.km = 0; RT.ship.moving = true;
+  RT.ship.u = path[0][0]; RT.ship.v = path[0][1];
+  RT.follow = true;
+  closeSheet(); setBgm('sea'); AudioMgr.sfx('wave');
+  toast(`⛵ ${PORTS[pi].name}로 출항!`);
+  RT.encAcc = 0;
+  saveSoon();
+}
+function arrive(){
+  const pi = RT.ship.dest;
+  RT.ship.moving = false; RT.ship.docked = true; RT.ship.port = pi; S.dockedPort = pi; RT.ship.path = null; RT.ship.heading = 0;
+  const first = !S.visits[pi]; S.visits[pi] = true;
+  if(first){ addJob('merce', 10); addRenown(30); }
+  AudioMgr.sfx('bell'); setBgm('port');
+  openSheet(pi, 'market');
+  toast(`⚓ ${PORTS[pi].name} 입항!`);
+  if(first) toast(`🆕 첫 입항 — 명성 +30`, 'gold');
+  saveSoon();
+}
+function updateShip(dtDays){
+  const sh = RT.ship; if(!sh.moving) return;
+  const wf = windFactorFor(sh.heading); sh.windFactor = wf;
+  const spd = shipBaseSpeed() * wf * sailFactor();
+  sh.km = Math.min(sh.total, sh.km + spd*dtDays);
+  S.totalKm = (S.totalKm||0) + spd*dtDays;
+  addSkill('helm', spd*dtDays/25); addSkill('survey', spd*dtDays/40); addJob('explore', spd*dtDays/30);
+  const p = pointAt(sh.path, sh.cum, sh.km);
+  sh.u = p.u; sh.v = p.v; sh.heading = p.heading;
+  // 항적
+  RT.wakeAcc += dtDays;
+  if(RT.wakeAcc > 0.06){ RT.wakeAcc = 0; sh.wake.push({u:sh.u, v:sh.v, t:0}); if(sh.wake.length>26) sh.wake.shift(); }
+  // 발견물 확인
+  const lv = skillLv('survey'); const rad = 1.15 + 0.14*lv;
+  for(let i=0;i<DISCOVERIES.length;i++){
+    if(S.discovered[i]) continue;
+    const d = DISCOVERIES[i]; const du = sh.u - (d.lon+180), dv = sh.v - (75-d.lat)*VPERDIM();
+    if(Math.hypot(du, dv*0.72) < rad*0.9){ triggerDiscovery(i); return; }
+  }
+  // 해적 출몰 해역
+  for(let zi=0; zi<ZONES.length; zi++){
+    const z = ZONES[zi]; if(S.day < S.zones[zi].rearmDay) continue;
+    const zuv = RT.zonesUV[zi];
+    if(Math.hypot(sh.u - zuv[0], (sh.v - zuv[1])*0.72) < z.r){ startBattle(zi); return; }
+  }
+  // 돌발 해적 조우
+  if(S.day > 3 && Math.random() < dtDays*0.025){ startBattle(-1); return; }
+  // 도착
+  if(sh.km >= sh.total - 1e-6) arrive();
+}
+function VPERDIM(){ return VPERDEG; }
+
+// ---------- 발견물 ----------
+function triggerDiscovery(i){
+  RT.discPending = i; RT.modal = 'disc';
+  const d = DISCOVERIES[i];
+  $('disc-img').src = '../voyage/' + d.img;
+  $('disc-kind').textContent = `발견물 · ${d.kind}`;
+  $('disc-name').textContent = d.name;
+  $('disc-desc').textContent = d.desc;
+  const lv = skillLv('survey');
+  $('btn-disc-report').textContent = `📜 왕실에 보고 (+명성 ${160+lv*10}, +${fmt(400+lv*40)}G)`;
+  $('btn-disc-treasure').textContent = `💰 보물만 챙긴다 (+${fmt(900+lv*60)}G)`;
+  show($('modalDisc'));
+  AudioMgr.sfx('bell');
+}
+function resolveDiscovery(report){
+  const i = RT.discPending; if(i<0) return;
+  const d = DISCOVERIES[i]; S.discovered[i] = true;
+  const lv = skillLv('survey');
+  if(report){
+    const g = 400 + lv*40; S.gold += g;
+    addRenown(160 + lv*10); addJob('explore', 90); addSkill('survey', 60);
+    toast(`📜 왕실 보고 완료 — ${d.name} · +${fmt(g)}G · 명성 +${160+lv*10}`, 'gold');
+  } else {
+    const g = 900 + lv*60; S.gold += g;
+    addRenown(60); addJob('explore', 55); addSkill('survey', 40);
+    toast(`💰 보물 확보 — +${fmt(g)}G`, 'gold');
+  }
+  AudioMgr.sfx('fanfare');
+  hide($('modalDisc')); RT.modal = null; RT.discPending = -1;
+  if(!RT.ship.docked) setBgm('sea'); else setBgm('port');
+  updateTopbar(); saveSoon();
+}
+
+// ---------- 호송대 ----------
+function convoySpeed(c){ return BASE_KM_DAY * SHIPS[S.ships[c.shipIdx].cls].speed * (1 + (CAPTAINS[c.capIdx].speed||0)); }
+function setConvoyPath(c, to){
+  const from = [c.u, c.v];
+  const path = findPath(from, to) || [to, to];
+  c.path = path; c.cum = pathKm(path); c.totalKm = c.cum[c.cum.length-1]; c.doneKm = 0;
+  c.u = path[0][0]; c.v = path[0][1];
+  c.heading = Math.atan2(path[1][1]-path[0][1], path[1][0]-path[0][0]);
+}
+function convoyTarget(c){ const leg = c.legs[c.legIdx]; return c.purpose==='buy' ? leg.buy : leg.sell; }
+function doConvoyBuy(c){
+  const leg = c.legs[c.legIdx]; const pi = leg.buy, gi = leg.gi; const ps = S.portState[pi];
+  const cap = SHIPS[S.ships[c.shipIdx].cls].cargo + 20;
+  let n = Math.min(cap, Math.floor(ps.stock[gi])); let cost=0, bought=0;
+  for(let k=0;k<n;k++){
+    const pr = buyPrice(pi, gi, ps.stock[gi]);
+    if(S.gold - cost < pr) break;
+    cost += pr; ps.stock[gi] -= 1; bought++;
+  }
+  if(bought>0){ S.gold -= cost; c.cargo = {gi, qty:bought, cost}; addSkill('nego', bought*0.25); }
+  else { c.cargo = null; toast(`🚚 ${c.name}: ${PORTS[pi].name} 매입 자금 부족`, 'bad'); }
+  updateTopbar();
+}
+function doConvoySell(c){
+  const leg = c.legs[c.legIdx]; const pi = leg.sell, gi = leg.gi; const ps = S.portState[pi];
+  if(!c.cargo || c.cargo.qty<=0){ c.cargo = null; return; }
+  const tr = 1 + (CAPTAINS[c.capIdx].trade||0);
+  let rev=0; for(let k=0;k<c.cargo.qty;k++){ rev += sellPrice(pi, gi, ps.stock[gi]) * tr; ps.stock[gi] += 1; }
+  S.gold += rev;
+  const profit = Math.round(rev - c.cargo.cost);
+  c.profit += profit; c.laps++; S.stats.laps++;
+  if(profit>0){ S.stats.tradeProfit += profit; addRenown(profit/20 + (c.laps===1 ? 50 : 0)); addJob('merce', profit/15 + 6); }
+  addSkill('nego', c.cargo.qty*0.2);
+  const px = mapUVtoScreen(c.u, c.v);
+  spawnFloat(c.u, c.v, `+${fmt(profit)}G`, profit>=0 ? '#ffe08a' : '#ffab95');
+  toast(`🚚 ${c.name} 매도! ${PORTS[pi].name} ${profit>=0?'+':''}${fmt(profit)}G (${c.laps}회 순환)`, profit>=0 ? 'gold' : 'bad');
+  AudioMgr.sfx('coin');
+  c.cargo = null; updateTopbar();
+}
+function createConvoy(shipIdx, capIdx, legs){
+  const c = {
+    name: `${SHIPS[S.ships[shipIdx].cls].name} 호송대`, shipIdx, capIdx,
+    legs: legs.map(l=>({buy:l.buy, gi:l.gi, sell:l.sell})),
+    legIdx: 0, purpose: 'buy', u:0, v:0, heading:0, path:null, cum:null, totalKm:0, doneKm:0,
+    cargo: null, laps: 0, profit: 0,
+  };
+  const a = RT.anchors[c.legs[0].buy];
+  c.u = a[0]; c.v = a[1];
+  doConvoyBuy(c);
+  c.purpose = 'sell';
+  setConvoyPath(c, RT.anchors[c.legs[0].sell]);
+  S.convoys.push(c); S.captains[capIdx].busy = true;
+  saveSoon();
+  return c;
+}
+function updateConvoys(dtDays){
+  for(const c of S.convoys){
+    if(!c.path) continue;
+    c.doneKm += convoySpeed(c) * dtDays;
+    const p = pointAt(c.path, c.cum, Math.min(c.doneKm, c.totalKm));
+    c.u = p.u; c.v = p.v; c.heading = p.heading;
+    if(c.doneKm >= c.totalKm){
+      if(c.purpose==='buy'){
+        doConvoyBuy(c); c.purpose = 'sell'; setConvoyPath(c, RT.anchors[c.legs[c.legIdx].sell]);
+      } else {
+        doConvoySell(c); c.legIdx = (c.legIdx+1) % c.legs.length; c.purpose = 'buy';
+        const leg = c.legs[c.legIdx]; const a = RT.anchors[leg.buy];
+        if(Math.hypot(c.u-a[0], c.v-a[1]) < 0.05){ doConvoyBuy(c); c.purpose = 'sell'; setConvoyPath(c, RT.anchors[leg.sell]); }
+        else setConvoyPath(c, a);
+      }
+    }
+  }
+}
+function recallConvoy(idx){
+  const c = S.convoys[idx]; if(!c) return;
+  S.captains[c.capIdx].busy = false;
+  S.convoys.splice(idx,1);
+  toast(`🚚 ${c.name} 회수 완료 — 선장과 배가 복귀했습니다.`);
+  saveSoon(); renderConvoy();
+}
+function freeShips(){ return S.ships.map((s,i)=>({s,i})).filter(o=> o.i!==S.flagship && !S.convoys.some(c=>c.shipIdx===o.i)); }
+function freeCaptains(){ return CAPTAINS.map((c,i)=>({c,i})).filter(o=> !S.captains[o.i].busy && !S.convoys.some(cv=>cv.capIdx===o.i)); }
+
+// ---------- 함선 ----------
+function upgradeShip(key){
+  const s = S.ships[S.flagship]; const base = {cargo:900, armor:800, cannon:1200, sailor:600}[key];
+  const cost = base * (s.up[key]+1);
+  if(s.up[key] >= 5){ toast('최고 등급입니다.'); return; }
+  if(S.gold < cost){ toast(`⚠ 자금 부족 (${fmt(cost)}G 필요)`, 'bad'); return; }
+  S.gold -= cost; s.up[key]++;
+  AudioMgr.sfx('coin'); toast(`🔧 ${SHIPS[s.cls].name} 개조 완료 — ${({cargo:'화물칸 +20',armor:'장갑 +40',cannon:'대포 +2',sailor:'선원 +10'})[key]}`);
+  updateTopbar(); saveSoon();
+}
+function buyShip(cls){
+  const C = SHIPS[cls];
+  if(S.gold < C.price){ toast(`⚠ 자금 부족 (${fmt(C.price)}G 필요)`, 'bad'); return; }
+  S.gold -= C.price;
+  const names = {1:'세인트 클레어호', 2:'네덜란드 상선', 3:'황금 사자호', 4:'질풍의 검호', 5:'왕실의 방패호'};
+  S.ships.push({cls, name: names[cls] || `${C.name} ${S.ships.length+1}호`, up:{cargo:0,armor:0,cannon:0,sailor:0}});
+  AudioMgr.sfx('bell'); toast(`🚢 ${C.name} 건조 완료 — '${S.ships[S.ships.length-1].name}' 취항!`, 'gold');
+  updateTopbar(); saveSoon();
+}
+function switchFlagship(idx){
+  if(idx===S.flagship) return;
+  if(!S.ships[idx]) return;
+  if(S.convoys.some(c=> c.shipIdx===idx)){ toast('⚠ 호송대에 배치된 배는 기함이 될 수 없습니다.', 'bad'); return; }
+  S.flagship = idx;
+  AudioMgr.sfx('bell'); toast(`⚓ 기함 교체 — ${S.ships[idx].name} (${SHIPS[S.ships[idx].cls].name})`);
+  updateTopbar(); saveSoon();
+}
+
+// ---------- 사업장 ----------
+function buildUp(pi, key){
+  const ps = S.portState[pi]; const lv = ps.bld[key]||0;
+  if(lv >= 3){ toast('이미 최고 등급입니다.'); return; }
+  const cost = BLD_COST[lv+1];
+  if(S.gold < cost){ toast(`⚠ 자금 부족 (${fmt(cost)}G 필요)`, 'bad'); return; }
+  S.gold -= cost; ps.bld[key] = lv+1; S.stats.builds++;
+  addRenown(lv===0 ? 80 : 40); addJob('merce', 20);
+  AudioMgr.sfx('bell');
+  const nm = key==='ware' ? '창고' : BLD_NAME[GOODS[+key].id];
+  toast(`🏭 ${PORTS[pi].name} ${nm} ${lv===0?'건설':'업그레이드'} 완료 (Lv.${lv+1})`, 'gold');
+  updateTopbar(); saveSoon();
+}
+function sellWare(pi, gi){
+  const ps = S.portState[pi]; const qty = Math.floor(ps.ware[gi]||0); if(qty<=0) return {rev:0};
+  let rev=0; for(let k=0;k<qty;k++){ rev += sellPrice(pi, gi, ps.stock[gi]); ps.stock[gi] += 1; }
+  ps.ware[gi] = (ps.ware[gi]||0) - qty;
+  S.gold += rev; S.stats.tradeProfit += rev;
+  addRenown(rev/30); addJob('merce', rev/25 + 2); addSkill('nego', qty*0.15);
+  AudioMgr.sfx('coin');
+  toast(`🏬 ${GOODS[gi].name} ×${qty} 판매 — +${fmt(rev)}G`, 'gold');
+  updateTopbar(); saveSoon();
+  return {rev};
+}
+function sellAllWare(pi){
+  let rev=0, n=0;
+  const ps = S.portState[pi];
+  for(let gi=0; gi<GOODS.length; gi++){ if((ps.ware[gi]||0) >= 1){ n++; rev += sellWare(pi, gi).rev; } }
+  if(n===0) toast('창고가 비어 있습니다.', 'bad');
+  return rev;
+}
+
+// ---------- 해전 ----------
+function startBattle(zoneIdx){
+  if(RT.battle || RT.modal) return;
+  const cls = curCls(); const up = S.ships[S.flagship].up; const gLv = skillLv('gunnery');
+  const z = zoneIdx>=0 ? ZONES[zoneIdx] : null;
+  const eCls = clamp(cls + (z ? (z.clsBonus||0) : 0), 0, 3);
+  const eHullMax = Math.round((140 + 55*eCls) * (z ? 1.1 : 1));
+  const p = {
+    name: S.ships[S.flagship].name, hullMax: SHIPS[cls].hull + up.armor*40, hull: SHIPS[cls].hull + up.armor*40,
+    sailMax: 100 + 10*up.sailor, sail: 100 + 10*up.sailor, menMax: SHIPS[cls].sailors + up.sailor*10, men: SHIPS[cls].sailors + up.sailor*10,
+    cannon: SHIPS[cls].cannons + up.cannon*2, cd: 0, fireCd: 0,
+  };
+  const e = {
+    name: z ? z.name : '해적 브리간틴', hullMax: eHullMax, hull: eHullMax, sailMax: 120 + 25*eCls, sail: 120 + 25*eCls,
+    menMax: 45 + 20*eCls, men: 45 + 20*eCls, cannon: 7 + 3*eCls, cd: 1.6, fireT: 0, cls: eCls,
+    sailDmg: 0,
+  };
+  RT.battle = {
+    zoneIdx, p, e, gLv, t: 0, burnT: 0, burnDps: 7, over: false, result: null,
+    proj: [], smoke: [], texts: [], boom: [], shake: 0, pSink: 0, eSink: 0,
+    boardReady: false,
+  };
+  RT.modal = 'battle';
+  show($('modalBattle')); hide($('battleResult'));
+  $('b-player-name').textContent = p.name;
+  $('b-enemy-name').textContent = e.name;
+  $('b-enemy-tag').textContent = z ? '☠️ 출몰 해역' : '☠️ 습격';
+  setBgm('battle'); AudioMgr.sfx('alarm');
+  resizeBattleCanvas();
+}
+function battleCanBoard(B){ return B.e.hull <= B.e.hullMax*0.35 || B.e.men <= B.e.menMax*0.35; }
+function battleVolley(isFire){
+  const B = RT.battle; if(!B || B.over) return;
+  if(isFire ? B.p.fireCd > 0 : B.p.cd > 0) return;
+  const p = B.p, e = B.e;
+  let dmg = p.cannon * 3.0 * (1 + 0.04*(B.gLv-1)) * (0.88 + Math.random()*0.24);
+  if(isFire){ dmg *= 1.15; B.burnT = 4.0; p.fireCd = 5.0; addSkill('gunnery', 10); }
+  else { p.cd = 1.45; }
+  e.hull = Math.max(0, e.hull - dmg);
+  let sailHit = false, menHit = false;
+  if(Math.random() < 0.35){ e.sail = Math.max(0, e.sail - 10 - Math.random()*10); sailHit = true; }
+  if(Math.random() < 0.3){ e.men = Math.max(0, e.men - 4 - Math.random()*5); menHit = true; }
+  addSkill('gunnery', 6 + (isFire?6:0)); addJob('admiral', 4);
+  // 시각: 발사 연기 + 포탄
+  for(let i=0;i<7;i++) B.smoke.push({x:0.27 + Math.random()*0.03, y:0.6 + Math.random()*0.05, r: 14+Math.random()*16, t:0, life: 1.1+Math.random()*0.6, vx: 0.03+Math.random()*0.05, vy: -0.02-Math.random()*0.03, from:'p'});
+  for(let i=0;i<Math.min(9, Math.max(4, Math.round(p.cannon/4)));i++){
+    B.proj.push({x0:0.29, y0:0.6-Math.random()*0.04, x1:0.7+Math.random()*0.06, y1:0.42+Math.random()*0.08, t:0, dur:0.36+Math.random()*0.1, arc:0.12+Math.random()*0.1, fire:isFire, hit:'e', dmgTxt: i===0 ? `-${Math.round(dmg)}` : null, big: i===0});
+  }
+  B.shake = Math.max(B.shake, isFire ? 12 : 9);
+  AudioMgr.sfx('cannon');
+  B.texts.push({x:0.28, y:0.7, text: isFire ? '🔥 화염탄!' : '⚡ 일제 포격!', t:0, life:0.9, color:'#ffe08a', size: 20});
+  if(e.hull <= 0){ return battleEnd('sunk'); }
+  if(battleCanBoard(B) && !B.boardReady){ B.boardReady = true; B.texts.push({x:0.74, y:0.28, text:'🪝 나포 가능!', t:0, life:1.6, color:'#ffcf6b', size:24}); }
+}
+function battleBoard(){
+  const B = RT.battle; if(!B || B.over || !battleCanBoard(B)) return;
+  const p = B.p, e = B.e;
+  const chance = clamp(0.72 + (p.men - e.men)*0.005, 0.35, 0.95);
+  if(Math.random() < chance){
+    battleEnd('captured');
+  } else {
+    p.men = Math.max(5, p.men - 8); e.men = Math.max(0, e.men - 5);
+    B.texts.push({x:0.5, y:0.35, text:'백병전 실패… 선원 -8', t:0, life:1.3, color:'#ffab95', size:20});
+    AudioMgr.sfx('splash');
+  }
+}
+function battleFlee(){
+  const B = RT.battle; if(!B || B.over) return;
+  battleEnd('fled');
+}
+function battleEnemyFire(){
+  const B = RT.battle; const p = B.p, e = B.e;
+  e.cd = 2.2 + Math.random()*0.5;
+  if(e.sail <= 0) e.cd += 1.2;
+  let dmg = e.cannon * 1.5 * (0.85 + Math.random()*0.35);
+  const r = Math.random();
+  if(r < 0.65){ p.hull = Math.max(0, p.hull - dmg); }
+  else if(r < 0.82){ p.sail = Math.max(0, p.sail - dmg*1.2); }
+  else { p.men = Math.max(3, p.men - dmg*0.6); }
+  for(let i=0;i<4;i++) B.smoke.push({x:0.72 + Math.random()*0.03, y:0.42 + Math.random()*0.05, r:12+Math.random()*14, t:0, life:1.0+Math.random()*0.5, vx:-0.02-Math.random()*0.03, vy:0.01+Math.random()*0.02, from:'e'});
+  for(let i=0;i<4;i++) B.proj.push({x0:0.73, y0:0.42, x1:0.28+Math.random()*0.05, y1:0.6+Math.random()*0.06, t:0, dur:0.4+Math.random()*0.1, arc:0.1+Math.random()*0.08, fire:false, hit:'p', dmgTxt: i===0 ? `-${Math.round(dmg)}` : null, big: i===0});
+  B.shake = Math.max(B.shake, 8);
+  AudioMgr.sfx('cannon');
+  if(p.hull <= 0) battleEnd('lost');
+}
+function battleEnd(kind){
+  const B = RT.battle; if(!B || B.over) return;
+  B.over = true; B.result = kind;
+  const e = B.e; const cls = curCls(); const enCls = e.cls;
+  let title='', lines='';
+  if(kind==='captured' || kind==='sunk'){
+    const loot = Math.round((320 + 140*enCls) * (kind==='captured' ? 1.25 : 1));
+    S.gold += loot; S.stats.battleWins++;
+    addJob('admiral', kind==='captured' ? 80 : 65); addSkill('gunnery', 25);
+    let ren = 220;
+    if(kind==='captured'){
+      S.stats.captures++; ren += 250;
+      const ccls = enCls >= 2 ? 1 : (enCls >= 1 ? 1 : 0);
+      const cname = `나포함 '검은 상어호'`;
+      S.ships.push({cls: ccls, name: cname, up:{cargo:0, armor:0, cannon:0, sailor:0}});
+      title = '나포 성공!';
+      lines = `적 함선을 나포해 함대에 편입했다 — <b>${cname}</b> (${SHIPS[ccls].name})<br>전리금 <b>+${fmt(loot)}G</b> · 명성 <b>+${ren}</b> · 군인 경험치 +80<br><span style="color:#bfe3dd">호송대에 배치하거나 새 기함으로 삼을 수 있다.</span>`;
+      audioVictory();
+    } else {
+      title = '적 함선 격침!';
+      lines = `바다가 적선을 삼켰다.<br>전리금 <b>+${fmt(loot)}G</b> · 명성 <b>+${ren}</b> · 군인 경험치 +65`;
+      audioVictory();
+    }
+    if(B.zoneIdx>=0){ S.zones[B.zoneIdx].rearmDay = S.day + 12; }
+    addRenown(ren);
+    updateTopbar(); saveSoon();
+  } else if(kind==='lost'){
+    // 화물 절반 상실 + 금화 약탈
+    let lostVal = 0;
+    for(let gi=0; gi<GOODS.length; gi++){ const q = Math.floor(S.hold[gi]/2); S.hold[gi]-=q; S.holdCost[gi] *= (S.hold[gi]/(S.hold[gi]+q||1)); lostVal += q; }
+    const pen = Math.min(S.gold, 600); S.gold -= pen;
+    title = '해적에게 패배…';
+    lines = `선체가 부서지고 화물의 절반을 빼앗겼다.<br>금화 <b>-${fmt(pen)}G</b> · 화물 ${lostVal}개 상실<br><span style="color:#bfe3dd">항구로 돌아가 수리를 받자.</span>`;
+    if(B.zoneIdx>=0){ S.zones[B.zoneIdx].rearmDay = S.day + 6; }
+    updateTopbar(); saveSoon();
+  } else if(kind==='fled'){
+    title = '도주 성공';
+    lines = `돛을 올려 해적을 따돌렸다.<br>전리품은 없다.`;
+  }
+  $('br-title').textContent = title;
+  $('br-lines').innerHTML = lines;
+  $('btn-battle-close').textContent = kind==='fled' ? '항해 계속' : '계속 항해';
+  show($('battleResult'));
+  if(kind==='fled') AudioMgr.sfx('wave');
+}
+function audioVictory(){ AudioMgr.sfx('fanfare'); AudioMgr.play('victory'); }
+function closeBattle(){
+  const B = RT.battle; if(!B) return;
+  hide($('modalBattle')); RT.battle = null; RT.modal = null;
+  $('battleResult').classList.add('hidden');
+  setBgm(RT.ship.docked ? 'port' : 'sea');
+  AudioMgr.sfx('click');
+  if(RT.promoQueue.length) showPromo();
+  saveSoon();
+}
+
+// ---------- HUD ----------
+function show(el){ el.classList.remove('hidden'); }
+function hide(el){ el.classList.add('hidden'); }
+function updateTopbar(){
+  if(!S) return;
+  $('tb-gold').textContent = '💰 ' + fmt(S.gold);
+  $('tb-day').textContent = '📅 ' + Math.floor(S.day) + '일';
+  $('tb-tname').textContent = TITLES[S.title].name;
+  const cur = TITLES[S.title].ren, next = TITLES[Math.min(S.title+1, TITLES.length-1)].ren;
+  const pct = S.title+1 >= TITLES.length ? 100 : clamp((S.renown - cur)/(next - cur)*100, 0, 100);
+  $('tb-ren').firstElementChild.style.width = pct.toFixed(1) + '%';
+  const sp = $('sp-gold'); if(sp) sp.textContent = '💰 ' + fmt(S.gold);
+  const st = $('tb-title'); if(st) st.title = `작위 ${TITLES[S.title].name} · 명성 ${fmt(S.renown)} / 다음 작위 ${S.title+1<TITLES.length ? fmt(next) : '최고'}`;
+}
+function updateHud(dt){
+  RT.hudT += dt; if(RT.hudT < 0.12) return; RT.hudT = 0;
+  // 바람 나침반
+  $('windArrow').style.transform = `rotate(${(RT.wind.curDir*180/Math.PI).toFixed(1)}deg)`;
+  const wt = $('windText');
+  if(RT.ship.moving) wt.textContent = windLabel();
+  else wt.textContent = `풍속 ${Math.round(2 + RT.wind.speed*5)}`;
+  // 항해 HUD
+  const hud = $('sailHud');
+  if(RT.ship.moving){
+    hud.classList.remove('hidden');
+    $('sh-dest').textContent = PORTS[RT.ship.dest] ? PORTS[RT.ship.dest].name + ' 방면' : '';
+    const pct = Math.round(RT.ship.km / RT.ship.total * 100);
+    const spd = shipBaseSpeed() * RT.ship.windFactor * sailFactor();
+    const remDays = (RT.ship.total - RT.ship.km) / Math.max(1, spd);
+    $('sh-eta').textContent = `항해 ${pct}% · 남은 ${remDays < 1 ? (remDays*24).toFixed(0)+'시간' : remDays.toFixed(1)+'일'}`;
+    $('sh-wind').textContent = windLabel();
+    $('sh-prog').firstElementChild.style.width = pct + '%';
+    document.querySelectorAll('#sailBtns button').forEach(b=> b.classList.toggle('on', +b.dataset.sail === RT.ship.sail));
+  } else if(!hud.classList.contains('hidden')) hud.classList.add('hidden');
+  if(RT.screen==='game') updateTopbar();
+}
+
+// ---------- 시트 렌더 ----------
+function openSheet(pi, tab){
+  S.dockedPort = pi; RT.sheetOpen = true;
+  if(tab) RT.tab = tab;
+  $('sheet').classList.remove('closed'); document.body.classList.add('sheet-open');
+  const sh = RT.ship; if(sh.docked && sh.port!==pi){ sh.port = pi; }
+  renderSheet(); updateTopbar();
+  if(RT.maskReady) setCam(RT.anchors[pi][0], RT.anchors[pi][1], dockZoom());
+  updateTabs();
+}
+function closeSheet(){
+  RT.sheetOpen = false; $('sheet').classList.add('closed'); document.body.classList.remove('sheet-open');
+}
+function updateTabs(){
+  document.querySelectorAll('#portTabs button').forEach(b=> b.classList.toggle('on', b.dataset.tab === RT.tab));
+}
+function dockZoom(){ return RT.cw < RT.ch ? 17 : 24; }
+function renderSheet(keepScroll){
+  if(!S || !RT.sheetOpen && !S.dockedPort) return;
+  const pi = S.dockedPort; const P = PORTS[pi]; const body = $('sheetBody');
+  const st = keepScroll ? body.scrollTop : 0;
+  $('sp-name').textContent = P.name; $('sp-region').textContent = P.region;
+  const evs = S.events.filter(e=> e.port===pi);
+  const evb = $('sp-event');
+  if(evs.length){ evb.classList.remove('hidden'); const e = evs[0]; evb.className = 'ev-badge ' + (e.type==='boom'?'boom':'crash'); evb.textContent = (e.type==='boom'?'🔥 ':'❄️ ') + GOODS[e.good].name + (e.type==='boom'?` +${e.pct}%`:` -${e.pct}%`); }
+  else evb.classList.add('hidden');
+  updateTabs();
+  let html='';
+  if(RT.tab==='market') html = marketHTML(pi);
+  else if(RT.tab==='yard') html = yardHTML(pi);
+  else if(RT.tab==='build') html = buildHTML(pi);
+  else html = routeHTML(pi);
+  body.innerHTML = html;
+  body.scrollTop = st;
+  updateTopbar();
+}
+function bestDest(pi, gi){
+  let best = -1, bp = 0;
+  for(let q=0; q<PORTS.length; q++){ if(q===pi) continue; const pr = curSell(q, gi); if(pr > bp){ bp = pr; best = q; } }
+  return {port:best, price:bp};
+}
+function marketHTML(pi){
+  const P = PORTS[pi];
+  const order = GOODS.map((g,gi)=>gi).sort((a,b)=>{
+    const sa = (evOf(pi,a)?-3:0) + (S.hold[a]>0?-2:0) + roleOf(pi,a);
+    const sb = (evOf(pi,b)?-3:0) + (S.hold[b]>0?-2:0) + roleOf(pi,b);
+    return sa - sb || GOODS[a].base - GOODS[b].base;
+  });
+  let rows='';
+  for(const gi of order){
+    const g = GOODS[gi]; const r = roleOf(pi, gi); const st = Math.floor(S.portState[pi].stock[gi]);
+    const bp = Math.round(curBuy(pi, gi)); const ev = evOf(pi, gi); const hold = S.hold[gi];
+    const bd = bestDest(pi, gi); const gainPct = Math.round((bd.price - bp)/bp*100);
+    const hint = gainPct > 12 ? `📈 ${PORTS[bd.port].name} ${Math.round(bd.price)}G (+${gainPct}%)` : `—`;
+    rows += `<div class="grow${hold>0?' has':''}${ev&&ev.type==='boom'?' boom':''}">
+      <span class="gi">${g.icon}</span>
+      <div class="gname">${g.name} <span class="tag ${r===0?'prod':r===1?'dem':'neu'}">${roleName(r)}</span></div>
+      <div class="gprice">${bp}G <small>재고 ${st}</small>${ev?`<em class="${ev.type==='boom'?'bo':'cr'}">${ev.type==='boom'?'🔥':'❄️'} ${ev.type==='boom'?'+':'-'}${ev.pct}%</em>`:''}</div>
+      <div class="ghint"><span class="hold">${hold>0?`선내 ${hold}개`:''}</span>${hint}</div>
+      <div class="gbtns">
+        <button class="b-buy" data-act="buy" data-gi="${gi}" data-n="10" ${(hold>=cargoCap())||st<1?'disabled':''}>매입10</button>
+        <button class="b-max" data-act="buymax" data-gi="${gi}" ${(hold>=cargoCap())||st<1?'disabled':''}>최대</button>
+        <button class="b-sell" data-act="sell" data-gi="${gi}" data-n="10" ${hold<1?'disabled':''}>매도10</button>
+      </div>
+    </div>`;
+  }
+  return `<div class="mkt-top">
+      <div class="chips">특산 <b>${P.prod.map(gi=>GOODS[gi].icon+GOODS[gi].name).join(' · ')}</b></div>
+      <div class="chips">선내 <b>${holdUsed()}/${cargoCap()}</b></div>
+      <button id="btn-sellall" data-act="sellall" ${holdUsed()<1?'disabled':''}>⚡ 전량 매도</button>
+    </div>${rows}`;
+}
+function yardHTML(pi){
+  const s = S.ships[S.flagship]; const C = SHIPS[s.cls]; const up = s.up;
+  const ups = [['cargo','📦 화물칸 +20',900],['armor','🛡 장갑 +40',800],['cannon','💥 대포 +2',1200],['sailor','🧑‍✈️ 선원 +10',600]];
+  let upsHtml = ups.map(([k,label,base])=>{
+    const lv = up[k]; const cost = base*(lv+1);
+    return `<button data-act="up" data-key="${k}" ${lv>=5?'disabled':''}>${label}<small>Lv.${lv}${lv>=5?' (최고)':' → '+fmt(cost)+'G'}</small></button>`;
+  }).join('');
+  let owned = S.ships.map((sh,i)=>{
+    const conv = S.convoys.some(c=>c.shipIdx===i);
+    const btn = i===S.flagship ? `<button disabled>기함</button>` : `<button data-act="flagship" data-ship="${i}">${conv?'호송 중':'기함 교체'}</button>`;
+    const c = SHIPS[sh.cls];
+    return `<div class="ship-row${i===S.flagship?' owned':''}"><span class="si">${c.icon}</span><div class="sn">${sh.name} <small>${c.name} · 화물 ${c.cargo+sh.up.cargo*20} · 대포 ${c.cannons+sh.up.cannon*2} · 장갑 ${c.hull+sh.up.armor*40}</small></div>${btn}</div>`;
+  }).join('');
+  let store = '';
+  for(let cl=1; cl<SHIPS.length; cl++){
+    const c = SHIPS[cl];
+    const ownedCls = S.ships.some(sh=> sh.cls===cl);
+    const btn = ownedCls
+      ? `<button disabled>보유 중</button>`
+      : `<button data-act="buyship" data-cls="${cl}" ${S.gold<c.price?'disabled':''}>건조 ${fmt(c.price)}G</button>`;
+    store += `<div class="ship-row"><span class="si">${c.icon}</span><div class="sn">${c.name} <small>화물 ${c.cargo} · 대포 ${c.cannons} · 장갑 ${c.hull} · 선원 ${c.sailors} · 속도 ${c.speed.toFixed(2)}</small></div>${btn}</div>`;
+  }
+  return `<div class="card">
+      <h4>⚓ ${s.name} <small>${C.name}</small></h4>
+      <div class="statline"><span>화물 <b>${C.cargo+up.cargo*20}</b></span><span>대포 <b>${C.cannons+up.cannon*2}</b></span><span>장갑 <b>${C.hull+up.armor*40}</b></span><span>선원 <b>${C.sailors+up.sailor*10}</b></span><span>속도 <b>${C.speed.toFixed(2)}</b></span></div>
+      <div class="upgrid">${upsHtml}</div>
+    </div>
+    <div class="sec-title">📜 보유 함선 <small>${S.ships.length}척</small></div>${owned}
+    <div class="sec-title">🛠️ 조선소 — 신규 건조</div>${store}`;
+}
+function buildHTML(pi){
+  const P = PORTS[pi]; const ps = S.portState[pi];
+  const defs = [{key:String(P.prod[0]), icon:GOODS[P.prod[0]].icon, name:BLD_NAME[GOODS[P.prod[0]].id], gi:P.prod[0]}, {key:String(P.prod[1]), icon:GOODS[P.prod[1]].icon, name:BLD_NAME[GOODS[P.prod[1]].id], gi:P.prod[1]}, {key:'ware', icon:'🏬', name:'창고', gi:-1}];
+  let cards = defs.map(d=>{
+    const lv = ps.bld[d.key]||0; const cost = lv<3 ? BLD_COST[lv+1] : 0;
+    const desc = d.key==='ware' ? `보관 한도 ${100+80*lv} → ${100+80*(lv+1)} (모든 사업장 생산품)` : `매일 ${GOODS[d.gi].icon} ${GOODS[d.gi].name} +${8*Math.max(1,lv)}개 → 창고 (Lv.${lv}${lv<3?' → '+(lv+1):''})`;
+    return `<div class="bld-card"><span class="bi">${d.icon}</span><div class="bn">${d.name} <small>${desc}</small></div><button data-act="build" data-key="${d.key}" ${(lv>=3||S.gold<cost)?'disabled':''}>${lv>=3?'최고 등급':(lv===0?'건설 ':'업그레이드 ')+fmt(cost)+'G'}</button></div>`;
+  }).join('');
+  const wareLv = ps.bld.ware||0; const cap = 100 + 80*wareLv;
+  let total = 0, wrows = '';
+  for(let gi=0; gi<GOODS.length; gi++){
+    const q = Math.floor(ps.ware[gi]||0); if(q<=0) continue; total += q;
+    const pr = Math.round(curSell(pi, gi)); const ev = evOf(pi, gi); const rev = q*curSell(pi, gi);
+    wrows += `<div class="wrow"><span>${GOODS[gi].icon}</span><span class="wn">${GOODS[gi].name} ×${q} <small>시세 ${pr}G${ev?` ${ev.type==='boom'?'🔥+'+ev.pct+'%':'❄️-'+ev.pct+'%'}`:''}</small></span><button data-act="waresell" data-gi="${gi}">판매 +${fmt(rev)}G</button></div>`;
+  }
+  if(!wrows) wrows = `<div class="empty">창고가 비어 있습니다. 위에서 사업장을 건설하면 매일 상품이 생산되어 이곳에 쌓입니다.</div>`;
+  return `<div class="sec-title">🏭 항구 사업장 <small>${P.name} · ${P.region}</small></div>${cards}
+    <div class="sec-title">🏬 창고 <small>${total} / ${cap}</small>${total>0?`<button class="btn-ghost" style="margin-left:auto; padding:4px 9px; font-size:11.5px" data-act="waresellall">전체 판매</button>`:''}</div>${wrows}`;
+}
+function routeHTML(pi){
+  let evs = '';
+  for(const e of S.events){
+    const g = GOODS[e.good]; const days = Math.max(0, Math.ceil(e.endDay - S.day));
+    if(e.type==='boom'){
+      const sup = bestSupplier(e.port, e.good);
+      const supP = sup>=0 ? PORTS[sup] : null;
+      const bpr = supP ? Math.round(curBuy(sup, e.good)) : 0; const spr = Math.round(curSell(e.port, e.good));
+      evs += `<div class="evcard boom"><div class="en">🔥 ${PORTS[e.port].name} — ${g.icon} ${g.name} +${e.pct}%<small>${days}일 남음 · 공급원 ${supP?supP.name:'?'} ${bpr}G → ${PORTS[e.port].name} ${spr}G (장당 +${fmt(spr-bpr)}G)</small></div></div>`;
+    } else {
+      evs += `<div class="evcard crash"><div class="en">❄️ ${PORTS[e.port].name} — ${g.icon} ${g.name} -${e.pct}%<small>${days}일 남음 · 지금 사기엔 시세가 낮다</small></div></div>`;
+    }
+  }
+  if(!evs) evs = `<div class="empty">진행 중인 시세 이벤트가 없습니다. 4일마다 새로운 급등·폭락 소식이 들립니다.</div>`;
+  const base = PORTS[pi]; const spd = shipBaseSpeed();
+  const list = PORTS.filter(p=>p.i!==pi).map(p=>{
+    const km = haversineKm([base.lon,base.lat],[p.lon,p.lat]) * 1.25;
+    return {p, days: km/Math.max(1,spd)};
+  }).sort((a,b)=>a.days-b.days).slice(0, 14);
+  let dest = list.map(o=>`<button data-act="dest" data-port="${o.p.i}">${o.p.name} <span class="regd">${o.p.region}</span><small>${o.days<1?(o.days*24).toFixed(0)+'시간':o.days.toFixed(1)+'일'}</small></button>`).join('');
+  const disc = S.discovered.filter(Boolean).length;
+  return `<div class="sec-title">🧭 황금 무역로 · 실시간 시세 <small>갱신 4일 주기</small></div>${evs}
+    <div class="sec-title">⚓ 출항 — 인근 항구 <small>예상 ${(spd/300).toFixed(2)}배 속도</small></div>
+    <div class="destgrid">${dest}</div>
+    <div class="sec-title">🗺️ 탐험 기록 <small>발견물 ${disc} / ${DISCOVERIES.length}</small></div>
+    <div class="empty">항해 중 발견물 근처를 지나면 발굴 기회가 찾아옵니다. 🪙 발견물은 왕실 보고(명성) 또는 보물 확보(금화)를 선택할 수 있습니다.</div>`;
+}
+
+// ---------- 시트 이벤트 ----------
+function onSheetClick(e){
+  const b = e.target.closest('button'); if(!b || b.disabled) return;
+  const d = b.dataset; const pi = S.dockedPort;
+  let acted = false;
+  if(d.act==='buy'){ const r = buyFromMarket(pi, +d.gi, +d.n); if(r.bought) toast(`🛒 ${GOODS[+d.gi].name} ×${r.bought} 매입 (-${fmt(r.cost)}G)`); acted = true; }
+  else if(d.act==='buymax'){ const gi = +d.gi; const n = maxAffordable(pi, gi, cargoCap()-holdUsed()); if(n>0){ const r = buyFromMarket(pi, gi, n); toast(`🛒 ${GOODS[gi].name} ×${r.bought} 최대 매입 (-${fmt(r.cost)}G)`); } else toast('선창이 가득 찼거나 자금이 부족합니다.', 'bad'); acted = true; }
+  else if(d.act==='sell'){ const r = sellToMarket(pi, +d.gi, +d.n); if(r.sold) toast(`💰 ${GOODS[+d.gi].name} ×${r.sold} 매도 (+${fmt(r.rev)}G · 순익 ${r.profit>=0?'+':''}${fmt(r.profit)}G)`); acted = true; }
+  else if(d.act==='sellall'){ sellAllHold(pi); acted = true; }
+  else if(d.act==='up'){ upgradeShip(d.key); acted = true; }
+  else if(d.act==='flagship'){ switchFlagship(+d.ship); acted = true; }
+  else if(d.act==='buyship'){ buyShip(+d.cls); acted = true; }
+  else if(d.act==='build'){ buildUp(pi, d.key); acted = true; }
+  else if(d.act==='waresell'){ sellWare(pi, +d.gi); acted = true; }
+  else if(d.act==='waresellall'){ sellAllWare(pi); acted = true; }
+  else if(d.act==='dest'){ AudioMgr.sfx('click'); depart(+d.port); return; }
+  if(acted){ AudioMgr.sfx('click'); renderSheet(); saveSoon(); }
+}
+function onTabClick(e){
+  const b = e.target.closest('button'); if(!b) return;
+  RT.tab = b.dataset.tab; AudioMgr.sfx('click'); renderSheet();
+}
+
+// ---------- 호송대 모달 ----------
+function openConvoy(){
+  if(RT.screen!=='game' || RT.battle) return;
+  if(RT.modal) return;
+  RT.modal = 'convoy';
+  if(!RT.draft || !RT.draft.legs || !RT.draft.legs.length){
+    RT.draft = {shipIdx:null, capIdx:null, legs:[{buy:0, gi:GOOD.wine, sell:2}]};
+  }
+  // 유효성 재점검
+  const fs = freeShips(); const fc = freeCaptains();
+  if(RT.draft.shipIdx==null || !fs.some(o=>o.i===RT.draft.shipIdx)) RT.draft.shipIdx = fs.length ? fs[0].i : null;
+  if(RT.draft.capIdx==null || !fc.some(o=>o.i===RT.draft.capIdx)) RT.draft.capIdx = fc.length ? fc[0].i : null;
+  renderConvoy(); show($('modalConvoy')); AudioMgr.sfx('click');
+}
+function closeConvoy(){ hide($('modalConvoy')); RT.modal = null; AudioMgr.sfx('click'); }
+function legPrevHTML(leg){
+  const bp = curBuy(leg.buy, leg.gi), sp = curSell(leg.sell, leg.gi);
+  const diff = sp - bp; const pct = Math.round(diff/bp*100);
+  if(leg.buy===leg.sell) return `<div class="legprev bad">⚠ 매입항과 매도항이 같습니다</div>`;
+  return `<div class="legprev${diff<0?' bad':''}">${diff>=0?'📈':'📉'} ${GOODS[leg.gi].icon} ${GOODS[leg.gi].name}: ${PORTS[leg.buy].name} ${Math.round(bp)}G → ${PORTS[leg.sell].name} ${Math.round(sp)}G · 장당 ${diff>=0?'+':''}${Math.round(diff)}G (${pct>=0?'+':''}${pct}%)</div>`;
+}
+function renderConvoy(){
+  const body = $('convoyBody'); if(!body || !RT.draft) return;
+  const d = RT.draft;
+  let list = '';
+  if(!S.convoys.length) list = `<div class="empty">아직 운항 중인 호송대가 없습니다. 아래에서 배와 선장, 순환 루트를 묶어 출항시키면 지도 위에서 실제로 배가 움직이며 금화를 벌어다 줍니다.</div>`;
+  S.convoys.forEach((c, i)=>{
+    const leg = c.legs[c.legIdx]; const pct = Math.round(c.doneKm / Math.max(1,c.totalKm) * 100);
+    const routeTxt = c.legs.map(l=>`${PORTS[l.buy].name} ${GOODS[l.gi].icon}${GOODS[l.gi].name} → ${PORTS[l.sell].name}`).join(' ⟳ ');
+    const status = c.purpose==='buy' ? `⚓ ${PORTS[leg.buy].name}로 매입 항해 중 ${pct}%` : `📦 ${c.cargo ? GOODS[c.cargo.gi].icon+GOODS[c.cargo.gi].name+' '+c.cargo.qty+'개' : '빈 화물창'} → ${PORTS[leg.sell].name} 매도 항해 중 ${pct}%`;
+    list += `<div class="cv-card">
+      <div class="cv-top">🚚 ${c.name} <small>${SHIPS[S.ships[c.shipIdx].cls].name} · 선장 ${CAPTAINS[c.capIdx].name} (교역 +${Math.round(CAPTAINS[c.capIdx].trade*100)}%${CAPTAINS[c.capIdx].speed?' · 항속 +'+Math.round(CAPTAINS[c.capIdx].speed*100)+'%':''})</small><button data-recall="${i}">회수</button></div>
+      <p>역순환: ${routeTxt}</p>
+      <p>${status}</p>
+      <p>누적 수익 <b>${c.profit>=0?'+':''}${fmt(c.profit)}G</b> · 순환 <b>${c.laps}회</b> 완료</p>
+    </div>`;
+  });
+  const fs = freeShips(); const fc = freeCaptains();
+  const shipBtns = fs.length ? fs.map(o=>`<button data-dship="${o.i}" class="${o.i===d.shipIdx?'on':''}">${SHIPS[o.s.cls].icon} ${o.s.name} <small>(${SHIPS[o.s.cls].name} · 화물 ${SHIPS[o.s.cls].cargo+20})</small></button>`).join('') : `<div class="empty">사용 가능한 배가 없습니다. (기함 제외 · 조선소에서 건조하거나 해전에서 나포)</div>`;
+  const capBtns = fc.length ? fc.map(o=>`<button data-dcap="${o.i}" class="${o.i===d.capIdx?'on':''}">${o.c.name} <small>(교역 +${Math.round(o.c.trade*100)}%${o.c.speed?' · 항속 +'+Math.round(o.c.speed*100)+'%':''})</small></button>`).join('') : `<div class="empty">쉬는 선장이 없습니다.</div>`;
+  const optPorts = (sel)=>PORTS.map(p=>`<option value="${p.i}" ${p.i===sel?'selected':''}>${p.name}</option>`).join('');
+  const optGoods = (sel, buyPort)=>GOODS.map((g,gi)=>`<option value="${gi}" ${gi===sel?'selected':''}>${g.icon} ${g.name}${PORTS[buyPort].prod.includes(gi)?' ★특산':''}</option>`).join('');
+  let legsHtml = '';
+  d.legs.forEach((l, li)=>{
+    legsHtml += `<div class="legrow">
+      <select data-lk="buy" data-li="${li}">${optPorts(l.buy)}</select>
+      <select data-lk="gi" data-li="${li}">${optGoods(l.gi, l.buy)}</select>
+      <select data-lk="sell" data-li="${li}">${optPorts(l.sell)}</select>
+      <button class="del" data-ldel="${li}" ${d.legs.length<=1?'disabled':''}>✕</button>
+    </div>${legPrevHTML(l)}`;
+  });
+  const canGo = d.shipIdx!=null && d.capIdx!=null && d.legs.every(l=> l.buy!==l.sell);
+  body.innerHTML = `
+    <div class="sec-title">🚢 운항 중인 호송대 <small>${S.convoys.length}대</small></div>${list}
+    <div class="sec-title">✍️ 새 호송대 편성</div>
+    <div class="cfield"><label>배 선택 (기함 제외)</label><div class="chipbtns">${shipBtns}</div></div>
+    <div class="cfield"><label>선장 선택</label><div class="chipbtns">${capBtns}</div></div>
+    <div class="cfield"><label>순환 루트 — 매입항 · 상품 · 매도항</label>${legsHtml}
+      <div class="rowflex">
+        <button class="btn-ghost" data-addleg>＋ 구간 추가</button>
+        <button class="btn-ghost" data-autoroute>🗺️ 황금 루트 추천</button>
+      </div>
+    </div>
+    <div class="rowflex" style="justify-content:flex-end; margin-top:10px">
+      <button class="btn-gold" id="btn-convoy-go" data-convoygo ${canGo?'':'disabled'}>🚢 호송대 출항!</button>
+    </div>`;
+}
+function autoroute(){
+  const d = RT.draft; if(!d) return;
+  let best = null;
+  for(let gi=0; gi<GOODS.length; gi++){
+    for(const p of PORTS){
+      if(!p.prod.includes(gi)) continue;
+      if(S.portState[p.i].stock[gi] < 7) continue;
+      const bp = curBuy(p.i, gi);
+      for(const q of PORTS){
+        if(q.i===p.i) continue;
+        const sp = curSell(q.i, gi); const diff = sp - bp;
+        const km = haversineKm([p.lon,p.lat],[q.lon,q.lat]) + 200;
+        const score = diff*1000/km; // 이동 거리 대비 장당 차익 (가까운 황금 루트 우선)
+        if(!best || score > best.score) best = {buy:p.i, gi, sell:q.i, diff, score};
+      }
+    }
+  }
+  if(best){ d.legs = [{buy:best.buy, gi:best.gi, sell:best.sell}]; toast(`🗺️ 황금 루트: ${PORTS[best.buy].name} ${GOODS[best.gi].name} → ${PORTS[best.sell].name} (장당 +${fmt(best.diff)}G)`); renderConvoy(); }
+}
+function onConvoyClick(e){
+  const b = e.target.closest('button'); if(!b || b.disabled) return;
+  const d = RT.draft;
+  if(b.dataset.recall!==undefined){ recallConvoy(+b.dataset.recall); return; }
+  if(b.dataset.dship!==undefined){ d.shipIdx = +b.dataset.dship; renderConvoy(); AudioMgr.sfx('click'); return; }
+  if(b.dataset.dcap!==undefined){ d.capIdx = +b.dataset.dcap; renderConvoy(); AudioMgr.sfx('click'); return; }
+  if(b.dataset.addleg!==undefined){ const last = d.legs[d.legs.length-1]; d.legs.push({buy:last.sell, gi:last.gi, sell:last.buy}); renderConvoy(); return; }
+  if(b.dataset.autoroute!==undefined){ autoroute(); return; }
+  if(b.dataset.ldel!==undefined){ if(d.legs.length>1){ d.legs.splice(+b.dataset.ldel,1); renderConvoy(); } return; }
+  if(b.dataset.convoygo!==undefined){
+    if(d.shipIdx==null || d.capIdx==null) return;
+    const c = createConvoy(d.shipIdx, d.capIdx, d.legs);
+    toast(`🚚 ${c.name} 출항! ${PORTS[c.legs[0].sell].name}로 첫 교역을 시작합니다.`, 'gold');
+    AudioMgr.sfx('bell');
+    RT.draft = null; closeConvoy();
+    return;
+  }
+}
+function onConvoyChange(e){
+  const s = e.target.closest('select'); if(!s || !RT.draft) return;
+  const li = +s.dataset.li; const k = s.dataset.lk; const v = +s.value;
+  const leg = RT.draft.legs[li]; if(!leg) return;
+  leg[k] = v;
+  if(k==='buy'){ /* 상품은 유지하되 특산이 아니면 그대로 둠 */ }
+  renderConvoy();
+}
+
+// ---------- 제독 모달 ----------
+function openAdmiral(){
+  if(RT.screen!=='game' || RT.battle || RT.modal) return;
+  RT.modal = 'admiral';
+  const ren = S.renown; const cur = TITLES[S.title]; const nxt = TITLES[S.title+1];
+  const nextTxt = nxt ? `다음 작위 <b>${nxt.name}</b>까지 ${fmt(Math.max(0, nxt.ren - ren))} 남음` : `최고 작위 달성!`;
+  const js = [['merce','🧭 모험가','explore'],['admiral','⚔️ 군인','admiral'],['merce','💰 상인','merce']];
+  const jobsHtml = `<div class="adm-grid">
+    <div class="adm-job"><div class="ji">🧭</div><div class="jn">모험가</div><div class="jl">Lv.${jobLv(S.job.explore)}</div></div>
+    <div class="adm-job"><div class="ji">💰</div><div class="jn">상인</div><div class="jl">Lv.${jobLv(S.job.merce)}</div></div>
+    <div class="adm-job"><div class="ji">⚔️</div><div class="jn">군인</div><div class="jl">Lv.${jobLv(S.job.admiral)}</div></div>
+  </div>`;
+  const sk = [
+    ['helm','🧭 조타', `항속 +${((skillLv('helm')-1)*1.5).toFixed(1)}%`],
+    ['nego','🤝 교섭', `매입 -${((skillLv('nego')-1)*0.6).toFixed(1)}% · 매도 +${((skillLv('nego')-1)*0.6).toFixed(1)}%`],
+    ['gunnery','💥 포격', `함포 피해 +${((skillLv('gunnery')-1)*4).toFixed(0)}%`],
+    ['survey','🔭 측량', `발견 반경 ${(1.15+0.14*skillLv('survey')).toFixed(2)}°`],
+  ];
+  const skillHtml = sk.map(([id,nm,dsc])=>`<div class="adm-skill"><span class="skn">${nm}</span><span class="skl">Lv.${skillLv(id)}</span><span class="skd">${dsc}</span></div>`).join('');
+  const tp = TITLES.map((t,i)=>`<span class="${i===S.title?'cur':(i<S.title?'on':'')}">${t.name}</span>`).join('');
+  const shipsHtml = S.ships.map((s,i)=>{
+    const c = SHIPS[s.cls];
+    return `<div class="ship-row${i===S.flagship?' owned':''}"><span class="si">${c.icon}</span><div class="sn">${s.name} <small>${c.name} · 화물 ${c.cargo+s.up.cargo*20} · 대포 ${c.cannons+s.up.cannon*2} · 장갑 ${c.hull+s.up.armor*40}${i===S.flagship?' · ★기함':''}</small></div></div>`;
+  }).join('');
+  const discN = S.discovered.filter(Boolean).length;
+  const discHtml = DISCOVERIES.map((d,i)=>`<span class="${S.discovered[i]?'on':''}">${S.discovered[i]?'💎':'❔'} ${S.discovered[i]?d.name:d.kind}</span>`).join('');
+  $('admiralBody').innerHTML = `
+    <div class="card"><h4>👤 제독 데이비드 <small>${cur.name} · 명성 ${fmt(ren)}</small></h4>
+      <div class="title-path">${tp}</div>
+      <p>${nextTxt} · 누적 명성 ${fmt(ren)}</p>
+      <div class="adm-bar"><i style="width:${nxt?clamp((ren-cur.ren)/(nxt.ren-cur.ren)*100,0,100):100}%"></i></div>
+    </div>
+    <div class="sec-title">🎭 3대 직업</div>${jobsHtml}
+    <div class="sec-title">📚 항해 스킬</div>${skillHtml}
+    <div class="sec-title">⚓ 함대 <small>${S.ships.length}척 · 호송대 ${S.convoys.length}대</small></div>${shipsHtml}
+    <div class="sec-title">🗺️ 발견물 <small>${discN} / ${DISCOVERIES.length}</small></div><div class="disc-list">${discHtml}</div>
+    <div class="sec-title">📊 업적</div>
+    <div class="card"><p>무역 순이익 <b>${fmt(S.stats.tradeProfit)}G</b> · 해전 승리 <b>${S.stats.battleWins}회</b> · 나포 <b>${S.stats.captures}척</b> · 건설 <b>${S.stats.builds}회</b> · 호송 순환 <b>${S.stats.laps}회</b> · 총 항해 <b>${fmt(S.totalKm||0)}km</b></p></div>`;
+  show($('modalAdmiral')); AudioMgr.sfx('click');
+}
+function closeAdmiral(){ hide($('modalAdmiral')); RT.modal = null; }
+
+// ---------- 지도 렌더 ----------
+function setCam(u, v, s){ RT.cam.tu = u; RT.cam.tv = v; if(s) RT.cam.ts = s; }
+function clampCam(){
+  const c = RT.cam; const halfU = Math.min(180, RT.cw/(2*c.ts)), halfV = Math.min(94, RT.ch/(2*c.ts));
+  c.tu = clamp(c.tu, halfU, 360-halfU); c.tv = clamp(c.tv, halfV, 188-halfV);
+  const minS = Math.min(RT.cw/360, RT.ch/188)*0.985;
+  c.ts = clamp(c.ts, minS, 70);
+  c.u = clamp(c.u, halfU, 360-halfU); c.v = clamp(c.v, halfV, 188-halfV);
+}
+function updateCam(dt){
+  const c = RT.cam; const k = 1 - Math.pow(0.001, dt);
+  c.u += (c.tu - c.u) * k; c.v += (c.tv - c.v) * k; c.s += (c.ts - c.s) * k;
+}
+function mapUVtoScreen(u, v){
+  const c = RT.cam; return [(u - c.u)*c.s + RT.cw/2, (v - c.v)*c.s + RT.ch/2];
+}
+function mapScreenToUV(x, y){
+  const c = RT.cam; return [(x - RT.cw/2)/c.s + c.u, (y - RT.ch/2)/c.s + c.v];
+}
+function mapPinPos(pi){ return [PORTS[pi].u, PORTS[pi].v]; }
+function spawnFloat(u, v, text, color){ RT.floats.push({u, v, text, color, t:0, life:2.4}); }
+
+function render(){
+  const cvs = RT.cvs, ctx = RT.ctx; if(!ctx) return;
+  const W = RT.cw, H = RT.ch; const cam = RT.cam;
+  ctx.setTransform(RT.dpr, 0, 0, RT.dpr, 0, 0);
+  ctx.fillStyle = '#0a2c3f'; ctx.fillRect(0, 0, W, H);
+  const X = u => (u - cam.u)*cam.s + W/2, Y = v => (v - cam.v)*cam.s + H/2;
+  if(RT.world){
+    const x0 = X(0), y0 = Y(0), w = 360*cam.s, h = 188*cam.s;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(RT.world, x0, y0, w, h);
+  }
+  // 바다/지도 비네트
+  const vg = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*0.35, W/2, H/2, Math.max(W,H)*0.75);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(2,10,16,.55)');
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+
+  if(RT.screen !== 'game' || !S) return;
+  const sh = RT.ship;
+  // 황금 무역로 (폭등 이벤트 공급원 → 폭등 항구)
+  for(const e of S.events){
+    if(e.type !== 'boom') continue;
+    const sup = bestSupplier(e.port, e.good); if(sup<0) continue;
+    const path = findPath(RT.anchors[sup], RT.anchors[e.port]); if(!path) continue;
+    ctx.save();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const pulse = 0.62 + 0.38*Math.sin(performance.now()/260);
+    ctx.strokeStyle = `rgba(255,205,90,${0.30*pulse})`; ctx.lineWidth = 9;
+    ctx.beginPath(); path.forEach((p,i)=> i? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.stroke();
+    ctx.strokeStyle = `rgba(255,224,140,${0.95})`; ctx.lineWidth = 2.4; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -(performance.now()/35 % 18);
+    ctx.stroke(); ctx.restore();
+  }
+  // 호송대 경로 & 선박
+  for(const cv of S.convoys){
+    if(!cv.path) continue;
+    drawPathFrom(ctx, cv.path, cv.cum, cv.doneKm, 'rgba(255,214,120,.82)', X, Y, 2, [7, 6]);
+    const [sx, sy] = [X(cv.u), Y(cv.v)];
+    drawShip(ctx, SHIP_IMGS.merchant, sx, sy, shipPx()*0.85, cv.heading, 1, 0.6);
+    label(ctx, `🚚 ${cv.name}`, sx, sy - shipPx()*0.62, 10.5, '#ffe6a8', '#1b1005');
+  }
+  // 플레이어 경로
+  if(sh.moving && sh.path){
+    drawPathFrom(ctx, sh.path, sh.cum, sh.km, 'rgba(255,255,255,.9)', X, Y, 2.6, [12, 7]);
+  }
+  // 발견물 마커
+  for(let i=0;i<DISCOVERIES.length;i++){
+    const d = DISCOVERIES[i]; const uv = uvOf(d.lon, d.lat); const sx = X(uv[0]), sy = Y(uv[1]);
+    if(sx < -30 || sx > W+30 || sy < -30 || sy > H+30) continue;
+    const done = S.discovered[i];
+    ctx.save(); ctx.globalAlpha = done ? 0.95 : 0.78;
+    ctx.font = `${done?15:13}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(done ? '💎' : '❔', sx, sy);
+    if(done){ ctx.font = '600 10px var(--fsans)'; }
+    ctx.restore();
+    if(done) label(ctx, d.name, sx, sy - 14, 10, '#ffe9b3', '#1b1005');
+  }
+  // 해적 출몰 해역
+  for(let zi=0; zi<ZONES.length; zi++){
+    if(S.day < S.zones[zi].rearmDay) continue;
+    const z = ZONES[zi]; const zuv = RT.zonesUV[zi]; const sx = X(zuv[0]), sy = Y(zuv[1]);
+    if(sx < -60 || sx > W+60 || sy < -60 || sy > H+60) continue;
+    const rr = z.r * cam.s * 0.72; const t = performance.now()/1000;
+    ctx.save();
+    ctx.strokeStyle = `rgba(255,90,70,${0.35 + 0.25*Math.sin(t*2.4)})`; ctx.lineWidth = 2; ctx.setLineDash([6,5]);
+    ctx.beginPath(); ctx.arc(sx, sy, rr, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle = 'rgba(160,30,20,.20)'; ctx.fill();
+    ctx.setLineDash([]); ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('☠️', sx, sy);
+    ctx.restore();
+    label(ctx, z.name, sx, sy - rr - 10, 10.5, '#ffb199', '#200806');
+  }
+  // 항구 마커
+  const now = performance.now()/1000;
+  const eventsByPort = {}; for(const e of S.events){ (eventsByPort[e.port] = eventsByPort[e.port] || []).push(e); }
+  const placed = [];
+  const drawList = PORTS.map(p=>({p, sx:X(p.u), sy:Y(p.v)})).filter(o=> o.sx > -40 && o.sx < W+40 && o.sy > -30 && o.sy < H+40);
+  const prio = o => (o.p.i===S.dockedPort && sh.docked ? 100 : 0) + (sh.moving && o.p.i===sh.dest ? 90 : 0) + (eventsByPort[o.p.i] ? 50 : 0) + (o.p.i===0 ? 10 : 0);
+  const withLabels = drawList.filter(o=> cam.s >= 9 || prio(o) > 0).sort((a,b)=> prio(b)-prio(a));
+  for(const o of drawList){
+    const {p, sx, sy} = o; const evs = eventsByPort[p.i];
+    const cur = sh.docked && p.i===S.dockedPort;
+    const dest = sh.moving && p.i===sh.dest;
+    ctx.save();
+    if(evs && evs[0].type==='boom'){
+      ctx.beginPath(); ctx.arc(sx, sy, 9 + 4*Math.sin(now*4), 0, Math.PI*2); ctx.fillStyle = 'rgba(255,150,70,.30)'; ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(sx, sy, cur?6.5:5, 0, Math.PI*2);
+    ctx.fillStyle = cur ? '#ffe6a8' : dest ? '#7fe0ff' : '#f4e3b8'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#2a1a08'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(sx, sy, 2, 0, Math.PI*2); ctx.fillStyle = '#2a1a08'; ctx.fill();
+    ctx.restore();
+  }
+  const labelNow = (o)=>{
+    const {p, sx, sy} = o; const evs = eventsByPort[p.i] || []; const cur = sh.docked && p.i===S.dockedPort;
+    const txt = p.name; ctx.font = `${cur?800:700} ${cam.s>=18?12:11}px "Noto Sans CJK KR", sans-serif`;
+    const w = ctx.measureText(txt).width; const rect = [sx - w/2 - 3, sy + 6, w + 6, 15];
+    for(const r of placed){ if(rect[0] < r[0]+r[2] && rect[0]+rect[2] > r[0] && rect[1] < r[1]+r[3] && rect[1]+rect[3] > r[1]) return; }
+    placed.push(rect);
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.lineWidth = 3.4; ctx.strokeStyle = 'rgba(24,14,6,.92)'; ctx.strokeText(txt, sx, sy + 7);
+    ctx.fillStyle = cur ? '#ffe6a8' : '#fdf6e4'; ctx.fillText(txt, sx, sy + 7);
+    ctx.restore();
+    for(const e of evs){
+      const bs = (e.type==='boom' ? `🔥 +${e.pct}%` : `❄️ -${e.pct}%`);
+      ctx.save(); ctx.font = '800 10.5px "Noto Sans CJK KR", sans-serif';
+      const bw = ctx.measureText(bs).width + 10;
+      const by = sy - 22;
+      roundRect(ctx, sx - bw/2, by, bw, 16, 8);
+      ctx.fillStyle = e.type==='boom' ? 'rgba(180,52,28,.92)' : 'rgba(28,84,130,.92)'; ctx.fill();
+      ctx.strokeStyle = e.type==='boom' ? 'rgba(255,190,140,.9)' : 'rgba(170,215,250,.8)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#fff5e0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(bs, sx, by + 8.5);
+      ctx.restore();
+    }
+  };
+  for(const o of withLabels) labelNow(o);
+  // 항적
+  if(sh.wake && sh.wake.length){
+    ctx.save();
+    for(const w of sh.wake){ ctx.beginPath(); ctx.arc(X(w.u), Y(w.v), 3 + w.t*6, 0, Math.PI*2); ctx.fillStyle = `rgba(225,245,255,${clamp(0.35 - w.t*0.35, 0, 0.35)})`; ctx.fill(); }
+    ctx.restore();
+  }
+  // 플레이어 배
+  if(sh.docked){
+    // 정박 표시: 항구 위 작은 배
+    const a = RT.anchors[sh.port]; const sx = X((a[0]+PORTS[sh.port].u)/2), sy = Y((a[1]+PORTS[sh.port].v)/2);
+    drawShip(ctx, SHIP_IMGS.player, sx, sy, shipPx()*0.9, -0.5, 1, 0.65);
+  } else {
+    const sx = X(sh.u), sy = Y(sh.v);
+    ctx.save(); ctx.beginPath(); ctx.arc(sx, sy, shipPx()*0.55, 0, Math.PI*2); ctx.strokeStyle = 'rgba(255,224,140,.55)'; ctx.lineWidth = 1.6; ctx.setLineDash([4,4]); ctx.stroke(); ctx.restore();
+    drawShip(ctx, SHIP_IMGS.player, sx, sy, shipPx(), sh.heading, 1, 0.8);
+  }
+  // 플로팅 텍스트
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for(const f of RT.floats){
+    const a = clamp(1 - f.t/f.life, 0, 1); const sx = X(f.u), sy = Y(f.v) - f.t*26 - 14;
+    ctx.globalAlpha = Math.min(1, a*2); ctx.font = '800 15px "Noto Sans CJK KR", sans-serif';
+    ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(20,12,4,.9)'; ctx.strokeText(f.text, sx, sy); ctx.fillStyle = f.color; ctx.fillText(f.text, sx, sy);
+  }
+  ctx.restore();
+}
+function roundRect(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x+r, y); ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r); ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r); ctx.closePath(); }
+function shipPx(){ return clamp(RT.cam.s * 2.4, 26, 64); }
+function label(ctx, text, x, y, size, color, stroke){
+  ctx.save(); ctx.font = `700 ${size}px "Noto Sans CJK KR", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3; ctx.strokeStyle = stroke || 'rgba(20,12,4,.9)'; ctx.strokeText(text, x, y); ctx.fillStyle = color || '#fff'; ctx.fillText(text, x, y); ctx.restore();
+}
+function drawPathFrom(ctx, path, cum, km, color, X, Y, width, dash){
+  // km 이후 남은 경로
+  const total = cum[cum.length-1];
+  if(km >= total) return;
+  let idx = 0; { let lo=0, hi=path.length-1; while(hi-lo>1){ const m=(lo+hi)>>1; if(cum[m] <= km) lo=m; else hi=m; } idx = lo; }
+  const p = pointAt(path, cum, km);
+  ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash(dash || []);
+  if(dash) ctx.lineDashOffset = -(performance.now()/30 % (dash[0]+dash[1]));
+  ctx.beginPath(); ctx.moveTo(X(p.u), Y(p.v));
+  for(let i=idx+1; i<path.length; i++) ctx.lineTo(X(path[i][0]), Y(path[i][1]));
+  ctx.stroke(); ctx.restore();
+}
+const SHIP_IMGS = {};
+function loadImages(){
+  ['player','ally','merchant','pirate'].forEach(k=>{ const im = new Image(); im.src = '../voyage/ship-'+k+'.png'; SHIP_IMGS[k] = im; });
+}
+function drawShip(ctx, img, x, y, size, heading, alpha, bobPhase){
+  if(!img || !img.complete || !img.naturalWidth){ ctx.save(); ctx.fillStyle = '#f2c96b'; ctx.beginPath(); ctx.arc(x, y, size*0.3, 0, Math.PI*2); ctx.fill(); ctx.restore(); return; }
+  const bob = Math.sin(performance.now()/420 + (bobPhase||0)*7) * size*0.03;
+  const h = size * img.naturalHeight / img.naturalWidth;
+  ctx.save(); ctx.globalAlpha = alpha==null?1:alpha; ctx.translate(x, y + bob); ctx.rotate(heading || 0);
+  ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+  ctx.drawImage(img, -size/2, -h/2, size, h);
+  ctx.restore();
+}
+
+// ---------- 해전 렌더 ----------
+function resizeBattleCanvas(){
+  const cvs = $('bcvs'); if(!cvs) return;
+  const rect = cvs.getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio||1);
+  cvs.width = Math.max(480, Math.round(rect.width * dpr)); cvs.height = Math.max(270, Math.round(rect.height * dpr));
+}
+function updateBattle(dt){
+  const B = RT.battle; if(!B) return;
+  B.t += dt;
+  B.shake = Math.max(0, B.shake - dt*30);
+  if(!B.over){
+    B.p.cd = Math.max(0, B.p.cd - dt); B.p.fireCd = Math.max(0, B.p.fireCd - dt);
+    B.e.cd -= dt;
+    if(B.burnT > 0){ B.burnT -= dt; B.e.hull = Math.max(0, B.e.hull - B.burnDps*dt); if(Math.random()<dt*14) B.smoke.push({x:0.7+Math.random()*0.06, y:0.42+Math.random()*0.06, r:10+Math.random()*12, t:0, life:0.6, vx:0, vy:-0.05, from:'fire'}); if(B.e.hull<=0) battleEnd('sunk'); }
+    if(!B.over && B.e.cd <= 0) battleEnemyFire();
+  } else {
+    if(B.result==='captured' || B.result==='sunk') B.eSink = Math.min(1, B.eSink + dt*0.8);
+    if(B.result==='lost') B.pSink = Math.min(1, B.pSink + dt*0.8);
+  }
+  // 투사체/연기/텍스트 업데이트
+  for(let i=B.proj.length-1; i>=0; i--){
+    const p = B.proj[i]; const prev = p.t; p.t += dt;
+    if(p.t >= p.dur){
+      B.boom.push({x:p.x1, y:p.y1, t:0, life:0.45, fire:p.fire});
+      AudioMgr.sfx('splash');
+      if(p.dmgTxt) B.texts.push({x:p.x1 + (p.hit==='e'?0.02:-0.02), y:p.y1 - 0.08, text:p.dmgTxt, t:0, life:1.1, color: p.hit==='e' ? '#ffd9c2' : '#ff9f8a', size: p.big ? 26 : 18});
+      B.proj.splice(i,1);
+    }
+  }
+  for(let i=B.smoke.length-1; i>=0; i--){ const s=B.smoke[i]; s.t += dt; s.x += (s.vx||0)*dt; s.y += (s.vy||0)*dt; s.r += dt*16; if(s.t>=s.life) B.smoke.splice(i,1); }
+  for(let i=B.boom.length-1; i>=0; i--){ const b=B.boom[i]; b.t += dt; if(b.t>=b.life) B.boom.splice(i,1); }
+  for(let i=B.texts.length-1; i>=0; i--){ const t=B.texts[i]; t.t += dt; t.y -= dt*0.05; if(t.t>=t.life) B.texts.splice(i,1); }
+  // HUD 갱신
+  updateBattleHud();
+  renderBattle();
+}
+function updateBattleHud(){
+  const B = RT.battle; if(!B) return; const p = B.p, e = B.e;
+  $('bp-hull').style.width = (p.hull/p.hullMax*100).toFixed(1)+'%';
+  $('bp-sail').style.width = clamp(p.sail/p.sailMax*100,0,100).toFixed(1)+'%';
+  $('bp-men').style.width = (p.men/p.menMax*100).toFixed(1)+'%';
+  $('be-hull').style.width = (e.hull/e.hullMax*100).toFixed(1)+'%';
+  $('be-sail').style.width = clamp(e.sail/e.sailMax*100,0,100).toFixed(1)+'%';
+  $('be-men').style.width = (e.men/e.menMax*100).toFixed(1)+'%';
+  const vb = $('btn-volley'), fb = $('btn-fire'), bb = $('btn-board');
+  vb.disabled = B.over || p.cd > 0; fb.disabled = B.over || p.fireCd > 0; bb.disabled = B.over || !battleCanBoard(B);
+  vb.textContent = p.cd > 0 ? `⚡ 일제 포격 (${p.cd.toFixed(1)})` : '⚡ 일제 포격';
+  fb.textContent = p.fireCd > 0 ? `🔥 화염탄 (${p.fireCd.toFixed(1)})` : '🔥 화염탄';
+  bb.classList.toggle('hot', !bb.disabled);
+  bb.textContent = battleCanBoard(B) ? '🪝 나포!' : '🪝 나포 (선체 35% 이하)';
+  $('btn-flee').disabled = B.over;
+}
+function renderBattle(){
+  const B = RT.battle; if(!B) return;
+  const cvs = $('bcvs'), ctx = cvs.getContext('2d'); const W = cvs.width, H = cvs.height;
+  const Sx = u => u*W, Sy = v => v*H; // 정규화 좌표
+  ctx.save();
+  ctx.clearRect(0,0,W,H);
+  if(B.shake > 0){ ctx.translate((Math.random()-0.5)*B.shake*W/960, (Math.random()-0.5)*B.shake*H/540); }
+  // 바다 배경
+  const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#155a79'); g.addColorStop(0.5,'#0d405c'); g.addColorStop(1,'#062334');
+  ctx.fillStyle = g; ctx.fillRect(-20,-20,W+40,H+40);
+  const t = B.t;
+  ctx.save(); ctx.strokeStyle = 'rgba(190,235,250,.14)'; ctx.lineWidth = Math.max(1, W/960*2);
+  for(let k=0;k<10;k++){ const yy = H*((k*0.11 + 0.03 + 0.012*Math.sin(t*0.7 + k)) % 1); ctx.beginPath(); for(let x=0; x<=W; x+=W/24){ const wy = yy + Math.sin(x/W*18 + t*1.4 + k)*H*0.006; x===0? ctx.moveTo(x,wy) : ctx.lineTo(x,wy); } ctx.stroke(); }
+  ctx.restore();
+  // 달/안개 광원
+  const rg = ctx.createRadialGradient(W*0.5, H*0.12, 10, W*0.5, H*0.12, W*0.55); rg.addColorStop(0,'rgba(255,225,170,.20)'); rg.addColorStop(1,'rgba(255,225,170,0)');
+  ctx.fillStyle = rg; ctx.fillRect(0,0,W,H);
+  const p = B.p, e = B.e;
+  // 배 그림자/위치
+  const pBob = Math.sin(t*1.5)*H*0.008, eBob = Math.sin(t*1.3+1)*H*0.008;
+  const pPos = [Sx(0.27), Sy(0.62) + pBob + B.pSink*H*0.2];
+  const ePos = [Sx(0.73), Sy(0.42) + eBob + B.eSink*H*0.24];
+  const shipSize = W*0.30;
+  // 적선
+  ctx.save();
+  ctx.globalAlpha = 1 - B.eSink*0.85;
+  if(B.eSink>0) ctx.translate(0, B.eSink*H*0.02);
+  drawShipBattle(ctx, SHIP_IMGS.pirate, ePos[0], ePos[1], shipSize, 0.06 + Math.sin(t*1.1)*0.03 + B.eSink*0.5, e.sail/e.sailMax, true);
+  ctx.restore();
+  // 아군선
+  ctx.save();
+  ctx.globalAlpha = 1 - B.pSink*0.8;
+  drawShipBattle(ctx, SHIP_IMGS.player, pPos[0], pPos[1], shipSize, -0.08 + Math.sin(t*1.2+0.5)*0.03 - B.pSink*0.5, p.sail/p.sailMax);
+  ctx.restore();
+  // 연기
+  for(const s of B.smoke){
+    const a = clamp(1 - s.t/s.life, 0, 1) * 0.5;
+    ctx.beginPath(); ctx.arc(Sx(s.x), Sy(s.y), s.r * W/960, 0, Math.PI*2);
+    ctx.fillStyle = s.from==='fire' ? `rgba(255,150,60,${a})` : `rgba(225,225,220,${a})`; ctx.fill();
+  }
+  // 폭발
+  for(const b of B.boom){
+    const k = b.t/b.life; const r = (18 + k*46) * W/960;
+    ctx.save(); ctx.globalAlpha = 1-k;
+    const bg = ctx.createRadialGradient(Sx(b.x), Sy(b.y), 2, Sx(b.x), Sy(b.y), r);
+    bg.addColorStop(0, b.fire ? 'rgba(255,240,180,1)' : 'rgba(255,235,190,1)'); bg.addColorStop(0.4, b.fire ? 'rgba(255,120,40,.85)' : 'rgba(255,170,80,.7)'); bg.addColorStop(1, 'rgba(255,120,40,0)');
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(Sx(b.x), Sy(b.y), r, 0, Math.PI*2); ctx.fill();
+    // 물보라
+    ctx.strokeStyle = 'rgba(220,245,255,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(Sx(b.x), Sy(b.y), r*0.8, 0, Math.PI*2); ctx.stroke();
+    ctx.restore();
+  }
+  // 포탄
+  for(const pr of B.proj){
+    const k = pr.t/pr.dur;
+    const x = (pr.x0 + (pr.x1-pr.x0)*k), y = (pr.y0 + (pr.y1-pr.y0)*k) - Math.sin(k*Math.PI)*pr.arc;
+    const px = Sx(x), py = Sy(y);
+    // 잔상
+    ctx.beginPath(); ctx.arc(px, py, (pr.fire?5:4)*W/960, 0, Math.PI*2);
+    ctx.fillStyle = pr.fire ? '#ffb347' : '#ffe9c4'; ctx.fill();
+    ctx.strokeStyle = pr.fire ? 'rgba(255,140,50,.6)' : 'rgba(255,240,200,.5)'; ctx.lineWidth = 2*W/960;
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - (pr.x1-pr.x0)*0.06*W, py - (pr.y1-pr.y0)*0.06*H + 8); ctx.stroke();
+  }
+  // 텍스트
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for(const tx of B.texts){
+    const a = clamp(2*(1 - tx.t/tx.life), 0, 1); ctx.globalAlpha = a;
+    ctx.font = `800 ${tx.size * W/960}px "Noto Sans CJK KR", sans-serif`;
+    ctx.lineWidth = 5*W/960; ctx.strokeStyle = 'rgba(10,6,2,.85)'; ctx.strokeText(tx.text, Sx(tx.x), Sy(tx.y));
+    ctx.fillStyle = tx.color; ctx.fillText(tx.text, Sx(tx.x), Sy(tx.y));
+  }
+  ctx.restore();
+  ctx.restore();
+}
+function drawShipBattle(ctx, img, x, y, size, rot, sailRatio, flip){
+  if(!img || !img.complete || !img.naturalWidth){ ctx.fillStyle='#f2c96b'; ctx.beginPath(); ctx.arc(x,y,size*0.25,0,7); ctx.fill(); return; }
+  const h = size * img.naturalHeight / img.naturalWidth;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); if(flip) ctx.scale(-1, 1);
+  ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8;
+  ctx.drawImage(img, -size/2, -h/2, size, h);
+  ctx.restore();
+}
+
+// ---------- 메인 루프 ----------
+let lastT = 0;
+function frame(now){
+  const dt = Math.min(0.08, (now - lastT)/1000 || 0.016); lastT = now;
+  if(RT.screen === 'title'){
+    RT.titleT += dt;
+    RT.cam.tu = 186 + Math.sin(RT.titleT*0.12)*10; RT.cam.tv = 52 + Math.sin(RT.titleT*0.09)*3; RT.cam.ts = 17;
+  } else if(RT.battle){
+    updateBattle(dt);
+  } else if(!RT.modal && RT.ready){
+    update(dt);
+  }
+  // 카메라
+  if(RT.screen==='game' && RT.follow && RT.ship.moving){
+    RT.cam.tu = RT.ship.u; RT.cam.tv = RT.ship.v;
+  }
+  if(RT.screen==='game' && RT.ready){
+    // 호송대·플로팅·항적 시간 진행은 paused가 아닐 때만
+  }
+  clampCam();
+  updateCam(dt);
+  render();
+  updateHud(dt);
+  requestAnimationFrame(frame);
+}
+function update(dt){
+  const dtDays = dt / DAY_SEC;
+  S.day += dtDays;
+  const di = Math.floor(S.day);
+  if(di !== RT.lastDayInt){ RT.lastDayInt = di; dayTick(); }
+  // 바람
+  RT.wind.t += dt;
+  if(RT.wind.t > 9){ RT.wind.t = 0; RT.wind.dir += (Math.random()-0.5)*1.7; RT.wind.speed = 0.45 + Math.random()*0.55; }
+  let dd = RT.wind.dir - RT.wind.curDir; while(dd > Math.PI) dd -= Math.PI*2; while(dd < -Math.PI) dd += Math.PI*2;
+  RT.wind.curDir += dd * Math.min(1, dt*0.6);
+  updateShip(dtDays);
+  updateConvoys(dtDays);
+  for(const w of RT.ship.wake) w.t += dt*0.9;
+  RT.ship.wake = RT.ship.wake.filter(w=> w.t < 1.0);
+  for(let i=RT.floats.length-1; i>=0; i--){ const f = RT.floats[i]; f.t += dt; if(f.t>=f.life) RT.floats.splice(i,1); }
+}
+
+// ---------- 입력: 지도 ----------
+const ptrs = new Map(); let dragInfo = null; let pinchInfo = null;
+function onPointerDown(e){
+  RT.cvs.setPointerCapture && RT.cvs.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if(ptrs.size === 1){
+    dragInfo = {x:e.clientX, y:e.clientY, cu:RT.cam.tu, cv:RT.cam.tv, moved:false, id:e.pointerId};
+  } else if(ptrs.size === 2){
+    dragInfo = null;
+    const arr = [...ptrs.values()];
+    pinchInfo = {d: Math.hypot(arr[0].x-arr[1].x, arr[0].y-arr[1].y), s:RT.cam.ts, mx:(arr[0].x+arr[1].x)/2, my:(arr[0].y+arr[1].y)/2};
+  }
+}
+function onPointerMove(e){
+  if(!ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if(pinchInfo && ptrs.size >= 2){
+    const arr = [...ptrs.values()]; const d = Math.hypot(arr[0].x-arr[1].x, arr[0].y-arr[1].y);
+    RT.cam.ts = clamp(pinchInfo.s * d / Math.max(10, pinchInfo.d), Math.min(RT.cw/360, RT.ch/188)*0.985, 70);
+    RT.follow = false; clampCam(); return;
+  }
+  if(dragInfo && e.pointerId === dragInfo.id){
+    const dx = e.clientX - dragInfo.x, dy = e.clientY - dragInfo.y;
+    if(Math.abs(dx) + Math.abs(dy) > 6) dragInfo.moved = true;
+    if(dragInfo.moved){
+      RT.cam.tu = dragInfo.cu - dx / RT.cam.ts; RT.cam.tv = dragInfo.cv - dy / RT.cam.ts;
+      RT.cam.u = RT.cam.tu; RT.cam.v = RT.cam.tv;
+      RT.follow = false; clampCam();
+    }
+  }
+}
+function onPointerUp(e){
+  ptrs.delete(e.pointerId);
+  if(pinchInfo){ if(ptrs.size < 2) pinchInfo = null; dragInfo = null; return; }
+  if(dragInfo && e.pointerId === dragInfo.id){
+    const moved = dragInfo.moved; dragInfo = null;
+    if(!moved) handleMapClick(e.clientX, e.clientY);
+  }
+}
+function onWheel(e){
+  e.preventDefault();
+  const f = e.deltaY < 0 ? 1.14 : 1/1.14;
+  const before = mapScreenToUV(e.clientX, e.clientY);
+  RT.cam.ts = clamp(RT.cam.ts * f, Math.min(RT.cw/360, RT.ch/188)*0.985, 70);
+  const after = mapScreenToUV(e.clientX, e.clientY);
+  RT.cam.tu += before[0] - after[0]; RT.cam.tv += before[1] - after[1];
+  RT.cam.u = RT.cam.tu; RT.cam.v = RT.cam.tv;
+  RT.follow = false; clampCam();
+}
+function handleMapClick(cx, cy){
+  if(RT.screen !== 'game' || RT.modal || RT.battle || !S) return;
+  const cam = RT.cam;
+  let hit = -1, best = 24*24;
+  for(const p of PORTS){
+    const sx = (p.u - cam.u)*cam.s + RT.cw/2, sy = (p.v - cam.v)*cam.s + RT.ch/2;
+    const d = (sx-cx)**2 + (sy-cy)**2;
+    if(d < best){ best = d; hit = p.i; }
+  }
+  if(hit >= 0){
+    if(RT.ship.docked && hit === RT.ship.port) openSheet(hit);
+    else depart(hit);
+  } else {
+    if(RT.sheetOpen) closeSheet();
+  }
+}
+
+// ---------- 부트 ----------
+function onResize(){
+  const cvs = RT.cvs; RT.cw = window.innerWidth; RT.ch = window.innerHeight;
+  RT.dpr = Math.min(2, window.devicePixelRatio || 1);
+  cvs.width = Math.round(RT.cw * RT.dpr); cvs.height = Math.round(RT.ch * RT.dpr);
+  cvs.style.width = RT.cw + 'px'; cvs.style.height = RT.ch + 'px';
+  clampCam();
+  if(RT.cam.ts === 24 || !RT.cam.ts) RT.cam.s = clampCamS(RT.cw < RT.ch ? 17 : 24);
+}
+function clampCamS(s){ return clamp(s, Math.min(RT.cw/360, RT.ch/188)*0.985, 70); }
+
+function placeShipAtPort(pi){
+  RT.ship.docked = true; RT.ship.port = pi; RT.ship.moving = false; RT.ship.path = null; RT.ship.dest = -1;
+  const a = RT.anchors[pi]; RT.ship.u = a[0]; RT.ship.v = a[1];
+  RT.ship.heading = -0.5;
+  S.dockedPort = pi;
+}
+function startGame(continueSave){
+  const sv = continueSave ? loadSave() : null;
+  S = sv || newState();
+  // 누락 필드 보정
+  if(!S.skill) S.skill = {helm:0, nego:0, gunnery:0, survey:0};
+  if(!S.job) S.job = {merce:0, admiral:0, explore:0};
+  if(!S.stats) S.stats = {tradeProfit:0, battleWins:0, captures:0, builds:0, laps:0};
+  if(!S.visits) S.visits = PORTS.map(()=>false);
+  if(!S.zones) S.zones = ZONES.map(()=>({rearmDay:0}));
+  if(!S.captains) S.captains = CAPTAINS.map(()=>({busy:false}));
+  if(!S.events) S.events = [];
+  S.convoys.forEach(c=>{ S.captains[c.capIdx].busy = true; if(!c.path || !c.cum){ /* 경로 재계산 */ c.path = [RT.anchors[convoyTarget(c)], RT.anchors[convoyTarget(c)]]; c.cum = [0, 0]; c.totalKm = 0.001; c.doneKm = 0; } });
+  RT.lastDayInt = Math.floor(S.day);
+  RT.screen = 'game';
+  hide($('titleScreen'));
+  placeShipAtPort(clamp(S.dockedPort||0, 0, PORTS.length-1));
+  RT.tab = 'market';
+  openSheet(S.dockedPort, 'market');
+  setCam(RT.anchors[S.dockedPort][0], RT.anchors[S.dockedPort][1], clampCamS(RT.cw < RT.ch ? 17 : 24));
+  RT.cam.u = RT.cam.tu; RT.cam.v = RT.cam.tv; RT.cam.s = RT.cam.ts;
+  RT.follow = true;
+  setBgm('port');
+  updateTopbar();
+  if(!sv) toast('⚓ 리스본에 입항했습니다. 지도의 항구를 눌러 출항하세요!', 'gold');
+  save();
+}
+
+function boot(){
+  RT.cvs = $('map'); RT.ctx = RT.cvs.getContext('2d');
+  RT.cw = window.innerWidth; RT.ch = window.innerHeight;
+  AudioMgr.init(); AudioMgr.updateBtn();
+  loadImages();
+  bindUI();
+  onResize();
+  const sv = loadSave();
+  $('btn-continue').textContent = sv ? '⚓ 이어서 항해' : '⚓ 항해 시작';
+  $('btn-newgame').classList.toggle('hidden', !sv);
+  AudioMgr.play('title');
+  // 배경 지도 로드 (../voyage/world-v93.jpg) — 실패 시 캔버스 폴백
+  const finishWorld = (drawable, isFallback)=>{
+    RT.world = drawable; RT.worldIsFallback = isFallback;
+    RT.sea = buildMaskFrom(drawable);
+    if(!RT.sea){ RT.sea = new Uint8Array(MW*MH).fill(1); }
+    initAnchors();
+    RT.maskReady = true;
+    // 폭등 이벤트의 황금 경로 미리 계산
+    for(const e of S_peekEvents()){ if(e.type==='boom'){ const sup = bestSupplier(e.port, e.good); if(sup>=0) findPath(RT.anchors[sup], RT.anchors[e.port]); } }
+    RT.ready = true;
+  };
+  function S_peekEvents(){ const s = loadSave() || {events:[{port:2, good:GOOD.wine, type:'boom', pct:52, endDay:10}]}; return s.events||[]; }
+  const img = new Image();
+  img.onload = ()=>{ finishWorld(img, false); };
+  img.onerror = ()=>{ try{ finishWorld(buildFallbackWorld(), true); }catch(e){ RT.sea = new Uint8Array(MW*MH).fill(1); initAnchors(); RT.maskReady = true; RT.ready = true; } };
+  img.src = '../voyage/world-v93.jpg';
+}
+
+// ---------- UI 바인딩 ----------
+function bindUI(){
+  const cvs = RT.cvs;
+  cvs.addEventListener('pointerdown', onPointerDown);
+  cvs.addEventListener('pointermove', onPointerMove);
+  cvs.addEventListener('pointerup', onPointerUp);
+  cvs.addEventListener('pointercancel', onPointerUp);
+  cvs.addEventListener('wheel', onWheel, {passive:false});
+  window.addEventListener('resize', ()=>{ onResize(); if(RT.battle) resizeBattleCanvas(); });
+  window.addEventListener('pointerdown', ()=>AudioMgr.unlock(), {capture:true});
+  window.addEventListener('keydown', e=>{ if(!AudioMgr.unlocked) AudioMgr.unlock(); if(e.key==='Escape'){ if(RT.modal==='convoy') closeConvoy(); else if(RT.modal==='admiral') closeAdmiral(); } });
+
+  $('btn-continue').addEventListener('click', ()=>{ AudioMgr.unlock(); AudioMgr.sfx('click'); startGame(!!loadSave()); });
+  $('btn-newgame').addEventListener('click', ()=>{ AudioMgr.unlock(); AudioMgr.sfx('click'); try{ localStorage.removeItem(SAVE_KEY); }catch(e){} startGame(false); });
+  $('btn-audio').addEventListener('click', ()=>{ AudioMgr.unlock(); AudioMgr.setMuted(!AudioMgr.muted); });
+  $('btn-convoy').addEventListener('click', openConvoy);
+  $('btn-admiral').addEventListener('click', openAdmiral);
+  $('btn-convoy-close').addEventListener('click', closeConvoy);
+  $('btn-admiral-close').addEventListener('click', closeAdmiral);
+  $('btn-promo-ok').addEventListener('click', closePromo);
+  $('btn-disc-report').addEventListener('click', ()=>resolveDiscovery(true));
+  $('btn-disc-treasure').addEventListener('click', ()=>resolveDiscovery(false));
+  $('btn-volley').addEventListener('click', ()=>battleVolley(false));
+  $('btn-fire').addEventListener('click', ()=>battleVolley(true));
+  $('btn-board').addEventListener('click', battleBoard);
+  $('btn-flee').addEventListener('click', battleFlee);
+  $('btn-battle-close').addEventListener('click', closeBattle);
+  $('btn-depart').addEventListener('click', ()=>{ AudioMgr.sfx('click'); closeSheet(); toast('🗺️ 지도에서 목적지 항구를 누르세요'); });
+  $('portTabs').addEventListener('click', onTabClick);
+  $('sheetBody').addEventListener('click', onSheetClick);
+  $('convoyBody').addEventListener('click', onConvoyClick);
+  $('convoyBody').addEventListener('change', onConvoyChange);
+  $('sailBtns').addEventListener('click', e=>{ const b = e.target.closest('button'); if(!b) return; RT.ship.sail = +b.dataset.sail; AudioMgr.sfx('click'); });
+  $('btn-center').addEventListener('click', ()=>{ RT.follow = true; if(RT.ship.moving) RT.cam.ts = clampCamS(RT.cw < RT.ch ? 17 : 22); else setCam(RT.anchors[RT.ship.port][0], RT.anchors[RT.ship.port][1], dockZoom()); AudioMgr.sfx('click'); });
+  $('modalConvoy').addEventListener('click', e=>{ if(e.target === $('modalConvoy')) closeConvoy(); });
+  $('modalAdmiral').addEventListener('click', e=>{ if(e.target === $('modalAdmiral')) closeAdmiral(); });
+  // 더블탭 확대 방지
+  document.addEventListener('dblclick', e=>e.preventDefault());
+}
+
+// ---------- QA / 디버그 API ----------
+window.PR = {
+  get S(){ return S; }, get RT(){ return RT; }, PORTS, GOODS, SHIPS, CAPTAINS, TITLES, DISCOVERIES, ZONES, SHIP_IMGS,
+  anchors: ()=>RT.anchors, docked: ()=>RT.ship.docked ? RT.ship.port : -1, ship: ()=>RT.ship,
+  price: curBuy, sellPrice: curSell, depart, openSheet, closeSheet, renderSheet, arrive,
+  buy: buyFromMarket, sell: sellToMarket, maxAffordable, startGame, openConvoy, closeConvoy, openAdmiral, closeAdmiral,
+  startBattle, battleVolley, battleBoard, battleFlee, closeBattle, resolveDiscovery, triggerDiscovery,
+  findPath, isSeaUV, losSea, pathKm, pointAt, anchorsReady: ()=>RT.maskReady,
+  screenPosOf(pi){ const p = PORTS[pi]; return mapUVtoScreen(p.u, p.v); },
+  allPairsAudit(){ // 전 항구 쌍 경로의 육지 관통 검사
+    const res = {pairs:0, failed:0, landCross:0, maxLen:0};
+    for(let i=0;i<PORTS.length;i++) for(let j=0;j<PORTS.length;j++){
+      if(i===j) continue; res.pairs++;
+      const path = findPath(RT.anchors[i], RT.anchors[j]);
+      if(!path){ res.failed++; continue; }
+      res.maxLen = Math.max(res.maxLen, path.length);
+      // 셀 수퍼커버 검사(코너 접촉은 양옆 셀이 모두 바다일 때만 허용) + 정점 자체가 바다인지 검사
+      let bad = false;
+      for(let k=1;k<path.length && !bad;k++){ if(!losSea(path[k-1], path[k])) bad = true; }
+      for(let k=0;k<path.length && !bad;k++){ if(!isSeaUV(path[k][0], path[k][1])) bad = true; }
+      if(bad) res.landCross++;
+    }
+    return res;
+  },
+  auditAnchorLand(){ let n=0; for(let i=0;i<PORTS.length;i++){ if(!isSeaUV(RT.anchors[i][0], RT.anchors[i][1])) n++; } return n; },
+  convoy: { create: createConvoy, recall: recallConvoy, target: convoyTarget },
+  events: { spawn: spawnEvent, expire: expireEvents },
+  skillLv, jobLv, addRenown, save, loadSave, dayTick,
+  convertEventNow(){ // 황금 루트 공급원 경로 캐시 워밍
+    for(const e of S.events){ if(e.type==='boom'){ const sup = bestSupplier(e.port, e.good); if(sup>=0) findPath(RT.anchors[sup], RT.anchors[e.port]); } }
+  },
+};
+
+boot();
+requestAnimationFrame(t=>{ lastT = t; requestAnimationFrame(frame); });
+</script>
+</body>
+</html>
