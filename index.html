@@ -162,6 +162,10 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 .intro-actions button{margin:0;padding:10px 22px;font-size:.98rem;font-weight:700;border-radius:999px;cursor:pointer;backdrop-filter:blur(6px)}
 .intro-actions .start-btn{background:linear-gradient(135deg,rgba(201,157,54,.92),rgba(240,199,106,.95));color:#121d22;border:1px solid #ffe49c;box-shadow:0 4px 20px rgba(0,0,0,.5)}
 .intro-actions .skip-btn{background:rgba(16,28,34,.68);color:#f3e7bd;border:1px solid rgba(212,175,85,.55)}
+.intro-actions{flex-wrap:wrap}
+.intro-actions .continue-btn{flex:0 0 100%;order:-1;font-size:1.14rem!important;font-weight:900!important;padding:14px 24px!important;background:linear-gradient(135deg,#57cf6e,#249a4b)!important;color:#04210e!important;border:2px solid #d8ffe2!important;box-shadow:0 0 26px rgba(87,207,110,.65)!important;animation:continue-glow 1.3s ease-in-out infinite alternate}
+.continue-title-btn{display:block;width:100%;margin:0 0 10px!important;padding:14px 16px!important;font-size:1.04rem!important;font-weight:900!important;border-radius:12px!important;background:linear-gradient(135deg,#57cf6e,#249a4b)!important;color:#04210e!important;border:2px solid #d8ffe2!important;box-shadow:0 4px 18px rgba(36,154,75,.5);cursor:pointer;animation:continue-glow 1.3s ease-in-out infinite alternate}
+@keyframes continue-glow{from{box-shadow:0 3px 12px rgba(36,154,75,.35)}to{box-shadow:0 3px 26px rgba(120,255,160,.8)}}
 @media (max-width:560px){.intro-actions{flex-wrap:wrap;gap:8px;padding:0 12px}.intro-actions button{padding:9px 14px!important;font-size:.88rem!important}}
 
 .version-tag{font-size:.78rem;font-weight:700;color:var(--ink);opacity:.65;letter-spacing:.06em;padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
@@ -192,6 +196,9 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 .auto-btn{margin:0!important;padding:7px 14px!important;font-size:.86rem!important;font-weight:700;border-radius:999px;background:#1e3540;color:#ffe591;border:1px solid #b58d3d;cursor:pointer}
 .auto-btn.on{background:linear-gradient(135deg,#c99d36,#f0c76a);color:#121d22;border-color:#ffe49c;animation:auto-pulse 1.2s ease-in-out infinite}
 .auto-hint{font-size:.78rem;color:#ffd97a;font-weight:700;background:rgba(20,35,43,.86);padding:4px 10px;border-radius:999px;border:1px solid rgba(212,175,85,.55)}
+.speed-bar{display:flex;gap:4px;align-items:center}
+.speed-btn{margin:0!important;padding:6px 11px!important;font-size:.8rem!important;font-weight:800;border-radius:999px;background:#16262f;color:#bcd3df;border:1px solid #3c5a6b;cursor:pointer;min-height:34px}
+.speed-btn.on{background:linear-gradient(135deg,#ffd966,#e0a32a);color:#1a1204;border-color:#fff0b3}
 @keyframes auto-pulse{0%,100%{opacity:1}50%{opacity:.78}}
 
 .battle-stage{position:relative;width:100%;aspect-ratio:16/8.2;border-radius:10px;overflow:hidden;border:2px solid #c99d36;box-shadow:0 6px 20px rgba(0,0,0,.5);margin:6px 0 8px;background:#111}
@@ -297,7 +304,7 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 <div class="map-box"><svg id="map" viewBox="0 0 360 400"></svg></div>
 <div id="panel"></div>
 <div id="log"></div>
-<div class="footer-bar"><span class="version-tag">v2-17</span><button id="reset">처음부터</button></div>
+<div class="footer-bar"><span class="version-tag">v2-18</span><button id="reset">처음부터</button></div>
 <div id="shop-modal" role="dialog" aria-modal="true" aria-label="가바보삼국지 상점">
   <div class="shop-card">
     <div class="shop-head"><h2>🛒 군량·책략 상점</h2><button type="button" class="shop-close" id="shop-close">닫기</button></div>
@@ -401,7 +408,7 @@ function recruit(){
   panel(`<h2>인재 발견</h2>${C[c].n}에서 <b>${t.n}</b> (무력 ${t.m}, 최대 ${max}만)을 찾았습니다.<br>`,
     btn('등용',()=>{hired.add(t.n);G.push({n:t.n,m:t.m,c,f:me,t:1,max});say(`${t.n}, ${C[c].n}에서 합류`);recruit()}),btn('돌려보내기',recruit));
 }
-const HELP=`<h2>게임 방법</h2><ol><li>★ 표시가 내 땅이고, 👑는 군주가 머무는 수도입니다.</li><li>내 땅을 누르고, 밝아진 옆 땅을 누릅니다.</li><li>장수를 고르고 ‘출진’ 또는 ‘이동’을 누릅니다. 한 달에 한 번 행동합니다.</li><li>먼저 일기토를 합니다. 가위바위보에 지면 상대 무력에 따라 체력이 줄고, 0이 되면 잡힙니다.</li><li>병력 전투는 질 때마다 1만씩 줄어듭니다. 비기면 성벽 때문에 공격측이 1만 줄어듭니다(최대 3회).</li><li>책사(제갈량, 곽가, 주유 등)가 있으면 전투마다 한 번 화계나 수공을 쓸 수 있습니다.</li><li>빈 땅을 차지하면 인재를 만나고, 내 땅에서도 가끔 나타납니다.</li><li>다른 세력의 땅을 모두 없애면 승리합니다.</li></ol>`;
+const HELP=`<h2>게임 방법</h2><ol><li>★ 표시가 내 땅이고, 👑는 군주가 머무는 수도입니다.</li><li>내 땅을 누르고, 밝아진 옆 땅을 누릅니다.</li><li>장수를 고르고 ‘출진’ 또는 ‘이동’을 누릅니다. 한 달에 한 번 행동합니다.</li><li>먼저 일기토를 합니다. 무력이 크게 앞서면 비김을 우위로 돌리거나 상대의 승을 회심으로 뒤집고, 피해도 무력 차에 따라 커집니다. 체력이 0이 되면 잡힙니다.</li><li>병력 전투는 이긴 쪽이 상대 선봉 장수의 병력을 크게 깎습니다(병력·선봉 무력이 우세할수록 더 크게). 비기면 양쪽 병력이 함께 줄고 성벽이 1씩 무너집니다(최대 3회).</li><li>전투 중에는 <b>1× · 2× · 4× · 즉시</b> 속도를 골라 자동 전투를 돌릴 수 있습니다.</li><li>책사(제갈량, 곽가, 주유 등)가 있으면 전투마다 한 번 화계나 수공을 쓸 수 있습니다.</li><li>빈 땅을 차지하면 인재를 만나고, 내 땅에서도 가끔 나타납니다.</li><li>다른 세력의 땅을 모두 없애면 승리합니다.</li><li>매 턴 자동 저장되며, 첫 화면의 <b>▶ 이어하기</b> 버튼으로 저장된 판을 이어서 할 수 있습니다.</li></ol>`;
 const HELP_KEY='gababo_help_off_v1';
 const helpOff=()=>{try{return localStorage.getItem(HELP_KEY)==='1'}catch(e){return false}};
 function help(back){
@@ -429,14 +436,17 @@ function clip(i){let P=LAND;const a=C[i];C.forEach(b=>{if(b==a)return;const f=p=
 C.forEach((a,i)=>{const P=clip(i);C.forEach((b,j)=>{if(i==j)return;const on=P.filter(p=>Math.abs((p[0]-(a.x+b.x)/2)*(b.x-a.x)+(p[1]-(a.y+b.y)/2)*(b.y-a.y))<.01);if(on.some(p=>on.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])>5))){if(!near[i].includes(j))near[i].push(j);if(!near[j].includes(i))near[j].push(i)}})});
 const shape=C.map((c,i)=>clip(i).flatMap((p,k,P)=>{const q=P[(k+1)%P.length],flip=p[0]>q[0],[u,v]=flip?[q,p]:[p,q],m=[.25,.5,.75].map(t=>{const d=rnd(u[0]+v[1]*t,u[1]+v[0]+t)*3.5;return[u[0]+(v[0]-u[0])*t+d,u[1]+(v[1]-u[1])*t-d]});return[p,...(flip?m.reverse():m)]}).join(' '));
 function start(){
-  stopAuto();prisonerQueue=[];prisonerShowing=false;afterPrisoners=null;closePrisonerModal();me=fight=sel=scene=null;queue=[];found=[];asking=false;hired=new Set();F={'-':['공백','#b9b39a']};G=[];own=C.map(()=>'-');turn=1;logs=[];$('log').innerHTML='';draw();
+  stopAuto();autoResumeAfterPrisoner=false;prisonerQueue=[];prisonerShowing=false;afterPrisoners=null;closePrisonerModal();me=fight=sel=scene=null;queue=[];found=[];asking=false;hired=new Set();F={'-':['공백','#b9b39a']};G=[];own=C.map(()=>'-');turn=1;logs=[];$('log').innerHTML='';draw();
   const gWrap=document.createElement('div');gWrap.className='scene-grid';
   SC.forEach((x,i)=>gWrap.append(btn(`${i+1}. ${x[0]} (${x[1]}년)`,()=>load(i))));
   const fWrap=document.createElement('div');fWrap.className='scene-foot';fWrap.append(btn('📖 게임 방법',()=>help(start)));
   const nWrap=document.createElement('div');nWrap.className='net-entry-row';
   const netBtn=btn('⚔️ 네트워크 대전 (1:1 온라인)',()=>{if(window.NetMulti)window.NetMulti.open()});
   netBtn.id='title-net-btn';netBtn.className='net-entry-btn';nWrap.append(netBtn);
-  panel('<b>시나리오를 고르세요</b>',gWrap,fWrap,nWrap);
+  const sv=readSave();
+  if(sv){const cb=btn(`▶ 이어하기 (${saveSummary(sv)})`,continueGame);cb.className='continue-title-btn';cb.id='title-continue-btn';panel('<b>시나리오를 고르세요</b>',cb,gWrap,fWrap,nWrap);}
+  else panel('<b>시나리오를 고르세요</b>',gWrap,fWrap,nWrap);
+  syncIntroContinue();
 }
 const factionCities=f=>own.filter(o=>o===f).length;
 const territoryBonus=f=>Math.min(6,Math.max(0,factionCities(f)-1)); // 성 2개부터 추가 1개당 장수 최대 병력 +1만 (최대 +6만)
@@ -497,6 +507,7 @@ function info(i){
 function idle(){
   sel=fight=null;draw();
   panel(`<div class="info-line"><b>★ 내 땅:</b> ${C.filter((c,i)=>own[i]==me).map(c=>c.n).join(', ')}</div><div class="sub-muted">내 땅을 눌러 출진하거나 이동하세요.</div>`,btn('게임 방법',()=>help(idle)),btn('이번 달 쉬기',enemy));
+  saveGame();
 }
 function tap(i){
   if(!me||fight||asking||queue?.length)return;
@@ -516,7 +527,7 @@ function choose(){
     btn(mine?'이동':'출진',()=>{const A=[...pickd];if(mine){A.forEach(g=>g.c=target);say(`${A.length}명 ${C[target].n} 이동`);return enemy()}offerAttack(A,sel,target)},!pickd.size),btn('취소',idle));
 }
 function battle(A,from,c,attacking){
-  A.sort((a,b)=>b.m-a.m);
+  A.sort((a,b)=>b.m-a.m);autoResumeAfterPrisoner=false;
   const D=ready(c);
   fight={A,D,from,c,attacking,atkF:A[0]?.f,defF:D[0]?.f,oldOwner:own[c],wall:3,duel:null,used:false,duelUsed:false,aiNextHand:null,revived:false,capLostFactions:new Set(),initCapOwner:(own[c]!=='-'&&G.some(g=>g.f===own[c]&&g.lord&&g.c===c))?own[c]:null,snapA:A.map(g=>({g,t:g.t})),snapD:D.map(g=>({g,t:g.t}))};
   if(!fight.D.length)return finish();
@@ -664,6 +675,7 @@ function captureGeneral(g,byF,city){
   if(byF===me){
     G=G.filter(x=>x!==g);
     prisonerQueue.push({g,oldF,byF,city,origC,wasLord});
+    autoResumeAfterPrisoner=!!(fight&&autoBattle&&!over1());
     stopAuto();
     if(!prisonerShowing){prisonerShowing=true;setTimeout(openPrisonerModal,0);}
     return;
@@ -711,7 +723,7 @@ function resolvePrisoner(action){
     prisonerShowing=false;closePrisonerModal();
     ensureLords();
     const cb=afterPrisoners;afterPrisoners=null;
-    if(cb)setTimeout(cb,0);
+    if(cb){autoResumeAfterPrisoner=false;setTimeout(cb,0);}else resumeAutoAfterPrisoner();
   }
 }
 function retreatZeroTroop(g,fieldCity,isDefender){
@@ -780,29 +792,55 @@ function offerAttack(A,from,c){
     btn('🏳️ 퇴각',()=>attackRetreat(c,from),!info.ok),
     btn('취소',()=>{pickd=new Set();choose();}));
 }
-function resolve(r){ // r: 1 공격측 승, 2 수비측 승, 0 비김
-  const x=fight,{A,D,duel:u}=x;
+const armyPow=side=>{const t=Math.max(1,sum(side)),cmd=side[0]?side[0].m:50;return t*(0.55+cmd/110)};
+function battleEdge(r,powA,powD,scale=1){ // 무력·병력 차 보정: 비김→강자 우위 판정, 약자의 승→강자 회심으로 뒤집기
+  const df=Math.abs(powA-powD)/Math.max(1,powA+powD)*scale,strongA=powA>=powD;
+  if(r===0){
+    const p=Math.min(0.85,Math.max(0,(df-0.03)*4));
+    if(Math.random()<p)return {r:strongA?1:2,adj:'우위'};
+    return {r:0,adj:null};
+  }
+  const weakWon=(r===1&&!strongA)||(r===2&&strongA);
+  if(weakWon){
+    const p=Math.min(0.5,Math.max(0,(df-0.05)*1.7));
+    if(Math.random()<p)return {r:strongA?1:2,adj:'회심'};
+  }
+  return {r,adj:null};
+}
+function resolve(r){ // r: 1 공격측 승, 2 수비측 승, 0 비김 (보정 후 최종 결과는 x.lastP·x.lastAdj)
+  const x=fight,{A,D,duel:u}=x;x.lastP=undefined;x.lastAdj=null;
   if(u){
-    const hit=(w,l)=>x.hit=Math.round((6+Math.random()*12)*(w.m/l.m)**2)||1;
-    if(r==1)u.hd=Math.max(0,u.hd-hit(u.a,u.d));
-    if(r==2)u.ha=Math.max(0,u.ha-hit(u.d,u.a));
+    const j=battleEdge(r,u.a.m,u.d.m);r=j.r;x.lastP=r;x.lastAdj=j.adj;
+    const hit=(w,l)=>Math.round((6+Math.random()*12)*(w.m/Math.max(1,l.m))**2.5+(w.m>l.m?(w.m-l.m)*0.12:0))||1;
+    if(r==1){x.hit=hit(u.a,u.d);u.hd=Math.max(0,u.hd-x.hit);}
+    else if(r==2){x.hit=hit(u.d,u.a);u.ha=Math.max(0,u.ha-x.hit);}
+    else{const chip=Math.max(1,Math.round(Math.min(u.a.m,u.d.m)*0.03));x.hit=chip;u.hd=Math.max(0,u.hd-chip);u.ha=Math.max(0,u.ha-chip);}
     if(u.hd<=0){
       const gInfo=grow(u.a,u.d);
       D.splice(D.indexOf(u.d),1);captureGeneral(u.d,u.a.f,x.from);
-      x.duelEnd={winner:u.a,loser:u.d,won:x.attacking,grow:gInfo};
+      x.duelEnd={winner:u.a,loser:u.d,won:x.attacking,grow:gInfo,adj:j.adj};
       x.duel=null;
     }else if(u.ha<=0){
       const gInfo=grow(u.d,u.a);
       A.splice(A.indexOf(u.a),1);captureGeneral(u.a,u.d.f,x.c);
-      x.duelEnd={winner:u.d,loser:u.a,won:!x.attacking,grow:gInfo};
+      x.duelEnd={winner:u.d,loser:u.a,won:!x.attacking,grow:gInfo,adj:j.adj};
       x.duel=null;
     }
     return;
   }
   const a=A[0],d=D[0];
-  if(r==1)d.t--;
-  if(r==2)a.t--;
-  if(r==0&&x.wall){a.t--;x.wall--}
+  const powA=armyPow(A),powD=armyPow(D);
+  const j=battleEdge(r,powA,powD,1.4);r=j.r;x.lastP=r;x.lastAdj=j.adj;
+  if(r==1){
+    const adv=Math.max(-0.4,Math.min(0.5,(powA-powD)/(powA+powD)));
+    x.hit=Math.max(1,Math.round(d.t*0.46*(1+adv*1.5)));d.t-=x.hit;
+  }else if(r==2){
+    const adv=Math.max(-0.4,Math.min(0.5,(powD-powA)/(powA+powD)));
+    x.hit=Math.max(1,Math.round(a.t*0.46*(1+adv*1.5)));a.t-=x.hit;
+  }else{ // 비김: 성벽과 무관하게 양측 교착 소모 → 장기화 방지
+    const chip=Math.max(1,Math.round(Math.min(a.t,d.t)*0.12));
+    x.hit=chip;a.t-=chip;d.t-=chip;if(x.wall)x.wall--;
+  }
   wipe();
 }
 function grow(w,l){
@@ -830,16 +868,54 @@ function hpBarClass(pct,isFoe){
   if(isFoe)return pct<=30?'foe-low':pct<=60?'foe-mid':'foe-high';
   return pct<=30?'low':pct<=60?'mid':'high';
 }
-let autoBattle=false,autoTimer=null;
+const BATTLE_SPEED_KEY='gababo_battle_speed_v1';
+const BATTLE_SPEEDS=[{k:'1',label:'1×',ms:440},{k:'2',label:'2×',ms:220},{k:'4',label:'4×',ms:110},{k:'i',label:'⚡즉시',ms:0}];
+let battleSpeed=(()=>{try{const v=localStorage.getItem(BATTLE_SPEED_KEY);return BATTLE_SPEEDS.some(s=>s.k===v)?v:'2';}catch(e){return '2';}})();
+let autoBattle=false,autoTimer=null,instantBusy=false,autoResumeAfterPrisoner=false;
+function speedMs(){const s=BATTLE_SPEEDS.find(x=>x.k===battleSpeed);return s?s.ms:220;}
+function speedLabel(){const s=BATTLE_SPEEDS.find(x=>x.k===battleSpeed);return s?s.label:'2×';}
+function setBattleSpeed(k){if(!BATTLE_SPEEDS.some(s=>s.k===k))return;battleSpeed=k;try{localStorage.setItem(BATTLE_SPEED_KEY,k);}catch(e){}}
 function stopAuto(){autoBattle=false;if(autoTimer){clearTimeout(autoTimer);autoTimer=null;}}
+function autoInstantFinish(){
+  if(instantBusy)return;instantBusy=true;
+  try{
+    let guard=0;
+    while(autoBattle&&fight&&(fight.duelEnd||!over1())&&guard++<800){
+      const pEl=$('panel');
+      if(fight.duelEnd){
+        const go=[...pEl.querySelectorAll('button')].find(b=>/병력 전투 시작|전투 결과 확인/.test(b.textContent));
+        if(!go)break;go.click();continue;
+      }
+      const btns=pEl.querySelectorAll('.rps button');
+      if(btns.length!==3)break;
+      btns[Math.floor(Math.random()*3)].click();
+    }
+  }finally{instantBusy=false;}
+}
+function resumeAutoAfterPrisoner(){
+  if(!autoResumeAfterPrisoner)return;
+  autoResumeAfterPrisoner=false;
+  if(!fight)return;
+  autoBattle=true;
+  if(fight.duelEnd){
+    if(battleSpeed==='i'){
+      const go=[...$('panel').querySelectorAll('button')].find(b=>/병력 전투 시작|전투 결과 확인/.test(b.textContent));
+      if(go){go.click();return;}
+    }
+    show('자동 전투 재개');
+    return;
+  }
+  if(!over1())show('자동 전투 재개');else autoBattle=false;
+}
 function scheduleAuto(){
   if(autoTimer){clearTimeout(autoTimer);autoTimer=null;}
-  if(!autoBattle||!fight||over1())return;
+  if(!autoBattle||!fight||over1()||instantBusy)return;
+  if(battleSpeed==='i'){autoInstantFinish();return;}
   autoTimer=setTimeout(()=>{
     if(!autoBattle||!fight||over1())return;
     const btns=$('panel').querySelectorAll('.rps button');
     if(btns.length===3){btns[Math.floor(Math.random()*3)].click();}
-  },hasPass()?280:680);
+  },speedMs());
 }
 const DUEL_SKILLS={
   '여포':'무쌍난무','관우':'청룡참','장비':'장판파 일갈','조운':'칠진칠출','마초':'서량 돌격',
@@ -853,7 +929,6 @@ function show(msg){
   const{A,D,duel:u,attacking,c,from,wall,lastFx,duelEnd}=fight;draw();
   const wallIcons=wall>0?'🧱'.repeat(wall):'붕괴';
   if(duelEnd){
-    stopAuto();
     const gHtml=duelEnd.grow?`<div class="grow-pill">📈 ${duelEnd.grow.name} 무력 +${duelEnd.grow.delta}! (${duelEnd.grow.before} → ${duelEnd.grow.after})</div>`:'';
     const nextReady=!over1();
     const capStage=`<div class="battle-stage hero" style="border-color:${duelEnd.won?'#ffd23f':'#ff6b57'};box-shadow:0 0 22px ${duelEnd.won?'rgba(255,210,63,.45)':'rgba(255,80,60,.45)'}"><img src="./capture.jpg" alt="장수 포획" style="animation:duel-cam-pan 6s ease-in-out infinite alternate"/><div class="battle-stage-shade"><span>⛓️ ${duelEnd.loser.n} 포획!</span><span>${duelEnd.winner.n} 승</span></div></div>`;
@@ -873,6 +948,7 @@ function show(msg){
     goBtn.style.color='#1a1204';
     goBtn.style.border='2px solid #fff0b3';
     panel(`<div class="panel-head"><span class="panel-title">⛓️ ${C[c].n} 일기토 결판</span><span class="wall-badge">성벽 ${wallIcons}</span></div>${capStage}${capBanner}`,goBtn);
+    if(autoBattle&&battleSpeed!=='i'){if(autoTimer)clearTimeout(autoTimer);autoTimer=setTimeout(()=>{if(autoBattle&&fight&&fight.duelEnd)goBtn.click();},Math.max(200,speedMs()));}
     return;
   }
   const a=u?u.a:A[0],d=u?u.d:D[0];
@@ -895,8 +971,8 @@ function show(msg){
       ${reserve}
     </div>`;
   };
-  const allyDmg=lastFx&&lastFx.p==2?lastFx.dmg:0;
-  const foeDmg=lastFx&&(lastFx.p==1||(lastFx.p==0&&!u&&lastFx.wallHit))?lastFx.dmg:0;
+  const allyDmg=lastFx?(lastFx.p==2||(lastFx.p==0&&lastFx.dmg)?lastFx.dmg:0):0;
+  const foeDmg=lastFx?(lastFx.p==1||(lastFx.p==0&&lastFx.dmg)?lastFx.dmg:0):0;
   const head=`<div class="panel-head"><span class="panel-title">⚔️ ${C[c].n} ${u?'일기토':attacking?'공격전':'방어전'}</span><span class="wall-badge">성벽 ${wallIcons}</span></div>`;
   const hitCls=lastFx?({1:' hit-win',2:' hit-lose',0:' hit-draw'}[lastFx.p]||''):'';
   const stageParticles=u
@@ -905,10 +981,12 @@ function show(msg){
   const armyImg=u
     ? `<div class="battle-stage hero${hitCls}"><img src="./hero-duel.jpg" alt="일기토"/><div class="fx-particles">${stageParticles}</div><div class="fx-slash"></div><div class="battle-stage-shade"><span>⚔️ 일기토 · ${me_.n} VS ${foe.n}</span><span>무력 ${me_.m} : ${foe.m}</span></div></div>`
     : `<div class="battle-stage army${hitCls}"><img src="./army-battle.jpg" alt="병력 전투"/><div class="fx-particles">${stageParticles}</div><div class="fx-slash"></div><div class="battle-stage-shade"><span>🛡️ ${C[c].n} 병력 전투</span><span>${attacking?'공격군 돌격':'수비군 항전'}</span></div></div>`;
-  const arena=armyImg+`<div class="duel-arena">${card(me_,false,allyState,allyDmg)}<div class="vs-col">VS</div>${card(foe,true,foeState,u?foeDmg:(lastFx&&lastFx.p==1?lastFx.dmg:0))}</div>`;
+  const arena=armyImg+`<div class="duel-arena">${card(me_,false,allyState,allyDmg)}<div class="vs-col">VS</div>${card(foe,true,foeState,foeDmg)}</div>`;
   let clash='';
   if(lastFx){
-    const label=lastFx.p==1?`승리!${lastFx.dmg?` -${lastFx.dmg}`:''}`:lastFx.p==2?`패배!${lastFx.dmg?` -${lastFx.dmg}`:''}`:(!u&&lastFx.wallHit?'비김 · 성벽 -1만':'비김!');
+    const adjTxt=lastFx.adj?(lastFx.p==1?` ${lastFx.adj}!`:` 적 ${lastFx.adj}!`):'';
+    const tieTxt=`비김! 양측 -${lastFx.dmg||1}${lastFx.wallHit?' · 성벽 -1':''}`;
+    const label=lastFx.p==1?`승리!${lastFx.dmg?` -${lastFx.dmg}`:''}${adjTxt}`:lastFx.p==2?`패배!${lastFx.dmg?` -${lastFx.dmg}`:''}${adjTxt}`:tieTxt;
     clash=`<div class="clash-bar"><span class="clash-hand">${lastFx.myH}</span><span class="clash-badge ${resCls}">${label}</span><span class="clash-hand">${lastFx.foeH}</span></div>`;
   }else{
     clash=`<div class="clash-bar"><span class="clash-badge info">${msg}</span></div>`;
@@ -917,12 +995,14 @@ function show(msg){
   hands.forEach((h,i)=>{const b=btn(h,(ev)=>{if(ev&&ev.isTrusted&&autoBattle){stopAuto();}
     const j=(fight.aiNextHand!==null&&fight.aiNextHand!==undefined)?fight.aiNextHand:(Math.random()*3|0);
     fight.aiNextHand=null;
-    const p=(i-j+3)%3,r=p&&!attacking?3-p:p;
+    let p=(i-j+3)%3;const r0=p&&!attacking?3-p:p;
     const wasDuel=!!fight.duel,wallBefore=fight.wall;
-    fight.hit=0;const f0=fight;resolve(r);
-    const dmg=wasDuel?(f0.hit||0):(p==1||p==2?1:(p==0&&attacking&&wallBefore>0?1:0));
-    f0.lastFx={myH:h,foeH:hands[j],p,dmg,wallHit:p==0&&wallBefore>0};
-    const m=`나 ${h} 적 ${hands[j]}: ${p==1?'승리':p==2?'패배':'비김'}${f0.hit?`, 피해 ${f0.hit}`:''}`;
+    fight.hit=0;const f0=fight;resolve(r0);
+    // 무력·병력 우위 보정이 반영된 최종 결과(lastP)로 승패 연출
+    const ap=(f0.lastP===undefined?r0:f0.lastP);p=attacking?ap:(ap?3-ap:0);
+    const dmg=f0.hit||0;
+    f0.lastFx={myH:h,foeH:hands[j],p,dmg,adj:f0.lastAdj||null,wallHit:p==0&&!wasDuel&&wallBefore>0};
+    const m=`나 ${h} 적 ${hands[j]}: ${p==1?'승리':p==2?'패배':'비김'}${f0.lastAdj?` (${f0.lastAdj}!)`:''}${dmg?`, 피해 ${dmg}`:''}`;
     (over1()&&!f0.duelEnd)?(stopAuto(),say(m),finish()):show(m);
   });b.setAttribute('aria-label',['가위','바위','보'][i]);box.append(b)});
   const wise=(attacking?A:D).filter(g=>WIT[g.n]).sort((p,q)=>WIT[q.n]-WIT[p.n])[0];
@@ -934,15 +1014,22 @@ function show(msg){
     })
   ]):[];
   const autoBar=document.createElement('div');autoBar.className='auto-bar';
-  const speedMs=hasPass()?280:680;
-  const autoBtn=btn(autoBattle?'✋ 수동 전투로 전환':(hasPass()?'🤖 2배속 자동 전투':'🤖 자동 전투'),()=>{
+  const autoBtn=btn(autoBattle?'✋ 수동 전투로 전환':`🤖 자동 전투 (${speedLabel()})`,()=>{
     autoBattle=!autoBattle;
     if(autoBattle){scheduleAuto();}else{stopAuto();}
     show(msg);
   });
   autoBtn.className='auto-btn'+(autoBattle?' on':'');
   autoBar.append(autoBtn);
-  if(autoBattle){const hSpan=document.createElement('span');hSpan.className='auto-hint';hSpan.textContent=hasPass()?'2배속 진행 중 · 터치 시 수동':'화면 터치 시 수동 전환';autoBar.append(hSpan);}
+  const spBar=document.createElement('div');spBar.className='speed-bar';spBar.setAttribute('role','group');spBar.setAttribute('aria-label','자동 전투 속도');
+  BATTLE_SPEEDS.forEach(s=>{
+    const sb=btn(s.label,()=>{setBattleSpeed(s.k);if(s.k==='i'&&!autoBattle)autoBattle=true;show(msg);},false);
+    sb.type='button';sb.className='speed-btn'+(battleSpeed===s.k?' on':'');
+    sb.title=s.k==='i'?'현재 전투를 즉시 결착까지 자동 진행':`자동 전투 ${s.label} 속도`;
+    spBar.append(sb);
+  });
+  autoBar.append(spBar);
+  if(autoBattle){const hSpan=document.createElement('span');hSpan.className='auto-hint';hSpan.textContent=`${speedLabel()} 자동 진행 중 · 터치 시 수동`;autoBar.append(hSpan);}
   // Monetization bar: 천리안 두루마리 · 전투 스킵
   const monBar=document.createElement('div');monBar.className='mon-bar';
   const oracleBtn=btn(fight.aiNextHand!==null?`🔮 다음 수 공개됨`:`🔮 천리안 (${inv.oracle})`,()=>{
@@ -1001,7 +1088,7 @@ function show(msg){
   const hintHtml=fight.aiNextHand!==null?`<div class="hint-banner">🔮 천리안 예언: 상대의 다음 수는 <b>${hands[fight.aiNextHand]} ${["가위","바위","보"][fight.aiNextHand]}</b>입니다!</div>`:'';
   const rInfo=retreatOptions(c,me);
   const retreatHtml=rInfo.ok?`<div class="sub-muted retreat-note">🏳️ 퇴각 가능 — ${josaRo((attacking?C[from].n:C[rInfo.dest].n)+(!attacking&&rInfo.empty?'(빈 땅 점령)':''))} 이동</div>`:`<div class="retreat-note">${RETREAT_BLOCK_MSG}</div>`;
-  panel(`${head}${armyImg}${hintHtml}<div class="duel-arena">${card(me_,false,allyState,allyDmg)}<div class="vs-col">VS</div>${card(foe,true,foeState,u?foeDmg:(lastFx&&lastFx.p==1?lastFx.dmg:0))}</div>${clash}${retreatHtml}`,box,...skillBtns,autoBar,monBar,...plans,
+  panel(`${head}${armyImg}${hintHtml}<div class="duel-arena">${card(me_,false,allyState,allyDmg)}<div class="vs-col">VS</div>${card(foe,true,foeState,foeDmg)}</div>${clash}${retreatHtml}`,box,...skillBtns,autoBar,monBar,...plans,
     btn('🏳️ 퇴각',doBattleRetreat,!rInfo.ok));
   if(autoBattle){
     const pEl=$('panel');
@@ -1340,6 +1427,7 @@ function end(){
   const n=own.filter(o=>o==me).length;
   if(n&&own.some(o=>o!=me&&o!='-'))return false;
   queue=[];draw();
+  clearSave();
   if(n){
     panel(`<b>👑 천하통일! 승리했습니다.</b><br>`,btn('엔딩 크레딧 보기',()=>showEnding(false)),btn('다시 하기',start));
     showEnding(false);
@@ -1347,6 +1435,58 @@ function end(){
     panel(`<b>모든 성을 잃었습니다.</b><br>`,btn('다시 하기',start));
   }
   return true;
+}
+// === v2-18: 자동 저장 + 첫 화면 이어하기 ===
+const SAVE_KEY='gababo_samgukji_save_v1';
+function saveGame(){
+  try{
+    if(!me||!scene||!own||!G||!G.length)return;
+    const k=SC.indexOf(scene);if(k<0)return;
+    if(!own.some(o=>o===me))return;
+    const data={v:1,ts:Date.now(),k,me,turn,F,own:own.slice(),G:G.map(g=>({n:g.n,m:g.m,c:g.c,f:g.f,t:g.t,max:g.max,lord:!!g.lord})),found:[...found],hired:[...hired],logs:logs.slice(0,8)};
+    localStorage.setItem(SAVE_KEY,JSON.stringify(data));
+  }catch(e){}
+}
+function readSave(){
+  try{
+    const raw=localStorage.getItem(SAVE_KEY);if(!raw)return null;
+    const o=JSON.parse(raw);
+    if(!o||o.v!==1||!o.me||!Array.isArray(o.own)||!Array.isArray(o.G)||!o.G.length)return null;
+    if(!SC[o.k]||!o.own.some(x=>x===o.me))return null;
+    return o;
+  }catch(e){return null;}
+}
+function saveSummary(o){
+  const cities=o.own.filter(x=>x===o.me).length;
+  return `${o.me} · ${o.turn}턴 · ${cities}성`;
+}
+function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}}
+function continueGame(){
+  const o=readSave();
+  if(!o){start();return;}
+  try{
+    stopAuto();prisonerQueue=[];prisonerShowing=false;afterPrisoners=null;closePrisonerModal();
+    scene=SC[o.k];
+    F=Object.assign({'-':['공백','#b9b39a']},o.F||{});
+    own=o.own.slice();
+    G=o.G.map(g=>({n:g.n,m:g.m,c:g.c,f:g.f,t:g.t,max:g.max,lord:!!g.lord}));
+    own.forEach(f=>{if(f!=='-'&&!F[f])F[f]=[f,(typeof COL!=='undefined'&&COL[f])||'#7a8a94'];});
+    G.forEach(g=>{if(g.f&&g.f!=='-'&&!F[g.f])F[g.f]=[g.f,(typeof COL!=='undefined'&&COL[g.f])||'#7a8a94'];});
+    me=o.me;turn=o.turn;found=(o.found||[]).slice();hired=new Set(o.hired||[]);logs=(o.logs||[]).slice();
+    queue=[];sel=null;target=null;pickd=new Set();fight=null;asking=false;
+    if(typeof closeIntro==='function')closeIntro();
+    draw();
+  }catch(e){start();return;}
+  say(`▶ 저장된 게임을 이어합니다 — ${me} · ${turn}턴`);
+  idle();
+}
+function syncIntroContinue(){
+  const acts=document.querySelector('#intro-overlay .intro-actions');if(!acts)return;
+  let b=document.getElementById('intro-continue');
+  const sv=readSave();
+  if(!sv){if(b)b.remove();return;}
+  if(!b){b=document.createElement('button');b.type='button';b.id='intro-continue';b.className='start-btn continue-btn';b.onclick=()=>continueGame();acts.prepend(b);}
+  b.textContent=`▶ 이어하기 (${saveSummary(sv)})`;
 }
 start();
 let armed;
@@ -1360,7 +1500,7 @@ $('prisoner-execute').onclick=()=>resolvePrisoner('execute');
 $('reset').onclick=()=>{
   const b=$('reset');clearTimeout(armed);
   if(b.textContent=='처음부터'){b.textContent='한 번 더 누르면 처음부터';armed=setTimeout(()=>b.textContent='처음부터',3000);return}
-  b.textContent='처음부터';start();
+  b.textContent='처음부터';clearSave();start();
 };
 
 // --- v1 BGM & Opening Intro Engine ---
@@ -1453,6 +1593,7 @@ function closeIntro(){
   unlockBgm(fight ? 'battle' : (me ? 'map' : 'title'));
 }
 $('intro-start').onclick = closeIntro;
+syncIntroContinue();
 introSoundBtn.onclick = (e) => {
   e.stopPropagation();
   if(introVid.muted){
@@ -1484,6 +1625,7 @@ function restartIntroTitle(){
   introShade.style.animation = '';
 }
 $('intro-replay').onclick = () => {
+  syncIntroContinue();
   bgmAudio.pause();
   introUserMuted = false;
   introOv.classList.remove('hide');
@@ -1507,7 +1649,7 @@ function saveInv(){ localStorage.setItem(INV_KEY, JSON.stringify(inv)); renderIn
 function renderInvBar(){
   const el = $('inv-bar'); if (!el) return;
   el.innerHTML =
-    `<span class="inv-pill ${hasPass()?'pass':''}">${hasPass()?'👑 쾌적 패스 ON (광고제거·2배속)':'📺 무료판 (광고/상점)'}</span>` +
+    `<span class="inv-pill ${hasPass()?'pass':''}">${hasPass()?'👑 쾌적 패스 ON (광고제거·즉시스킵)':'📺 무료판 (광고/상점)'}</span>` +
     `<span class="inv-pill">🔮 천리안 ${inv.oracle}</span>` +
     `<span class="inv-pill">🛡️ 부활권 ${inv.revive}</span>` +
     `<span class="inv-pill">🔥 100% 책략 ${inv.strat}</span>`;
@@ -1552,7 +1694,7 @@ function watchRewardedAd(label, onReward){
   StoreBridge.showRewardedAd(label, onReward);
 }
 const SHOP_CATALOG = [
-  { id:'pass_noads', featured:true, title:'👑 광고 제거 + 쾌적 패스', desc:'영구 광고 제거 · 전투 즉시 스킵 · 2배속 자동 전투 해금 (1회 구매)', price:'₩3,900', owned:()=>hasPass(), grant:()=>{ inv.pass=true; } },
+  { id:'pass_noads', featured:true, title:'👑 광고 제거 + 쾌적 패스', desc:'영구 광고 제거 · 전투 즉시 스킵 무광고 (1회 구매 · 자동 전투 속도 1×/2×/4×/즉시는 누구나 무료)', price:'₩3,900', owned:()=>hasPass(), grant:()=>{ inv.pass=true; } },
   { id:'oracle_5', title:'🔮 천리안 두루마리 5장', desc:'상대가 다음 턴에 낼 가위·바위·보 패를 미리 투시합니다', price:'₩1,100', grant:()=>{ inv.oracle+=5; } },
   { id:'revive_3', title:'🛡️ 승리 부활권 3장', desc:'패배 직전 전투를 처음 병력으로 1회 재도전합니다', price:'₩1,100', grant:()=>{ inv.revive+=3; } },
   { id:'strat_3', title:'🔥 천재일우 책략권 3장', desc:'화계·수공을 100% 확정 성공으로 발동합니다', price:'₩1,100', grant:()=>{ inv.strat+=3; } }
