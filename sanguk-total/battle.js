@@ -6,9 +6,15 @@
 window.ST_BATTLE = (function () {
   'use strict';
   const D = window.ST_DATA;
-  const W = 1280, H = 720;
+  // v1.2: 세로(Portrait) 전장 대응 — 베이스 좌표계는 “아군이 작은 x → 적군이 큰 x”인 장축(x)×단축(y=720).
+  //   가로: W=1280, H=720 그대로 화면에 매핑 / 세로: W=1560, H=720 베이스를 90° 회전해 720×1560 세로 화면을 꽉 채운다.
+  const H = 720;
+  let W = 1280;
+  let ORIENT = 'landscape'; // 'landscape' | 'portrait'
+  const US = 1.85;            // v1.2 유닛 스프라이트/이펙트 확대 배율 (기존 1.0 → 1.85배)
+  const FSC = 1.7;            // 진형 간격·부대 크기 확대 배율
   const B = {
-    canvas: null, ctx: null, dpr: 1, view: { scale: 1, ox: 0, oy: 0, cw: 0, ch: 0 },
+    canvas: null, ctx: null, dpr: 1, view: { scale: 1, ox: 0, oy: 0, cw: 0, ch: 0, orient: 'landscape', worldW: 1280, worldH: 720 },
     phase: 'idle', // idle | intro | fight | duel | over
     t: 0, timeLeft: 100, speed: 1, paused: false, auto: false,
     squads: [], byId: {}, selected: null, hoverEnemy: null,
@@ -18,11 +24,11 @@ window.ST_BATTLE = (function () {
     cfg: null, onEnd: null, ended: false,
     logList: [], sfxT: 0, hudT: 0, cardRefs: {},
     mouse: { x: 0, y: 0 },
-    gen: 0
+    gen: 0, curSeed: 20261230
   };
   const TYPES = D.TYPES, COUNTER = D.CMD_COUNTER;
-  const BASE_SPEED = { I: 52, S: 50, C: 88, A: 46 };
-  const RADIUS = { I: 25, S: 25, C: 29, A: 23 };
+  const BASE_SPEED = { I: 58, S: 56, C: 96, A: 52 };
+  const RADIUS = { I: 33, S: 33, C: 38, A: 30 };
   const SOLDIERS = { I: 16, S: 16, C: 8, A: 11 };
   const RANGE = { I: 999, S: 999, C: 999, A: 200 };
   const FM_NAME = { hakik: '학익진', bangwon: '방원진', bongsi: '봉시진', volley: '일제사격' };
@@ -34,11 +40,16 @@ window.ST_BATTLE = (function () {
   function angLerp(a, b, t) { return a + angDiff(b, a) * clamp(t, 0, 1); }
 
   // ------------------------------------------------------------
-  // terrain zones (logical)
+  // terrain zones (logical base coords)
   // ------------------------------------------------------------
-  const HILLS = [{ x: 1010, y: 170, rx: 200, ry: 122 }, { x: 215, y: 588, rx: 185, ry: 100 }];
-  const FORESTS = [{ x: 398, y: 126, rx: 132, ry: 70 }, { x: 858, y: 572, rx: 142, ry: 78 }];
-  const RIVER = { cx: 608, slope: 0.16, half: 36 };
+  let HILLS = [], FORESTS = [], RIVER = { cx: 608, slope: 0.16, half: 36 };
+  function setupZones() {
+    const k = W / 1280;
+    HILLS = [{ x: 1010 * k, y: 170, rx: 200, ry: 122 }, { x: 215 * k, y: 588, rx: 185, ry: 100 }];
+    FORESTS = [{ x: 398 * k, y: 126, rx: 132, ry: 70 }, { x: 858 * k, y: 572, rx: 142, ry: 78 }];
+    RIVER = { cx: 608 * k, slope: 0.16, half: 36 };
+  }
+  setupZones();
   function riverX(y) { return RIVER.cx + (y - 360) * RIVER.slope; }
   function inHill(x, y) { return HILLS.some((h) => ((x - h.x) / h.rx) ** 2 + ((y - h.y) / h.ry) ** 2 < 1); }
   function inForest(x, y) { return FORESTS.some((f) => ((x - f.x) / f.rx) ** 2 + ((y - f.y) / f.ry) ** 2 < 1); }
@@ -67,7 +78,8 @@ window.ST_BATTLE = (function () {
     } else { // volley (archer line)
       for (let i = 0; i < n; i++) a.push({ x: (i - (n - 1) / 2) * 7.6, y: (i % 2) * 11 - 5 });
     }
-    return a;
+    // v1.2: 진형·부대 간격 확대
+    return a.map((p) => ({ x: p.x * FSC, y: p.y * FSC }));
   }
 
   // ------------------------------------------------------------
@@ -116,7 +128,7 @@ window.ST_BATTLE = (function () {
       B.hoverEnemy = null;
       if (B.phase === 'fight') {
         for (const s of B.squads) {
-          if (s.side === 'enemy' && !s.routed && Math.hypot(s.x - p.x, s.y - p.y) < 46) { B.hoverEnemy = s.id; break; }
+          if (s.side === 'enemy' && !s.routed && Math.hypot(s.x - p.x, s.y - p.y) < 66) { B.hoverEnemy = s.id; break; }
         }
       }
     });
@@ -126,7 +138,7 @@ window.ST_BATTLE = (function () {
       let clicked = null;
       for (const s of B.squads) {
         if (s.routed) continue;
-        if (Math.hypot(s.x - p.x, s.y - p.y) < 48) { clicked = s; break; }
+        if (Math.hypot(s.x - p.x, s.y - p.y) < 66) { clicked = s; break; }
       }
       if (clicked) {
         if (clicked.side === 'ally') { selectSquad(clicked.id); window.ST_AUDIO && ST_AUDIO.sfx('click'); }
@@ -174,19 +186,50 @@ window.ST_BATTLE = (function () {
     const r = c.getBoundingClientRect(); const cw = Math.max(200, r.width), ch = Math.max(200, r.height);
     B.dpr = Math.min(2, window.devicePixelRatio || 1);
     c.width = Math.round(cw * B.dpr); c.height = Math.round(ch * B.dpr);
-    const scale = Math.min(cw / W, ch / H);
-    B.view = { scale, ox: (cw - W * scale) / 2, oy: (ch - H * scale) / 2, cw, ch };
+    // v1.2: 화면이 세로면 세로 전장(회전 매핑)으로 전환
+    const want = (ch > cw * 1.15) ? 'portrait' : 'landscape';
+    if (want !== ORIENT) setOrientation(want);
+    const worldW = ORIENT === 'portrait' ? H : W, worldH = ORIENT === 'portrait' ? W : H;
+    const scale = Math.min(cw / worldW, ch / worldH);
+    B.view = { scale, ox: (cw - worldW * scale) / 2, oy: (ch - worldH * scale) / 2, cw, ch, orient: ORIENT, worldW, worldH };
+  }
+  function setOrientation(o) {
+    const prev = ORIENT;
+    ORIENT = o; W = o === 'portrait' ? 1560 : 1280;
+    setupZones();
+    if (B.cfg) {
+      // 진행 중 방향이 바뀌면 부대를 새 베이스 좌표로 비례 이동
+      if (prev !== o) {
+        const kx = W / (prev === 'portrait' ? 1560 : 1280);
+        for (const sq of B.squads) { sq.x = clamp(sq.x * kx, 44, W - 44); }
+      }
+      buildTerrain(B.curSeed);
+    }
+  }
+  function syncOrientationFromCanvas() {
+    const r = B.canvas.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return;
+    const want = (r.height > r.width * 1.15) ? 'portrait' : 'landscape';
+    if (want !== ORIENT) { ORIENT = want; W = want === 'portrait' ? 1560 : 1280; setupZones(); }
+  }
+  // 베이스 좌표 → 캔버스 내 CSS 픽셀 좌표
+  function baseToScreen(bx, by) {
+    const v = B.view;
+    if (ORIENT === 'portrait') return { x: v.ox + by * v.scale, y: v.oy + (W - bx) * v.scale };
+    return { x: v.ox + bx * v.scale, y: v.oy + by * v.scale };
   }
   function evToLogical(ev) {
     const r = B.canvas.getBoundingClientRect();
     const cx = (ev.clientX != null ? ev.clientX : ev.touches[0].clientX) - r.left;
     const cy = (ev.clientY != null ? ev.clientY : ev.touches[0].clientY) - r.top;
-    return { x: (cx - B.view.ox) / B.view.scale, y: (cy - B.view.oy) / B.view.scale };
+    const v = B.view;
+    if (ORIENT === 'portrait') return { x: W - (cy - v.oy) / v.scale, y: (cx - v.ox) / v.scale };
+    return { x: (cx - v.ox) / v.scale, y: (cy - v.oy) / v.scale };
   }
   function squadClientPos(id) {
     const s = B.byId[id]; if (!s) return null;
     const r = B.canvas.getBoundingClientRect();
-    return { x: r.left + B.view.ox + s.x * B.view.scale, y: r.top + B.view.oy + s.y * B.view.scale };
+    const p = baseToScreen(s.x, s.y);
+    return { x: r.left + p.x, y: r.top + p.y };
   }
 
   // ------------------------------------------------------------
@@ -195,7 +238,11 @@ window.ST_BATTLE = (function () {
   function start(config, onEnd) {
     B.gen++;
     B.cfg = config; B.onEnd = onEnd; B.ended = false;
+    // v1.2: 전투 시작 전에 현재 화면 방향을 먼저 반영 (세로면 세로 전장)
+    syncOrientationFromCanvas();
+    resize();
     const seed = config.seed || 20261230;
+    B.curSeed = seed;
     B.rnd = mulberry(seed);
     B.t = 0; B.timeLeft = config.timeLimit || 100; B.speed = 1; B.paused = false; B.auto = false;
     B.squads = []; B.byId = {}; B.selected = null; B.hoverEnemy = null;
@@ -208,15 +255,17 @@ window.ST_BATTLE = (function () {
       return ws.map((w) => Math.round(total * w / sw));
     };
     const allyMenArr = splitMen(config.ally.units, config.ally.men), enemyMenArr = splitMen(config.enemy.units, config.enemy.men);
+    // 세로 전장에서는 하단 UI(카드/명령)에 가리지 않는 위치에서 출전
+    const edge = ORIENT === 'portrait' ? 334 : 214;
     config.ally.units.forEach((u, i) => {
       const sq = makeSquad('ally', u, i, allyMenArr[i], config.ally.faction);
-      sq.x = 214 + (i % 2) * 26; sq.y = allyY[i];
+      sq.x = edge + (i % 2) * 26; sq.y = allyY[i];
       applyFormation(sq, sq.formation, true);
       B.squads.push(sq); B.byId[sq.id] = sq;
     });
     config.enemy.units.forEach((u, i) => {
       const sq = makeSquad('enemy', u, i, enemyMenArr[i], config.enemy.faction);
-      sq.x = 1062 - (i % 2) * 26; sq.y = enemyY[i];
+      sq.x = W - edge - 4 - (i % 2) * 26; sq.y = enemyY[i];
       applyFormation(sq, sq.formation, true);
       B.squads.push(sq); B.byId[sq.id] = sq;
     });
@@ -239,8 +288,8 @@ window.ST_BATTLE = (function () {
   }
   function spreadY(n) {
     if (n <= 1) return [360];
-    const top = 360 - (n - 1) * 62, out = [];
-    for (let i = 0; i < n; i++) out.push(clamp(top + i * 124, 110, 610));
+    const top = 360 - (n - 1) * 59, out = [];
+    for (let i = 0; i < n; i++) out.push(clamp(top + i * 118, 150, 590));
     return out;
   }
 
@@ -249,6 +298,7 @@ window.ST_BATTLE = (function () {
   // ------------------------------------------------------------
   function buildTerrain(seed) {
     const S = 1.5;
+    const K = W / 1280; // v1.2: 세로 전장(장축 1560)에서도 지형을 같은 규칙으로 확장
     const cv = document.createElement('canvas'); cv.width = W * S; cv.height = H * S;
     const c = cv.getContext('2d'); c.scale(S, S);
     const rnd = mulberry(seed ^ 0x9e3779b9);
@@ -257,7 +307,7 @@ window.ST_BATTLE = (function () {
     g.addColorStop(0, '#6d7440'); g.addColorStop(0.35, '#5f6b38'); g.addColorStop(0.7, '#566330'); g.addColorStop(1, '#3f4e28');
     c.fillStyle = g; c.fillRect(0, 0, W, H);
     // large warm/cool patches
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 110; i++) {
       const x = rnd() * W, y = rnd() * H, r = 60 + rnd() * 180;
       const warm = rnd() < 0.5;
       const pg = c.createRadialGradient(x, y, 0, x, y, r);
@@ -268,17 +318,17 @@ window.ST_BATTLE = (function () {
     // dirt road across center
     const road = (w, col, dash) => {
       c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = col; c.lineWidth = w; if (dash) c.setLineDash(dash);
-      c.beginPath(); c.moveTo(-20, 438); c.bezierCurveTo(300, 400, 500, 350, 660, 356); c.bezierCurveTo(830, 362, 1040, 325, 1300, 318); c.stroke(); c.restore();
+      c.beginPath(); c.moveTo(-20, 438); c.bezierCurveTo(300 * K, 400, 500 * K, 350, 660 * K, 356); c.bezierCurveTo(830 * K, 362, 1040 * K, 325, 1300 * K, 318); c.stroke(); c.restore();
     };
     road(86, 'rgba(60,46,28,0.55)'); road(68, 'rgba(112,86,54,0.95)'); road(46, 'rgba(138,110,74,0.95)'); road(4, 'rgba(70,52,32,0.6)', [18, 16]);
     // road ruts + speckles
-    for (let i = 0; i < 240; i++) {
-      const t = rnd(); const x = -20 + t * 1320; const y = 438 - Math.sin(t * Math.PI) * 82 + (rnd() - 0.5) * 52;
+    for (let i = 0; i < 280; i++) {
+      const t = rnd(); const x = -20 + t * (W + 40); const y = 438 - Math.sin(t * Math.PI) * 82 + (rnd() - 0.5) * 52;
       c.fillStyle = `rgba(${rnd() < 0.5 ? '40,30,18' : '190,160,110'},${0.12 + rnd() * 0.18})`;
       c.fillRect(x, y, 1.5 + rnd() * 3, 1 + rnd() * 2);
     }
     // grass blades
-    for (let i = 0; i < 4200; i++) {
+    for (let i = 0; i < 5200; i++) {
       const x = rnd() * W, y = rnd() * H;
       const shade = rnd();
       const col = shade < 0.35 ? 'rgba(120,140,66,0.5)' : (shade < 0.7 ? 'rgba(60,84,36,0.55)' : (shade < 0.9 ? 'rgba(146,140,70,0.42)' : 'rgba(40,56,26,0.5)'));
@@ -287,7 +337,7 @@ window.ST_BATTLE = (function () {
       c.beginPath(); c.moveTo(x, y); c.lineTo(x + lean, y - len); c.stroke();
     }
     // little wildflowers
-    for (let i = 0; i < 130; i++) {
+    for (let i = 0; i < 150; i++) {
       const x = rnd() * W, y = rnd() * H;
       c.fillStyle = rnd() < 0.6 ? 'rgba(240,220,120,0.65)' : 'rgba(235,235,230,0.6)';
       c.beginPath(); c.arc(x, y, 1.1 + rnd(), 0, 6.283); c.fill();
@@ -345,16 +395,16 @@ window.ST_BATTLE = (function () {
       trees.sort((a, b) => a.y - b.y).forEach((t) => drawBattleTree(c, t.x, t.y, t.s, rnd));
     });
     // camps
-    drawCamp(c, 58, 360, 1, '#2f9e6b', rnd, true);   // ally camp (color overwritten at runtime? keep neutral wood + flags generic)
-    drawCamp(c, 1224, 360, -1, '#a02a8a', rnd, false);
+    drawCamp(c, 58 * K, 360, 1, '#2f9e6b', rnd, true);   // ally camp (color overwritten at runtime? keep neutral wood + flags generic)
+    drawCamp(c, 1224 * K, 360, -1, '#a02a8a', rnd, false);
     // scattered debris & bushes
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 30; i++) {
       const x = rnd() * W, y = rnd() * H;
       if (Math.abs(x - riverX(y)) < 60) continue;
       drawBush(c, x, y, 7 + rnd() * 8, rnd);
     }
-    for (let i = 0; i < 8; i++) {
-      const x = 200 + rnd() * 880, y = 200 + rnd() * 420;
+    for (let i = 0; i < 9; i++) {
+      const x = 200 * K + rnd() * 880 * K, y = 200 + rnd() * 420;
       c.save(); c.translate(x, y); c.rotate(rnd() * 6.28);
       c.strokeStyle = 'rgba(60,42,24,0.75)'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, 0); c.lineTo(26, 0); c.stroke();
       c.fillStyle = 'rgba(180,185,190,0.8)'; c.beginPath(); c.moveTo(26, -2.5); c.lineTo(34, 0); c.lineTo(26, 2.5); c.fill();
@@ -365,7 +415,7 @@ window.ST_BATTLE = (function () {
     let sl = c.createRadialGradient(240, 60, 30, 240, 60, 900);
     sl.addColorStop(0, 'rgba(255,214,130,0.28)'); sl.addColorStop(0.45, 'rgba(255,190,100,0.07)'); sl.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = sl; c.fillRect(0, 0, W, H);
-    let vg = c.createRadialGradient(W / 2, H / 2, 260, W / 2, H / 2, 780);
+    let vg = c.createRadialGradient(W / 2, H / 2, 260, W / 2, H / 2, 780 * K);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(4,6,3,0.62)');
     c.fillStyle = vg; c.fillRect(0, 0, W, H);
     B.terrainCv = cv;
@@ -481,7 +531,7 @@ window.ST_BATTLE = (function () {
           const ang = Math.atan2(dy, dx) + offA;
           aimX = sq.x + Math.cos(ang) * d; aimY = sq.y + Math.sin(ang) * d;
           moving = true; speed = BASE_SPEED[sq.type] * fmod * (sq.formation === 'bongsi' ? 1.22 : 1);
-        } else if (isArcher && d < 70) {
+        } else if (isArcher && d < 92) {
           // archer kites back
           const dx = (sq.x - tgt.x) / (d || 1), dy = (sq.y - tgt.y) / (d || 1);
           aimX = clamp(sq.x + dx * 80, 40, W - 40); aimY = clamp(sq.y + dy * 80, 40, H - 40);
@@ -508,7 +558,7 @@ window.ST_BATTLE = (function () {
       for (const o of B.squads) {
         if (o === sq || o.side !== sq.side || o.routed) continue;
         const dx = sq.x - o.x, dy = sq.y - o.y; const d = Math.hypot(dx, dy);
-        if (d > 0 && d < 52) { const push = (52 - d) * 0.5 * dt * 6; sq.x += dx / d * push; sq.y += dy / d * push; }
+        if (d > 0 && d < 78) { const push = (78 - d) * 0.5 * dt * 6; sq.x += dx / d * push; sq.y += dy / d * push; }
       }
       // combat
       if (tgt && sq.order.type !== 'move') {
@@ -516,7 +566,7 @@ window.ST_BATTLE = (function () {
         const engage = RADIUS[sq.type] + RADIUS[tgt.type] + 14;
         if (sq.type === 'A') {
           sq.volleyTimer -= dt;
-          if (d <= RANGE.A * (sq.formation === 'volley' ? 1.25 : 1) && d > 46) {
+          if (d <= RANGE.A * (sq.formation === 'volley' ? 1.25 : 1) && d > 56) {
             sq.state = 'volley';
             if (sq.volleyTimer <= 0) { fireVolley(sq, tgt); sq.volleyTimer = sq.formation === 'volley' ? 1.55 : 2.45; }
           }
@@ -584,10 +634,10 @@ window.ST_BATTLE = (function () {
     tgt.lastHurt = B.t; tgt.hitFlash = 0.35;
     // knockback
     const a = Math.atan2(tgt.y - sq.y, tgt.x - sq.x);
-    tgt.x = clamp(tgt.x + Math.cos(a) * 14, 44, W - 44); tgt.y = clamp(tgt.y + Math.sin(a) * 14, 46, H - 46);
-    for (let i = 0; i < 10; i++) spawnDust(tgt.x + (B.rnd() - 0.5) * 50, tgt.y + (B.rnd() - 0.5) * 30, 1, '#cdb98d');
-    spawnRing(tgt.x, tgt.y, 50, sq.side === 'ally' ? '#ffe6a8' : '#ff9c86');
-    addFloat(tgt.x, tgt.y - 34, `돌격! -${Math.round(dmg)}`, sq.side === 'ally' ? 'gold' : 'bad');
+    tgt.x = clamp(tgt.x + Math.cos(a) * 20, 44, W - 44); tgt.y = clamp(tgt.y + Math.sin(a) * 20, 46, H - 46);
+    for (let i = 0; i < 12; i++) spawnDust(tgt.x + (B.rnd() - 0.5) * 70, tgt.y + (B.rnd() - 0.5) * 44, 1, '#cdb98d');
+    spawnRing(tgt.x, tgt.y, 72, sq.side === 'ally' ? '#ffe6a8' : '#ff9c86');
+    addFloat(tgt.x, tgt.y - 46, `돌격! -${Math.round(dmg)}`, sq.side === 'ally' ? 'gold' : 'bad');
     B.shake = Math.max(B.shake, 7);
     if (sq.side === 'ally') ST_AUDIO.sfx('horse'); else ST_AUDIO.sfx('horse', 0.6);
     pushLog(`${sq.name}의 돌격! ${tgt.name} 부대가 밀렸다`, sq.side === 'ally' ? 'good' : 'bad');
@@ -618,7 +668,7 @@ window.ST_BATTLE = (function () {
     // soldier attack anims
     sq.soldiers.forEach((s) => { if (s.alive && B.rnd() < 0.5) s.atk = 1; });
     // fx
-    const cx = (sq.x + tgt.x) / 2 + (B.rnd() - 0.5) * 30, cy = (sq.y + tgt.y) / 2 + (B.rnd() - 0.5) * 26;
+    const cx = (sq.x + tgt.x) / 2 + (B.rnd() - 0.5) * 42, cy = (sq.y + tgt.y) / 2 + (B.rnd() - 0.5) * 36;
     spawnSpark(cx, cy, flank > 1.2 ? 8 : 4, flank > 1.2 ? '#ffd27a' : '#ffe8b0');
     if (flank > 1.2 && B.t - (tgt._lastFlankLog || -99) > 2.4) { tgt._lastFlankLog = B.t; pushLog(`${sq.name}, ${tgt.name} 측면을 찌른다!`, sq.side === 'ally' ? 'good' : 'bad'); }
     if (B.sfxT <= 0) { ST_AUDIO.sfx('clash', 0.7); B.sfxT = 0.18; }
@@ -659,8 +709,8 @@ window.ST_BATTLE = (function () {
     const dmgBase = 4.4 * statM * cMult * vol * hgt;
     const shooters = sq.soldiers.filter((s) => s.alive).slice(0, n);
     shooters.forEach((s, i) => {
-      const tx = tgt.x + (B.rnd() - 0.5) * 46 + (tgt.x - sq.x) * 0.06, ty = tgt.y + (B.rnd() - 0.5) * 40 + (tgt.y - sq.y) * 0.06;
-      B.projectiles.push({ x0: s.x, y0: s.y - 10, x1: tx, y1: ty, t: 0, dur: 0.62 + B.rnd() * 0.2, h: 62 + B.rnd() * 46, dmg: dmgBase, owner: sq, targetId: tgt.id, ang: Math.atan2(ty - s.y, tx - s.x) });
+      const tx = tgt.x + (B.rnd() - 0.5) * 66 + (tgt.x - sq.x) * 0.06, ty = tgt.y + (B.rnd() - 0.5) * 58 + (tgt.y - sq.y) * 0.06;
+      B.projectiles.push({ x0: s.x, y0: s.y - 16, x1: tx, y1: ty, t: 0, dur: 0.62 + B.rnd() * 0.2, h: 62 + B.rnd() * 46, dmg: dmgBase, owner: sq, targetId: tgt.id, ang: Math.atan2(ty - s.y, tx - s.x) });
       s.atk = 1;
     });
     sq.volleyFlash = 0.5;
@@ -674,7 +724,7 @@ window.ST_BATTLE = (function () {
     sq.routed = true; sq.morale = 0; sq.state = 'rout'; sq.order = { type: 'none' };
     for (const s of sq.soldiers) { s.atk = 0; }
     pushLog(`${sq.name} 부대 패주! ${sq.isCommander ? '총대장이 무너졌다!' : ''}`, sq.side === 'ally' ? 'bad' : 'good');
-    addFloat(sq.x, sq.y - 40, '패주!', sq.side === 'ally' ? 'bad' : 'gold');
+    addFloat(sq.x, sq.y - 64, '패주!', sq.side === 'ally' ? 'bad' : 'gold');
     ST_AUDIO.sfx('horn', sq.side === 'ally' ? 0.9 : 0.7);
     ST_AUDIO.sfx('shout', 0.7);
     if (sq.isCommander) {
@@ -834,8 +884,8 @@ window.ST_BATTLE = (function () {
         for (const o of B.squads) if (o.side === 'enemy' && !o.routed) { o.morale = Math.max(0, o.morale - 22); }
         sel.morale = Math.min(100, sel.morale + 18);
         for (const o of B.squads) if (o.side === 'ally' && !o.routed) o.morale = Math.min(100, o.morale + 6);
-        spawnRing(cmd.x, cmd.y, 70, '#ffe6a8'); spawnRing(cmd.x, cmd.y, 110, '#ff9c6a');
-        addFloat(cmd.x, cmd.y - 36, '일기토 승리! 적군 사기 -22', 'gold');
+        spawnRing(cmd.x, cmd.y, 76, '#ffe6a8'); spawnRing(cmd.x, cmd.y, 124, '#ff9c6a');
+        addFloat(cmd.x, cmd.y - 46, '일기토 승리! 적군 사기 -22', 'gold');
         B.shake = 12;
         pushLog(`일기토! ${sel.name}, ${cmd.officer.name}을 꺾다! 적군 사기 폭락!`, 'good');
         if (cmd.morale <= 0) routSquad(cmd);
@@ -845,7 +895,7 @@ window.ST_BATTLE = (function () {
         sel.men = Math.max(1, sel.men * 0.65);
         sel.morale = Math.max(0, sel.morale - 32);
         for (const o of B.squads) if (o.side === 'ally' && !o.routed) o.morale = Math.max(0, o.morale - 10);
-        addFloat(sel.x, sel.y - 36, '일기토 패배...', 'bad');
+        addFloat(sel.x, sel.y - 46, '일기토 패배...', 'bad');
         B.shake = 10;
         pushLog(`일기토! ${sel.name}, ${cmd.officer.name}에게 밀렸다...`, 'bad');
         if (sel.morale <= 0) routSquad(sel);
@@ -940,7 +990,7 @@ window.ST_BATTLE = (function () {
   }
   function spawnDust(x, y, n, color) {
     for (let i = 0; i < n; i++) {
-      B.particles.push({ type: 'dust', x: x + (B.rnd() - 0.5) * 14, y: y + (B.rnd() - 0.5) * 8, vx: (B.rnd() - 0.5) * 26, vy: -10 - B.rnd() * 22, life: 0.5 + B.rnd() * 0.5, max: 1.0, r: 4 + B.rnd() * 6, color: color || '#c9b58a' });
+      B.particles.push({ type: 'dust', x: x + (B.rnd() - 0.5) * 20, y: y + (B.rnd() - 0.5) * 12, vx: (B.rnd() - 0.5) * 30, vy: -12 - B.rnd() * 26, life: 0.5 + B.rnd() * 0.5, max: 1.0, r: 6 + B.rnd() * 9, color: color || '#c9b58a' });
     }
     if (B.particles.length > 320) B.particles.splice(0, B.particles.length - 320);
   }
@@ -1043,6 +1093,12 @@ window.ST_BATTLE = (function () {
   // render
   // ------------------------------------------------------------
   let grainPattern = null;
+  // v1.2: 베이스 좌표 → 화면 변환 (세로 전장은 90° 회전 매핑으로 세로 화면을 꽉 채움)
+  function applyWorldTransform(c, shx, shy) {
+    const v = B.view; const k = B.dpr * v.scale;
+    if (ORIENT === 'portrait') c.setTransform(0, -k, k, 0, B.dpr * v.ox + (shx || 0), B.dpr * (v.oy + W * v.scale) + (shy || 0));
+    else c.setTransform(k, 0, 0, k, B.dpr * v.ox + (shx || 0), B.dpr * v.oy + (shy || 0));
+  }
   function render(now, dt) {
     const c = B.ctx; if (!c) return;
     const t = now / 1000;
@@ -1050,11 +1106,11 @@ window.ST_BATTLE = (function () {
     c.fillStyle = '#050604'; c.fillRect(0, 0, B.canvas.width, B.canvas.height);
     if (!B.cfg) return;
     const shx = B.shake > 0 ? (B.rnd() - 0.5) * B.shake : 0, shy = B.shake > 0 ? (B.rnd() - 0.5) * B.shake * 0.6 : 0;
-    c.setTransform(B.dpr * B.view.scale, 0, 0, B.dpr * B.view.scale, B.dpr * B.view.ox + shx, B.dpr * B.view.oy + shy);
+    applyWorldTransform(c, shx, shy);
     if (B.terrainCv) c.drawImage(B.terrainCv, 0, 0, W, H);
     // river shimmer
     c.save(); c.lineCap = 'round';
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 14; i++) {
       const y = ((i * 67 + t * 26) % H); const x = riverX(y) + Math.sin(y * 0.05 + t * 2) * 18;
       c.strokeStyle = `rgba(225,248,250,${0.16 + 0.1 * Math.sin(t * 3 + i)})`; c.lineWidth = 2;
       c.beginPath(); c.moveTo(x - 10, y); c.quadraticCurveTo(x, y - 3, x + 10, y); c.stroke();
@@ -1087,7 +1143,7 @@ window.ST_BATTLE = (function () {
     // stuck arrows
     for (const a of B.stuck) {
       const al = a.t > 4 ? Math.max(0, 1 - (a.t - 4)) : 1;
-      c.save(); c.translate(a.x, a.y); c.rotate(a.a + 0.5); c.globalAlpha = al * 0.85;
+      c.save(); c.translate(a.x, a.y); c.rotate(a.a + 0.5); c.scale(1.5, 1.5); c.globalAlpha = al * 0.85;
       c.strokeStyle = '#4a3520'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, 12); c.lineTo(0, -10); c.stroke();
       c.fillStyle = '#cfd6dc'; c.beginPath(); c.moveTo(-2, -10); c.lineTo(0, -16); c.lineTo(2, -10); c.closePath(); c.fill();
       c.strokeStyle = '#d8d0c0'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-2, 12); c.lineTo(0, 8); c.lineTo(2, 12); c.stroke();
@@ -1097,26 +1153,26 @@ window.ST_BATTLE = (function () {
     const sel = B.selected ? B.byId[B.selected] : null;
     if (sel && !sel.routed) {
       c.save();
-      c.strokeStyle = 'rgba(255,226,150,0.95)'; c.lineWidth = 2.5; c.setLineDash([8, 7]); c.lineDashOffset = -t * 26;
-      c.beginPath(); c.ellipse(sel.x, sel.y + 4, 44, 30, 0, 0, 6.283); c.stroke(); c.setLineDash([]);
+      c.strokeStyle = 'rgba(255,226,150,0.95)'; c.lineWidth = 3; c.setLineDash([10, 8]); c.lineDashOffset = -t * 26;
+      c.beginPath(); c.ellipse(sel.x, sel.y + 4, 68, 46, 0, 0, 6.283); c.stroke(); c.setLineDash([]);
       if (sel.order.type === 'move') {
-        c.strokeStyle = 'rgba(255,226,150,0.5)'; c.lineWidth = 1.6; c.setLineDash([4, 6]);
+        c.strokeStyle = 'rgba(255,226,150,0.5)'; c.lineWidth = 1.8; c.setLineDash([4, 6]);
         c.beginPath(); c.moveTo(sel.x, sel.y); c.lineTo(sel.order.x, sel.order.y); c.stroke(); c.setLineDash([]);
       } else if (sel.order.type === 'attack' && B.byId[sel.order.targetId] && !B.byId[sel.order.targetId].routed) {
         const tg = B.byId[sel.order.targetId];
-        c.strokeStyle = 'rgba(255,150,120,0.55)'; c.lineWidth = 1.8; c.setLineDash([6, 6]);
+        c.strokeStyle = 'rgba(255,150,120,0.55)'; c.lineWidth = 2.2; c.setLineDash([6, 6]);
         c.beginPath(); c.moveTo(sel.x, sel.y); c.lineTo(tg.x, tg.y); c.stroke(); c.setLineDash([]);
       }
       c.restore();
     }
     if (B.hoverEnemy && sel) {
       const tg = B.byId[B.hoverEnemy];
-      if (tg && !tg.routed) { c.save(); c.strokeStyle = 'rgba(255,120,90,0.9)'; c.lineWidth = 2; c.beginPath(); c.ellipse(tg.x, tg.y + 4, 44, 30, 0, 0, 6.283); c.stroke(); c.restore(); }
+      if (tg && !tg.routed) { c.save(); c.strokeStyle = 'rgba(255,120,90,0.9)'; c.lineWidth = 2.4; c.beginPath(); c.ellipse(tg.x, tg.y + 4, 68, 46, 0, 0, 6.283); c.stroke(); c.restore(); }
     }
     // rings
     for (const r of B.rings) {
       const p = r.t / r.life; const rad = lerp(r.r0, r.r1, p);
-      c.save(); c.globalAlpha = (1 - p) * 0.9; c.strokeStyle = r.color; c.lineWidth = 3 * (1 - p) + 1;
+      c.save(); c.globalAlpha = (1 - p) * 0.9; c.strokeStyle = r.color; c.lineWidth = 4 * (1 - p) + 1.5;
       c.beginPath(); c.ellipse(r.x, r.y, rad, rad * 0.68, 0, 0, 6.283); c.stroke(); c.restore();
     }
     // dead soldiers, then alive sorted by y
@@ -1137,7 +1193,7 @@ window.ST_BATTLE = (function () {
       const pr2 = clamp(pr + 0.03, 0, 1);
       const x2 = lerp(p.x0, p.x1, pr2), y2 = lerp(p.y0, p.y1, pr2) - Math.sin(Math.PI * pr2) * p.h;
       const a = Math.atan2(y2 - y, x2 - x);
-      c.save(); c.translate(x, y); c.rotate(a);
+      c.save(); c.translate(x, y); c.rotate(a); c.scale(1.5, 1.5);
       c.strokeStyle = 'rgba(235,225,200,0.75)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-13, 0); c.lineTo(6, 0); c.stroke();
       c.fillStyle = '#e8edf0'; c.beginPath(); c.moveTo(6, -1.8); c.lineTo(12, 0); c.lineTo(6, 1.8); c.closePath(); c.fill();
       c.restore();
@@ -1146,26 +1202,14 @@ window.ST_BATTLE = (function () {
     for (const p of B.particles) {
       const a = clamp(p.life / p.max, 0, 1);
       if (p.type === 'spark') {
-        c.save(); c.globalAlpha = a; c.strokeStyle = p.color; c.lineWidth = 1.8; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.03, p.y - p.vy * 0.03); c.stroke(); c.restore();
+        c.save(); c.globalAlpha = a; c.strokeStyle = p.color; c.lineWidth = 2.4; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x - p.vx * 0.03, p.y - p.vy * 0.03); c.stroke(); c.restore();
       } else if (p.type === 'dust') {
         const rg = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * (1.6 - a * 0.6));
         rg.addColorStop(0, hexA(p.color, 0.34 * a)); rg.addColorStop(1, hexA(p.color, 0));
         c.fillStyle = rg; c.beginPath(); c.arc(p.x, p.y, p.r * (1.6 - a * 0.6), 0, 6.283); c.fill();
       }
     }
-    // floats
-    for (const f of B.floats) {
-      const pr = f.t / 1.6; c.save(); c.globalAlpha = pr < 0.15 ? pr / 0.15 : Math.max(0, 1 - (pr - 0.6) / 0.4);
-      c.font = '900 17px "Noto Serif KR","Noto Serif CJK KR",serif'; c.textAlign = 'center';
-      c.lineWidth = 4; c.strokeStyle = 'rgba(10,8,5,0.85)'; c.strokeText(f.text, f.x, f.y - pr * 26);
-      c.fillStyle = f.kind === 'bad' ? '#ff9c86' : '#ffe6a0'; c.fillText(f.text, f.x, f.y - pr * 26); c.restore();
-    }
-    // squad labels
-    for (const sq of B.squads) {
-      if (sq.routed) continue;
-      drawSquadLabel(c, sq, t);
-    }
-    // film grain + vignette
+    // film grain + vignette (베이스 좌표)
     if (B.grainCv) {
       if (!grainPattern) grainPattern = c.createPattern(B.grainCv, 'repeat');
       c.save(); c.globalAlpha = 0.55; c.fillStyle = grainPattern; c.fillRect(0, 0, W, H); c.restore();
@@ -1173,43 +1217,84 @@ window.ST_BATTLE = (function () {
     const vg = c.createRadialGradient(W / 2, H / 2, 300, W / 2, H / 2, 800);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)');
     c.fillStyle = vg; c.fillRect(0, 0, W, H);
+    // ---- 화면 공간(css px, 회전 없음): 숫자·부대 라벨·일시정지 ----
+    c.setTransform(B.dpr, 0, 0, B.dpr, 0, 0);
+    for (const f of B.floats) {
+      const pr = f.t / 1.6; c.save(); c.globalAlpha = pr < 0.15 ? pr / 0.15 : Math.max(0, 1 - (pr - 0.6) / 0.4);
+      const sp = baseToScreen(f.x, f.y);
+      c.font = '900 24px "Noto Serif KR","Noto Serif CJK KR",serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.lineWidth = 5; c.strokeStyle = 'rgba(10,8,5,0.88)'; c.strokeText(f.text, sp.x, sp.y - 30 - pr * 38);
+      c.fillStyle = f.kind === 'bad' ? '#ff9c86' : '#ffe6a0'; c.fillText(f.text, sp.x, sp.y - 30 - pr * 38); c.restore();
+    }
+    // squad labels (근접 시 세로로 엇갈려 겹침 최소화)
+    const labPlaced = [];
+    const sqList = B.squads.filter((s) => !s.routed).map((sq) => ({ sq, r: squadLabelRect(sq) }));
+    sqList.sort((a, b) => a.r.y - b.r.y);
+    for (const it of sqList) {
+      const h = it.r.h, base = it.r.y; let chosen = null;
+      for (let k = 0; k < 9; k++) {
+        const off = k === 0 ? 0 : ((k % 2 === 1 ? -1 : 1) * Math.ceil(k / 2) * (h + 2));
+        const yy = clamp(base + off, it.r.minY, Math.max(it.r.minY, B.view.ch - h - 4));
+        const rr = { x: it.r.x, y: yy, w: it.r.w, h: h };
+        if (!labPlaced.some((p) => p.x < rr.x + rr.w && p.x + p.w > rr.x && p.y < rr.y + rr.h && p.y + p.h > rr.y)) { chosen = rr; break; }
+      }
+      if (!chosen) chosen = { x: it.r.x, y: clamp(base, it.r.minY, Math.max(it.r.minY, B.view.ch - h - 4)), w: it.r.w, h: h };
+      labPlaced.push(chosen);
+      paintSquadLabel(c, it.sq, Object.assign({}, it.r, chosen));
+    }
     // intro white flash fade
     if (B.phase === 'intro') {
       const a = 1 - clamp((performance.now() % 500) / 420, 0, 1);
-      c.fillStyle = `rgba(8,6,4,${a})`; c.fillRect(0, 0, W, H);
+      c.fillStyle = `rgba(8,6,4,${a})`; c.fillRect(0, 0, B.view.cw, B.view.ch);
     }
     if (B.paused && B.phase === 'fight') {
-      c.fillStyle = 'rgba(6,4,3,0.42)'; c.fillRect(0, 0, W, H);
-      c.fillStyle = '#ffe6a8'; c.font = '900 44px "Noto Serif KR",serif'; c.textAlign = 'center';
-      c.fillText('일시정지', W / 2, H / 2);
-      c.font = '600 16px "Noto Sans KR",sans-serif'; c.fillStyle = '#e0d3b6';
-      c.fillText('▶ 버튼을 누르면 전투가 계속됩니다', W / 2, H / 2 + 36);
+      c.fillStyle = 'rgba(6,4,3,0.42)'; c.fillRect(0, 0, B.view.cw, B.view.ch);
+      c.fillStyle = '#ffe6a8'; c.font = '900 40px "Noto Serif KR",serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText('일시정지', B.view.cw / 2, B.view.ch / 2 - 14);
+      c.font = '600 15px "Noto Sans KR",sans-serif'; c.fillStyle = '#e0d3b6';
+      c.fillText('▶ 버튼을 누르면 전투가 계속됩니다', B.view.cw / 2, B.view.ch / 2 + 28);
     }
   }
   function hexA(hex, a) { const h = hex.replace('#', ''); const n = parseInt(h, 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; }
 
-  function drawSquadLabel(c, sq, t) {
+  // v1.2: 부대 라벨 — 화면 공간(회전 없음)에 고정 크기로 그려 세로 전장에서도 또렷하게 + 근접 라벨 세로 분산 배치
+  function squadLabelRect(sq) {
+    const v = B.view;
+    const p = baseToScreen(sq.x, sq.y);
     const label = sq.name + (sq.isCommander ? ' ★' : '');
-    const w = 74, h = 20;
-    const x = sq.x - w / 2, y = sq.y - 58;
+    const ctx = B.ctx;
+    ctx.font = '800 15px "Noto Serif KR","Noto Serif CJK KR",serif';
+    const tw = ctx.measureText(label).width;
+    const w = Math.max(74, Math.ceil(tw + 32)), h = 32;
+    const minY = ORIENT === 'portrait' ? 84 : (v.cw <= 860 ? 44 : 54);
+    const x = clamp(Math.round(p.x - w / 2), 4, Math.max(4, v.cw - w - 4));
+    const y = clamp(Math.round(p.y - (36 * US * v.scale) - 8 - h), minY, Math.max(minY, v.ch - h - 4));
+    return { x, y, w, h, p, label, minY };
+  }
+  function paintSquadLabel(c, sq, r) {
+    const v = B.view;
+    const p = r.p, x = r.x, y = r.y, w = r.w, h = r.h;
     c.save();
-    c.fillStyle = 'rgba(10,8,5,0.78)'; SK_MAP_RR(c, x, y, w, h, 5); c.fill();
-    c.strokeStyle = sq.side === 'ally' ? hexA(sq.light, 0.8) : hexA(sq.light, 0.7); c.lineWidth = 1.2; SK_MAP_RR(c, x, y, w, h, 5); c.stroke();
-    c.fillStyle = '#f6ead0'; c.font = '800 11px "Noto Serif KR",serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(label, sq.x, y + 8);
+    c.fillStyle = 'rgba(10,8,5,0.84)'; SK_MAP_RR(c, x, y, w, h, 6); c.fill();
+    c.strokeStyle = sq.side === 'ally' ? hexA(sq.light, 0.9) : hexA(sq.light, 0.8); c.lineWidth = 1.5; SK_MAP_RR(c, x, y, w, h, 6); c.stroke();
+    c.fillStyle = '#f6ead0'; c.font = '800 15px "Noto Serif KR","Noto Serif CJK KR",serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(r.label, x + w / 2 + 5, y + 12);
     // morale mini bar
-    c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(x + 5, y + 15, w - 10, 3);
+    c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(x + 9, y + 23, w - 18, 4);
     c.fillStyle = sq.morale < 35 ? '#e0654c' : (sq.side === 'ally' ? '#8ee6bc' : '#f0b060');
-    c.fillRect(x + 5, y + 15, (w - 10) * clamp(sq.morale / 100, 0, 1), 3);
+    c.fillRect(x + 9, y + 23, (w - 18) * clamp(sq.morale / 100, 0, 1), 4);
     // type icon circle
-    c.fillStyle = sq.color; c.beginPath(); c.arc(x - 8, y + 10, 8, 0, 6.283); c.fill();
-    c.strokeStyle = 'rgba(255,240,210,0.6)'; c.lineWidth = 1; c.stroke();
-    c.fillStyle = '#fff'; c.font = '700 9px "Noto Sans KR",sans-serif'; c.fillText(TYPES[sq.type].short, x - 8, y + 10.5);
-    if (sq.formation === 'bangwon') { c.strokeStyle = 'rgba(160,200,255,0.7)'; c.lineWidth = 1.6; c.strokeRect(sq.x - 30, sq.y - 22, 60, 44); }
-    else if (sq.formation === 'hakik') { c.strokeStyle = 'rgba(255,210,130,0.6)'; c.lineWidth = 1.4; c.beginPath(); c.arc(sq.x, sq.y + 24, 30, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); }
-    else if (sq.formation === 'bongsi') { c.strokeStyle = 'rgba(255,160,120,0.65)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(sq.x - 16, sq.y - 4); c.lineTo(sq.x + 16, sq.y - 4); c.lineTo(sq.x, sq.y + 28); c.closePath(); c.stroke(); }
+    c.fillStyle = sq.color; c.beginPath(); c.arc(x + 4, y + h / 2, 12, 0, 6.283); c.fill();
+    c.strokeStyle = 'rgba(255,240,210,0.65)'; c.lineWidth = 1.2; c.stroke();
+    c.fillStyle = '#fff'; c.font = '700 12px "Noto Sans KR",sans-serif'; c.fillText(TYPES[sq.type].short, x + 4, y + h / 2 + 1);
+    // formation outline (screen space)
+    const fr = 34 * US * v.scale;
+    if (sq.formation === 'bangwon') { c.strokeStyle = 'rgba(160,200,255,0.75)'; c.lineWidth = 2; c.strokeRect(p.x - fr * 0.9, p.y - fr * 0.72, fr * 1.8, fr * 1.44); }
+    else if (sq.formation === 'hakik') { c.strokeStyle = 'rgba(255,210,130,0.65)'; c.lineWidth = 1.8; c.beginPath(); c.arc(p.x, p.y + fr * 0.4, fr, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); }
+    else if (sq.formation === 'bongsi') { c.strokeStyle = 'rgba(255,160,120,0.7)'; c.lineWidth = 2; c.beginPath(); c.moveTo(p.x - fr * 0.55, p.y - fr * 0.1); c.lineTo(p.x + fr * 0.55, p.y - fr * 0.1); c.lineTo(p.x, p.y + fr * 0.9); c.closePath(); c.stroke(); }
     c.restore();
   }
+  function drawSquadLabel(c, sq, t) { /* v1.2: render()에서 분산 배치 후 paintSquadLabel 호출 */ }
   function SK_MAP_RR(c, x, y, w, h, r) {
     c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
     c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h);
@@ -1219,7 +1304,7 @@ window.ST_BATTLE = (function () {
   // individual soldier painting (facing right in local space)
   function drawDead(c, s, sq, t) {
     const a = Math.max(0, 1 - s.deadT / 5);
-    c.save(); c.globalAlpha = a * 0.8; c.translate(s.x, s.y);
+    c.save(); c.globalAlpha = a * 0.8; c.translate(s.x, s.y); c.scale(US, US);
     c.fillStyle = 'rgba(20,14,10,0.55)'; c.beginPath(); c.ellipse(0, 2, 11, 4, 0, 0, 6.283); c.fill();
     c.rotate(s.phase % 6.28);
     c.fillStyle = sq.dark; c.beginPath(); c.ellipse(0, 0, 9, 3.6, 0, 0, 6.283); c.fill();
@@ -1234,7 +1319,7 @@ window.ST_BATTLE = (function () {
     const f = sq.facing;
     c.save();
     c.translate(s.x, s.y);
-    c.scale(1.16, 1.16);
+    c.scale(1.16 * US, 1.16 * US);
     // shadow
     c.fillStyle = 'rgba(0,0,0,0.34)'; c.beginPath(); c.ellipse(2.5, 3, type === 'C' ? 11 : 6.4, type === 'C' ? 3.8 : 2.4, 0, 0, 6.283); c.fill();
     c.rotate(f);
@@ -1366,11 +1451,21 @@ window.ST_BATTLE = (function () {
   return {
     init, start, resize, squadClientPos,
     selectSquad, setFormation, orderAttack, orderMove, setSpeed, togglePause, toggleAuto, tryDuel,
-    duelReady, B, W, H, FM_NAME,
+    duelReady, B, W, H, FM_NAME, US, get orient() { return ORIENT; }, get baseW() { return W; },
+    getLayout() {
+      const v = B.view;
+      const worldW = ORIENT === 'portrait' ? H : W, worldH = ORIENT === 'portrait' ? W : H;
+      return {
+        orient: ORIENT, baseW: W, baseH: H, worldW, worldH, scale: v.scale, ox: v.ox, oy: v.oy, cw: v.cw, ch: v.ch,
+        worldCssW: worldW * v.scale, worldCssH: worldH * v.scale,
+        hRatio: (worldH * v.scale) / v.ch, wRatio: (worldW * v.scale) / v.cw,
+        unitScale: US, baseSoldierH: 26 * 1.16 * US, spriteCssH: 26 * 1.16 * US * v.scale
+      };
+    },
     getState() {
       return {
         phase: B.phase, timeLeft: B.timeLeft, speed: B.speed, paused: B.paused, auto: B.auto, selected: B.selected,
-        duelCd: B.duelCd, allyMen: Math.round(allyMen()), enemyMen: Math.round(enemyMen()),
+        duelCd: B.duelCd, allyMen: Math.round(allyMen()), enemyMen: Math.round(enemyMen()), orient: ORIENT,
         squads: B.squads.map((s) => ({ id: s.id, side: s.side, name: s.name, type: s.type, men: Math.round(s.men), maxMen: s.maxMen, morale: Math.round(s.morale), routed: s.routed, eliminated: s.eliminated, formation: s.formation, isCommander: s.isCommander, x: Math.round(s.x), y: Math.round(s.y), aliveSoldiers: s.soldiers.filter((x) => x.alive).length }))
       };
     }

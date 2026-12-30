@@ -63,9 +63,13 @@
 
   // ---------- v1.1: 월간 행동력(AP) ----------
   const AP_EMPTY_MSG = "이달 행동력을 모두 썼어요. '다음 달'을 눌러 회복하세요.";
+  const AP_FORMULA_TXT = 'AP = min(8, max(3, 2 + ⌈보유 거점 / 2⌉))';
+  function calcMaxApN(c) {
+    return Math.min(8, Math.max(3, 2 + Math.ceil(c / 2)));
+  }
   function calcMaxAp(n) {
     const c = n == null ? myCities().length : n;
-    return Math.min(8, Math.max(3, 2 + Math.ceil(c / 2)));
+    return calcMaxApN(c);
   }
   function ensureAp() {
     if (!S) return;
@@ -88,8 +92,46 @@
     const el = document.createElement('div'); el.className = 'toast ' + (cls || ''); el.textContent = text;
     layer.appendChild(el);
     setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 3300);
-    while (layer.children.length > 4) layer.removeChild(layer.firstChild);
+    const maxToasts = window.innerWidth <= 860 ? 2 : 4;
+    while (layer.children.length > maxToasts) layer.removeChild(layer.firstChild);
   }
+
+  // ---------- v1.2: AP 부여 공식 안내 팝오버 ----------
+  function apNextStep() {
+    const n = myCities().length, cur = calcMaxAp(n);
+    if (cur >= 8) return { n: n, cur: cur, next: null, need: 0 };
+    let m = n + 1;
+    while (m <= 30 && calcMaxAp(m) <= cur) m++;
+    return { n: n, cur: cur, next: cur + 1, need: m - n };
+  }
+  function renderApPop() {
+    const pop = $('#ap-pop'); if (!pop) return;
+    const st = apNextStep();
+    const nextTxt = st.next
+      ? `현재 거점 <b>${st.n}곳</b> → 월 AP <b>${st.cur}점</b> <span style="color:#9fe6c4">(거점 ${st.need}곳 더 확보 시 +1 → 월 AP ${st.next}점!)</span>`
+      : `현재 거점 <b>${st.n}곳</b> → 월 AP <b>${st.cur}점</b> <span style="color:#9fe6c4">— 이미 최대 월 AP 8점!</span>`;
+    pop.innerHTML = `<button class="ap-pop-x" id="ap-pop-x">닫기 ✕</button>
+      <div class="ap-pop-h">⚡ 월간 행동력(AP) 부여 공식</div>
+      <div class="ap-formula">${AP_FORMULA_TXT}</div>
+      <div class="ap-now">${nextTxt}</div>
+      <div class="ap-tip">예: 거점 2곳 → AP 3 · 3곳 → AP 4 · 5곳 → AP 5 · 7곳 → AP 6 · 최대 8<br>AP는 매달 시작에 가득 회복되며, 개발·징병·등용·이동·교유·출진에 각각 ⚡1이 듭니다.</div>`;
+    const x = $('#ap-pop-x'); if (x) x.addEventListener('click', (e) => { e.stopPropagation(); closeApPop(); });
+  }
+  function positionApPop() {
+    const pop = $('#ap-pop'), wrap = $('#res-ap-wrap'); if (!pop || !wrap) return;
+    const r = wrap.getBoundingClientRect();
+    const w = pop.offsetWidth || 300, h = pop.offsetHeight || 150;
+    const left = clamp(r.left + r.width / 2 - w / 2, 8, Math.max(8, window.innerWidth - w - 8));
+    const top = Math.min(Math.round(r.bottom + 8), Math.max(8, window.innerHeight - h - 8));
+    pop.style.left = left + 'px'; pop.style.top = top + 'px';
+  }
+  function openApPop() {
+    const pop = $('#ap-pop'); if (!pop) return;
+    renderApPop(); pop.hidden = false; positionApPop();
+    sfx('click', 0.6);
+  }
+  function closeApPop() { const pop = $('#ap-pop'); if (pop) pop.hidden = true; }
+  function toggleApPop() { const pop = $('#ap-pop'); if (!pop) return; if (pop.hidden) openApPop(); else closeApPop(); }
   function floatNumAtClient(x, y, text, bad) {
     const layer = $('#toast-layer'); const wrap = $('#map-wrap'); if (!wrap) return;
     const r = wrap.getBoundingClientRect();
@@ -99,6 +141,7 @@
   }
   function showScreen(id) {
     $$('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
+    closeApPop();
     if (id === 'scr-game') { setTimeout(() => MAP.refresh(), 30); }
     if (id === 'scr-battle') { setTimeout(() => BATTLE.resize(), 30); }
   }
@@ -107,6 +150,7 @@
   // ---------- modal ----------
   let currentModalClosable = true;
   function openModal(opt) {
+    closeApPop();
     const layer = $('#modal-layer');
     currentModalClosable = opt.closable !== false;
     $('#modal-title').textContent = opt.title || '';
@@ -166,6 +210,20 @@
     $('#side-body').addEventListener('click', onSidebarClick);
     $('#modal-x').addEventListener('click', () => { if (currentModalClosable) { sfx('click', 0.6); closeModal(); } });
     $('#modal-layer').addEventListener('click', (e) => { if (e.target === $('#modal-layer') && currentModalClosable) closeModal(); });
+    // v1.2: AP 배지 → 부여 공식 팝오버
+    const apWrap = $('#res-ap-wrap');
+    if (apWrap) {
+      apWrap.setAttribute('role', 'button'); apWrap.setAttribute('tabindex', '0');
+      apWrap.addEventListener('click', (e) => { e.stopPropagation(); toggleApPop(); });
+      apWrap.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleApPop(); } });
+    }
+    document.addEventListener('click', (e) => {
+      const pop = $('#ap-pop'); if (!pop || pop.hidden) return;
+      if (e.target.closest && (e.target.closest('#ap-pop') || e.target.closest('#res-ap-wrap'))) return;
+      closeApPop();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeApPop(); });
+    window.addEventListener('resize', () => { const pop = $('#ap-pop'); if (pop && !pop.hidden) positionApPop(); });
     // battle buttons
     $('#b-speed').addEventListener('click', () => { BATTLE.setSpeed(); sfx('click', 0.6); });
     $('#b-pause').addEventListener('click', () => { BATTLE.togglePause(); sfx('click', 0.6); });
@@ -239,7 +297,7 @@
       hero: { level: 1, exp: 0, items: (RULER_ITEMS[heroId] || ['shuanggu']).slice(), equip: {} },
       cities: {}, officers: {}, rel: {},
       selectedCity: finfo.cities[0], tab: 'city',
-      flags: { eventQueue: ['petition'], usedEvents: [], lvbuLooted: false, tutorialTurns: 0 },
+      flags: { eventQueue: ['petition'], usedEvents: [], lastEventId: null, eventLast: {}, eventLog: [], lvbuLooted: false, tutorialTurns: 0 },
       seed: scenarioId === 's194' ? 20261230 : 20261231, rngCount: 0,
       stats: { battlesWon: 0, captured: 0, recruited: 0, prisoners: 0 },
       history: []
@@ -368,8 +426,15 @@
     $('#res-fame').textContent = fmt(S.fame);
     $('#tb-date').textContent = `${S.year}년 ${S.month}월`;
     $('#tb-season').textContent = seasonOf(S.month).icon;
-    // v1.1: AP 배지 + 다음 달 강조
-    S.maxAp = calcMaxAp();
+    // v1.1: AP 배지 + 다음 달 강조 · v1.2: 거점 증가 시 AP 성장 안내
+    const newMaxAp = calcMaxAp();
+    if (S.maxAp == null) { S.maxAp = newMaxAp; }
+    else if (newMaxAp > S.maxAp) {
+      const gain = newMaxAp - S.maxAp;
+      S.maxAp = newMaxAp;
+      S.ap = Math.min(newMaxAp, (S.ap == null ? newMaxAp : S.ap) + gain);
+      toast(`⚡ 거점이 늘어 월 행동력 +${gain} — AP ${S.ap}/${S.maxAp} (${AP_FORMULA_TXT})`, 'gold');
+    } else { S.maxAp = newMaxAp; }
     if (S.ap == null) S.ap = S.maxAp;
     if (S.ap > S.maxAp) S.ap = S.maxAp;
     if (S.ap < 0) S.ap = 0;
@@ -379,6 +444,7 @@
       apWrap.classList.toggle('low', S.ap > 0 && S.ap <= 1);
       apWrap.classList.toggle('empty', S.ap <= 0);
       apWrap.classList.toggle('bump', false);
+      apWrap.title = `월간 행동력(AP) — ${AP_FORMULA_TXT} · 눌러서 부여 공식 보기`;
     }
     const et = $('#btn-endturn');
     et.classList.toggle('ap-empty', S.ap <= 0);
@@ -433,7 +499,7 @@
       h += `<button class="act wide ${enemyAdj.length ? 'war' : ''}${apLockCls}" data-act="sortie" ${apOut ? 'data-ap-lock="1"' : ''} ${enemyAdj.length === 0 || cs.troops < 350 ? 'disabled' : ''}>
         <div><div class="a-name">⚔ 출진</div><div class="a-cost">${enemyAdj.length ? '인접 적: ' + enemyAdj.map((n) => n.c.name).join(' · ') + ' · ⚡1' : (cs.troops < 350 ? '병력 부족' : '인접한 적 거점 없음')}</div></div><span class="a-ico">🚩</span></button>`;
       h += `</div>`;
-      h += `<div class="city-foot">월 수입 예상 — 금화 +${fmt(calcIncome().gold)}, 군량 ${calcIncome().food >= 0 ? '+' : ''}${fmt(calcIncome().food)} · 한 달에 행동력 <b>⚡${S.maxAp}</b>점 — 개발·징병·등용·이동·교유·출진 각 ⚡1.</div>`;
+      h += `<div class="city-foot">월 수입 예상 — 금화 +${fmt(calcIncome().gold)}, 군량 ${calcIncome().food >= 0 ? '+' : ''}${fmt(calcIncome().food)} · 월 행동력 <b>⚡${S.maxAp}</b>점 — 공식 <b>${AP_FORMULA_TXT}</b> (현재 거점 ${myCityCount}곳) · 개발·징병·등용·이동·교유·출진 각 ⚡1.</div>`;
     } else {
       h += `<div class="guide-box">이곳은 <b>${fac.name}</b>의 거점. 아군 거점을 선택하면 내정과 출진을 펼칠 수 있습니다.<br>인접 거점: ${neighbors.map((n) => `${n.c.name}(${D.FACTIONS[n.cs.owner] ? D.FACTIONS[n.cs.owner].short : '?'})`).join(' · ')}</div>`;
     }
@@ -1243,15 +1309,36 @@
     sfx('drum2', 0.6);
     checkEnding();
   }
+  // v1.2: 같은 사건 중복 방지 — lastEventId + 사건별 쿨다운(4개월) + 오래 안 나온 사건 우선 순환
+  const EVENT_COOLDOWN = 4;
+  function markEvent(ev) {
+    const F = S.flags;
+    F.eventLast = F.eventLast || {}; F.eventLog = F.eventLog || []; F.usedEvents = F.usedEvents || [];
+    F.lastEventId = ev.id; F.eventLast[ev.id] = S.turn;
+    F.usedEvents.push(ev.id);
+    F.eventLog.push({ turn: S.turn, year: S.year, month: S.month, id: ev.id, title: ev.title });
+    if (F.eventLog.length > 80) F.eventLog.shift();
+  }
   function pickEvent() {
-    if (S.flags.eventQueue.length) {
-      const id = S.flags.eventQueue.shift();
+    const F = S.flags;
+    F.eventLast = F.eventLast || {}; F.eventLog = F.eventLog || []; F.usedEvents = F.usedEvents || []; F.eventQueue = F.eventQueue || [];
+    const cooling = (id) => (F.lastEventId === id) || (F.eventLast[id] != null && (S.turn - F.eventLast[id]) < EVENT_COOLDOWN);
+    while (F.eventQueue.length) {
+      const id = F.eventQueue.shift();
       const ev = D.EVENTS.find((e) => e.id === id);
-      if (ev) { S.flags.usedEvents.push(id); return ev; }
+      if (ev && !cooling(id)) { markEvent(ev); return ev; }
     }
-    if (srnd() < 0.5) {
-      const pool = D.EVENTS.filter((e) => !S.flags.usedEvents.slice(-4).includes(e.id));
-      if (pool.length) { const ev = pool[Math.floor(srnd() * pool.length)]; S.flags.usedEvents.push(ev.id); return ev; }
+    let pool = D.EVENTS.filter((e) => !cooling(e.id));
+    if (!pool.length) {
+      pool = D.EVENTS.filter((e) => e.id !== F.lastEventId)
+        .sort((a, b) => ((F.eventLast[a.id] == null ? -999 : F.eventLast[a.id]) - (F.eventLast[b.id] == null ? -999 : F.eventLast[b.id]))).slice(0, 3);
+    }
+    if (pool.length && srnd() < 0.62) {
+      // 오래 등장하지 않은 사건을 우선 후보로 → 골고루 순환
+      pool = pool.slice().sort((a, b) => ((F.eventLast[a.id] == null ? -999 : F.eventLast[a.id]) - (F.eventLast[b.id] == null ? -999 : F.eventLast[b.id])));
+      const cands = pool.slice(0, Math.max(3, Math.ceil(pool.length / 2)));
+      const ev = cands[Math.floor(srnd() * cands.length)];
+      markEvent(ev); return ev;
     }
     return null;
   }
@@ -1427,11 +1514,18 @@
     if (!S) return;
     try { localStorage.setItem(LS_KEY, JSON.stringify(S)); updateContinueBtn(); } catch (e) {}
   }
-  // v1.1: 구버전(v1.0 · 14거점) 세이브 마이그레이션
+  // v1.1: 구버전(v1.0 · 14거점) 세이브 마이그레이션 — v1.2에서도 v1.0/v1.1 저장 그대로 호환
   function migrateSave(st) {
     let changed = false;
     const sc = D.SCENARIOS[st.scenario] || D.SCENARIOS.s194;
     if (!st.cities) st.cities = {};
+    // v1.2: 사건 쿨다운/기록 필드 보충 (v1.0·v1.1 세이브)
+    if (!st.flags) st.flags = {};
+    if (!Array.isArray(st.flags.eventQueue)) st.flags.eventQueue = [];
+    if (!Array.isArray(st.flags.usedEvents)) st.flags.usedEvents = [];
+    if (!st.flags.eventLast || typeof st.flags.eventLast !== 'object') st.flags.eventLast = {};
+    if (!Array.isArray(st.flags.eventLog)) st.flags.eventLog = [];
+    if (st.flags.lastEventId === undefined) st.flags.lastEventId = null;
     // 1) 새로 늘어난 거점: 가장 가까운 기존 소유 거점의 세력을 그대로 물려받아 채운다
     D.CITIES.forEach((c) => {
       if (st.cities[c.id]) return;
@@ -1488,9 +1582,12 @@
       const migrated = migrateSave(st);
       S = st;
       if (!S.tab) S.tab = 'city';
+      // v1.2: 불러오기 직후 AP 최대치를 조용히 재계산 (성장 토스트 없음)
+      S.maxAp = calcMaxAp();
+      if (S.ap == null || S.ap > S.maxAp) S.ap = S.maxAp;
       ensureAp();
       enterGame(false);
-      toast(`기록을 불러왔다 — ${S.year}년 ${S.month}월` + (migrated ? ' (v1.0 → v1.1 자동 이전)' : ''), 'gold');
+      toast(`기록을 불러왔다 — ${S.year}년 ${S.month}월` + (migrated ? ' (구버전 → v1.2 자동 이전)' : ''), 'gold');
       if (migrated) setTimeout(() => toast('새 거점 16곳은 가장 가까운 세력에 편입되었다 · AP 완충', 'good'), 600);
       sfx('select');
     } catch (e) { toast('불러오기에 실패했다', 'bad'); }
@@ -1536,6 +1633,9 @@
     mapCityPos: (id) => MAP.cityClientPos(id),
     squadPos: (id) => BATTLE.squadClientPos(id),
     isModalOpen, closeModal, toast,
+    AP_FORMULA_TXT, calcMaxApN,
+    openApPop, closeApPop, isApPopOpen: () => { const p = $('#ap-pop'); return !!p && !p.hidden; },
+    eventLog: () => (S && S.flags && S.flags.eventLog) || [],
     get pendingBattle() { return pendingBattle; },
     get sortieDraft() { return sortieDraft; },
     get moveDraft() { return moveDraft; },

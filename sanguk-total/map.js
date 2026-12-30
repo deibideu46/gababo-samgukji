@@ -507,17 +507,49 @@ window.ST_MAP = (function () {
 
   // ------------------------------------------------------------
   // LABEL LAYOUT (screen space, constant size, collision-free)
+  // v1.2: 전체 보기에서도 30/30 전부 표시 — 자리가 없으면 축약 알약(색 점 + 이름)으로 폴백,
+  //       토스트·줌 버튼·AP 팝오버 등 DOM 오버레이도 장애물로 피한다.
   // ------------------------------------------------------------
   const FONT_NAME = '800 12px "Noto Serif KR","Noto Serif CJK KR",serif';
   const FONT_TROOP = '700 10px "Noto Sans KR","Noto Sans CJK KR",sans-serif';
+  const FONT_PILL = '800 10.5px "Noto Serif KR","Noto Serif CJK KR",serif';
   const PLATE_H = 34;
+  const PILL_H = 16;
+  let labelCache = { key: '', out: [] };
   function rectHit(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
   function circleRectHit(cx, cy, r, rect) {
     const nx = clamp(cx, rect.x, rect.x + rect.w), ny = clamp(cy, rect.y, rect.y + rect.h);
     return (cx - nx) * (cx - nx) + (cy - ny) * (cy - ny) < r * r;
   }
 
-  function layoutLabels(st) {
+  // DOM 오버레이(토스트·줌 버튼·지도 제목/팁·AP 팝오버)를 캔버스 좌표 장애물로 수집
+  function domObstacles() {
+    const out = [];
+    if (!canvas) return out;
+    const cr = canvas.getBoundingClientRect();
+    const sel = ['#toast-layer', '#map-zoom', '.map-title', '#map-tip', '#ap-pop'];
+    for (const s of sel) {
+      const el = document.querySelector(s);
+      if (!el || el.hidden) continue;
+      if (s === '#toast-layer' && !el.children.length) continue;
+      let cs; try { cs = getComputedStyle(el); } catch (e) { continue; }
+      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) continue;
+      const x = r.left - cr.left, y = r.top - cr.top;
+      if (x + r.width < 0 || y + r.height < 0 || x > cr.width || y > cr.height) continue;
+      out.push({ x: x - 3, y: y - 3, w: r.width + 6, h: r.height + 6 });
+    }
+    return out;
+  }
+  function labelDigest(st, domObs) {
+    let k = view.cw + '|' + Math.round(view.ch) + '|' + view.zoom.toFixed(3) + '|' + view.ox.toFixed(1) + '|' + view.oy.toFixed(1) + '|' + (st.selectedCity || '') + '|' + (hoverId || '') + '|';
+    for (const c of D.CITIES) { const cs = st.cities[c.id]; k += cs ? (cs.owner + ',' + Math.round(cs.troops / 100) + ',') : 'x,'; }
+    for (const o of domObs) k += Math.round(o.x) + ',' + Math.round(o.y) + ',' + Math.round(o.w) + ',' + Math.round(o.h) + ';';
+    return k;
+  }
+
+  function layoutLabels(st, domObs) {
     const cw = view.cw, ch = view.ch, sc = view.scale;
     const items = [];
     D.CITIES.forEach((c) => {
@@ -529,43 +561,72 @@ window.ST_MAP = (function () {
     });
     const pri = (it) => (it.c.id === st.selectedCity ? 0 : (it.c.id === hoverId ? 1 : (it.cs.owner === st.faction ? 2 : (it.cs.capital ? 3 : 4))));
     const order = items.slice().sort((a, b) => (pri(a) - pri(b)) || (a.sy - b.sy) || (a.sx - b.sx));
-    const obstacles = items.map((it) => ({ x: it.sx - it.rs - 3, y: it.sy - it.rs - 3, w: it.rs * 2 + 6, h: it.rs * 2 + 6 }));
+    const obstacles = items.map((it) => ({ x: it.sx - it.rs - 2, y: it.sy - it.rs - 2, w: it.rs * 2 + 4, h: it.rs * 2 + 4 }));
     const placed = [];
     const out = [];
+    const fits = (r, it) => {
+      if (r.x < 2 || r.y < 2 || r.x + r.w > cw - 2 || r.y + r.h > ch - 2) return false;
+      if (placed.some((p) => rectHit(p, r))) return false;
+      if (obstacles.some((o) => rectHit(o, r))) return false;
+      if (domObs.some((o) => rectHit(o, r))) return false;
+      if (items.some((o) => (o !== it) && circleRectHit(o.sx, o.sy, o.rs + 1.5, r))) return false;
+      if (circleRectHit(it.sx, it.sy, it.rs + 0.5, r)) return false;
+      return true;
+    };
+    const ringCands = (w, h, it, maxR) => {
+      const out2 = [];
+      const gap = it.rs + 3;
+      out2.push([it.sx - w / 2, it.sy + gap], [it.sx - w / 2, it.sy - gap - h],
+        [it.sx + gap, it.sy - h / 2], [it.sx - gap - w, it.sy - h / 2]);
+      const d = it.rs * 0.62 + 2;
+      out2.push([it.sx + d, it.sy + d], [it.sx - d - w, it.sy + d], [it.sx + d, it.sy - d - h], [it.sx - d - w, it.sy - d - h]);
+      for (let R = it.rs + 9; R <= maxR; R += 7) {
+        for (let k = 0; k < 16; k++) {
+          const a = (k / 16) * Math.PI * 2 + R * 0.05;
+          out2.push([it.sx + Math.cos(a) * R - w / 2, it.sy + Math.sin(a) * R * 0.85 - h / 2]);
+        }
+      }
+      return out2;
+    };
     for (const it of order) {
+      // 1) 기본 판(이름 + 병력 배지)
       ctx.font = FONT_NAME;
       const nw = ctx.measureText(it.c.name).width;
       const tr = Math.round(it.cs.troops / 100) * 100;
       const trTxt = '⚔ ' + tr.toLocaleString();
       ctx.font = FONT_TROOP;
       const tw = ctx.measureText(trTxt).width;
-      const w = Math.max(46, Math.ceil(Math.max(nw + 14, tw + 12)));
-      const h = PLATE_H;
-      const gap = it.rs + 4;
-      const cands = [
-        [it.sx - w / 2, it.sy + gap],
-        [it.sx - w / 2, it.sy - gap - h],
-        [it.sx + gap + 2, it.sy - h / 2],
-        [it.sx - gap - 2 - w, it.sy - h / 2],
-        [it.sx + it.rs * 0.55, it.sy + it.rs * 0.55 + 2],
-        [it.sx - it.rs * 0.55 - w, it.sy + it.rs * 0.55 + 2],
-        [it.sx + it.rs * 0.55, it.sy - it.rs * 0.55 - 2 - h],
-        [it.sx - it.rs * 0.55 - w, it.sy - it.rs * 0.55 - 2 - h]
-      ];
-      let rect = null;
-      for (const [x0, y0] of cands) {
-        const x = clamp(x0, 3, Math.max(3, cw - w - 3)), y = clamp(y0, 3, Math.max(3, ch - h - 3));
-        if (Math.abs(x - x0) > 30 || Math.abs(y - y0) > 30) continue;
-        const r = { x, y, w, h };
-        if (placed.some((p) => rectHit(p, r))) continue;
-        if (obstacles.some((o) => rectHit(o, r))) continue;
-        if (items.some((o) => (o !== it) && circleRectHit(o.sx, o.sy, o.rs + 2, r))) continue;
-        if (circleRectHit(it.sx, it.sy, it.rs + 1, r)) continue;
-        rect = r; break;
+      const fullW = Math.max(46, Math.ceil(Math.max(nw + 14, tw + 12))), fullH = PLATE_H;
+      let rect = null, compact = false;
+      for (const [x0, y0] of ringCands(fullW, fullH, it, it.rs + 34)) {
+        const r = { x: Math.round(x0), y: Math.round(y0), w: fullW, h: fullH };
+        if (fits(r, it)) { rect = r; break; }
       }
-      if (!rect) { out.push({ id: it.c.id, drawn: false, sx: it.sx, sy: it.sy, rs: it.rs, x: 0, y: 0, w: 0, h: 0, tr: tr, trTxt: trTxt, it }); continue; }
+      // 2) 축약 알약(세력 색 점 + 이름) — 좁은 화면·전체 보기용
+      ctx.font = FONT_PILL;
+      const pillW = Math.ceil(ctx.measureText(it.c.name).width + 19);
+      if (!rect) {
+        for (const [x0, y0] of ringCands(pillW, PILL_H, it, 110)) {
+          const r = { x: Math.round(x0), y: Math.round(y0), w: pillW, h: PILL_H };
+          if (fits(r, it)) { rect = r; compact = true; break; }
+        }
+      }
+      // 3) 최후 폴백: 화면 전체에서 가장 가까운 빈 자리 (격자 탐색)
+      if (!rect) {
+        let best = null, bd = 1e9;
+        for (let yy = 2; yy <= ch - PILL_H - 2; yy += 3) {
+          for (let xx = 2; xx <= cw - pillW - 2; xx += 3) {
+            const d = Math.hypot(xx + pillW / 2 - it.sx, yy + PILL_H / 2 - it.sy);
+            if (d >= bd) continue;
+            const r = { x: xx, y: yy, w: pillW, h: PILL_H };
+            if (fits(r, it)) { bd = d; best = r; }
+          }
+        }
+        if (best) { rect = best; compact = true; }
+      }
+      if (!rect) { out.push({ id: it.c.id, drawn: false, compact: false, sx: it.sx, sy: it.sy, rs: it.rs, x: 0, y: 0, w: 0, h: 0, tr: tr, trTxt: trTxt, it }); continue; }
       placed.push(rect);
-      out.push({ id: it.c.id, drawn: true, x: rect.x, y: rect.y, w: rect.w, h: rect.h, sx: it.sx, sy: it.sy, rs: it.rs, tr: tr, trTxt: trTxt, it });
+      out.push({ id: it.c.id, drawn: true, compact, x: rect.x, y: rect.y, w: rect.w, h: rect.h, sx: it.sx, sy: it.sy, rs: it.rs, tr: tr, trTxt: trTxt, it });
     }
     lastLabels = out;
     lastLayout = { cw, ch, zoom: view.zoom, scale: view.scale, ox: view.ox, oy: view.oy };
@@ -573,12 +634,40 @@ window.ST_MAP = (function () {
   }
 
   function drawLabelLayer(st, t) {
-    const labels = layoutLabels(st);
+    const domObs = domObstacles();
+    const key = labelDigest(st, domObs);
+    if (key !== labelCache.key) { labelCache.out = layoutLabels(st, domObs); labelCache.key = key; }
+    const labels = labelCache.out;
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+    // 멀리 배치된 축약 알약 — 거점으로 향하는 가는 지시선
+    for (const L of labels) {
+      if (!L.drawn) continue;
+      const nx = clamp(L.sx, L.x, L.x + L.w), ny = clamp(L.sy, L.y, L.y + L.h);
+      const dd = Math.hypot(nx - L.sx, ny - L.sy);
+      if (dd > L.rs + 7) {
+        const fac = D.FACTIONS[L.it.cs.owner];
+        ctx.save(); ctx.strokeStyle = hexA(fac ? fac.color : '#cccccc', 0.62); ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(L.sx + (nx - L.sx) / dd * L.rs, L.sy + (ny - L.sy) / dd * L.rs); ctx.lineTo(nx, ny); ctx.stroke(); ctx.restore();
+      }
+    }
     for (const L of labels) {
       if (!L.drawn) continue;
       const cs = L.it.cs, fac = D.FACTIONS[cs.owner];
       const isSel = st.selectedCity === L.id, isMine = cs.owner === st.faction;
+      if (L.compact) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(10,7,4,0.9)';
+        roundRect(ctx, L.x, L.y, L.w, L.h, L.h / 2); ctx.fill();
+        ctx.strokeStyle = isSel ? '#ffe6a8' : hexA(fac ? fac.color : '#888888', 0.95);
+        ctx.lineWidth = isSel ? 1.8 : 1.1;
+        roundRect(ctx, L.x, L.y, L.w, L.h, L.h / 2); ctx.stroke();
+        ctx.fillStyle = fac ? fac.color : '#888888'; ctx.beginPath(); ctx.arc(L.x + 8, L.y + L.h / 2, 3.1, 0, 6.283); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,240,200,0.7)'; ctx.lineWidth = 0.8; ctx.stroke();
+        ctx.fillStyle = isSel ? '#fff2cf' : '#f6ead0'; ctx.font = FONT_PILL; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(L.it.c.name, L.x + 14, L.y + L.h / 2 + 0.5);
+        ctx.restore();
+        continue;
+      }
       ctx.save();
       ctx.fillStyle = 'rgba(10,7,4,0.90)';
       roundRect(ctx, L.x, L.y, L.w, L.h, 5); ctx.fill();
@@ -787,7 +876,7 @@ window.ST_MAP = (function () {
     setStateGetter(fn) { getState = fn; },
     refresh() { try { resize(); } catch (e) {} },
     getLabelRects() {
-      return { view: lastLayout, rects: lastLabels.map((L) => ({ id: L.id, drawn: !!L.drawn, x: L.x, y: L.y, w: L.w, h: L.h, sx: L.sx, sy: L.sy, rs: L.rs })) };
+      return { view: lastLayout, rects: lastLabels.map((L) => ({ id: L.id, drawn: !!L.drawn, compact: !!L.compact, x: L.x, y: L.y, w: L.w, h: L.h, sx: L.sx, sy: L.sy, rs: L.rs })) };
     },
     hexA, roundRect, CITY, LW, LH, getView: () => view
   };

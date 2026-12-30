@@ -395,7 +395,7 @@
   const EVENTS = [
     {
       id:'petition', title:'백성의 탄원', tag:'민심', icon:'🌾',
-      body:'흉년이 겹쳐 서주의 백성들이 관아 앞에 모여들었다. 곳간에는 아직 군량이 남아 있으나, 군자금도 넉넉지 않다.',
+      body:'흉년이 겹쳐 백성들이 관아 앞에 모여들었다. 곳간에는 아직 군량이 남아 있으나, 군자금도 넉넉지 않다.',
       choices:[
         { label:'곡식 300섬을 풀어 구휼한다', hint:'군량 -300 · 민심 +8 · 명성 +6', fx:{ food:-300, order:8, fame:6 } },
         { label:'세금을 한 달 감면한다', hint:'금화 -150 · 민심 +5 · 명성 +3', fx:{ gold:-150, order:5, fame:3 } },
@@ -464,6 +464,33 @@
         { label:'부하 장수에게 맡긴다', hint:'금화 -50 · 명성 +2', fx:{ gold:-50, fame:2 } },
         { label:'도전을 물리친다', hint:'민심 -2', fx:{ order:-2 } }
       ]
+    },
+    {
+      id:'talent_rumor', title:'인재 소문', tag:'인재', icon:'📜',
+      body:'장터에 "이 고을에 숨은 큰 재목이 있다"는 소문이 돌았다. 이름난 선비가 초가에 은거하며 천하를 내다본다고 한다.',
+      choices:[
+        { label:'예를 갖춰 직접 찾아간다', hint:'금화 -80 · 명성 +4 · 경험 +35', fx:{ gold:-80, fame:4, exp:35 } },
+        { label:'수소문하여 사람을 보낸다', hint:'금화 -40 · 경험 +20', fx:{ gold:-40, exp:20 } },
+        { label:'소문일 뿐이라 여긴다', hint:'(아무 일도 없다)', fx:{} }
+      ]
+    },
+    {
+      id:'arms_drill', title:'병기 정비', tag:'군비', icon:'🛠',
+      body:'곳간의 창과 갑옷이 낡아 녹슬었다. 대장장이들이 새 달을 맞아 병기를 손볼 것을 청한다.',
+      choices:[
+        { label:'대장간을 열어 병기를 새로 벼린다', hint:'금화 -140 · 병력 +350 · 민심 +2', fx:{ gold:-140, troops:350, order:2 } },
+        { label:'고장 난 것만 고친다', hint:'금화 -60 · 병력 +120', fx:{ gold:-60, troops:120 } },
+        { label:'훈련만으로 버틴다', hint:'민심 -2', fx:{ order:-2 } }
+      ]
+    },
+    {
+      id:'raid', title:'적의 기습', tag:'전투', icon:'🏹',
+      body:'새벽녘 변방에 적의 기습 부대가 나타나 군량 수레를 노렸다. 급히 대응해야 한다.',
+      choices:[
+        { label:'정예를 내보내 정면으로 맞선다', hint:'병력 -260 · 명성 +6 · 경험 +30', fx:{ troops:-260, fame:6, exp:30 } },
+        { label:'군량 일부를 버리고 물러나게 한다', hint:'군량 -220', fx:{ food:-220 } },
+        { label:'성문을 굳게 닫고 지킨다', hint:'민심 -3', fx:{ order:-3 } }
+      ]
     }
   ];
 
@@ -484,7 +511,7 @@
   ];
 
   window.ST_DATA = {
-    VERSION: '1.1',
+    VERSION: '1.2',
     ATLAS, SINGLE, portraitHTML, portraitURL,
     TYPES, TRI, CMD_COUNTER, OFFICERS: O, CITIES, CITY_NEIGHBORS, FACTIONS, SCENARIOS,
     ITEMS, EVENTS, BGM, BOND_TIERS,
