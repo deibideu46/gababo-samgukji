@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>가바보대항해</title>
-<!-- 가바보대항해 v91 — 교역 추천: 식량·물 예상 보급비 반영 순이익 기준 필터링·정렬(예상치 표시) · 해전 자동 접근 BFS 사거리 정지 · 첫 항해 4단계 안내(보급 한 번에 채우기) · 저장 호환(voyage5) -->
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#2b6378">
+<!-- 가바보대항해 v92 — 가독성 대폭 향상 · 가로/세로 전환(⤢ 버튼 + data-orient + localStorage) · UI 간소화 · 6개 탭 모두 100dvh 무스크롤(세로 1단/가로 2단) · 기존 v91 기능(voyage5 저장 호환) 전부 보존 -->
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#10273c">
 <meta name="claude:search" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
 <meta name="description" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -120,49 +120,6 @@ body.in-battle #panel button:disabled{opacity:.42!important}
 .home-mood{position:relative;border-radius:14px;padding:12px;margin:6px 0 10px;background:radial-gradient(circle at 50% 25%,#4a2530 0%,#24121b 65%,#140b12 100%);border:1px solid rgba(244,196,138,.45);animation:candleGlow 3.2s ease-in-out infinite}
 .home-mood .host-pic{border-color:#f2b88b!important;box-shadow:0 0 16px rgba(255,186,120,.38)}
 .home-mood small{color:#f3d2be}
-@media (max-width:480px){
-  #stat .tb-title{display:none}
-  #stat{font-size:10.5px;gap:3px 3px;flex-wrap:wrap;justify-content:center;overflow-x:visible;white-space:normal;row-gap:3px}
-  #stat .chip{padding:1px 6px;max-width:100%}
-  main{padding:4px 4px calc(64px + env(safe-area-inset-bottom,0))}
-  .port-hero img{height:78px}
-  #panel{padding:7px;font-size:12px}
-  #panel button{font-size:11.5px;padding:6px 8px;min-height:33px;margin:2px}
-  #mapctrl button{min-height:26px;font-size:10px;padding:3px 6px}
-}
-@media (orientation:landscape), (min-width:820px){
-  html,body{height:100%;overflow:hidden}
-  body{display:flex;flex-direction:column;height:100dvh}
-  #topbar{flex:0 0 auto;position:static}
-  main{flex:1 1 auto;min-height:0;max-width:none;width:100%;padding:6px;display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,42%);gap:6px;overflow:hidden}
-  #stage{min-height:0;height:100%}
-  #portscene.on{display:block;flex:0 0 27%;min-height:0;margin-bottom:5px}
-  #mapwrap{flex:1 1 auto;min-height:0;width:auto;max-width:100%;align-self:center;align-items:center}
-  #map{width:auto;height:100%;max-width:100%;max-height:100%;border-radius:10px}
-  #side{min-height:0;height:100%;overflow-y:auto;display:flex;flex-direction:column;padding-right:2px}
-  #panel{margin-top:0;flex:0 0 auto}
-  #log{flex:0 0 auto}
-  #newrow{flex:0 0 auto;margin-top:4px}
-  #bottom-nav{position:static;flex:0 0 auto;max-width:none;width:100%;padding-bottom:3px}
-  #panel .port-hero{display:none}
-  #mapctrl{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 8px);gap:3px;right:4px;top:4px}
-  #mapctrl button{min-height:24px;font-size:10px;padding:3px 6px}
-  #char-overlay{padding:10px 14px calc(10px + env(safe-area-inset-bottom,0))}
-  #char-head{max-width:960px;margin-bottom:6px}
-  #char-grid{grid-template-columns:repeat(3,1fr);max-width:960px;gap:8px}
-  .job-card img{aspect-ratio:16/10;max-height:32dvh}
-  .job-desc{font-size:.7rem}
-  body.in-battle #map{max-width:100%}
-}
-@media (max-height:560px) and (orientation:landscape){
-  #portscene.on{display:none!important}
-  .port-hero img{height:80px}
-  .disc-hero img{max-height:110px}
-  #panel{padding:7px}
-  #bottom-nav button{min-height:38px;font-size:10px}
-  #bottom-nav button span{font-size:14px}
-}
-
 @keyframes winPop{0%{opacity:0;transform:scale(.7)}55%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:scale(1)}}
 .win-banner{text-align:center;font-weight:900;font-size:1.1rem;letter-spacing:.06em;color:#2c1012;background:linear-gradient(180deg,#ffe9a8,#d8a943);border:2px solid #fff2c4;border-radius:8px;padding:6px 8px;margin:0 0 7px;box-shadow:0 0 18px rgba(255,214,102,.55);animation:winPop .55s cubic-bezier(.2,1.25,.35,1) both}
 /* === v82: 엔딩 3컷 슬라이드 (작위 엔딩 · 퀘스트 엔딩) === */
@@ -332,7 +289,310 @@ body.in-battle #panel button:disabled{opacity:.42!important}
 .recruit-stats{font-size:11.5px;color:#f0e6cf;margin-bottom:6px;line-height:1.55}
 .recruit-quote{font-size:12px;color:#e6d8b6;background:rgba(0,0,0,.25);border-radius:8px;padding:6px 8px;margin-bottom:9px;line-height:1.5}
 .recruit-box button{width:100%;min-height:44px;margin:0;text-align:center!important;font-weight:900}
+
+/* ================= v92: 가독성 향상 · 가로/세로 전환 · 무스크롤 한 화면 UI ================= */
+:root{--v92-panel:#0f2740;--v92-panel2:#163a59;--v92-line:#35618a;--v92-gold:#ffd679;--v92-gold2:#d9a441;--v92-ink:#fbf6e8;--v92-sub:#bcd0e3;--v92-pos:#86e8ad;--v92-neg:#ff9c8e;--v92-btn1:#1e4c75;--v92-btn2:#12304d;--v92-bline:#4a82b3}
+html,body{height:100%;margin:0;padding:0;overflow:hidden}
+body{height:100dvh;width:100%;display:flex;flex-direction:column;font-size:14px;line-height:1.34;color:var(--v92-ink);background:linear-gradient(180deg,#0d2338 0%,#071522 55%,#040c14 100%);-webkit-text-size-adjust:100%;min-height:0}
+#topbar{position:static;flex:0 0 auto;z-index:45;display:flex;align-items:center;gap:4px;padding:3px 6px;padding-top:calc(3px + env(safe-area-inset-top,0));background:linear-gradient(180deg,#1d3f60,#0f2840);border-bottom:2px solid var(--v92-gold2);box-shadow:0 2px 8px rgba(0,0,0,.5)}
+#stat{flex:1 1 auto;min-width:0;max-width:none;margin:0;display:flex;flex-wrap:nowrap;align-items:center;gap:4px;overflow:visible;white-space:nowrap;font-size:13px;line-height:1.2;color:var(--v92-ink)}
+#stat .tb-title{display:none}
+#stat .tb-ver{flex:0 0 auto;display:inline-block;font-size:11.5px;font-weight:900;color:#20160a;background:linear-gradient(180deg,#ffe49b,#e8c264);border-radius:99px;padding:1px 6px;margin:0;line-height:1.5}
+#stat .chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;background:rgba(5,18,32,.72);border:1px solid rgba(255,214,121,.5);border-radius:999px;padding:1px 7px;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--v92-ink);max-width:100%}
+#stat .chip .ic{font-size:11.5px;line-height:1}
+#stat .chip.over{color:var(--v92-neg);border-color:var(--v92-neg)}
+#orient-btn{flex:0 0 auto;margin:0;min-height:30px;padding:2px 9px;font-size:12.5px;font-weight:900;border-radius:8px;background:linear-gradient(180deg,#2f6a9c,#1a3f63);border:1px solid #86b9e6;color:#eef7ff;white-space:nowrap}
+main{flex:1 1 auto;min-height:0;min-width:0;width:100%;max-width:none;margin:0;padding:4px;display:flex;gap:4px;overflow:hidden}
+#stage{min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#portscene{display:none!important}
+#mapwrap{position:relative;width:100%;height:100%;max-width:none;margin:0;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0}
+#map{display:block;width:auto;height:auto;max-width:100%;max-height:100%;border:2px solid var(--v92-gold2);border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.55);background:#0b273c}
+#mapctrl{position:absolute;right:4px;top:4px;display:flex;flex-direction:column;gap:3px;z-index:5}
+#mapctrl button{margin:0;min-height:28px;padding:2px 6px;font-size:11.5px;font-weight:800;border-radius:8px;background:rgba(8,26,44,.88);border:1px solid var(--v92-gold2);color:#ffe6a3;line-height:1.2}
+#side{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;padding:0}
+html[data-orient="portrait"] main{flex-direction:column}
+html[data-orient="portrait"] #stage{flex:1 1 0}
+html[data-orient="portrait"] #side{flex:0 0 auto;width:100%;max-height:67%}
+html[data-orient="landscape"] main{flex-direction:row}
+html[data-orient="landscape"] #stage{flex:1 1 42%}
+html[data-orient="landscape"] #side{flex:1 1 58%;width:auto;max-width:660px;height:100%}
+body.in-battle #bottom-nav{display:none!important}
+body.in-battle #mapctrl{display:none!important}
+html[data-orient="portrait"] body.in-battle #side{max-height:68%}
+#panel{flex:1 1 auto;min-height:0;margin:0;padding:6px 8px;display:flex;flex-direction:column;gap:4px;overflow:hidden;font-size:14px;line-height:1.34;background:linear-gradient(180deg,rgba(20,52,80,.97),rgba(11,32,52,.97));border:1.5px solid var(--v92-line);border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,214,121,.1),0 6px 16px rgba(0,0,0,.4)}
+#panel .pbody{flex:0 1 auto;min-height:0;overflow:hidden;display:block}
+#panel .pbody.pg-body{flex:1 1 auto}
+#panel .ppage{display:block}
+#panel .pbtns{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:4px}
+#panel .pbtns>button{flex:1 1 auto;margin:0;text-align:center!important}
+#panel.cols2 .pbtns>button{flex:1 1 calc(50% - 3px)}
+#panel.cols3 .pbtns>button{flex:1 1 calc(33.33% - 4px);font-size:13px;padding:4px 3px}
+#panel.cols1 .pbtns>button{flex:1 1 100%}
+#panel h2{font-size:15.5px;font-weight:900;color:#ffe08a;margin:0 0 2px;display:flex;align-items:center;gap:5px;line-height:1.25;letter-spacing:.01em}
+#panel h3{font-size:13.5px;font-weight:800;color:#ffe08a;margin:0 0 2px}
+#panel b{color:#ffe49b}
+#panel small{font-size:12px;color:var(--v92-sub);line-height:1.3}
+#panel button{font:inherit;font-size:13.5px;font-weight:800;color:#f8f1df;background:linear-gradient(180deg,var(--v92-btn1),var(--v92-btn2));border:1px solid var(--v92-bline);border-radius:9px;padding:5px 9px;margin:0;min-height:42px;line-height:1.2;text-align:center;white-space:normal;word-break:keep-all;cursor:pointer;transition:transform .06s,border-color .12s}
+#panel button:active{transform:scale(.98);border-color:var(--v92-gold)}
+#panel button:disabled{opacity:.38}
+#bottom-nav{position:static;flex:0 0 auto;left:auto;right:auto;bottom:auto;z-index:40;display:grid;grid-template-columns:repeat(6,1fr);gap:2px;max-width:none;width:100%;margin:0;padding:2px 3px calc(2px + env(safe-area-inset-bottom,0));background:linear-gradient(180deg,#1c3450,#0a1727);border-top:2px solid var(--v92-gold2);backdrop-filter:none}
+#bottom-nav button{margin:0;min-height:46px;padding:2px 1px;background:transparent;border:none;border-radius:9px;color:#cfdcea;font-size:11.5px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.15;white-space:nowrap}
+#bottom-nav button span{font-size:18px;line-height:1.05}
+#bottom-nav button:active{background:rgba(255,214,121,.18);color:#ffe49b}
+#log{position:fixed;left:50%;transform:translateX(-50%);top:calc(44px + env(safe-area-inset-top,0));width:max-content;max-width:92vw;z-index:80;background:rgba(4,14,26,.95);border:1.5px solid var(--v92-gold2);color:#fff3cf;border-radius:10px;padding:5px 12px;font-size:13px;font-weight:700;line-height:1.3;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.6);pointer-events:none;margin:0;min-height:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+#log:empty{display:none}
+html[data-orient="landscape"] #log{top:calc(32px + env(safe-area-inset-top,0))}
+#newrow{display:none}
+html[data-orient="landscape"] #topbar{padding:1px 8px;padding-top:calc(1px + env(safe-area-inset-top,0))}
+html[data-orient="landscape"] #orient-btn{min-height:26px;font-size:12px}
+html[data-orient="landscape"] #bottom-nav button{min-height:34px;font-size:10.5px}
+html[data-orient="landscape"] #bottom-nav button span{font-size:15px}
+html[data-orient="landscape"] #panel{padding:4px 7px;gap:3px}
+html[data-orient="landscape"] #panel button{min-height:34px;font-size:12.5px;padding:3px 7px}
+html[data-orient="landscape"] #panel h2{font-size:14px}
+html[data-orient="landscape"] #panel small{font-size:11.5px}
+/* 공통 글자색 */
+#panel .pos,.pos{color:var(--v92-pos);font-weight:800}
+#panel .neg,.neg{color:var(--v92-neg);font-weight:800}
+.up{color:var(--v92-pos)!important;font-weight:800}
+.down{color:var(--v92-neg)!important;font-weight:800}
+.flat{color:#e8d9b0}
+/* 헤더 줄 */
+.p-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:2px}
+.p-head h2{margin:0;white-space:nowrap;flex:0 0 auto}
+.p-sub{font-size:12px;color:var(--v92-sub);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0;text-align:right}
+.hint-line{font-size:12.5px;color:#d6e4f2;line-height:1.3}
+.goal-line{font-size:13px;line-height:1.3;color:#f3ead4}
+.goal-line b{color:#ffe49b}
+/* 첫 항해 안내 (슬림) */
+.fv-guide{background:linear-gradient(180deg,rgba(24,84,74,.75),rgba(12,44,44,.75));border:1px solid #49a98c;border-radius:10px;padding:4px 6px;margin:0;display:flex;flex-direction:column;gap:3px}
+.fv-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.fv-title{font-size:13px;font-weight:900;color:#ffe49b;white-space:nowrap}
+.fv-title small{font-size:11.5px;font-weight:700;color:#b7ecd0;margin-left:3px}
+.fv-steps{display:flex;align-items:stretch;gap:2px}
+.fv-step{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:2px;padding:2px 1px;border-radius:6px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.14);color:#a9c2d2;line-height:1.15;white-space:nowrap}
+.fv-step .fv-ico{font-size:12px;line-height:1}
+.fv-step .fv-lbl{font-size:12px;font-weight:800}
+.fv-step.done{color:#8fe3b0;border-color:rgba(143,227,176,.5)}
+.fv-step.on{color:#20160a;background:linear-gradient(180deg,#ffe49b,#e8c264);border-color:#ffe49b;box-shadow:0 0 0 1px rgba(255,228,155,.35);font-weight:900}
+.fv-hint{font-size:12.5px;color:#e9f6ee;line-height:1.3}
+.fv-hint b{color:#fff3c9}
+.fv-mini{flex-direction:row;align-items:center;gap:6px;padding:1px 6px}
+.fv-mini .fv-go{min-height:26px!important;padding:1px 8px!important}
+html[data-orient="landscape"] #panel .tr-guide{display:none}
+.fv-mini .fv-title{flex:0 0 auto}
+.fv-mini .fv-hint{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
+.fv-mini .fv-go{margin-left:auto}
+.fv-go{margin:0;min-height:30px!important;padding:2px 8px!important;font-size:12.5px!important;font-weight:900!important;border-radius:8px!important;background:linear-gradient(180deg,#2f7a66,#1c4f44)!important;border:1px solid #8fd8a8!important;color:#eafff2!important;text-align:center!important;white-space:nowrap;flex:0 0 auto}
+html[data-orient="landscape"] .fv-go{min-height:26px!important;font-size:12px!important}
+/* 서브 탭 (교역/조선/주점/정보/출항) */
+.stabs{display:flex;flex-wrap:nowrap;gap:3px;margin:0}
+.stab{flex:1 1 0;min-width:0;min-height:34px!important;padding:2px 4px!important;margin:0!important;font-size:12.5px!important;font-weight:800!important;text-align:center!important;background:rgba(12,32,52,.92)!important;border:1px solid #3b6a92!important;color:#c9dcee!important;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stab.on{background:linear-gradient(180deg,#ffe49b,#e0aa3e)!important;color:#20160a!important;border-color:#fff0b8!important}
+html[data-orient="landscape"] .stab{min-height:30px!important;font-size:12px!important}
+.stabs.areas{display:grid;grid-template-columns:repeat(5,1fr)}
+/* 적재 줄 */
+.cargo-line{font-size:12.5px;color:#dbe7f3;font-variant-numeric:tabular-nums;line-height:1.25;margin:1px 0 0}
+/* 교역 카드 */
+.mk-cargo{font-size:13px;background:rgba(244,232,205,.07);border:1px solid rgba(232,195,106,.3);border-radius:8px;padding:4px 7px;margin:0;line-height:1.35}
+.mk-sec{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:13.5px;font-weight:800;color:#ffe49b;margin:1px 1px 0}
+.mk-sec small{font-weight:600;font-size:12px;color:var(--v92-sub)}
+.mk-card{background:linear-gradient(180deg,rgba(38,72,104,.6),rgba(16,38,60,.6));border:1px solid rgba(232,195,106,.34);border-radius:10px;padding:3px 7px;margin:0 0 3px;display:flex;flex-direction:column;gap:1px}
+.mk-card:last-child{margin-bottom:0}
+.mk-card.sell{border-color:rgba(134,232,173,.42)}
+.mk-head{display:flex;align-items:center;flex-wrap:wrap;gap:2px 5px;line-height:1.25}
+.mk-ico{font-size:16px;line-height:1}
+.mk-name{font-weight:900;color:#ffe6a3;font-size:14.5px}
+.mk-have{font-size:13px;font-weight:800;color:#bfe6cb}
+.mk-trend{font-size:13px;font-weight:900;margin-left:auto;font-variant-numeric:tabular-nums}
+.mk-meta{margin-left:auto;font-size:12.5px;color:#e6d7b4;font-variant-numeric:tabular-nums;font-weight:700}
+.mk-lines{display:flex;flex-direction:column;gap:1px}
+.mk-est{font-size:12.5px;color:#e9dcb9;line-height:1.25;font-variant-numeric:tabular-nums}
+.mk-est b{font-weight:800}
+.mk-card.mk-rec{border-color:rgba(134,232,173,.6);background:linear-gradient(180deg,rgba(28,84,72,.62),rgba(14,42,46,.62))}
+.mk-card.mk-rec.first{border-color:#ffe49b;box-shadow:0 0 0 1px rgba(255,228,155,.3) inset}
+.mk-tag{display:inline-block;font-size:11px;font-weight:800;color:#20160a;background:linear-gradient(180deg,#ffe49b,#e8c264);border-radius:99px;padding:0 6px;line-height:1.55;white-space:nowrap}
+.mk-rank{display:inline-block;font-size:10.5px;font-weight:800;color:#d9f7e3;background:rgba(134,232,173,.18);border:1px solid rgba(134,232,173,.55);border-radius:99px;padding:0 6px;line-height:1.55;white-space:nowrap}
+.mk-rank.tut{color:#ffe49b;background:rgba(255,228,155,.14);border-color:rgba(255,228,155,.6)}
+.mk-net{background:rgba(255,228,155,.09);border-radius:6px;padding:2px 5px;border:1px solid rgba(255,228,155,.35)}
+.mk-success{font-size:12.5px;line-height:1.35;background:rgba(134,232,173,.16);border:1px solid rgba(134,232,173,.6);color:#dcf8e6;border-radius:9px;padding:4px 7px;font-weight:700}
+.mk-success b{color:#a8f0b0}
+.mk-note{font-size:12.5px;line-height:1.3;background:rgba(255,228,155,.1);border:1px solid rgba(255,228,155,.5);color:#ffe9b8;border-radius:9px;padding:3px 7px}
+.mk-note b{color:#fff3c9}
+.mk-note small{font-size:11.5px;color:#e6d8b6}
+.mk-warn{font-size:12.5px;background:rgba(255,138,122,.12);border:1px solid rgba(255,138,122,.45);color:#ffc9bd;border-radius:8px;padding:3px 7px;margin:0}
+.mk-foot{font-size:11.5px;color:var(--v92-sub);line-height:1.3}
+.mk-btns{display:flex;gap:4px;margin-top:2px}
+#panel .mk-btns>button{flex:1 1 0;min-width:0;min-height:38px!important;margin:0!important;padding:2px 5px!important;font-size:12.5px!important;text-align:center!important;border-radius:8px!important;white-space:normal;word-break:keep-all}
+html[data-orient="landscape"] .mk-btns>button{min-height:34px!important;font-size:12px!important}
+#panel .mk-card.mk-rec .mk-btns>button{min-height:34px!important;font-size:12.5px!important;padding:2px 5px!important;line-height:1.15}
+html[data-orient="landscape"] .mk-card{margin-bottom:2px;padding:3px 6px;display:flex;flex-direction:column;gap:1px}
+html[data-orient="landscape"] #panel .mk-btns>button{min-height:28px!important;font-size:11.5px!important;padding:1px 5px!important;white-space:nowrap}
+html[data-orient="landscape"] .mk-est{font-size:11.5px;line-height:1.25}
+html[data-orient="landscape"] .mk-card.mk-rec{display:flex;flex-direction:column;gap:1px;padding:3px 6px}
+html[data-orient="landscape"] .mk-card.mk-rec .mk-btns{flex-direction:row;width:auto;gap:3px;margin-top:1px}
+html[data-orient="landscape"] #panel .mk-card.mk-rec .mk-btns>button{flex:1 1 0;max-width:none;min-height:28px!important;font-size:11.5px!important;padding:1px 4px!important}
+/* 보급소 */
+.sup-row{display:grid;grid-template-columns:minmax(78px,1fr) 1.15fr .95fr;gap:4px;align-items:center;margin-bottom:4px}
+.sup-lbl{font-size:13.5px;font-weight:800;color:#f7f0df;white-space:nowrap}
+.sup-lbl b{font-size:15px;color:#ffe49b;font-variant-numeric:tabular-nums}
+.sup-lbl small{font-size:11.5px;color:var(--v92-sub)}
+.sup-row button{min-height:40px!important;padding:3px 3px!important;font-size:12.5px!important;margin:0!important}
+/* 출항 포트 그리드 */
+.port-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+html[data-orient="landscape"] .port-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.port-btn{display:flex!important;align-items:center;justify-content:space-between;gap:4px;min-height:36px!important;padding:3px 8px!important;font-size:13px!important;text-align:left!important;margin:0!important}
+.port-btn small{font-size:11.5px!important;color:#bcd6ee!important;font-weight:700;white-space:nowrap}
+.port-btn.goal{border-color:#ffe49b!important}
+/* 조선소 */
+.yard-info{font-size:13px;line-height:1.3;color:#efe6cf}
+.ship-grid{display:flex;flex-direction:column;gap:3px}
+html[data-orient="landscape"] .ship-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 4px}
+.ship-btn{display:flex!important;flex-direction:column;align-items:flex-start!important;justify-content:center;gap:0;min-height:42px!important;padding:3px 7px!important;margin:0!important;text-align:left!important;line-height:1.2!important}
+.ship-btn b{font-size:13px;color:#ffe6a3}
+.ship-btn small{font-size:11.5px!important;color:#cfe0f0!important;font-weight:600}
+.ship-btn.cur{border-color:#ffe49b!important;background:linear-gradient(180deg,#2b5a80,#173a58)!important}
+html[data-orient="landscape"] .ship-btn{min-height:38px!important}
+/* 정보 카드 */
+.icard{background:rgba(8,26,44,.55);border:1px solid rgba(232,195,106,.3);border-radius:10px;padding:4px 7px;margin:0 0 4px}
+.icard:last-child{margin-bottom:0}
+.istat{display:flex;flex-wrap:wrap;gap:1px 8px;font-size:12.5px;color:#f0e6cf;font-variant-numeric:tabular-nums;line-height:1.4}
+.istat b{color:#ffe49b;font-size:13.5px}
+.cap-row{display:flex;gap:7px;align-items:center}
+.cap-pic{width:44px;height:56px;object-fit:cover;object-position:top;border-radius:7px;border:1.5px solid #c9993e;flex:0 0 auto}
+.ptx.mini{width:32px;height:42px;border-radius:6px;border:1.5px solid #b8943f;margin-right:4px}
+.reg-list{font-size:12.5px;color:#dce8f4;line-height:1.4}
+.off-card{display:flex;gap:6px;align-items:flex-start;background:linear-gradient(180deg,rgba(38,72,104,.55),rgba(16,38,60,.55));border:1px solid rgba(232,195,106,.34);border-radius:10px;padding:4px 6px;margin:0 0 4px}
+.off-info{min-width:0;flex:1 1 auto;font-size:12.5px;line-height:1.35}
+.off-name{font-weight:800;color:#ffe6a3;font-size:13.5px}
+.off-tag{font-size:10px;font-weight:800;padding:0 6px;border-radius:99px;background:rgba(232,195,106,.16);color:#ffe6a3;border:1px solid rgba(232,195,106,.45);margin-left:4px;white-space:nowrap}
+.off-tag.trade{background:rgba(72,160,104,.25);color:#a4e8bd;border-color:rgba(143,216,168,.5)}
+.off-tag.fleet{background:rgba(91,146,224,.25);color:#b9d6ff;border-color:rgba(126,176,255,.5)}
+.off-stat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 6px;margin-top:1px;font-size:11.5px;color:#e6d8b6}
+.off-stat b{color:#ffe49b}
+.esc-line{display:flex;align-items:center;gap:4px;margin:2px 0;min-width:0;font-size:12.5px}
+.icard .ptx.mini{width:26px;height:34px}
+/* 주점 */
+.host-card{display:flex;gap:8px;align-items:center;background:rgba(42,26,14,.32);border:1px solid #c9a96e;border-radius:10px;padding:4px 6px;margin:0}
+.host-pic{width:46px;height:58px;object-fit:cover;object-position:top center;border-radius:8px;border:2px solid #b8892d;flex-shrink:0}
+.aff-bar{height:6px;background:#3a2a18;border-radius:999px;overflow:hidden;margin:2px 0}
+.aff-bar i{display:block;height:100%;background:linear-gradient(90deg,#e06d7a,#d93b55);border-radius:999px}
+.pt-strip{display:flex;flex-wrap:wrap;gap:4px}
+.pt-mini-card{display:flex;align-items:center;gap:4px;background:rgba(10,26,42,.55);border:1px solid rgba(232,195,106,.28);border-radius:8px;padding:2px 5px 2px 2px;font-size:12px;line-height:1.3;color:#f0e6cf}
+.pt-mini-card b{color:#ffe6a3}
+/* 해전 */
+.bcmp-wrap{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.bcmp{background:rgba(0,0,0,.28);border:1px solid #a98445;border-radius:7px;padding:3px 5px;min-width:0}
+.bcmp.foe{border-color:#b0503f}
+.bcmp-h{font-size:12px;font-weight:800;color:#ffe6a3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:1px}
+.brow{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:3px;font-size:11.5px;line-height:1.35}
+.brow span{color:#e6d4ae}
+.brow em{font-style:normal;color:#f7ecd2;font-variant-numeric:tabular-nums;font-size:11.5px}
+.bbar{height:5px;background:rgba(255,255,255,.14);border-radius:99px;overflow:hidden}
+.bbar i{display:block;height:100%;border-radius:99px}
+.bhead{font-size:13.5px;font-weight:900;color:#ffe49b;line-height:1.25}
+.bmsg{background:rgba(0,0,0,.28);border:1px solid rgba(201,169,110,.5);border-radius:6px;padding:3px 6px;font-size:12.5px;line-height:1.3;min-height:20px}
+.btarget{font-size:12.5px;color:#ffe2b0;line-height:1.3}
+.btarget small{color:#d6c7a3}
+.baim{background:rgba(255,210,77,.12);border:1.5px solid #ffd24d;border-radius:7px;padding:3px 6px;font-size:12.5px;line-height:1.35;color:#fff3c9}
+.baim b{color:#ffe49b}
+.baim small{color:#e8d8a8;font-size:11.5px}
+body.in-battle #panel{background:linear-gradient(180deg,#3a1416,#220b0d)!important;border:2px solid #c9a96e!important}
+body.in-battle #panel button{background:linear-gradient(180deg,#f0e2c2,#d8c59b)!important;color:#2c1012!important;border:1.5px solid #6e552c!important;font-weight:900!important;min-height:38px}
+body.in-battle #panel button:disabled{opacity:.45!important}
+/* 페이지네이션 */
+.pager{display:flex;align-items:center;justify-content:center;gap:10px;flex:0 0 auto;padding-top:2px}
+.pager .pg-btn{flex:0 0 auto!important;min-height:30px!important;padding:2px 14px!important;font-size:13px!important}
+.pg-info{font-size:13px;font-weight:800;color:#ffe49b;font-variant-numeric:tabular-nums;min-width:44px;text-align:center}
+.pgrp{margin:0}
+.psplit{margin:0 0 3px}
+/* 타이틀·캐릭터 선택·슬롯 */
+#intro-overlay{padding:14px 16px calc(18px + env(safe-area-inset-bottom,0))}
+#intro-title{font-size:2.5rem;margin:0 0 4px}
+#intro-sub{font-size:.95rem;margin:0 0 10px}
+#intro-ver{margin:0 auto 8px}
+.intro-btn{padding:12px 16px;margin:6px 0;min-height:48px;font-size:1.02rem}
+#audio-hint{margin:0 auto 6px}
+#char-overlay{padding:calc(8px + env(safe-area-inset-top,0)) 10px calc(10px + env(safe-area-inset-bottom,0));overflow:hidden}
+#char-head{margin-bottom:5px;max-width:560px}
+#char-head h2{font-size:1.15rem}
+#char-grid{grid-template-columns:repeat(2,1fr);gap:6px;max-width:560px}
+.job-card img{aspect-ratio:16/10;max-height:20dvh}
+.job-body{padding:4px 6px 5px}
+.job-name{font-size:.92rem}
+.job-desc{font-size:.72rem;color:#e8dfc4;margin-top:2px;line-height:1.25}
+html[data-orient="landscape"] #char-overlay{padding:6px 10px}
+html[data-orient="landscape"] #char-head{margin-bottom:3px;max-width:960px}
+html[data-orient="landscape"] #char-grid{grid-template-columns:repeat(3,1fr);gap:6px;max-width:1040px}
+html[data-orient="landscape"] .job-card{flex-direction:row;align-items:center}
+html[data-orient="landscape"] .job-card img{width:86px;height:72px;flex:0 0 auto;aspect-ratio:auto;max-height:none;object-position:top center}
+html[data-orient="landscape"] .job-body{flex:1 1 auto;min-width:0}
+html[data-orient="landscape"] .job-card img{max-height:19dvh}
+html[data-orient="landscape"] .job-desc{display:none}
+html[data-orient="landscape"] #intro-title{font-size:1.9rem}
+html[data-orient="landscape"] #intro-content{max-width:420px}
+html[data-orient="landscape"] .intro-btn{padding:8px 14px;margin:4px 0;min-height:40px;font-size:.98rem}
+html[data-orient="landscape"] #intro-ver{margin-bottom:4px}
+#slot-overlay{padding:calc(8px + env(safe-area-inset-top,0)) 10px calc(8px + env(safe-area-inset-bottom,0));overflow:hidden}
+.slot-head{margin-bottom:5px}
+.slot-list{gap:5px}
+.slot-note{padding:0 4px}
+.slot-card{min-height:0;padding:6px 10px;display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:center}
+.slot-card .slot-top{font-size:13px}
+.slot-card .slot-mid{font-size:13px;margin-top:1px}
+.slot-card .slot-sub{font-size:11.5px;margin-top:0}
+.slot-card .slot-go{margin-top:0;text-align:right;font-size:11.5px}
+.slot-empty-msg{padding:12px 10px}
+.slot-newbtn{min-height:42px;font-size:14px}
+html[data-orient="landscape"] .slot-card{padding:4px 9px}
+html[data-orient="landscape"] .slot-note{display:none}
+/* 기타 오버레이 (등용/엔딩) 압축 */
+.recruit-box{max-height:92dvh;padding:10px}
+.ending-body{padding:8px 12px 10px}
+#ending-text{font-size:13px;line-height:1.5;margin-bottom:6px}
+#panel .port-hero{display:none!important}
+.disc-hero img{max-height:14dvh}
+.story-cast img{width:40px;height:50px}
+.bj-card{width:32px;height:44px;font-size:13px}
+.bj-cards{gap:4px;margin:2px 0 4px}
+
+
+.gun-row{background:linear-gradient(180deg,rgba(38,72,104,.6),rgba(16,38,60,.6));border:1px solid rgba(232,195,106,.3);border-radius:9px;padding:3px 6px;margin-bottom:3px}
+.gun-row:last-child{margin-bottom:0}
+.gun-head{font-size:13px;line-height:1.25}
+.gun-head b{color:#ffe6a3;font-size:14px}
+.gun-head small{font-size:11.5px;color:var(--v92-sub)}
+.gun-row .mk-btns>button{min-height:34px!important;font-size:12px!important}
+html[data-orient="landscape"] .gun-row .mk-btns>button{min-height:30px!important}
+.gun-list{display:flex;flex-direction:column;gap:3px}
+.off-hire{flex:0 0 auto!important;min-height:36px!important;padding:3px 8px!important;font-size:12.5px!important;align-self:center;min-width:74px}
+html[data-orient="landscape"] .fv-guide{padding:2px 5px;gap:1px}
+html[data-orient="landscape"] .fv-step{padding:1px 1px}
+html[data-orient="landscape"] .fv-hint{font-size:12px;line-height:1.25}
+html[data-orient="landscape"] .cap-pic{width:38px;height:48px}
+html[data-orient="landscape"] .icard{padding:3px 6px;margin-bottom:3px}
+html[data-orient="landscape"] .mk-card.mk-rec .mk-btns>button{white-space:nowrap}
+@media (max-height:520px){#mapctrl{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 8px)}}
+html[data-orient="landscape"] body.in-battle #panel button{min-height:32px!important;font-size:12px!important;padding:2px 5px!important}
+html[data-orient="landscape"] .bcmp{padding:2px 4px}
+html[data-orient="landscape"] .brow{font-size:11px;line-height:1.25;grid-template-columns:24px 1fr auto}
+html[data-orient="landscape"] .bbar{height:4px}
+html[data-orient="landscape"] .baim{font-size:11.5px;line-height:1.25;padding:2px 5px}
+html[data-orient="landscape"] .bmsg{font-size:11.5px;line-height:1.25;padding:2px 5px}
+html[data-orient="landscape"] .bhead{font-size:12.5px}
+html[data-orient="landscape"] .btarget{font-size:11.5px;line-height:1.25}
+.home-mood{padding:6px;margin:2px 0 4px}
+.home-mood > img{max-height:15dvh;object-fit:cover;width:100%;height:auto}
+/* v92 fine-tune: 추천 카드 높이 압축 */
+#panel{padding:5px 8px}
+.mk-sec{line-height:1.15}
+.mk-card.mk-rec{padding:2px 7px!important;margin-bottom:2px!important}
+.mk-card.mk-rec .mk-btns{margin-top:0!important}
+#panel .mk-card.mk-rec .mk-btns>button{min-height:32px!important}
+html[data-orient="landscape"] .mk-card.mk-rec .mk-est small{display:none}
+html[data-orient="landscape"] #panel .mk-card.mk-rec .mk-btns>button{min-height:28px!important;font-size:11.5px!important;padding:1px 4px!important}
 </style></head><body>
+<script>try{var _vo=localStorage.getItem("voyage_orient");document.documentElement.setAttribute("data-orient",(_vo==="portrait"||_vo==="landscape")?_vo:(window.innerWidth>window.innerHeight?"landscape":"portrait"));}catch(e){document.documentElement.setAttribute("data-orient","portrait");}</script>
 <div id="intro-overlay">
   <img id="intro-bg" src="intro.webp" alt="바다를 항해하는 범선">
   <div id="intro-scrim"></div>
@@ -342,7 +602,7 @@ body.in-battle #panel button:disabled{opacity:.42!important}
     <p id="intro-sub">바람을 타고 세계의 항구를 누비세요</p>
   </div>
   <div id="intro-content">
-    <div id="intro-ver">버전 v91</div>
+    <div id="intro-ver">버전 v92</div>
     <div id="audio-hint" aria-live="polite">🔈 터치하면 음악이 시작돼요</div>
     <button id="btn-continue" class="intro-btn primary">이어하기</button>
     <button id="btn-new-start" class="intro-btn secondary">새 게임 시작</button>
@@ -359,7 +619,7 @@ body.in-battle #panel button:disabled{opacity:.42!important}
   </div>
   <div id="char-grid"></div>
 </div>
-<header id="topbar"><div id="stat"></div></header>
+<header id="topbar"><div id="stat"></div><button id="orient-btn" type="button" title="가로/세로 전환" aria-label="가로세로 전환">⤢ 가로</button></header>
 <main>
 <section id="stage">
   <div id="portscene" aria-hidden="true"><img id="portscene-img" src="port-bg.jpg" alt=""><div id="portscene-cap"></div></div>
@@ -964,25 +1224,185 @@ const supMax=()=>num(S.cap);
 function cargoLine(){const c=cargoParts();return `현재 적재: <b${c.over?' style="color:#ff8a7a"':''}>${c.total} / ${c.max}${c.over?` (한도 초과 ${c.over}!)`:''}</b> <small>(식량 ${c.food} + 물 ${c.water} + 자재 ${c.mat} + 포탄 ${c.ball} + 교역품 ${c.goods})</small>`}
 function addSupply(k,amt){let a=0;for(let i=0;i<amt;i++){const cur=num(S[k]);S[k]=cur+1;if(cargoParts().total>cargoParts().max){S[k]=cur;break}a++}return a}
 function payFromAssets(amount){let left=Math.max(0,Math.round(num(amount)));const g=Math.max(0,Math.floor(num(S.gold))),gi=Math.min(g,left);S.gold=g-gi;left-=gi;if(left>0){const b=Math.max(0,Math.floor(num(S.bank))),bi=Math.min(b,left);S.bank=b-bi;left-=bi;}return Math.round(num(amount))-left;}
-const say=m=>{const l=$('log');if(l)l.textContent=m},save=()=>{try{S.savedAt=Date.now();localStorage.setItem('voyage5',JSON.stringify(S))}catch(e){}if(typeof renderHud==='function')renderHud();};
-function panel(html,...btns){$('panel').innerHTML=html;btns.forEach(([t,f,off])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;b.disabled=!!off;$('panel').append(b)});if(typeof renderHud==='function')renderHud();if(typeof updateScene==='function')updateScene();}
+const say=m=>{const l=$('log');if(!l)return;l.textContent=m;clearTimeout(say._t);say._t=setTimeout(()=>{if(l.textContent===m)l.textContent='';},5000);},save=()=>{try{S.savedAt=Date.now();localStorage.setItem('voyage5',JSON.stringify(S))}catch(e){}if(typeof renderHud==='function')renderHud();};
+
+// ================= v92: 가로/세로 전환 · 무스크롤 패널 · 가독성 HUD =================
+const ORIENT_KEY='voyage_orient';
+let orientUser=false, curView=null, curViewArg=0;
+const de=document.documentElement;
+const naturalOrient=()=>(window.innerWidth>window.innerHeight?'landscape':'portrait');
+const IS_LAND=()=>de.getAttribute('data-orient')==='landscape';
+function updateOrientBtn(){const b=$('orient-btn');if(!b)return;const land=IS_LAND();b.textContent=land?'⤢ 세로':'⤢ 가로';b.title=land?'세로 모드로 전환':'가로 모드로 전환';}
+function fitMap(){
+  const wrap=$('mapwrap'), c=$('map'); if(!wrap||!c) return;
+  const w=wrap.clientWidth, h=wrap.clientHeight; if(w<=0||h<=0) return;
+  const ar=360/400; let mw=w, mh=w/ar; if(mh>h){mh=h;mw=h*ar;}
+  mw=Math.max(80,Math.floor(mw)); mh=Math.max(80,Math.floor(mh));
+  c.style.width=mw+'px'; c.style.height=mh+'px';
+}
+function applyOrient(mode){
+  de.setAttribute('data-orient',mode);
+  updateOrientBtn();
+  requestAnimationFrame(()=>{try{fitMap();}catch(e){}});
+}
+function rerenderView(){
+  try{
+    if(typeof B!=='undefined'&&B){bdraw();bpanel();}
+    else if(typeof curView==='function'&&curView){curView();}
+    else if(typeof S!=='undefined'&&S&&typeof town==='function'&&!timer){town();}
+  }catch(e){}
+  renderHud(); requestAnimationFrame(()=>{try{fitMap();}catch(e){}});
+}
+function toggleOrient(){
+  const next=IS_LAND()?'portrait':'landscape';
+  orientUser=true;
+  try{localStorage.setItem(ORIENT_KEY,next);}catch(e){}
+  applyOrient(next);
+  try{if(screen.orientation&&screen.orientation.lock){const p=screen.orientation.lock(next);if(p&&p.catch)p.catch(()=>{});}}catch(e){}
+  rerenderView();
+  try{say(next==='landscape'?'↻ 가로 모드로 전환':'↻ 세로 모드로 전환');}catch(e){}
+}
+function initOrient(){
+  let saved=null; try{saved=localStorage.getItem(ORIENT_KEY);}catch(e){}
+  orientUser=(saved==='portrait'||saved==='landscape');
+  applyOrient(orientUser?saved:naturalOrient());
+  const btn=$('orient-btn'); if(btn) btn.onclick=toggleOrient;
+  window.addEventListener('resize',()=>{
+    if(!orientUser){
+      const m=naturalOrient();
+      if(de.getAttribute('data-orient')!==m){applyOrient(m);rerenderView();}
+    }
+    requestAnimationFrame(()=>{try{fitMap();}catch(e){}});
+  });
+  window.addEventListener('orientationchange',()=>{setTimeout(()=>{if(!orientUser){const m=naturalOrient();if(de.getAttribute('data-orient')!==m){applyOrient(m);rerenderView();}}requestAnimationFrame(fitMap);},250);});
+}
+function pageSlice(arr,page,per){
+  const n=Math.max(1,Math.ceil(arr.length/per));
+  let pg=Math.max(0,Math.min(n-1,Math.round(num(page))));
+  const items=arr.slice(pg*per,pg*per+per);
+  const pager=n>1?`<div class="pager" data-pager="1"><button type="button" class="pg-btn" data-pg="-1" ${pg<=0?'disabled':''}>◀</button><span class="pg-info">${pg+1} / ${n}</span><button type="button" class="pg-btn" data-pg="1" ${pg>=n-1?'disabled':''}>▶</button></div>`:'';
+  return {page:pg,n,items,pager};
+}
+// 범용 무스크롤 페이지 분할: 패널 내용이 넘치면 블록/버튼 단위로 쪽을 나눈다.
+function paginatePanel(p){
+  const body=p.querySelector('.pbody'), pb=p.querySelector('.pbtns');
+  if(!body) return;
+  const INLINE=/^(BR|B|SMALL|SPAN|I|EM|STRONG|IMG|U|SUP|SUB|FONT)$/;
+  const raw=[]; let run=[];
+  const flushRun=()=>{if(!run.length)return;const d=document.createElement('div');d.className='pgrp';run.forEach(n=>d.append(n));raw.push(d);run=[];};
+  Array.from(body.childNodes).forEach(n=>{
+    if(n.nodeType===3){if(!n.textContent.trim()){if(run.length)run.push(n);return;}run.push(n);return;}
+    if(n.nodeType!==1)return;
+    if(INLINE.test(n.tagName)){run.push(n);return;}
+    flushRun();raw.push(n);
+  });
+  flushRun();
+  if(pb) Array.from(pb.children).forEach(b=>raw.push(b));
+  if(!raw.length) return;
+  const availH=p.clientHeight;
+  body.innerHTML=''; if(pb) pb.innerHTML='';
+  const pager=document.createElement('div'); pager.className='pager'; pager.id='panel-pager'; p.append(pager);
+  const cap=Math.max(60,availH-47);
+  const isTextish=el=>el&&el.nodeType===1&&/^(P|DIV|SMALL|H2|H3|SECTION)$/.test(el.tagName)&&!el.querySelector('button,div,p,table,ul,ol,img,canvas');
+  const splitTall=el=>{
+    const html=el.innerHTML;
+    let parts=html.split(/<br\s*\/?>/i).map(x=>x.trim()).filter(Boolean);
+    const out=[];
+    parts.forEach(part=>{
+      if(part.length<=150){out.push(part);return;}
+      const sents=part.split(/(?<=[.!?。！？”"])\s*/);
+      let buf='';
+      sents.forEach(s2=>{ if((buf+s2).length>150&&buf){out.push(buf);buf=s2;} else buf+=s2; });
+      if(buf)out.push(buf);
+    });
+    return out.map(h=>{const d=document.createElement(el.tagName==='P'?'p':'div');d.className=(el.className||'')+' psplit';d.innerHTML=h;return d;});
+  };
+  const items=[];
+  const probe=document.createElement('div'); probe.className='ppage'; probe.style.display='block';
+  body.classList.add('pg-body'); body.append(probe);
+  raw.forEach(el=>{
+    probe.innerHTML=''; probe.append(el);
+    const h=el.offsetHeight;
+    if(h>cap && isTextish(el)){
+      const parts=splitTall(el);
+      if(parts.length>1){parts.forEach(x=>{probe.innerHTML='';probe.append(x);items.push(x);});return;}
+    }
+    items.push(el);
+  });
+  probe.remove();
+  const pages=[]; let cur=null;
+  const newPage=()=>{ if(cur) cur.style.display='none'; cur=document.createElement('div'); cur.className='ppage'; cur.style.display='block'; body.append(cur); pages.push(cur); };
+  newPage();
+  items.forEach(el=>{
+    cur.append(el);
+    if(cur.offsetHeight>cap && cur.childNodes.length>1){
+      cur.removeChild(el); newPage(); cur.append(el);
+    }
+  });
+  if(pages.length<=1){ pages[0].style.display='block'; pager.remove(); return; }
+  p.style.minHeight=availH+'px';
+  let idx=0;
+  const show=i=>{
+    idx=Math.max(0,Math.min(pages.length-1,i));
+    pages.forEach((pg,k)=>{pg.style.display=k===idx?'block':'none';});
+    pager.innerHTML=`<button type="button" class="pg-btn" data-pg="-1" ${idx<=0?'disabled':''}>◀</button><span class="pg-info">${idx+1} / ${pages.length}</span><button type="button" class="pg-btn" data-pg="1" ${idx>=pages.length-1?'disabled':''}>▶</button>`;
+    pager.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>show(idx+(+b.dataset.pg)));
+  };
+  show(0);
+  p.classList.add('pg-on');
+}
+function panelOverflow(p){
+  const body=p.querySelector('.pbody'), pb=p.querySelector('.pbtns');
+  if(body&&body.scrollHeight>body.clientHeight+1) return true;
+  if(pb){const pr=p.getBoundingClientRect(), br=pb.getBoundingClientRect();
+    if(br.height>0 && br.bottom>pr.bottom-3) return true;}
+  return p.scrollHeight>p.clientHeight+1;
+}
+function repaginatePanel(p){
+  const body=p.querySelector('.pbody'); if(!body) return;
+  const pgs=Array.from(p.querySelectorAll('.ppage'));
+  const frag=document.createDocumentFragment();
+  pgs.forEach(x=>{while(x.firstChild) frag.appendChild(x.firstChild); x.remove();});
+  const pager=p.querySelector('#panel-pager'); if(pager) pager.remove();
+  p.classList.remove('pg-on'); p.style.minHeight=''; body.classList.remove('pg-body');
+  body.innerHTML='';
+  body.appendChild(frag);
+  paginatePanel(p);
+}
+function panelFit(){
+  const p=$('panel'); if(!p) return;
+  if(panelOverflow(p)){
+    if(p.querySelector('#panel-pager')) repaginatePanel(p); else paginatePanel(p);
+  }
+  try{fitMap();}catch(e){}
+}
+function setPanelHtml(html,btns,cls){
+  const p=$('panel'); if(!p) return p;
+  p.className=cls||''; p.style.minHeight='';
+  p.innerHTML='<div class="pbody">'+html+'</div><div class="pbtns"></div>';
+  const pb=p.querySelector('.pbtns');
+  (btns||[]).forEach(([t,f,off])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;b.disabled=!!off;pb.append(b);});
+  if(typeof renderHud==='function')renderHud();
+  if(typeof updateScene==='function')updateScene();
+  if(typeof panelFit==='function')panelFit();
+  return p;
+}
+function panel(html,...btns){return setPanelHtml(html,btns);}
+document.addEventListener('load',e=>{const t=e.target;try{if(t&&t.tagName==='IMG'&&t.closest&&t.closest('#panel')) panelFit();}catch(err){}},true);
 function renderHud(){
   const el=$('stat');if(!el)return;
   const chip=(ic,val,cls)=>`<span class="chip${cls?' '+cls:''}"><span class="ic">${ic}</span><span class="val">${val}</span></span>`;
   if(typeof S==='undefined'||!S||!S.stats){
-    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v91</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—')+chip('🔧','—')+chip('🧑‍🤝‍🧑','—')+chip('📅','—');return;
+    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v92</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
   }
   const c=cargoParts();
-  const day=typeof date1492==='function'?date1492(S.day||1):'';
-  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v91</span>`
+  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v92</span>`
     +chip('💰',fmtG(S.gold))
     +chip('🍞',Math.max(0,Math.ceil(num(S.food))))
     +chip('💧',Math.max(0,Math.ceil(num(S.water))))
-    +chip('📦',`${c.total}/${c.max}${c.over?'⚠':''}`,c.over?'over':'')
-    +chip('🔧',`${Math.max(0,Math.round(num(S.hp)))}/${Math.max(0,Math.round(num(S.max)))}`)
-    +chip('🧑‍🤝‍🧑',Math.max(0,Math.round(num(S.crew))))
-    +chip('📅',day);
+    +chip('📦',`${c.total}/${c.max}${c.over?'⚠':''}`,c.over?'over':'');
 }
+
 // ===== v89: 항구·품목별 고정 시세 변동(±10%) — 입항 때마다 무작위로 바뀌지 않아 '예상 매도가'가 실제와 일치 =====
 const _mktBaseCache=new Map();
 const _GOOD_PRODUCERS=GOODS.map((_,g)=>{const a=[];PORTS.forEach((p,k)=>{if((p[3]||[]).includes(g))a.push(k)});return a});
@@ -1156,14 +1576,15 @@ function updateScene(){
 }
 function stop(){clearInterval(timer);timer=null}
 function go(){stop();busy=false;cam=null;timer=setInterval(step,100);sailing()}
-function sailing(){const seaD=seaUndiscovered();panel(`항해 중${me.dest!=null?`: ${PORTS[me.dest][0]} 행`:''}${seaD.length?`<br>✨ 근처에 <b>${seaD[0][1]}</b> 흔적이 보입니다!`:''}<br><small>👆 바다를 터치하면 그곳으로 바로 조타합니다.</small><br>`,...(seaD.length?[[`🧭 발견물 탐험 (원주민 교섭)`,()=>{stop();tribeNegotiate(seaD[0],atSea)}]]:[]),['정지',()=>{stop();atSea()}],[`자재로 수리 (${S.mat})`,()=>{S.mat--;S.hp++;sailing()},!S.mat||S.hp>=S.max])}
+function sailing(){const seaD=seaUndiscovered();curView=()=>sailing();panel(`<div class="p-head"><h2>⛵ 항해 중${me.dest!=null?`: ${PORTS[me.dest][0]} 행`:''}</h2></div>${seaD.length?`<div class="hint-line">✨ 근처에 <b>${seaD[0][1]}</b> 흔적이 보입니다!</div>`:''}<div class="hint-line">👆 바다를 터치하면 그곳으로 바로 조타합니다.</div>`,...(seaD.length?[[`🧭 발견물 탐험 (원주민 교섭)`,()=>{stop();tribeNegotiate(seaD[0],atSea)}]]:[]),['정지',()=>{stop();atSea()}],[`자재로 수리 (${S.mat})`,()=>{S.mat--;S.hp++;sailing()},!S.mat||S.hp>=S.max])}
 function atSea(notice){
   busy=false;moveMarker=null;draw();save();
+  curView=()=>atSea();
   const nearPort=PORTS.map((p,i)=>i).sort((a,b)=>far(me.pos,P(a))-far(me.pos,P(b)))[0];
   const lowCrew=S.ship>=0&&S.crew<MIN[S.ship];
   const msg=notice||(lowCrew?`선원이 부족해(${S.crew}/${MIN[S.ship]}명) 절반 속도로 이동합니다. 가까운 항구에서 보충하세요.`:'바다 위에 정박했습니다. 지도에서 항구·배를 누르거나, 빈 바다를 터치해 바로 이동하세요.');
   const seaD=seaUndiscovered();
-  panel(`${msg}${firstVoyageGuideHtml()}${seaD.length?`<br>✨ 근처에 <b>${seaD[0][1]}</b> 흔적이 있습니다!`:''}<br><small>👆 빈 바다를 터치하면 그곳으로 바로 조타합니다.</small><br>`,...(seaD.length?[[`🧭 발견물 탐험 (원주민 교섭)`,()=>tribeNegotiate(seaD[0],atSea)]]:[]),[`⛵ 가까운 항구(${PORTS[nearPort][0]})로`,()=>sail(nearPort,true)],[`자재로 수리 (${S.mat})`,()=>{S.mat--;S.hp++;atSea()},!S.mat||S.hp>=S.max],['정보',()=>info(()=>atSea())]);
+  panel(`<div class="p-head"><h2>🌊 바다 위</h2></div><div class="hint-line">${msg}</div>${firstVoyageGuideHtml()}${seaD.length?`<div class="hint-line">✨ 근처에 <b>${seaD[0][1]}</b> 흔적이 있습니다!</div>`:''}<div class="hint-line">👆 빈 바다를 터치하면 그곳으로 바로 조타합니다.</div>`,...(seaD.length?[[`🧭 발견물 탐험 (원주민 교섭)`,()=>tribeNegotiate(seaD[0],atSea)]]:[]),[`⛵ 가까운 항구(${PORTS[nearPort][0]})로`,()=>sail(nearPort,true)],[`자재로 수리 (${S.mat})`,()=>{S.mat--;S.hp++;atSea()},!S.mat||S.hp>=S.max],['정보',()=>info(()=>atSea())]);
 }
 const SHIP_SPD=[7,8,8,9,9,11,11,10,12,14, 7,9,8,8,8,10,10,9,9,9, 6,6,7,7,8,8,9,8,9,8, 10,9,9, 13,9,11,14,11];
 function speedDetails(){const shipPen=(lv()<(SHIP_REQ_LV[S.ship]||1))?0.7:1.0;const base=((SHIP_SPD[S.ship]||7)/7);const fast=has('fast')?Math.max(shipVal('fast')||0,BONUS[ship()[0]]||0,.1):0;const explore=exploreBonus()*.3;const nav=stat(0)*.012;const jobB=job(3)?.25:0;const bonus=fast+explore+nav+jobB;return{shipPen,base,fast,explore,nav,jobB,bonus,mult:base*shipPen*(1+bonus)}}
@@ -1552,15 +1973,15 @@ function bpanel(){
   const inRng=!!(tgt&&inRange(flag,tgt));
   const hasBall=S.ball>0;
   const escPct=Math.min(85,Math.round(35+stat(0)*2+(S.ship||0)*1.2+(has('dodge')?15:0)));
-  const tline=tgt?`🎯 타겟: <b>${tgt.isLeader?'★대장선':'호위선'} Lv.${tgt.lv}</b> · 선체 ${Math.max(0,Math.round(tgt.hp))}/${tgt.max} · 선원 ${Math.max(0,Math.round(tgt.crew||0))} · 🔥${gunLoadLabel(tgt.gunLoad||{})} 화력 ${tgt.gunPower||0} 사거리 ${tgt.gunRange||1} · ${inRng?'✅ 범위 안':`❌ 범위 밖 (${dist}칸 / 사거리 ${rng}칸)`}`:'적 없음';
+  const tline=tgt?`🎯 <b>${tgt.isLeader?'★대장선':'호위선'} Lv.${tgt.lv}</b> · 선체 <b>${Math.max(0,Math.round(tgt.hp))}/${tgt.max}</b> · 선원 ${Math.max(0,Math.round(tgt.crew||0))} · 🔥${gunLoadLabel(tgt.gunLoad||{})} 화력 ${tgt.gunPower||0} 사거리 ${tgt.gunRange||1} · ${inRng?'<span class="pos">✅ 사거리 안</span>':`<span class="neg">❌ 범위 밖 ${dist}/${rng}칸</span>`}`:'적 없음';
   const escNames=B.allies.slice(1).map(a=>{const nm=a.name||(a.o?offName(a.o):'호위함');return (a.o&&a.o.ship!=null&&SHIPS[a.o.ship])?`${nm}(${SHIPS[a.o.ship][0]})`:nm;});
   const tradeOff=S.off.filter(o=>o&&isOnTrade(o)&&o.ship!=null&&SHIPS[o.ship]);
   const tradeNote=tradeOff.length?`<br>💰 자동무역 중 — <b>출전 제외</b>: ${tradeOff.map(o=>`${offName(o)}(${SHIPS[o.ship][0]})`).join(', ')}`:'';
   const fleetLine=`⛵ 출전 ${B.allies.length}/5척 · 기함 ${ship()[0]}${escNames.length?` + 호위 ${escNames.join(', ')}`:''}${B.phase==='player'&&!B.acted&&B.moves>0&&tgt&&!inRng?` · 적선을 탭하거나 조준을 누르면 남은 이동 ${B.moves}칸으로 접근!`:''}`;
-  // v90: 조준 상태(발사 확인 대기) — 사거리·명중률·예상 피해 미리보기와 발사/취소 버튼
+  // v90: 조준 상태(발사 확인 대기)
   const aimF=(B.aim&&B.foes.includes(B.aim))?B.aim:null;
   const aimPr=aimF?battleShotPreview(aimF):null;
-  const aimHtml=aimF?`<div class="baim" id="baim-box"><b>🎯 발사 확인 — ${aimF.isLeader?'★적 대장선':'적 호위선'} Lv.${aimF.lv}</b> · 선체 ${aimPr.hpNow}/${aimPr.maxHp}<br>거리 <b>${aimPr.dist}칸</b> / 사거리 ${aimPr.rng}칸 · 명중률 <b>${Math.round(aimPr.hitChance*100)}%</b> · 치명타 ${Math.round(aimPr.critChance*100)}%<br>예상 피해 <b>약 ${aimPr.expect}</b> (명중 시 ${aimPr.rawMin}~${aimPr.rawMax} · 치명타 시 2배)<br><small>한 번 더 확인하면 포탄 1발을 써서 발사합니다. 취소해도 포탄·이동력은 그대로!</small></div>`:'';
+  const aimHtml=aimF?`<div class="baim" id="baim-box"><b>🎯 발사 확인 — ${aimF.isLeader?'★적 대장선':'적 호위선'} Lv.${aimF.lv}</b> · 선체 ${aimPr.hpNow}/${aimPr.maxHp} · 거리 <b>${aimPr.dist}칸</b>/사거리 ${aimPr.rng}칸 · 명중 <b>${Math.round(aimPr.hitChance*100)}%</b> · 치명타 ${Math.round(aimPr.critChance*100)}% · 예상 피해 <b>약 ${aimPr.expect}</b> (명중 ${aimPr.rawMin}~${aimPr.rawMax} · 치명타 시 2배)<br><small>한 번 더 확인하면 포탄 1발을 써서 발사합니다. 취소해도 포탄·이동력은 그대로!</small></div>`:'';
   let fireLabel;
   if(!hasGuns())fireLabel='💥 대포 없음 (조선소 → 포 구입·장착)';
   else if(B.acted)fireLabel=`💥 발포 완료 (화력 ${gunLoadPower(S.gunLoad)})`;
@@ -1568,7 +1989,7 @@ function bpanel(){
   else if(aimF)fireLabel=`💥 발사 확인 (명중 ${Math.round(aimPr.hitChance*100)}% · 예상 피해 약 ${aimPr.expect})`;
   else if(!inRng)fireLabel=`🎯 조준 — 사거리 밖 ${dist}칸 / 사거리 ${rng}칸${B.moves>0?` · 누르면 ${B.moves}칸 접근`:''}`;
   else{const pr=battleShotPreview(tgt);fireLabel=`🎯 조준하기 (사거리 안 · 명중 ${Math.round(pr.hitChance*100)}% · 예상 피해 약 ${pr.expect})`;}
-  const fireEnabled=!B.acted&&hasGuns()&&hasBall; // v87: 사거리 밖이어도 누르면 남은 이동력으로 접근 시도
+  const fireEnabled=!B.acted&&hasGuns()&&hasBall;
   const btns=[];
   if(aimF){
     btns.push([fireLabel,confirmAim,false]);
@@ -1581,8 +2002,9 @@ function bpanel(){
   btns.push(['🗡 백병전',()=>board(f=>melee(f.crew,'손을 내세요')),!canBoard]);
   btns.push([`🏳 도주 (${escPct}%)`,()=>{if(Math.random()<escPct/100)finish('도주 성공! 교역품과 식량·물을 모두 지켰습니다.');else{B.msg='도주 실패! 턴이 넘어갑니다.';endTurn()}}]);
   btns.push(['⏭ 턴 종료',endTurn]);
-  panel(`${battleCompareHtml()}<h2>⚔ ${B.turn}턴 · ${B.wind} · 이동 ${B.moves}/2 · 아군 ${B.allies.length}/5척</h2><div class="bmsg">${B.msg}</div>${aimHtml}<div class="btarget">${tline}<br><small>${fleetLine}${tradeNote}</small></div>`,...btns);
+  setPanelHtml(`<div class="bhead">⚔ ${B.turn}턴 · ${B.wind} · 이동 <b>${B.moves}/2</b> · 아군 <b>${B.allies.length}/5척</b></div>${battleCompareHtml()}${aimF?'':`<div class="bmsg">${B.msg}</div>`}${aimHtml}<div class="btarget">${tline}<br><small>${fleetLine}${tradeNote}</small></div>`,btns,'cols2');
 }
+
 function flashShot(a,b,cb){
   const owner=B; // v91: 연출 중 새 전투가 시작되면 이전 전투의 탄도 애니메이션이 끼어들지 않게 소유자 확인
   B.shots=[{a:gCenter(a.gx,a.gy),b:gCenter(b.gx,b.gy),p:0}];
@@ -2072,16 +2494,22 @@ function officerPortraitHtml(o,cls,extra){
 function officerAvatarSvg(o){return officerPortraitHtml(o,'');}
 // === v84: 은행 — 1천·5천·1만·5만·10만 단위 입출금 버튼 + 전액/직접입력 ===
 function bank(){
-  draw();save();const L=S.loan,dep=Math.floor(num(S.bank));
+  draw();save();
+  curView=()=>bank();
+  const L=S.loan,dep=Math.floor(num(S.bank));
   const units=[1000,5000,10000,50000,100000],names=['1천','5천','1만','5만','10만'];
   const ubtn=(kind,amt,label)=>{const can=kind==='dep'?num(S.gold)>=amt:dep>=amt;return `<button type="button" class="bk-${kind}" data-bk="${kind}" data-amt="${amt}" ${can?'':'disabled'}>${label}</button>`;};
-  const html=`<h2>🏦 은행 · ${PORTS[S.port][0]}</h2>
-  <div class="icard"><div class="istat"><span>💰 소지금 <b>${fmtG(S.gold)}</b></span><span>🏦 예금 <b>${fmtG(dep)}</b></span></div><small>예금은 30일마다 0.8% 복리 (연 약 10%)</small><br>${L?`갚을 돈 <b>${fmtG(L.amt)}</b>, 남은 기간 ${Math.ceil(L.due-S.day)}일`:'대출은 이자 10%, 1년(365일) 안에 갚아야 합니다.'}</div>
-  <div class="icard"><div class="bk-sec">💰 예금 (맡기기) — 1천·5천·1만·5만·10만</div><div class="bk-row">${units.map((a,i)=>ubtn('dep',a,names[i])).join('')}</div>
-  <div class="bk-sec">🏧 출금 (찾기) — 1천·5천·1만·5만·10만</div><div class="bk-row">${units.map((a,i)=>ubtn('wd',a,names[i])).join('')}</div>
+  const html=`<div class="p-head"><h2>🏦 은행 · ${PORTS[S.port][0]}</h2><span class="p-sub">소지금 ${fmtG(S.gold)} · 예금 ${fmtG(dep)}</span></div>
+  <div class="icard"><div class="istat"><span>💰 소지금 <b>${fmtG(S.gold)}</b></span><span>🏦 예금 <b>${fmtG(dep)}</b></span></div><small>예금은 30일마다 0.8% 복리 (연 약 10%) · ${L?`갚을 돈 <b>${fmtG(L.amt)}</b>, 남은 기간 ${Math.ceil(L.due-S.day)}일`:'대출은 이자 10%, 1년(365일) 안에 갚아야 합니다.'}</small></div>
+  <div class="icard"><div class="bk-sec">💰 예금 <small>1천·5천·1만·5만·10만</small></div><div class="bk-row">${units.map((a,i)=>ubtn('dep',a,names[i])).join('')}</div>
+  <div class="bk-sec">🏧 출금 <small>1천·5천·1만·5만·10만</small></div><div class="bk-row">${units.map((a,i)=>ubtn('wd',a,names[i])).join('')}</div>
   <div class="bk-amt"><input id="bank-amt" type="number" inputmode="numeric" min="1" step="1000" placeholder="직접 입력 (G)"><button type="button" id="bank-dep-custom" class="bk-dep">입력액 예금</button><button type="button" id="bank-wd-custom" class="bk-wd">입력액 출금</button></div>
   <div class="bk-row"><button type="button" id="bank-dep-all" class="bk-dep" ${num(S.gold)>0?'':'disabled'}>전액 예금</button><button type="button" id="bank-wd-all" class="bk-wd" ${dep>0?'':'disabled'}>전액 인출</button></div></div>`;
-  const p=$('panel');p.innerHTML=html;
+  const btns=[];
+  if(L){btns.push([`상환 ${fmtG(L.amt)}`,()=>{S.gold=num(S.gold)-L.amt;S.loan=null;save();bank()},num(S.gold)<L.amt]);}
+  else{[2000,5000,20000].forEach(n=>btns.push([`${fmtG(n)} 대출`,()=>{S.gold=num(S.gold)+n;S.loan={amt:n*1.1|0,due:S.day+365,y:1};save();bank()}]));}
+  btns.push(['⬅ 항구로',town]);
+  const p=setPanelHtml(html,btns);
   const doDep=amt=>{amt=Math.floor(num(amt));const can=Math.min(amt,Math.floor(num(S.gold)));if(can<=0){say('예금할 금화가 부족합니다.');return}S.gold=num(S.gold)-can;S.bank=num(S.bank)+can;say(`🏦 ${fmtG(can)} 예금 · 예금 잔액 ${fmtG(S.bank)}`);save();bank();};
   const doWd=amt=>{amt=Math.floor(num(amt));const can=Math.min(amt,Math.floor(num(S.bank)));if(can<=0){say('출금할 예금이 부족합니다.');return}S.bank=num(S.bank)-can;S.gold=num(S.gold)+can;say(`🏧 ${fmtG(can)} 출금 · 예금 잔액 ${fmtG(S.bank)}`);save();bank();};
   p.querySelectorAll('button[data-bk]').forEach(b=>b.onclick=()=>{const amt=+b.dataset.amt;b.dataset.bk==='dep'?doDep(amt):doWd(amt);});
@@ -2090,12 +2518,6 @@ function bank(){
   const depC=$('bank-dep-custom'),wdC=$('bank-wd-custom'),inp=$('bank-amt');
   if(depC)depC.onclick=()=>doDep(inp?inp.value:0);
   if(wdC)wdC.onclick=()=>doWd(inp?inp.value:0);
-  const btns=[];
-  if(L){btns.push([`상환 ${fmtG(L.amt)}`,()=>{S.gold=num(S.gold)-L.amt;S.loan=null;save();bank()},num(S.gold)<L.amt]);}
-  else{[2000,5000,20000].forEach(n=>btns.push([`${fmtG(n)} 대출`,()=>{S.gold=num(S.gold)+n;S.loan={amt:n*1.1|0,due:S.day+365,y:1};save();bank()}]));}
-  btns.push(['나가기',town]);
-  btns.forEach(([t,f,off])=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;b.disabled=!!off;p.append(b)});
-  renderHud();updateScene();
 }
 // === v84: 포 구입·장착 관리 (기함 + 함대 호위함), 배마다 최대 포 수·포 종류×개수로 화력 산출 ===
 function gunLoadObj(sel){if(sel==='flag')return myGunLoad();const o=S.off[sel];return o?(o.gunLoad||(o.gunLoad={})):null;}
@@ -2210,30 +2632,32 @@ function tradeManageView(back){
 // === v84: 정보 창 — 큰 제목별 탭(선장 / 배·함대 / 항해사 / 발견물 / 기타·엔딩) ===
 function info(back, tab){
   draw();
-  const T=tab||infoTab||'captain';infoTab=T;
+  const T=(typeof tab==='string'&&['captain','fleet','officers','disc','etc'].includes(tab))?tab:(infoTab||'captain');infoTab=T;
+  curView=()=>info(back,T);
   const _sd=speedDetails();
   const res=S.fleetShips||(S.fleetShips=[]);
   const escorts=S.off.filter(x=>x.fleet&&x.ship!=null&&!x.trade);
   const activeEscorts=escorts.length;
-  const fleetFull=activeEscorts>=4;
+  const fleetFull=activeEscorts>=FLEET_ESCORT_MAX;
   const traders=S.off.filter(x=>x.trade&&x.ship!=null);
   const gl=myGunLoad();
   const closeFn=typeof back==='function'?back:town;
-  const tabs=[['captain','⚓ 선장'],['fleet','🚢 배·함대'],['officers','🧑‍✈️ 항해사'],['disc','📜 발견물'],['etc','🏁 기타·엔딩']];
-  const tabBar=`<div class="itabs">${tabs.map(([k,l])=>`<button type="button" class="itab${k===T?' on':''}" data-itab="${k}">${l}</button>`).join('')}</div>`;
+  const tabs=[['captain','⚓ 선장'],['fleet','🚢 배·함대'],['officers','🧑‍✈️ 항해사'],['disc','📜 발견물'],['etc','🏁 기타']];
+  const tabBar=`<div class="stabs itabs">${tabs.map(([k,l])=>`<button type="button" class="stab itab${k===T?' on':''}" data-itab="${k}">${l}</button>`).join('')}</div>`;
+  const head=`<div class="p-head"><h2>📋 정보</h2><span class="p-sub">${PORTS[S.port][0]} · Lv.${lv()}</span></div>`;
   let html='',btns=[];
   if(T==='captain'){
     const prof=HERO_PROFILES[S.job]||{};
     const spouseTxt=S.spouse!=null?`${(S.wife&&S.wife.name)||hostName(S.spouse)} (${PORTS[S.spouse][0]}${S.wife&&S.wife.homeBought?' · 🏡 신혼집':' · 주점 거주'})`:'미혼';
-    html=`<div class="icard"><div class="cap-row"><img class="cap-pic" src="job-${S.job}.jpg" alt="${JOBS[S.job][0]}"><div><h2 style="margin:0">선장 · ${JOBS[S.job][0]}</h2><div class="istat"><span>Lv.<b>${lv()}</b> (경험치 ${Math.floor(num(S.exp)%260)}/260)</span><span>시작 항구 ${PORTS[START_PORTS[S.job]][0]}</span></div><div class="istat">${STAT.map((n,i)=>`<span>${n} <b>${stat(i)}</b></span>`).join('')}</div><small>${JOBS[S.job][1]} · ${prof.ability||''}</small></div></div><small style="display:block;margin:4px 0 0;color:#c9b88e">${prof.sum||''} (${prof.syn||''})</small></div>
-    <div class="icard"><h3>💰 재산 · 명예</h3><div class="istat"><span>💰 금화 <b>${fmtG(S.gold)}</b></span><span>🏦 예금 <b>${fmtG(S.bank)}</b></span><span>📈 순자산 <b>${fmtG(num(S.gold)+num(S.bank)-(S.loan?num(S.loan.amt):0))}</b></span><span>👑 작위 <b>${nobleTitle()}</b></span><span>📜 보고 ${reportedCount()}건</span></div></div>
-    <div class="icard"><h3>🧭 항해 기록</h3><div class="istat"><span>💍 반려자 <b>${spouseTxt}</b></span><span>📖 스토리 <b>${Math.min(storyProg(),storyList().length)}/${storyList().length}장</b></span><span>🌬 계절풍 <b>${seasonInfo()[0]}</b></span><span>⚔ 격파 <b>${num(S.kills)}</b> · 약탈 <b>${num(S.raids)}</b></span></div></div>
-    <div class="icard"><h3>🗺 해역 허가 (${REG_NAMES.filter((_,i)=>lv()>=REG_REQ_LV[i]).length}/${REG_NAMES.length} 개방)</h3>${REG_NAMES.map((rn,i)=>`${lv()>=REG_REQ_LV[i]?'🔓':'🔒'} ${rn} <small>Lv.${REG_REQ_LV[i]}</small>`).join(' · ')}<br><small>난이도 약한 순: 유럽 → 북유럽 → 북아프리카 → 동지중해 아랍권 → 서아프리카 → 남아프리카 → 동아프리카 → 카리브해 → 남아메리카 → 홍해·바스라 아랍권 → 인도 → 동남아시아 → 동아시아</small></div>`;
+    html+=`<div class="icard"><div class="cap-row"><img class="cap-pic" src="job-${S.job}.jpg" alt="${JOBS[S.job][0]}"><div style="min-width:0"><h2 style="margin:0">선장 · ${JOBS[S.job][0]} <small>Lv.${lv()} (경험치 ${Math.floor(num(S.exp)%260)}/260)</small></h2><div class="istat">${STAT.map((n,i)=>`<span>${n} <b>${stat(i)}</b></span>`).join('')}</div><small>${JOBS[S.job][1]} · 시작 항구 ${PORTS[START_PORTS[S.job]][0]}</small></div></div></div>`;
+    html+=`<div class="icard"><div class="istat"><span>💰 금화 <b>${fmtG(S.gold)}</b></span><span>🏦 예금 <b>${fmtG(S.bank)}</b></span><span>📈 순자산 <b>${fmtG(num(S.gold)+num(S.bank)-(S.loan?num(S.loan.amt):0))}</b></span><span>👑 <b>${nobleTitle()}</b></span><span>📜 보고 <b>${reportedCount()}</b>건</span></div></div>`;
+    html+=`<div class="icard"><div class="istat"><span>💍 <b>${spouseTxt}</b></span><span>📖 스토리 <b>${Math.min(storyProg(),storyList().length)}/${storyList().length}</b></span><span>🌬 <b>${seasonInfo()[0]}</b></span><span>⚔ 격파 <b>${num(S.kills)}</b> · 약탈 <b>${num(S.raids)}</b></span></div></div>`;
+    html+=`<div class="icard"><h3>🗺 해역 허가 (${REG_NAMES.filter((_,i)=>lv()>=REG_REQ_LV[i]).length}/${REG_NAMES.length} 개방)</h3><div class="reg-list">${REG_NAMES.map((rn,i)=>`${lv()>=REG_REQ_LV[i]?'🔓':'🔒'}${rn}${lv()>=REG_REQ_LV[i]?'':` Lv.${REG_REQ_LV[i]}`}`).join(' · ')}</div></div>`;
   }else if(T==='fleet'){
-    const escortLines=escorts.length?escorts.map(o=>`<div class="esc-line">${officerPortraitHtml(o,'mini')}<span>⛵ <b>${offName(o)}</b> Lv.${o.lv} · ${SHIPS[o.ship][0]} · 내구 ${SHIPS[o.ship][2]} · 🔥 ${gunLoadLabel(o.gunLoad||{})} ${gunLoadTotal(o.gunLoad||{})}/${maxGunsOf(o.ship)}문 (화력 ${gunLoadPower(o.gunLoad||{})})</span></div>`).join(''):'배정된 호위함 없음';
-    html=`<div class="icard"><h3>🚢 기함 · ${ship()[0]}</h3><small>${ship()[5]||'기본'}</small><br><div class="istat"><span>내구 <b>${S.hp}/${S.max}</b></span><span>적재 <b>${cargoParts().total}/${S.cap}</b></span><span>선원 <b>${S.crew}</b> (최소 ${MIN[S.ship]||0}·최대 ${MAX[S.ship]||0})</span></div>${cargoLine()}<br><div class="icard" style="margin:4px 0 0;background:rgba(0,0,0,.22)"><h3>🔥 대포 — ${gunLoadLabel(gl)}</h3><div class="istat"><span>장착 <b>${gunLoadTotal(gl)}/${maxGunsOf(S.ship)}문</b></span><span>화력 <b>${gunLoadPower(gl)}</b></span><span>사거리 <b>${gunLoadRange(gl)}칸</b></span><span>치명 <b>${Math.round(gunLoadCrit(gl)*100)}%</b></span><span>포탄 <b>${S.ball}</b></span></div><small>배마다 최대 포 수가 다릅니다. (포 종류 위력 × 설치 개수 = 화력)</small></div><br><div class="istat"><span>선수상 <b>${HEADS[S.head][0]}</b> ${HEADS[S.head][3]}</span><span>탐험력 <b>+${Math.round(exploreBonus()*100)}%</b></span>${saveCut()>0?`<span>보급 절약 <b>${Math.round(saveCut()*100)}%</b></span>`:''}<span>속도 <b>×${_sd.mult.toFixed(2)}</b></span><span>하루 <b>${sailSpeedNow().toFixed(1)}칸</b></span></div><small>속도 구성: 선체 ×${_sd.base.toFixed(2)} · 쾌속 +${Math.round(_sd.fast*100)}% · 탐험 +${Math.round(_sd.explore*100)}% · 항해술 +${Math.round(_sd.nav*100)}%${_sd.jobB?` · 지도제작 +${Math.round(_sd.jobB*100)}%`:''}${_sd.shipPen<1?' · ⚠ 요구 레벨 미달 -30%':''}</small></div>
-    <div class="icard"><h3>⚓ 함대 편성 — 출전 ${Math.min(FLEET_ESCORT_MAX,activeEscorts)+1}/5척 (기함 + 호위 ${Math.min(FLEET_ESCORT_MAX,activeEscorts)}척)</h3><small>기함 + 호위함 최대 4척(총 5척)만 전투에 출전합니다. 자동무역 선단(최대 3척)은 <b>별도</b> 한도 · <b>전투 출전 제외</b>!</small><br>${escortLines}${traders.length?`<br><small style="color:#a4e8bd">💰 자동무역 중(전투 출전 제외 ${traders.length}척): <b>${traders.map(o=>`${offName(o)}(${SHIPS[o.ship][0]})`).join(', ')}</b></small>`:''}<br>보유/나포 예비선: <b>${res.length?res.map(si=>SHIPS[si][0]).join(', '):'없음'}</b></div>`;
-    btns.push([`💰 자동무역 관리 (${traders.length}/3척 · 별도 한도)`,()=>tradeManageView(back)]);
+    const escortLines=escorts.length?escorts.map(o=>`<div class="esc-line">${officerPortraitHtml(o,'mini')}<span>⛵ <b>${offName(o)}</b> Lv.${o.lv} · ${SHIPS[o.ship][0]} · 내구 ${SHIPS[o.ship][2]} · 🔥 ${gunLoadLabel(o.gunLoad||{})} ${gunLoadTotal(o.gunLoad||{})}/${maxGunsOf(o.ship)}문 (화력 ${gunLoadPower(o.gunLoad||{})})</span></div>`).join(''):'<small>배정된 호위함 없음</small>';
+    html+=`<div class="icard"><h3>🚢 기함 · ${ship()[0]}</h3><div class="istat"><span>내구 <b>${S.hp}/${S.max}</b></span><span>적재 <b>${cargoParts().total}/${S.cap}</b></span><span>선원 <b>${S.crew}</b> (${MIN[S.ship]||0}~${MAX[S.ship]||0})</span></div><div class="istat"><span>🔥 ${gunLoadLabel(gl)} <b>${gunLoadTotal(gl)}/${maxGunsOf(S.ship)}문</b></span><span>화력 <b>${gunLoadPower(gl)}</b></span><span>사거리 <b>${gunLoadRange(gl)}칸</b></span><span>치명 <b>${Math.round(gunLoadCrit(gl)*100)}%</b></span><span>포탄 <b>${S.ball}</b></span></div><small>선수상 ${HEADS[S.head][0]} ${HEADS[S.head][3]} · 탐험력 +${Math.round(exploreBonus()*100)}%${saveCut()>0?` · 보급 절약 ${Math.round(saveCut()*100)}%`:''} · 속도 ×${_sd.mult.toFixed(2)} (하루 ${sailSpeedNow().toFixed(1)}칸)</small></div>`;
+    html+=`<div class="icard"><h3>⚓ 함대 편성 — 출전 ${Math.min(FLEET_ESCORT_MAX,activeEscorts)+1}/5척</h3>${escortLines}${traders.length?`<small class="pos">💰 자동무역 중(전투 출전 제외 ${traders.length}척): ${traders.map(o=>`${offName(o)}(${SHIPS[o.ship][0]})`).join(', ')}</small>`:''}<br><small>보유/나포 예비선: <b>${res.length?res.map(si=>SHIPS[si][0]).join(', '):'없음'}</b></small></div>`;
+    btns.push([`💰 자동무역 관리 (${traders.length}/3척)`,()=>tradeManageView(back)]);
     if(typeof atPortNow==='function'&&atPortNow())btns.push(['🔥 포 구입·장착 (조선소)',()=>gunManage('flag')]);
     S.off.filter(o=>o.lv>=10&&!o.trade).forEach(o=>{
       if(o.ship==null){
@@ -2245,34 +2669,36 @@ function info(back, tab){
     });
   }else if(T==='officers'){
     const roleTag=o=>{if(o.trade&&o.ship!=null)return['자동무역','trade'];if(o.fleet&&o.ship!=null)return['함대','fleet'];if(o.ship!=null)return['선장',''];return['대기',''];};
-    const totalSal=S.off.reduce((s,o)=>s+offSalary(o),0);
-    html=`<div class="icard"><h3>🧑‍✈️ 항해사 — ${S.off.length}명 (매달 말일 급여 합계 ${totalSal.toLocaleString()}G)</h3><small>Lv.10 이상이면 함대·자동무역 선장으로 임명할 수 있어요. NPC 상선·해적 선장 출신은 주점 항해사보다 능력치가 조금 더 뛰어납니다.</small></div>`;
+    const totalSal=S.off.reduce((s2,o)=>s2+offSalary(o),0);
+    html+=`<div class="icard"><small>총 <b>${S.off.length}명</b> · 월 급여 합계 <b>${totalSal.toLocaleString()}G</b> · Lv.10 이상부터 함대·자동무역 선장으로 임명할 수 있어요.</small></div>`;
+    if(!S.off.length)html+=`<div class="icard"><small>아직 항해사가 없습니다. 주점에서 고용하거나 나포한 배의 선장을 등용해 보세요.</small></div>`;
     html+=(S.off.map(o=>{
       const loy=Math.floor(o.loyalty==null?(o.custom?40:70):o.loyalty);
       const grace=(o.custom&&o.recruitedDay!=null&&loy<60)?` · 유예 D-${Math.max(0,30-Math.floor(S.day-o.recruitedDay))}`:'';
       const rt=roleTag(o);
-      return `<div class="off-card" data-officer="${offName(o)}">${officerPortraitHtml(o,'off-ava')}<div class="off-info"><div class="off-name">${offName(o)} <span class="off-tag ${rt[1]}">${rt[0]}</span></div>${offGender(o)} · Lv.${o.lv}${o.lv<10?' <small>(Lv.10에 임명 가능)</small>':''}${o.custom?` · ${o.pirate?'구 해적':'포획'} 선장`:''}<br>❤️충성 ${loy}${loy<60?'⚠':''}${grace} · 💰월급 ${offSalary(o).toLocaleString()}G · XP ${o.xp}/260${o.ship!=null?`<br>🚢 ${SHIPS[o.ship][0]} · 🔥 ${gunLoadLabel(o.gunLoad||{})} ${gunLoadTotal(o.gunLoad||{})}/${maxGunsOf(o.ship)}문 (화력 ${gunLoadPower(o.gunLoad||{})})${o.trade?` · ${REG_NAMES[o.tradeReg||0]}`:''}`:''}<div class="off-stat">${STAT.map((n,i)=>`<span>${n} <b>${o.s[i]}</b></span>`).join('')}</div></div></div>`;
-    }).join('')||'<div class="icard">아직 항해사가 없습니다. 주점에서 고용하거나 나포한 배의 선장을 등용해 보세요.</div>');
+      return `<div class="off-card" data-officer="${offName(o)}">${officerPortraitHtml(o,'mini')}<div class="off-info"><div class="off-name">${offName(o)} <span class="off-tag ${rt[1]}">${rt[0]}</span> <small>Lv.${o.lv}${o.lv<10?' (Lv.10에 임명)':''}${o.custom?` · ${o.pirate?'구 해적':'포획'}`:''}</small></div><div class="istat"><span>❤️ <b>${loy}</b>${loy<60?'⚠':''}${grace}</span><span>💰 ${offSalary(o).toLocaleString()}G</span><span>XP ${o.xp}/260</span></div>${o.ship!=null?`<small>🚢 ${SHIPS[o.ship][0]} · 🔥${gunLoadTotal(o.gunLoad||{})}/${maxGunsOf(o.ship)}문 (화력 ${gunLoadPower(o.gunLoad||{})})${o.trade?` · ${REG_NAMES[o.tradeReg||0]}`:''}</small>`:''}<div class="off-stat">${STAT.map((n,i)=>`<span>${n} <b>${o.s[i]}</b></span>`).join('')}</div></div></div>`;
+    }).join('')||'');
   }else if(T==='disc'){
     const found=DISCOVERIES.filter(d=>discSet()[d[0]]);
-    html=`<div class="icard"><h3>📜 발견물</h3><div class="istat"><span>발견 <b>${found.length}/${DISCOVERIES.length}</b></span><span>보고 <b>${reportedCount()}</b></span><span>작위 <b>${nobleTitle()}</b></span><span>반려자 <b>${S.spouse!=null?hostName(S.spouse):'미혼'}</b></span></div><small>${nobleRuleText()}</small></div>`;
-    if(found.length)html+=`<div class="icard"><h3>최근 발견한 것</h3>${found.slice(-10).reverse().map(d=>`✅ <b>${d[1]}</b> <small>(${REG_NAMES[portRegion(d[2])]} · ${PORTS[d[2]][0]} · ${d[3]})</small>${reportedSet()[d[0]]?' [보고 완료]':''}`).join('<br>')}</div>`;
-    else html+='<div class="icard">아직 발견한 것이 없습니다. 항구 주변 탐험이나 바다의 흔적을 따라가 보세요!</div>';
-    btns.push(['📖 발견물 도감 열기',()=>discoveriesView(()=>info(back,'disc'))]);
-    btns.push(['📜 발견물 보고 (왕궁·학회·교회·조합)',()=>sponsorView()]);
+    html+=`<div class="icard"><div class="istat"><span>발견 <b>${found.length}/${DISCOVERIES.length}</b></span><span>보고 <b>${reportedCount()}</b></span><span>👑 <b>${nobleTitle()}</b></span><span>💍 <b>${S.spouse!=null?hostName(S.spouse):'미혼'}</b></span></div><small>${nobleRuleText()}</small></div>`;
+    if(found.length)html+=`<div class="icard"><h3>최근 발견한 것</h3>${found.slice(-4).reverse().map(d=>`✅ <b>${d[1]}</b> <small>(${REG_NAMES[portRegion(d[2])]} · ${PORTS[d[2]][0]} · ${d[3]})</small>${reportedSet()[d[0]]?' [보고]':''}`).join('<br>')}</div>`;
+    else html+='<div class="icard"><small>아직 발견한 것이 없습니다. 항구 주변 탐험이나 바다의 흔적을 따라가 보세요!</small></div>';
+    btns.push(['📖 발견물 도감',()=>discoveriesView(()=>info(back,'disc'))]);
+    btns.push(['📜 발견물 보고',()=>sponsorView()]);
   }else{
-    html=`<div class="icard"><h3>🎯 직업 목표 (추가 보상)</h3>${goalSummaryHtml()}</div>`;
-    html+=`<div class="icard"><h3>🏴‍☠️ 버전</h3><div class="istat"><span>현재 버전 <b>v91</b></span></div></div>`;
-    html+=`<div class="icard"><h3>🎒 장비</h3><div class="istat"><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s,k)=>s+num(bagMap()[k]),0)}개</b></span></div></div>`;
+    html+=`<div class="icard"><h3>🎯 직업 목표 (추가 보상)</h3><div class="goal-line">${goalSummaryHtml()}</div></div>`;
+    html+=`<div class="icard"><div class="istat"><span>버전 <b>v92</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
     btns.push(['🎒 가방·장비 장착',()=>equipView(()=>info(back,'etc'))]);
     if(nextClaimableGoal()>=0)btns.push([`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back,'etc'))]);
-    btns.push((S.titleEndingSeen||S.admiralEnded||nobleTitle()==='대제독')?['👑 작위 엔딩 다시 보기',()=>openEnding('title',()=>info(back,'etc'))]:['👑 작위 엔딩 다시 보기 (대제독 달성 시 개방)',()=>{},true]);
-    btns.push((S.questEndingSeen||(storyProg()>0&&storyProg()>=storyList().length))?['📖 퀘스트 엔딩 다시 보기',()=>openEnding('quest',()=>info(back,'etc'))]:['📖 퀘스트 엔딩 다시 보기 (스토리 완주 시 개방)',()=>{},true]);
+    btns.push((S.titleEndingSeen||S.admiralEnded||nobleTitle()==='대제독')?['👑 작위 엔딩 다시 보기',()=>openEnding('title',()=>info(back,'etc'))]:['👑 작위 엔딩 (대제독 달성 시)',()=>{},true]);
+    btns.push((S.questEndingSeen||(storyProg()>0&&storyProg()>=storyList().length))?['📖 퀘스트 엔딩 다시 보기',()=>openEnding('quest',()=>info(back,'etc'))]:['📖 퀘스트 엔딩 (스토리 완주 시)',()=>{},true]);
     btns.push(['💾 저장 / 불러오기',()=>saveLoadView(()=>info(back,'etc'))]);
   }
-  panel(tabBar+html,...btns,['닫기',closeFn]);
-  document.querySelectorAll('#panel .itab').forEach(b=>b.onclick=()=>info(back,b.dataset.itab));
+  btns.push(['⬅ 닫기',closeFn]);
+  const p=setPanelHtml(head+tabBar+html,btns);
+  p.querySelectorAll('#panel .itab').forEach(b=>b.onclick=()=>info(back,b.dataset.itab));
 }
+
 // 직업별: 목표, 필요 수, 현재 수, 엔딩 제목, 이야기
 const seen=()=>Object.keys({[START_PORTS[S.job]]:1,...(S.seen||{})}),FARAWAY=['호놀룰루','리마','시드니','부에노스아이레스','퀘벡','한양'];
 const GOALS=[
@@ -3436,56 +3862,77 @@ function town(){
   if(!S.ended&&G[2]()>=G[1]&&goalClaimed()[`${S.job}_2`])return ending();
   if(!endingState&&nobleTitle()==='대제독'&&!S.titleEndingSeen)openEnding('title',town);
   if(!endingState&&storyProg()>0&&storyProg()>=storyList().length&&!S.questEndingSeen)openEnding('quest',town);
+  curView=()=>town();
   draw();save();
   const nextIdx=tiers.findIndex((_,i)=>!goalClaimed()[`${S.job}_${i}`]);
   const curVal=G[2]();
-  const gLine=nextIdx>=0?`🎯 <b>${goalTitleFor(S.job,nextIdx)}</b> — ${Math.min(curVal,tiers[nextIdx][0]).toLocaleString()}/${tiers[nextIdx][0].toLocaleString()} <small>(보상: ${tiers[nextIdx][1]})</small>`:'🏆 모든 단계 목표 완료!';
+  const gLine=nextIdx>=0?`🎯 <b>${goalTitleFor(S.job,nextIdx)}</b> · ${Math.min(curVal,tiers[nextIdx][0]).toLocaleString()}/${tiers[nextIdx][0].toLocaleString()} <small>(보상 ${tiers[nextIdx][1]})</small>`:'🏆 모든 단계 목표 완료!';
   const btns=[];
-  if(clIdx>=0)btns.push([`🎁 ${clIdx+1}단계 목표 보상 받기`,()=>claimGoalReward(clIdx,town)]);
+  if(clIdx>=0)btns.push([`🎁 ${clIdx+1}단계 목표 보상`,()=>claimGoalReward(clIdx,town)]);
   const nearD=nearbyUndiscovered(S.port).filter(d=>!isFieldDisc(d));
-  if(nearD.length)btns.push([`🔭 주변 탐험 (발견물 ${nearD.length})`,explorePort]);
+  if(nearD.length)btns.push([`🔭 주변 탐험 (${nearD.length})`,explorePort]);
   const hasHomeHere=!!(S.wife&&S.wife.homeBought&&S.port===S.wife.homePort);
-  const homeSlot=hasHomeHere?[['🏡 신혼집',homeView]]:(S.wife&&!S.wife.homeBought&&S.port===S.spouse?[['🏡 신혼집 (마련)',hostessView]]:[]);
+  const homeSlot=hasHomeHere?[['🏡 신혼집',homeView]]:(S.wife&&!S.wife.homeBought&&S.port===S.spouse?[['🏡 신혼집(마련)',hostessView]]:[]);
   const storyHere=(currentStoryObj()&&currentStoryObj().port===S.port);
-  const menu=[['⛵ 출항',()=>depart()],['📦 교역소',trade],['⚓ 조선소',yard],['🍺 주점',tavern],['🏦 은행',bank],['🧑‍🌾 보급',supply],['⚔️ 도구점',itemShop],['🏛️ 조합',guild],['📋 정보',()=>info(town)],...homeSlot,[storyHere?'✨ 스토리 이벤트!':'📖 스토리',storyView],['📜 발견물 보고',()=>sponsorView()],['📖 발견물 도감',()=>discoveriesView(town)]];
-  panel(`${portHeroHtml(S.port)}${firstVoyageGuideHtml()}${S.ended?'🏆 ':''}${gLine}<br>${hasHomeHere?`🏡 이 항구에 <b>${S.wife.name}</b>와(과) 함께 사는 <b>신혼집</b>이 있습니다!<br>`:''}<small>지도에서 항구나 배를 누르면 출항합니다 · 적재 ${used()}/${S.cap}</small><br>`,
-    ...btns,...menu);
+  const menu=[['⛵ 출항',()=>depart()],['📦 교역소',trade],['⚓ 조선소',yard],['🍺 주점',tavern],['🏦 은행',bank],['🧑‍🌾 보급',supply],['⚔️ 도구점',itemShop],['🏛️ 조합',guild],['📋 정보',()=>info(town)],...homeSlot,[storyHere?'✨ 스토리!':'📖 스토리',storyView],['📜 발견물 보고',()=>sponsorView()],['📖 도감',()=>discoveriesView(town)]];
+  const head=`<div class="p-head"><h2>🏘️ ${PORTS[S.port][0]}</h2><span class="p-sub">${date1492(S.day||1)} · ${ship()[0]} · 선원 ${S.crew}</span></div>`;
+  const foot=hasHomeHere?`<div class="hint-line">🏡 이 항구에 <b>${S.wife.name}</b>와(과) 함께 사는 신혼집이 있습니다</div>`:'';
+  setPanelHtml(`${head}${firstVoyageGuideHtml()}<div class="goal-line">${S.ended?'🏆 ':''}${gLine}</div>${foot}`,[...btns,...menu],'cols3');
 }
+
 const AREAS=['🇪🇺 유럽','🌍 아프리카·중동','🌏 아시아·오세아니아','🌎 아메리카·태평양'];
 const AREA_EMOJI=['🇪🇺','🌍','🌏','🌎'];
 const area=pi=>{const r=portRegion(pi);return (r===7||r===8)?3:(r>=10)?2:(r>=4)?1:0;};
+let departArea=null;
 function depart(a){
   if(!ready())return town();
+  if(typeof a==='number')departArea=a; else if(a!=='__keep') departArea=null;
+  curView=()=>depart(departArea==null?'__keep':departArea);
   draw();
   const dailyUse=Math.max(0.001,dailySupplyUse());
   const days=Math.floor(Math.min(num(S.food),num(S.water))/dailyUse);
   const q=S.quest,goal=q?(q.type=='deliver'?q.to:q.from):null;
   const all=PORTS.map((p,i)=>i).filter(i=>i!==S.port).sort((x,y)=>far(me.pos,P(x))-far(me.pos,P(y)));
-  const list=typeof a==='number'?all.filter(i=>area(i)===a):all.slice(0,10);
-  if(typeof a!='number'&&goal!=null&&goal!==S.port&&!list.includes(goal))list.unshift(goal);
+  const ar=departArea;
+  const list=typeof ar==='number'?all.filter(i=>area(i)===ar):all.slice(0,10);
+  if(typeof ar!=='number'&&goal!=null&&goal!==S.port&&!list.includes(goal))list.unshift(goal);
   const cNow=cargoParts(),sd=speedDetails();
-  panel(`<h2>⛵ 출항 · ${PORTS[S.port][0]}</h2>${firstVoyageGuideHtml()}식량과 물로 약 <b>${days}일</b> 항해할 수 있어요.<br><small>하루 소비 ${dailyUse.toFixed(2)} · 현재 적재 ${cNow.total}/${cNow.max} · 항해 속도 ×${sd.mult.toFixed(2)} (하루 ${sailSpeedNow().toFixed(1)}칸)${sd.shipPen<1?' · 요구 레벨 미달 -30%':''}<br>예상 일수는 실제 항해 속도 공식과 바닷길 경로로 계산합니다. ⚠는 보급이 모자랄 수 있는 곳, 📜는 의뢰 목적지.</small><br>`,
-    ...AREAS.map((n,k)=>[n,()=>depart(k)]),['가까운 곳',()=>depart()],['뒤로',town],
-    ...list.map(i=>{const d=sailDaysTo(i);return[`${i===goal?'📜 ':''}${d>=days?'⚠ ':''}${PORTS[i][0]} (약 ${d}일)`,()=>sail(i)]}));
+  const head=`<div class="p-head"><h2>⛵ 출항 · ${PORTS[S.port][0]}</h2><span class="p-sub">약 <b>${days}일</b> 항해 가능 · 하루 ${dailyUse.toFixed(2)} · 속도 ×${sd.mult.toFixed(2)} (${sailSpeedNow().toFixed(1)}칸/일)${sd.shipPen<1?' · ⚠Lv미달 -30%':''}</span></div>`;
+  const AREA_SHORT=['🇪🇺 유럽','🌍 아프리카','🌏 아시아','🌎 아메리카'];
+  const areas=`<div class="stabs areas"><button type="button" class="stab${typeof ar!=='number'?' on':''}" data-area="near">📍 근처</button>${AREA_SHORT.map((n,k)=>`<button type="button" class="stab${ar===k?' on':''}" data-area="${k}">${n}</button>`).join('')}</div>`;
+  const ports=list.map(i=>{const d=sailDaysTo(i);return `<button type="button" class="port-btn${i===goal?' goal':''}" data-sail="${i}">${i===goal?'📜 ':''}${d>=days?'⚠ ':''}<b>${PORTS[i][0]}</b><small>${d}일</small></button>`;}).join('');
+  const html=`${head}${firstVoyageGuideHtml('mini')}${areas}<div class="port-grid">${ports}</div>`;
+  const p=setPanelHtml(html,[['⬅ 항구로',town]]);
+  p.querySelectorAll('[data-area]').forEach(b=>b.onclick=()=>{const v=b.dataset.area;departArea=(v==='near')?null:+v;depart(departArea==null?'__keep':departArea);});
+  p.querySelectorAll('[data-sail]').forEach(b=>b.onclick=()=>sail(+b.dataset.sail));
 }
+
 function supply(){
   draw();save();
+  curView=()=>supply();
   const c=cargoParts();
-  const rows=[];
+  let guideBtn=null;
   // v91: 첫 항해 안내 1/4 보급 단계 — 식량·물을 권장량까지 한 번에 채우는 버튼
-  let guideBtn=[];
   try{
     const gv=firstVoyageState();
     if(gv&&gv.step===0){
       const wf=Math.max(0,gv.recNeed-gv.foodN),ww=Math.max(0,gv.recNeed-gv.waterN);
       const gcost=wf*PROV_FOOD_PRICE+ww*PROV_WATER_PRICE;
-      guideBtn=[[`🎓 첫 항해 보급 — 식량 ${wf}개·물 ${ww}개 채우기 (${fmtG(gcost)})`,()=>buyGuideSupply(),wf+ww<=0||gcost>num(S.gold)||freeCargo()<=0]];
+      guideBtn=[`🎓 첫 항해 보급 — 식량 ${wf}개·물 ${ww}개 채우기 (${fmtG(gcost)})`,()=>buyGuideSupply(),wf+ww<=0||gcost>num(S.gold)||freeCargo()<=0];
     }
   }catch(e){}
-  SUP.forEach(([k,n,cost])=>{
+  const rows=SUP.map(([k,n,cost])=>{
     const cur=Math.ceil(num(S[k]));
     const canBuy=c.free>0&&num(S.gold)>=cost;
-    rows.push([`${n} 10개 구매 (${fmtG(cost*10)}) · 보유 ${cur}`,()=>{
+    return `<div class="sup-row"><span class="sup-lbl">${n} <b>${cur}</b><small>/${c.max}</small></span><button type="button" data-sup="buy" data-k="${k}" data-n="10" ${canBuy?'':'disabled'}>10개 · ${fmtG(cost*10)}</button><button type="button" data-sup="drop" data-k="${k}" ${num(S[k])<=0?'disabled':''}>5개 버리기</button></div>`;
+  }).join('');
+  const html=`<div class="p-head"><h2>🧑‍🌾 보급소 · ${PORTS[S.port][0]}</h2><span class="p-sub">적재 <b>${c.total}/${c.max}</b>${c.over?` <span class="neg">⚠${c.over}칸 초과</span>`:''}</span></div>${firstVoyageGuideHtml(IS_LAND()?'mini':'')}<div class="cargo-line">🍞 식량 ${c.food} · 💧 물 ${c.water} · 🔧 자재 ${c.mat} · ⚫ 포탄 ${c.ball} · 📦 교역품 ${c.goods}</div>${rows}`;
+  const btns=[]; if(guideBtn)btns.push(guideBtn); btns.push(['⬅ 항구로',town]);
+  const p=setPanelHtml(html,btns);
+  p.querySelectorAll('button[data-sup]').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.k;
+    if(b.dataset.sup==='buy'){
+      const def=SUP.find(x=>x[0]===k),cost=def?def[2]:1;
       const afford=Math.floor(num(S.gold)/cost);
       const want=Math.min(10,afford,Math.max(0,freeCargo()));
       if(want<=0){say('적재 한도가 가득 찼거나 금화가 부족합니다.');return;}
@@ -3493,12 +3940,12 @@ function supply(){
       S.gold=num(S.gold)-add*cost;save();
       if(add<want)say('적재 한도가 가득 차 일부만 실었습니다.');
       supply();
-    },!canBuy]);
-    rows.push([`${n} 5개 버리기`,()=>{S[k]=Math.max(0,num(S[k])-5);save();supply();},num(S[k])<=0]);
+    }else{
+      S[k]=Math.max(0,num(S[k])-5);save();supply();
+    }
   });
-  panel(`<h2>🧑‍🌾 보급소 · ${PORTS[S.port][0]}</h2>${firstVoyageGuideHtml()}${cargoLine()}<br><small>식량·물·자재·포탄·교역품 모두 <b>하나의 적재량(${c.max}칸)</b>을 함께 씁니다.${c.over?' <b style="color:#ff8a7a">⚠ 한도 초과 상태 — 팔거나 버려서 줄이면 추가 구매가 가능합니다.</b>':''}</small><br>`,
-    ...guideBtn,['⛵ 출항',()=>depart()],...rows,['나가기',town]);
 }
+
 // v91: 첫 항해 보급 버튼 — 식량·물을 권장량까지 번갈아 채운다(적재·금화 한도 내에서만)
 function buyGuideSupply(){
   const g=firstVoyageState();if(!g||g.step!==0)return;
@@ -3685,7 +4132,7 @@ function firstVoyageState(){
   if(!supplyOk)step=0;else if(!heldAny)step=1;else if(S.port===START_PORTS[S.job])step=2;else step=3;
   return {r:null,est:null,need:0,recNeed:8,foodN,waterN,supplyOk,held:heldAny?1:0,step};
 }
-function firstVoyageGuideHtml(){
+function firstVoyageGuideHtml(mode){
   let g=null;
   try{g=firstVoyageState();}catch(e){g=null;}
   if(!g)return '';
@@ -3693,44 +4140,67 @@ function firstVoyageGuideHtml(){
   const chips=steps.map((s,i)=>{
     const done=i<g.step,cur=i===g.step;
     return `<span class="fv-step${cur?' on':''}${done?' done':''}"><span class="fv-ico">${done?'✓':s[0]}</span><span class="fv-lbl">${i+1} ${s[1]}</span></span>`;
-  }).join('<span class="fv-arrow">▶</span>');
+  }).join('');
   const r=g.r;
   let hint='',act='';
   if(r){
     const gn=GOODS[r.good],pn=PORTS[r.dest][0],gi=goodIcon(r.good);
     if(g.step===0){
-      hint=`<b>보급</b>: 🧑‍🌾 보급소에서 식량·물을 채우세요. ${pn}까지 약 <b>${g.est.days}일</b> → 식량·물 각 <b>${g.recNeed}개 이상</b> 권장 (현재 식량 ${g.foodN} · 물 ${g.waterN}) · 보급소의 <b>🎓 첫 항해 보급</b> 버튼으로 한 번에 채울 수 있어요`;
-      act=`<button type="button" class="fv-go" data-fv-go="supply">🧑‍🌾 보급소 열기</button>`;
+      hint=`식량·물 각 <b>${g.recNeed}개 이상</b> 채우세요 (현재 식량 ${g.foodN}·물 ${g.waterN}) → ${pn} 약 <b>${g.est.days}일</b> · <b>🎓 첫 항해 보급</b> 버튼으로 한 번에!`;
+      act=`<button type="button" class="fv-go" data-fv-go="supply">🧑‍🌾 보급소</button>`;
     }else if(g.step===1){
-      hint=`<b>매입</b>: 📦 교역소에서 ${gi} <b>${gn}</b> 매입하세요. ${pn}에서 <b>+25% 확정 매도</b>! (남은 적재·금화에 맞게 최대한)`;
-      act=`<button type="button" class="fv-go" data-fv-go="trade">📦 교역소 열기</button>`;
+      hint=`교역소에서 ${gi} <b>${gn}</b> 매입 → ${pn}에서 <b>+25% 확정 매도</b>! (최대한)`;
+      act=`<button type="button" class="fv-go" data-fv-go="trade">📦 교역소</button>`;
     }else if(g.step===2){
       if(g.held>0){
-        hint=`<b>출항</b>: ${gi} ${gn} ${g.held}개 보유! 🧭 <b>${pn}</b>(으)로 출항하세요.${S.port!==r.start?` (현재 ${PORTS[S.port][0]})`:''}`;
-        act=canSailPort(r.dest)?`<button type="button" class="fv-go" data-fv-go="sail" data-dest="${r.dest}">🧭 ${portRo(pn)} 출항</button>`:`<button type="button" class="fv-go" data-fv-go="depart">🚢 출항 화면 열기</button>`;
+        hint=`${gi} ${gn} ${g.held}개 보유! 🧭 <b>${pn}</b>(으)로 출항하세요${S.port!==r.start?` (현재 ${PORTS[S.port][0]})`:''}`;
+        act=canSailPort(r.dest)?`<button type="button" class="fv-go" data-fv-go="sail" data-dest="${r.dest}">🧭 ${portRo(pn)} 출항</button>`:`<button type="button" class="fv-go" data-fv-go="depart">🚢 출항 화면</button>`;
       }else{
-        hint=`<b>매입</b>: 출발 항구 <b>${PORTS[r.start][0]}</b>로 돌아가 ${gi} <b>${gn}</b> 매입하세요.`;
-        act=`<button type="button" class="fv-go" data-fv-go="depart">🚢 출항 화면 열기</button>`;
+        hint=`출발 항구 <b>${PORTS[r.start][0]}</b>로 돌아가 ${gi} <b>${gn}</b>을(를) 매입하세요`;
+        act=`<button type="button" class="fv-go" data-fv-go="depart">🚢 출항 화면</button>`;
       }
     }else{
-      hint=`<b>판매</b>: ${pn} 도착! 📦 교역소에서 ${gi} <b>${gn} ${g.held}개</b>를 팔면 첫 교역 완료 · <b>순이익 확정</b>!`;
-      act=`<button type="button" class="fv-go" data-fv-go="trade">📦 교역소 열기</button>`;
+      hint=`${pn} 도착! 교역소에서 ${gi} <b>${gn} ${g.held}개</b> 판매 → 첫 교역 완료 · <b>순이익 확정</b>!`;
+      act=`<button type="button" class="fv-go" data-fv-go="trade">📦 교역소</button>`;
     }
   }else{
     const hints=[
-      `🧑‍🌾 <b>보급</b>: 보급소에서 식량·물을 8개 이상 채우세요. (현재 식량 ${g.foodN} · 물 ${g.waterN})`,
-      `📦 <b>매입</b>: 교역소에서 이 항구의 특산품을 사서 다른 항구에 파세요.`,
-      `⛵ <b>출항</b>: 하단 🚢 출항 또는 지도에서 항구를 눌러 출항하세요.`,
-      `💰 <b>판매</b>: 도착한 항구의 📦 교역소에서 보유 교역품을 파세요.`
+      `🧑‍🌾 보급소에서 식량·물을 8개 이상 채우세요 (현재 식량 ${g.foodN}·물 ${g.waterN})`,
+      `📦 교역소에서 이 항구의 특산품을 사서 다른 항구에 파세요`,
+      `⛵ 하단 🚢 출항 또는 지도에서 항구를 눌러 출항하세요`,
+      `💰 도착한 항구의 📦 교역소에서 보유 교역품을 파세요`
     ];
     hint=hints[g.step];
-    act=g.step===0?`<button type="button" class="fv-go" data-fv-go="supply">🧑‍🌾 보급소 열기</button>`:(g.step===1||g.step===3)?`<button type="button" class="fv-go" data-fv-go="trade">📦 교역소 열기</button>`:`<button type="button" class="fv-go" data-fv-go="depart">🚢 출항 화면 열기</button>`;
+    act=g.step===0?`<button type="button" class="fv-go" data-fv-go="supply">🧑‍🌾 보급소</button>`:(g.step===1||g.step===3)?`<button type="button" class="fv-go" data-fv-go="trade">📦 교역소</button>`:`<button type="button" class="fv-go" data-fv-go="depart">🚢 출항 화면</button>`;
   }
-  return `<div class="fv-guide" id="fv-guide"><div class="fv-title"><span>🎓 첫 항해 안내</span><small>${g.step+1}/4 단계</small></div><div class="fv-steps">${chips}</div><div class="fv-hint">${hint}</div>${act?`<div class="fv-act">${act}</div>`:''}</div>`;
+  if(mode==='mini'){
+    let mh='';
+    if(r){
+      const gn=GOODS[r.good],pn=PORTS[r.dest][0],gi=goodIcon(r.good);
+      if(g.step===0)mh=`식량·물 각 ${g.recNeed}개 보급 (현재 ${g.foodN}·${g.waterN})`;
+      else if(g.step===1)mh=`${gi}${gn} 매입 → ${pn} +25% 확정 매도`;
+      else if(g.step===2)mh=g.held>0?`${gi}${gn} ${g.held}개 → ${pn}로 출항`:`${PORTS[r.start][0]}로 돌아가 ${gn} 매입`;
+      else mh=`${pn}에서 ${gn} ${g.held}개 판매 → 첫 교역 완료`;
+    }else{
+      mh=['식량·물 8개 이상 보급','특산품 매입 → 다른 항구에 판매','출항하세요','도착 항구에서 판매'][g.step]||'';
+    }
+    return `<div class="fv-guide fv-mini" id="fv-guide"><span class="fv-title">🎓 첫 항해 <small>${g.step+1}/4 단계</small></span><span class="fv-hint">${mh}</span>${act}</div>`;
+  }
+  return `<div class="fv-guide" id="fv-guide"><div class="fv-top"><span class="fv-title">🎓 첫 항해 <small>${g.step+1}/4 단계</small></span>${act}</div><div class="fv-steps">${chips}</div><div class="fv-hint">${hint}</div></div>`;
 }
+
 let lastBuyNote=null; // v90: 직전 매입의 시세·재고 변동 기록(교역소에서 이유 안내)
-function trade(){
+let tradeTab='rec', tradePage={rec:0,buy:0,sell:0};
+function trade(tab,page){
   draw();save();
+  if(tab==='rec'||tab==='buy'||tab==='sell'){ if(tradeTab!==tab) tradePage[tab]=0; tradeTab=tab; }
+  else if(tab==='__keep'){}
+  else{
+    const heldNow=Object.keys(S.cargo||{}).some(k=>num(S.cargo[k])>0);
+    tradeTab=heldNow?'sell':'rec'; tradePage[tradeTab]=0;
+  }
+  if(page!=null) tradePage[tradeTab]=page;
+  curView=()=>trade('__keep');
   if(typeof price==='undefined'||!price||!price.length)market();
   const pi=S.port,pName=PORTS[pi][0];
   const c=cargoParts();
@@ -3740,25 +4210,28 @@ function trade(){
   const trendHtml=rate=>rate>100?`<span class="up">▲${rate}%</span>`:rate<100?`<span class="down">▼${rate}%</span>`:`<span class="flat">100%</span>`;
   const pct=m=>`${m>=0?'+':''}${Math.round(m*100)}%`;
   const signG=n=>`${n>=0?'+':'-'}${Math.abs(Math.round(n)).toLocaleString()}G`;
-  let html=`<h2>📦 교역소 · ${pName}</h2>`;
-  html+=firstVoyageGuideHtml();
-  html+=`<div class="mk-cargo">${cargoLine()}</div>`;
+  const recs=tradeRecommendations();
+  const recByGood={};recs.forEach(r=>{recByGood[r.g]=r});
+  const held=Object.keys(S.cargo).filter(k=>num(S.cargo[k])>0);
+  const land=IS_LAND();
+  let html=`<div class="p-head"><h2>📦 교역소 · ${pName}</h2><span class="p-sub">적재 ${c.total}/${c.max} · 판매 ×${sellRate}%</span></div>`;
+  html+=`<div class="stabs"><button type="button" class="stab${tradeTab==='rec'?' on':''}" data-ttab="rec">🎯 추천 ${recs.length}</button><button type="button" class="stab${tradeTab==='buy'?' on':''}" data-ttab="buy">🛒 매입 ${goodsHere.length}</button><button type="button" class="stab${tradeTab==='sell'?' on':''}" data-ttab="sell">💰 판매 ${held.length}</button></div>`;
+  html+='<div class="tr-guide">'+firstVoyageGuideHtml('mini')+'</div>';
   // v90: 방금 매입한 품목의 시세·재고 변동 이유 안내
   if(lastBuyNote&&lastBuyNote.port===pi){
     const lb=lastBuyNote,dp=lb.priceAfter-lb.priceBefore,dpPct=lb.priceBefore>0?Math.round(dp/lb.priceBefore*100):0;
-    html+=`<div class="mk-note" id="mk-buy-note">📈 방금 ${goodIcon(lb.g)} <b>${GOODS[lb.g]} ${lb.n}개</b> 매입 → 이 항구 매입가 <b>${fmtG(lb.priceBefore)} → ${fmtG(lb.priceAfter)}</b>${dp>0?` <span class="up">▲${dpPct}%</span>`:''} · 재고 ${lb.stockBefore} → <b>${lb.stockAfter}</b><br><small>대량으로 매입하면 <b>현지 시세가 올라가고(▲) 재고가 줄어</b> 다음 매입가가 비싸집니다. 재고·시세는 날이 지나면 서서히 회복됩니다.</small></div>`;
+    html+=`<div class="mk-note" id="mk-buy-note">📈 방금 ${goodIcon(lb.g)} <b>${GOODS[lb.g]} ${lb.n}개</b> 매입 → 매입가 <b>${fmtG(lb.priceBefore)} → ${fmtG(lb.priceAfter)}</b>${dp>0?` <span class="up">▲${dpPct}%</span>`:''} · 재고 ${lb.stockBefore} → <b>${lb.stockAfter}</b> <small>(대량 매입 시 시세▲·재고↓, 날이 지나면 회복)</small></div>`;
   }
-  // v89→v91: 첫 교역 성공 배너 — 순매매 차익(보급비 별도) + 예상 보급비 반영 예상 순이익(예상치)
+  // v89→v91: 첫 교역 성공 배너
   if(S.firstTradeDone&&S.firstTradeResult&&S.firstTradeResult.port===pi&&!(num(S.cargo&&S.cargo[S.firstTradeResult.g])>0)){
     const tr=S.firstTradeResult;
     const seT=tr.supplyEst,netT=seT?tr.profit-seT.cost:null;
-    html+=`<div class="mk-success">🎉 첫 교역 성공! ${goodIcon(tr.g)} ${GOODS[tr.g]} ${tr.n}개 → ${PORTS[tr.port][0]}<br>매입 ${fmtG(tr.buy)} → 판매 ${fmtG(tr.sell)} · <b>순매매 차익 +${fmtG(tr.profit)} (${pct(tr.margin)})</b>${seT?`<br>🚢 예상 보급비 -${fmtG(seT.cost)} (식량·물 각 ${seT.units}개) 반영 → 💎 <b>보급비 반영 예상 순이익 ${netT>=0?'+':'-'}${fmtG(Math.abs(netT))}</b> <small>(예상치)</small>`:''}<br><small>※ ${seT?'위 순매매 차익은 항해 보급비(식량·물) 별도 기준이며, 보급비 반영 순이익은 추정치(예상치)입니다.':'위 순이익은 항해 보급비(식량·물) 별도 기준입니다.'}</small></div>`;
+    html+=`<div class="mk-success">🎉 첫 교역 성공! ${goodIcon(tr.g)} ${GOODS[tr.g]} ${tr.n}개 → ${PORTS[tr.port][0]} · 매입 ${fmtG(tr.buy)} → 판매 ${fmtG(tr.sell)} · <b>순매매 차익 +${fmtG(tr.profit)} (${pct(tr.margin)})</b>${seT?`<br>🚢 예상 보급비 -${fmtG(seT.cost)} (식량·물 각 ${seT.units}개) 반영 → 💎 <b>보급비 반영 예상 순이익 ${netT>=0?'+':'-'}${fmtG(Math.abs(netT))}</b> <small>(예상치)</small>`:''}<br><small>※ 순매매 차익은 항해 보급비 별도 · 보급비 반영 순이익은 추정치(예상치)입니다.</small></div>`;
   }
-  // v91: 추천 교역 — 식량·물 예상 보급비를 뺀 '예상 순이익(예상치)' 기준 필터링·정렬 (손해·보급비 반영 +15% 미만 목적지는 추천하지 않음)
-  const recs=tradeRecommendations();
-  const recByGood={};recs.forEach(r=>{recByGood[r.g]=r});
-  if(recs.length){
-    html+=`<div class="mk-sec"><span>🎯 추천 교역 <small>보급비 반영 예상 순이익 순 · +${Math.round(REC_MIN_MARGIN*100)}% 이상 · (예상치)</small></span><small>최대 매입 기준 미리보기</small></div>`;
+  if(tradeTab==='rec'){
+    // v91: 추천 교역 — 식량·물 예상 보급비를 뺀 '예상 순이익(예상치)' 기준 필터링·정렬
+    html+=`<div class="mk-sec"><span>🎯 추천 교역 <small>보급비 반영 예상 순이익 순 · +${Math.round(REC_MIN_MARGIN*100)}% 이상 · (예상치)</small></span></div>`;
+    if(!recs.length)html+=`<div class="mk-card"><small>지금 이 항구에서 추천할 만한 교역이 없습니다. 🛒 매입 탭에서 특산품을 골라 다른 항구에 팔아 보세요.</small></div>`;
     const supCache={};
     const supFor=d=>supCache[d]||(supCache[d]=voyageSupplyEst(d));
     let netRank=0;
@@ -3774,89 +4247,98 @@ function trade(){
       const unitMargin=planBuyP>0?unitProfit/planBuyP:0;
       let plan,planProfit,planQty;
       if(nHeld>0&&avg!=null){
-        plan=`보유 ${nHeld}개(평단 ${fmtG(avg)}) → 예상 매도 ${fmtG(sellNow)}/개 · <b class="${unitProfit>=0?'up':'down'}">예상 순매매 차익 ${signG(unitProfit*nHeld)} (${pct(unitMargin)})</b> <small>(보급비 별도)</small>`;
+        plan=`보유 ${nHeld}개(평단 ${fmtG(avg)}) → <b class="${unitProfit>=0?'up':'down'}">예상 순매매 차익 ${signG(unitProfit*nHeld)} (${pct(unitMargin)})</b>`;
         planProfit=unitProfit*nHeld;planQty=nHeld;
       }else if(maxN>0){
-        plan=`최대 ${maxN}개 매입 시 ${fmtG(curBuyP*maxN)} → 예상 매도 ${fmtG(sellNow*maxN)} · <b class="${unitProfit>=0?'up':'down'}">예상 순매매 차익 +${fmtG((sellNow-curBuyP)*maxN)} (${pct((sellNow-curBuyP)/curBuyP)})</b> <small>(보급비 별도)</small>`;
+        plan=`매입 <b>${fmtG(curBuyP)}</b>→예상 매도 <b>${fmtG(sellNow)}</b>(+${fmtG(sellNow-curBuyP)}/개) · ${maxN}개 ${fmtG(curBuyP*maxN)}→${fmtG(sellNow*maxN)}`;
         planProfit=(sellNow-curBuyP)*maxN;planQty=maxN;
       }else{
-        plan=`현재는 매입 불가(적재·금화 부족) · 1개당 예상 순매매 차익 <b class="${unitProfit>=0?'up':'down'}">${signG(unitProfit)} (${pct(unitMargin)})</b>`;
+        plan=`현재 매입 불가(적재·금화 부족) · 1개당 <b class="${unitProfit>=0?'up':'down'}">${signG(unitProfit)} (${pct(unitMargin)})</b>`;
         planProfit=unitProfit;planQty=1;
       }
       let btns='';
-      if(maxN>0)btns+=`<button type="button" data-act="buy" data-g="${g}" data-n="${maxN}">${goodIcon(g)} ${GOODS[g]} 최대 ${maxN}개 매입 · ${fmtG(curBuyP*maxN)}</button>`;
+      if(maxN>0)btns+=`<button type="button" data-act="buy" data-g="${g}" data-n="${maxN}">${goodIcon(g)} ${GOODS[g]} ${maxN}개 매입 · ${fmtG(curBuyP*maxN)}</button>`;
       if(r.dest!==pi&&canSailPort(r.dest))btns+=`<button type="button" data-act="sail" data-dest="${r.dest}">🧭 ${portRo(PORTS[r.dest][0])} 출항</button>`;
       if(!btns)btns=`<button type="button" disabled>추천 교역 준비 중</button>`;
-      // v91: 예상 순이익 = 예상 순매매 차익 - 예상 보급비(식량·물). 추정치라서 (예상치)를 붙인다.
       const se=r.dest!==pi?supFor(r.dest):null;
       const netProfit=se?planProfit-se.cost:planProfit;
       const netMargin=se?netProfit/Math.max(1,planBuyP*Math.max(1,planQty)+se.cost):unitMargin;
       const rankLabel=r.isTut?'🎓 고정 추천':`보급비 반영 ${++netRank}위`;
-      const supLine=se?`<div class="mk-est mk-sup mk-net">🚢 항해 약 <b>${se.days}일</b> · 예상 보급비 <b>-${fmtG(se.cost)}</b> (식량·물 각 ${se.units}개) → 💎 보급비 반영 예상 순이익 <b class="${netProfit>=0?'up':'down'}">${signG(netProfit)}</b> <small>(예상치${netProfit>=0?` · 수익률 ${pct(netMargin)}`:''})</small></div>`:`<div class="mk-est mk-sup"><small>같은 항구 매도 기준 · 보급비 없음</small></div>`;
-      html+=`<div class="mk-card mk-rec${r.isTut?' first':''}" data-rec="${g}" data-rank="${r.isTut?'tut':netRank}" data-netprofit="${Math.round(netProfit)}"><div class="mk-head"><span class="mk-ico">${goodIcon(g)}</span><span class="mk-name">${GOODS[g]} → ${PORTS[r.dest][0]}</span>${r.isTut?'<span class="mk-tag">🎓 첫 교역 확정 보장</span>':''}<span class="mk-rank${r.isTut?' tut':''}">${rankLabel}</span><span class="mk-trend ${unitProfit>=0?'up':'down'}">${pct(netMargin)}</span></div><div class="mk-est">매입 <b>${fmtG(planBuyP)}</b>/개 → <b>예상 매도 ${fmtG(planSell)}</b>/개 · 1개당 예상 순매매 차익 <b class="${unitProfit>=0?'up':'down'}">${signG(unitProfit)}</b> <small>(보급비 별도)</small></div><div class="mk-est">${plan}</div>${supLine}<div class="mk-btns">${btns}</div></div>`;
+      const supLine=se?`<div class="mk-est mk-sup mk-net">🚢 항해 약 <b>${se.days}일</b> · 예상 보급비 <b>-${fmtG(se.cost)}</b> → 💎 보급비 반영 예상 순이익 <b class="${netProfit>=0?'up':'down'}">${signG(netProfit)}</b> <small>(예상치 · 보급비 별도${netProfit>=0?` · ${pct(netMargin)}`:''})</small></div>`:`<div class="mk-est mk-sup"><small>같은 항구 매도 기준 · 보급비 없음</small></div>`;
+      html+=`<div class="mk-card mk-rec${r.isTut?' first':''}" data-rec="${g}" data-rank="${r.isTut?'tut':netRank}" data-netprofit="${Math.round(netProfit)}"><div class="mk-head"><span class="mk-ico">${goodIcon(g)}</span><span class="mk-name">${GOODS[g]} → ${PORTS[r.dest][0]}</span>${r.isTut?'<span class="mk-tag">🎓 첫 교역 확정 보장</span>':''}<span class="mk-rank${r.isTut?' tut':''}">${rankLabel}</span><span class="mk-trend ${unitProfit>=0?'up':'down'}">${pct(netMargin)}</span></div><div class="mk-lines"><div class="mk-est">${plan}</div>${supLine}</div><div class="mk-btns">${btns}</div></div>`;
     });
+  }else if(tradeTab==='buy'){
+    let canBuyAny=false;
+    const buyData=goodsHere.map(g=>{
+      const tr=trendInfo(pi,g),st=stockInfo(pi,g);
+      const buyP=buyPriceAt(pi,g);
+      const maxN=Math.max(0,Math.min(c.free,st.q,Math.floor(num(S.gold)/buyP)));
+      if(maxN>0)canBuyAny=true;
+      return {g,tr,st,buyP,maxN};
+    });
+    html+=`<div class="mk-sec"><span>🛒 ${pName} 특산품 <small>한 번에 구매</small></span><small>판매가 시세×${sellRate}%</small></div>`;
+    if(!goodsHere.length)html+=`<div class="mk-card"><small>이 항구에서 파는 교역품이 없습니다.</small></div>`;
+    const per=land?2:3;
+    const pg=pageSlice(buyData,tradePage.buy,per);
+    tradePage.buy=pg.page;
+    pg.items.forEach(({g,tr,st,buyP,maxN})=>{
+      const rate=Math.round(tr*100);
+      const ic=goodIcon(g),nm=GOODS[g],owned=Math.floor(num(S.cargo[g]));
+      let btns='';
+      if(maxN>=1)btns+=`<button type="button" data-act="buy" data-g="${g}" data-n="1">1개 ${fmtG(buyP)}</button>`;
+      if(maxN>=10)btns+=`<button type="button" data-act="buy" data-g="${g}" data-n="10">10개 ${fmtG(buyP*10)}</button>`;
+      if(maxN>=2)btns+=`<button type="button" data-act="buy" data-g="${g}" data-n="${maxN}">최대 ${maxN}개 ${fmtG(maxN*buyP)}</button>`;
+      if(!btns)btns=`<button type="button" disabled>구매 불가</button>`;
+      const rec=recByGood[g];
+      const estLine=rec?`<div class="mk-est">🎯 추천 매도 <b>${PORTS[rec.dest][0]}</b> · 개당 +${fmtG(rec.profit)} (${pct(rec.margin)}, 보급비 별도) → 보급비 반영 <b class="${rec.netProfit>=0?'up':'down'}">${signG(rec.netProfit)}</b> <small>(예상치 · ${rec.qty}개 기준 · 보급비 ${fmtG(rec.supplyCost)})</small>${rec.isTut?' · 🎓 확정 보장':''}</div>`:'';
+      html+=`<div class="mk-card" data-g="${g}"><div class="mk-head"><span class="mk-ico">${ic}</span><span class="mk-name">${nm}</span><span class="mk-trend">${trendHtml(rate)}</span><span class="mk-meta">매입 <b>${fmtG(buyP)}</b> · 재고 ${st.q}/${st.cap} · 보유 ${owned}</span></div>${estLine}<div class="mk-btns">${btns}</div></div>`;
+    });
+    html+=pg.pager;
+    if(goodsHere.length&&!canBuyAny)html+=`<div class="mk-warn">⚠ 적재 한도가 가득 찼거나 금화가 부족해 구매할 수 없습니다. 보유 교역품을 팔거나 보급을 줄여 공간을 만드세요.</div>`;
+  }else{
+    html+=`<div class="mk-sec"><span>💰 보유 교역품 팔기 <small>한 번에 판매</small></span><small>${held.length}종 보유</small></div>`;
+    if(!held.length)html+=`<div class="mk-card"><small>판매할 교역품이 없습니다. 🛒 매입 탭에서 이 항구의 특산품을 사서 다른 항구에서 파세요.</small></div>`;
+    const per=land?2:2;
+    const pg=pageSlice(held.map(k=>+k),tradePage.sell,per);
+    tradePage.sell=pg.page;
+    pg.items.forEach(gid=>{
+      const n=Math.floor(num(S.cargo[gid]));if(!n)return;
+      const ic=goodIcon(gid),nm=GOODS[gid];
+      const v=sellPriceAt(pi,gid);
+      const avg=(S.avgBuy&&S.avgBuy[gid]!=null)?num(S.avgBuy[gid]):null;
+      const total=v*n;
+      const unitPl=avg!=null?v-avg:null;
+      const pl=avg!=null?unitPl*n:null;
+      const margin=avg!=null&&avg>0?unitPl/avg:null;
+      const plCls=pl!=null?(pl>=0?'up':'down'):'up';
+      const plTxt=pl!=null?`${pl>=0?'+':'-'}${Math.abs(Math.round(pl)).toLocaleString()}G (${pct(margin)})`:`+${total.toLocaleString()}G`;
+      const guaranteed=firstTradeGuaranteeActive(pi,gid)&&v>=firstTradeGuaranteedPrice(avg||0);
+      let advice='';
+      const tft=tutorialFirstTrade();
+      const tutHere=!!(tft&&!S.firstTradeDone&&tft.start===pi&&tft.good===gid&&tft.dest!==pi);
+      if(pl!=null&&pl<0){
+        const bo=bestHeldSaleOption(gid);
+        const tu=tutHere?tutorialRec():null;
+        if(tu&&avg>0)advice=`<div class="mk-warn">⚠ 지금 팔면 손해! 🎓 첫 교역 추천 <b>${PORTS[tft.dest][0]}</b>에서 예상 ${fmtG(tu.sell)}/개 → 보급비 반영 예상 순이익 <b>${signG(tu.netProfit)}</b> <small>(예상치 · ${pct(tu.netMargin)})</small>에 파세요.</div>`;
+        else if(bo&&bo.dest!==pi&&bo.netMargin>=REC_MIN_MARGIN&&bo.netProfit>0)advice=`<div class="mk-warn">⚠ 지금 팔면 손해! <b>${PORTS[bo.dest][0]}</b>에서 예상 ${fmtG(bo.sell)}/개 → 보급비 반영 예상 순이익 <b>${signG(bo.netProfit)}</b> <small>(예상치 · ${pct(bo.netMargin)})</small>에 파세요.</div>`;
+        else advice=`<div class="mk-warn">⚠ 지금 팔면 손해예요. 더 비싸게 파는 항구를 찾아보세요.</div>`;
+      }else if(pl!=null){
+        const bo=bestHeldSaleOption(gid);
+        if(guaranteed){
+          const seT=tft?voyageSupplyEst(pi,tft.start):{cost:0,units:0,days:0},netT=pl-seT.cost,nmT=netT/Math.max(1,(avg||0)*n+seT.cost);
+          advice=`<div class="mk-est">🎓 첫 교역 확정 보장가로 파는 곳! 보급비 반영 예상 순이익 <b class="${netT>=0?'up':'down'}">${signG(netT)}</b> <small>(예상치 · 수익률 ${pct(nmT)})</small></div>`;
+        }else if(bo&&bo.dest!==pi&&bo.netMargin>=REC_MIN_MARGIN&&bo.netProfit>0&&margin!=null&&bo.netMargin>margin+0.05)advice=`<div class="mk-est">💡 더 남는 곳: <b>${PORTS[bo.dest][0]}</b> 예상 ${fmtG(bo.sell)}/개 → 보급비 반영 예상 순이익 <b>${signG(bo.netProfit)}</b> <small>(예상치 · ${pct(bo.netMargin)})</small></div>`;
+      }
+      html+=`<div class="mk-card sell" data-g="${gid}"><div class="mk-head"><span class="mk-ico">${ic}</span><span class="mk-name">${nm} <span class="mk-have">×${n}</span></span>${guaranteed?'<span class="mk-tag">🎓 첫 교역 확정 보장</span>':''}<span class="mk-meta">예상 매도 <b>${fmtG(v)}</b>/개</span></div><div class="mk-lines"><div class="mk-est">매입 ${avg!=null?fmtG(avg):'—'} → <b>예상 매도 ${fmtG(v)}</b>/개 · <b class="${plCls}">예상 순이익 ${plTxt}</b> <small>(보급비 별도)</small></div>${advice}</div><div class="mk-btns"><button type="button" data-act="sell" data-g="${gid}" data-n="1" data-v="${v}">1개 팔기 ${fmtG(v)}</button>${n>1?`<button type="button" data-act="sell" data-g="${gid}" data-n="${n}" data-v="${v}">${n}개 팔기 ${fmtG(total)}</button>`:''}</div></div>`;
+    });
+    html+=pg.pager;
   }
-  html+=`<div class="mk-sec"><span>🛒 ${pName} 특산품 <small>탭하면 바로 구매</small></span><small>판매가 시세×${sellRate}%</small></div>`;
-  if(!goodsHere.length)html+=`<div class="mk-card"><small>이 항구에서 파는 교역품이 없습니다.</small></div>`;
-  let canBuyAny=false;
-  goodsHere.forEach(g=>{
-    const tr=trendInfo(pi,g),st=stockInfo(pi,g);
-    const buyP=buyPriceAt(pi,g);
-    const maxGold=Math.floor(num(S.gold)/buyP);
-    const maxN=Math.max(0,Math.min(c.free,st.q,maxGold));
-    const rate=Math.round(tr*100);
-    const ic=goodIcon(g),nm=GOODS[g],owned=Math.floor(num(S.cargo[g]));
-    if(maxN>0)canBuyAny=true;
-    let btns='';
-    if(maxN>=1)btns+=`<button type="button" data-act="buy" data-g="${g}" data-n="1">${ic} ${nm} 1개 · ${fmtG(buyP)}</button>`;
-    if(maxN>=10)btns+=`<button type="button" data-act="buy" data-g="${g}" data-n="10">${ic} ${nm} 10개 · ${fmtG(buyP*10)}</button>`;
-    if(maxN>=2)btns+=`<button type="button" data-act="buy" data-g="${g}" data-n="${maxN}">${ic} ${nm} 최대 ${maxN}개 · ${fmtG(maxN*buyP)}</button>`;
-    if(!btns)btns=`<button type="button" disabled>${ic} ${nm} 구매 불가</button>`;
-    const rec=recByGood[g];
-    const estLine=rec?`<div class="mk-est">🎯 추천 매도 <b>${PORTS[rec.dest][0]}</b> · 순매매 +${fmtG(rec.profit)}/개 (${pct(rec.margin)}, 보급비 별도) → 보급비 반영 예상 순이익 <b class="${rec.netProfit>=0?'up':'down'}">${signG(rec.netProfit)}</b> <small>(예상치 · ${rec.qty}개 기준 · 보급비 ${fmtG(rec.supplyCost)})</small>${rec.isTut?' · 🎓 확정 보장':''}</div>`:'';
-    html+=`<div class="mk-card" data-g="${g}"><div class="mk-head"><span class="mk-ico">${ic}</span><span class="mk-name">${nm}</span><span class="mk-trend">${trendHtml(rate)}</span><span class="mk-meta">매입 <b>${fmtG(buyP)}</b> · 재고 ${st.q}/${st.cap} · 보유 ${owned}</span></div>${estLine}<div class="mk-btns">${btns}</div></div>`;
-  });
-  if(goodsHere.length&&!canBuyAny)html+=`<div class="mk-warn">⚠ 적재 한도가 가득 찼거나 금화가 부족해 구매할 수 없습니다. 보유 교역품을 팔거나 보급을 줄여 공간을 만드세요.</div>`;
-  const held=Object.keys(S.cargo).filter(k=>num(S.cargo[k])>0);
-  html+=`<div class="mk-sec"><span>💰 보유 교역품 팔기 <small>탭하면 바로 판매</small></span><small>${held.length}종 보유</small></div>`;
-  if(!held.length)html+=`<div class="mk-card"><small>판매할 교역품이 없습니다. 이 항구의 특산품을 사서 다른 항구에서 파세요.</small></div>`;
-  held.forEach(k=>{
-    const gid=+k,n=Math.floor(num(S.cargo[gid]));if(!n)return;
-    const ic=goodIcon(gid),nm=GOODS[gid];
-    const v=sellPriceAt(pi,gid);
-    const avg=(S.avgBuy&&S.avgBuy[gid]!=null)?num(S.avgBuy[gid]):null;
-    const total=v*n;
-    const unitPl=avg!=null?v-avg:null;
-    const pl=avg!=null?unitPl*n:null;
-    const margin=avg!=null&&avg>0?unitPl/avg:null;
-    const plCls=pl!=null?(pl>=0?'up':'down'):'up';
-    const plTxt=pl!=null?`${pl>=0?'+':'-'}${Math.abs(Math.round(pl)).toLocaleString()}G (${pct(margin)})`:`+${total.toLocaleString()}G`;
-    const guaranteed=firstTradeGuaranteeActive(pi,gid)&&v>=firstTradeGuaranteedPrice(avg||0);
-    let advice='';
-    const tft=tutorialFirstTrade();
-    const tutHere=!!(tft&&!S.firstTradeDone&&tft.start===pi&&tft.good===gid&&tft.dest!==pi);
-    if(pl!=null&&pl<0){
-      const bo=bestHeldSaleOption(gid);
-      const tu=tutHere?tutorialRec():null;
-      if(tu&&avg>0)advice=`<div class="mk-warn">⚠ 지금 팔면 손해! 🎓 첫 교역 추천 <b>${PORTS[tft.dest][0]}</b>에서 예상 ${fmtG(tu.sell)}/개 → 보급비 반영 예상 순이익 <b>${signG(tu.netProfit)}</b> <small>(예상치 · ${pct(tu.netMargin)})</small>에 파세요.</div>`;
-      else if(bo&&bo.dest!==pi&&bo.netMargin>=REC_MIN_MARGIN&&bo.netProfit>0)advice=`<div class="mk-warn">⚠ 지금 팔면 손해! <b>${PORTS[bo.dest][0]}</b>에서 예상 ${fmtG(bo.sell)}/개 → 보급비 반영 예상 순이익 <b>${signG(bo.netProfit)}</b> <small>(예상치 · ${pct(bo.netMargin)})</small>에 파세요.</div>`;
-      else advice=`<div class="mk-warn">⚠ 지금 팔면 손해예요. 더 비싸게 파는 항구를 찾아보세요.</div>`;
-    }else if(pl!=null){
-      const bo=bestHeldSaleOption(gid);
-      if(guaranteed){
-        const seT=tft?voyageSupplyEst(pi,tft.start):{cost:0,units:0,days:0},netT=pl-seT.cost,nmT=netT/Math.max(1,(avg||0)*n+seT.cost);
-        advice=`<div class="mk-est">🎓 첫 교역 확정 보장가로 파는 곳! 보급비 반영 예상 순이익 <b class="${netT>=0?'up':'down'}">${signG(netT)}</b> <small>(예상치 · 수익률 ${pct(nmT)})</small></div>`;
-      }else if(bo&&bo.dest!==pi&&bo.netMargin>=REC_MIN_MARGIN&&bo.netProfit>0&&margin!=null&&bo.netMargin>margin+0.05)advice=`<div class="mk-est">💡 더 남는 곳: <b>${PORTS[bo.dest][0]}</b> 예상 ${fmtG(bo.sell)}/개 → 보급비 반영 예상 순이익 <b>${signG(bo.netProfit)}</b> <small>(예상치 · ${pct(bo.netMargin)})</small></div>`;
-    }
-    html+=`<div class="mk-card sell"><div class="mk-head"><span class="mk-ico">${ic}</span><span class="mk-name">${nm} <span class="mk-have">×${n}</span></span>${guaranteed?'<span class="mk-tag">🎓 첫 교역 확정 보장</span>':''}<span class="mk-meta">예상 매도 <b>${fmtG(v)}</b>/개</span></div><div class="mk-est">매입 ${avg!=null?fmtG(avg):'—'} → <b>예상 매도 ${fmtG(v)}</b>/개 · <b class="${plCls}">예상 순이익 ${plTxt}</b> <small>(보급비 별도)</small></div>${advice}<div class="mk-btns"><button type="button" data-act="sell" data-g="${gid}" data-n="1" data-v="${v}">${ic} ${nm} 1개 팔기 · ${fmtG(v)}</button>${n>1?`<button type="button" data-act="sell" data-g="${gid}" data-n="${n}" data-v="${v}">${ic} ${nm} ${n}개 팔기 · ${fmtG(total)}</button>`:''}</div></div>`;
-  });
-  html+=`<div class="mk-foot"><small>시세 ▲/▼는 기준가 대비 · <b>대량 매입하면 현지 시세 ▲·재고 감소</b>, 대량 판매하면 시세 ▼·재고 증가하며 날이 지나면 서서히 회복됩니다.<br>💡 추천 교역은 <b>식량·물 예상 보급비를 뺀 예상 순이익</b>이 손해가 아니고 보급비 반영 수익률 +${Math.round(REC_MIN_MARGIN*100)}% 이상인 목적지만 표시하며, <b>보급비 반영 예상 순이익(예상치)이 큰 순서</b>로 정렬합니다. (🎓 첫 교역 확정 보장 추천은 항상 먼저 고정)<br>💡 <b>보급비·예상 순이익은 추정치(예상치)</b>입니다 — 보급비는 항해일수 × 식량 5G·물 3G 소비량으로 계산하며 실제 항해일·시세 변동에 따라 달라질 수 있습니다. 예상 매도가는 고정 시세·현재 시세 추세 기준입니다(대량 거래로 시세가 변하면 달라질 수 있음).</small></div>`;
-  html+=`<div class="mk-btns mk-backrow"><button type="button" id="mk-back">⬅ 교역소 나가기</button></div>`;
-  const p=$('panel');p.innerHTML=html;
+  const p=setPanelHtml(html);
   p.querySelectorAll('button[data-act]').forEach(b=>b.onclick=()=>{const g=+b.dataset.g,n=+b.dataset.n;if(b.dataset.act==='buy')buyGood(g,n);else if(b.dataset.act==='sail')sail(+b.dataset.dest);else sellGood(g,n,+b.dataset.v);});
-  const bk=$('mk-back');if(bk)bk.onclick=town;
-  renderHud();updateScene();
+  p.querySelectorAll('.stab[data-ttab]').forEach(b=>b.onclick=()=>trade(b.dataset.ttab,0));
+  p.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>trade(tradeTab,tradePage[tradeTab]+(+b.dataset.pg)));
 }
+
 function buyGood(g,n){
   if(n<=0)return;
   const pi=S.port,st=stockInfo(pi,g);
@@ -3871,7 +4353,7 @@ function buyGood(g,n){
   const T=mktTrendMap(),key=mktKey(pi,g);T[key]=Math.min(1.6,(num(T[key])||1)+0.006*n);
   // v90: 매입 직후 시세·재고 변동을 안내하기 위한 기록 (대량 매입 → 현지 시세 상승·재고 감소)
   lastBuyNote={port:pi,g,n,priceBefore:buyP,priceAfter:buyPriceAt(pi,g),stockBefore,stockAfter:st.q};
-  save();trade();
+  save();trade(tradeTab);
 }
 function sellGood(g,n,v){
   if(n<=0||!S.cargo[g])return;
@@ -3897,22 +4379,34 @@ function sellGood(g,n,v){
   const T=mktTrendMap(),key=mktKey(pi,g);T[key]=Math.max(0.6,(num(T[key])||1)-0.006*n);
   if((PORTS[pi][3]||[]).includes(g)){const st=stockInfo(pi,g);st.q=Math.min(st.cap,st.q+n);}
   gain(Math.min(60,Math.floor(unit*n/200)+3));
-  save();trade();
+  save();trade(S.firstTradeDone?'rec':'sell');
 }
+const SPECIAL_SHIPS=[
+  {ports:['한양','동래'],idx:30,tok:'turtle',tokName:'거북의 증표',gold:15000,label:'🐢 특수 건조: 거북선'},
+  {ports:['세비야','리스본'],idx:31,tok:'armada',tokName:'왕실 건조 허가서',gold:25000,label:'👑 특수 건조: 무적함대 기함'},
+  {ports:['항주','북경','사카이'],idx:32,tok:'zhenghe',tokName:'황실 교역 인장',gold:22000,label:'🐉 특수 건조: 정화 보선'},
+  {ports:['런던','플리머스'],idx:33,tok:'hind',tokName:'영국 사략 면장',gold:19000,label:'🦁 특수 건조: 골든 하인드'},
+  {ports:['베네치아','라구사'],idx:34,tok:'venice',tokName:'총독의 황금 인장',gold:20000,label:'🦅 특수 건조: 베네치아 갤리어스'},
+  {ports:['이스탄불','알렉산드리아'],idx:35,tok:'ottoman',tokName:'술탄의 칙령서',gold:18000,label:'🌙 특수 건조: 오스만 대갤리'},
+  {ports:['아덴','호르무즈','무스카트'],idx:36,tok:'dhow',tokName:'대상주의 붉은 인장',gold:16000,label:'💎 특수 건조: 아라비아 로열 다우'},
+  {ports:['하바나','포트로열'],idx:37,tok:'revenge',tokName:'검은 깃발의 징표',gold:21000,label:'☠️ 특수 건조: 퀸 앤스 리벤지'}
+];
+let yardTab='repair', yardPage=0, gunPage=0;
 function dockView(){
   draw();save();
+  curView=()=>dockView();
   const dockMap=S.dock||(S.dock={});
   const here=dockMap[S.port]||(dockMap[S.port]=[]);
   const res=S.fleetShips||(S.fleetShips=[]);
-  const otherHtml=Object.entries(dockMap).filter(([pi,arr])=>+pi!==S.port&&arr&&arr.length).map(([pi,arr])=>`• <b>${PORTS[pi][0]}</b>: ${arr.map(si=>SHIPS[si][0]).join(', ')}`).join('<br>')||'없음';
+  const otherHtml=Object.entries(dockMap).filter(([pi,arr])=>+pi!==S.port&&arr&&arr.length).map(([pi,arr])=>`<b>${PORTS[pi][0]}</b>: ${arr.map(si=>SHIPS[si][0]).join(', ')}`).join(' / ')||'없음';
   const btns=[];
   res.forEach((si,ri)=>{
-    btns.push([`📥 [맡기기] ${SHIPS[si][0]} → ${PORTS[S.port][0]} 도크`,()=>{here.push(res.splice(ri,1)[0]);save();dockView()}]);
+    btns.push([`📥 맡기기: ${SHIPS[si][0]}`,()=>{here.push(res.splice(ri,1)[0]);save();dockView()}]);
   });
   here.forEach((si,di)=>{
     const sp=SHIPS[si];
-    btns.push([`📤 [찾기] ${sp[0]} (예비선으로 꺼내기)`,()=>{res.push(here.splice(di,1)[0]);save();dockView()}]);
-    btns.push([`🔄 [기함과 교환] ${sp[0]} (적재 ${sp[1]}·내구 ${sp[2]})`,()=>{
+    btns.push([`📤 찾기: ${sp[0]}`,()=>{res.push(here.splice(di,1)[0]);save();dockView()}]);
+    btns.push([`🔄 기함 교환: ${sp[0]} (적재 ${sp[1]}·내구 ${sp[2]})`,()=>{
       if(used()>sp[1]){say(`현재 적재(${used()})가 이 배의 적재 한도(${sp[1]})를 넘어 교환할 수 없습니다.`);return;}
       const old=S.ship;
       here.splice(di,1);
@@ -3921,47 +4415,131 @@ function dockView(){
       fitFlagGuns();save();dockView();
     }]);
   });
-  btns.push(['← 조선소로 돌아가기',yard]);
-  panel(`<h2>⚓ 도크 · ${PORTS[S.port][0]}</h2>${cargoLine()}<br><small>나포·예비선은 도크에 맡기지 않아도 정보 → 배·함대 탭에서 선장에게 바로 배정할 수 있습니다.</small><br><b>이 항구 도크:</b> ${here.length?here.map(si=>SHIPS[si][0]).join(', '):'비어 있음'}<br><b>선장 없는 예비선:</b> ${res.length?res.map(si=>SHIPS[si][0]).join(', '):'없음'}<br><b>다른 항구 도크:</b><br>${otherHtml}<br>`,...btns);
+  btns.push(['⬅ 조선소로',()=>yard('repair')]);
+  const html=`<div class="p-head"><h2>⚓ 도크 · ${PORTS[S.port][0]}</h2><span class="p-sub">적재 ${used()}/${S.cap}</span></div><div class="icard"><div class="istat"><span>이 항구 도크 <b>${here.length?here.map(si=>SHIPS[si][0]).join(', '):'비어 있음'}</b></span></div><div class="istat"><span>예비선 <b>${res.length?res.map(si=>SHIPS[si][0]).join(', '):'없음'}</b></span></div><small>다른 항구 도크: ${otherHtml}</small></div>`;
+  setPanelHtml(html,btns);
 }
-function yard(){
-  draw();save();const fix=(S.max-S.hp)*100,old=Math.floor((ship()[3]||0)/2);
+function yard(tab,page){
+  draw();save();
+  if(tab==='repair'||tab==='ships'||tab==='heads'||tab==='guns'){ if(yardTab!==tab) yardPage=0; yardTab=tab; }
+  if(typeof yardTab!=='string') yardTab='repair';
+  if(page!=null) yardPage=page;
+  curView=()=>yard(yardTab,yardPage);
+  if(yardTab==='guns') return gunManage('flag');
+  const fix=Math.max(0,(S.max-S.hp)*100),old=Math.floor((ship()[3]||0)/2);
   const resCnt=(S.fleetShips||[]).length;
   const dockCnt=((S.dock||{})[S.port]||[]).length;
   const pName=PORTS[S.port][0];
   const tokMap=S.tokens||(S.tokens={});
-  const SPECIAL_SHIPS=[
-    {ports:['한양','동래'],idx:30,tok:'turtle',tokName:'거북의 증표',gold:15000,label:'🐢 특수 건조: 거북선'},
-    {ports:['세비야','리스본'],idx:31,tok:'armada',tokName:'왕실 건조 허가서',gold:25000,label:'👑 특수 건조: 무적함대 기함'},
-    {ports:['항주','북경','사카이'],idx:32,tok:'zhenghe',tokName:'황실 교역 인장',gold:22000,label:'🐉 특수 건조: 정화 보선'},
-    {ports:['런던','플리머스'],idx:33,tok:'hind',tokName:'영국 사략 면장',gold:19000,label:'🦁 특수 건조: 골든 하인드'},
-    {ports:['베네치아','라구사'],idx:34,tok:'venice',tokName:'총독의 황금 인장',gold:20000,label:'🦅 특수 건조: 베네치아 갤리어스'},
-    {ports:['이스탄불','알렉산드리아'],idx:35,tok:'ottoman',tokName:'술탄의 칙령서',gold:18000,label:'🌙 특수 건조: 오스만 대갤리'},
-    {ports:['아덴','호르무즈','무스카트'],idx:36,tok:'dhow',tokName:'대상주의 붉은 인장',gold:16000,label:'💎 특수 건조: 아라비아 로열 다우'},
-    {ports:['하바나','포트로열'],idx:37,tok:'revenge',tokName:'검은 깃발의 징표',gold:21000,label:'☠️ 특수 건조: 퀸 앤스 리벤지'}
-  ];
-  const spBtns=SPECIAL_SHIPS.filter(sp=>sp.ports.includes(pName)).map(sp=>{
-    const cnt=tokMap[sp.tok]||0, sInfo=SHIPS[sp.idx];
-    const ok=cnt>=1&&num(S.gold)>=sp.gold;
-    return [`${sp.label} (${sp.tokName} ${cnt}개 · ${sp.gold.toLocaleString()}G)`,()=>{
-      if(cnt<1)return say(`${sp.tokName}가 필요합니다! 인근 해적을 격파해 획득하세요.`);
-      if(num(S.gold)<sp.gold)return say('건조 비용이 부족합니다.');
-      tokMap[sp.tok]--; S.gold=num(S.gold)-sp.gold;
-      S.fleetShips=S.fleetShips||[]; S.fleetShips.push(sp.idx);
-      save();
-      say(`🎉 ${sInfo[0]} 건조 완료! (예비선에 추가됐어요 — 도크에 맡기거나 선장에게 배정, 또는 직접 교체하세요!)`);
-      yard();
-    },!ok];
+  const land=IS_LAND();
+  const head=`<div class="p-head"><h2>⚓ 조선소 · ${pName}</h2><span class="p-sub">${S.ship>=0?ship()[0]:'배 없음'} · 내구 ${Math.round(S.hp)}/${Math.round(S.max)} · 적재 ${used()}/${S.cap}</span></div>`;
+  const tabs=`<div class="stabs"><button type="button" class="stab${yardTab==='repair'?' on':''}" data-ytab="repair">🛠 정비·도크</button><button type="button" class="stab${yardTab==='ships'?' on':''}" data-ytab="ships">🚢 배 구입</button><button type="button" class="stab${yardTab==='guns'?' on':''}" data-ytab="guns">🔥 포</button><button type="button" class="stab${yardTab==='heads'?' on':''}" data-ytab="heads">🖼 선수상</button></div>`;
+  let html=head+tabs, btns=[];
+  if(yardTab==='repair'){
+    const spBtns=SPECIAL_SHIPS.filter(sp=>sp.ports.includes(pName)).map(sp=>{
+      const cnt=tokMap[sp.tok]||0, sInfo=SHIPS[sp.idx];
+      const ok=cnt>=1&&num(S.gold)>=sp.gold;
+      return [`${sp.label} (${sp.tokName} ${cnt}개 · ${sp.gold.toLocaleString()}G)`,()=>{
+        if(cnt<1)return say(`${sp.tokName}가 필요합니다! 인근 해적을 격파해 획득하세요.`);
+        if(num(S.gold)<sp.gold)return say('건조 비용이 부족합니다.');
+        tokMap[sp.tok]--; S.gold=num(S.gold)-sp.gold;
+        S.fleetShips=S.fleetShips||[]; S.fleetShips.push(sp.idx);
+        save();
+        say(`🎉 ${sInfo[0]} 건조 완료! (예비선에 추가 — 도크에 맡기거나 선장에게 배정하세요!)`);
+        yard('repair');
+      },!ok];
+    });
+    html+=`<div class="yard-info">🔧 수리비 <b>${fmtG(fix)}</b> <small>(내구 ${Math.round(S.hp)}→${Math.round(S.max)})</small><br>⚓ 도크 보관 ${dockCnt}척 · 예비선 ${resCnt}척${resCnt?` <b>(미배정!)</b>`:''}</div>`;
+    btns=[...spBtns,
+      [`🔧 수리 ${fmtG(fix)}`,()=>{S.gold=num(S.gold)-fix;S.hp=S.max;yard('repair')},!fix||num(S.gold)<fix],
+      [`⚓ 도크 (보관 ${dockCnt}${resCnt?`·미배정 ${resCnt}`:''})`,()=>dockView()],
+      ['⬅ 항구로',town]];
+  }else if(yardTab==='ships'){
+    const per=land?10:8;
+    const pg=pageSlice(SHIPS.slice(0,30).map((_,i)=>i),yardPage,per);
+    yardPage=pg.page;
+    const grid=pg.items.map(i=>{
+      const [n,cap,hp,cost,,d]=SHIPS[i];
+      const req=SHIP_REQ_LV[i]||1,okSt=playerMeetsShip(i),stLbl=shipReqLabel(i);
+      const price=Math.max(0,cost-old);
+      const ok=i!=S.ship&&okSt&&num(S.gold)>=price&&used()<=cap;
+      const warn=`${lv()<req?`⚠Lv.${req}`:`Lv.${req}`}${okSt?'':` ⚠${stLbl}`}`;
+      return `<button type="button" class="ship-btn${i==S.ship?' cur':''}" data-ship="${i}" ${ok?'':'disabled'}><b>${i==S.ship?'✔ ':''}[${SHIP_TYPE_LABEL[i]}] ${n}</b><small>적재 ${cap} · 내구 ${hp} · 포 ${maxGunsOf(i)} · ${fmtG(price)} · ${warn}</small></button>`;
+    }).join('');
+    html+=`<div class="mk-sec"><span>🚢 배 구입 <small>내 배 매각가 반영</small></span><small>${yardPage*per+1}–${Math.min(30,yardPage*per+per)} / 30</small></div><div class="ship-grid">${grid}</div>${pg.pager}`;
+    btns=[['⬅ 항구로',town]];
+  }else if(yardTab==='heads'){
+    HEADS.forEach(([n,k,c,d],i)=>btns.push([`${i==S.head?'✔ ':''}${n||'없음'} ${i==0?'':d} ${i==0?'':fmtG(c)}`.trim(),()=>{if(i==S.head)return;if(num(S.gold)<c)return say('금화가 부족합니다.');S.gold=num(S.gold)-c;S.head=i;yard('heads')},i==S.head||num(S.gold)<c]));
+    btns.push(['⬅ 항구로',town]);
+    html+=`<div class="yard-info">선수상 <b>${HEADS[S.head][0]}</b> ${HEADS[S.head][3]||''} <small>· 효과는 하나만 적용</small></div>`;
+  }
+  const p=setPanelHtml(html,btns,yardTab==='heads'?'cols2':'');
+  p.querySelectorAll('[data-ytab]').forEach(b=>b.onclick=()=>yard(b.dataset.ytab));
+  p.querySelectorAll('[data-ship]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.ship,[n,cap,hp,cost,,d]=SHIPS[i],req=SHIP_REQ_LV[i]||1;
+    if(!playerMeetsShip(i))return say(`⚠ ${n} 탑승 조건 미달! (${shipReqLabel(i)} 필요)`);
+    if(used()>cap)return say(`현재 적재(${used()})가 새 배 적재 한도(${cap})를 넘어 교체할 수 없습니다.`);
+    const price=Math.max(0,cost-old);
+    if(num(S.gold)<price)return say('금화가 부족합니다.');
+    S.gold=num(S.gold)-price;S.ship=i;S.cap=cap;S.max=S.hp=hp;S.crew=Math.min(num(S.crew),MAX[i]);fitFlagGuns();
+    if(lv()<req)say(`⚠ ${n} 요구 레벨(Lv.${req}) 미달! 항해 속도 -30% 페널티가 적용됩니다.`);else say(`${n} 구매 완료!`);
+    yard('ships',yardPage);
   });
-  panel(`<h2>⚓ 조선소</h2>${cargoLine()}<br>`,
-    ...spBtns,
-    [`수리 ${fmtG(fix)}`,()=>{S.gold=num(S.gold)-fix;S.hp=S.max;yard()},!fix||num(S.gold)<fix],
-    [`⚓ 도크 (보관 ${dockCnt}${resCnt?` · 미배정 ${resCnt}척!`:''})`,dockView],
-    ['배 구입',()=>list(`배 (30척 · 현재 적재 ${used()}칸 사용 중 · 내 능력치: 항해${stat(0)} · 운영${stat(1)} · 전투${Math.max(stat(2),stat(3))})`,SHIPS.slice(0,30).map(([n,cap,hp,cost,,d],i)=>{const req=SHIP_REQ_LV[i]||1,okSt=playerMeetsShip(i),stLbl=shipReqLabel(i),warn=` [${lv()<req?`⚠Lv.${req}(속도 -30%)`:`Lv.${req}`} · ${okSt?stLbl:`⚠${stLbl}`}]`;return [`${i==S.ship?'✔ ':''}[${SHIP_TYPE_LABEL[i]}] ${n}${warn}: 적재 ${cap}, 내구 ${hp}, 최대 포 ${maxGunsOf(i)}문, ${d}, ${fmtG(cost)}`,()=>{if(!okSt)return say(`⚠ ${n} 탑승 조건 미달! (${stLbl} 필요)`);if(used()>cap)return say(`현재 적재(${used()})가 새 배의 적재 한도(${cap})를 넘어 교체할 수 없습니다.`);if(num(S.gold)<cost-old)return say('금화가 부족합니다.');S.gold=num(S.gold)-(cost-old);S.ship=i;S.cap=cap;S.max=S.hp=hp;S.crew=Math.min(num(S.crew),MAX[i]);fitFlagGuns();if(lv()<req)say(`⚠ ${n} 요구 레벨(Lv.${req}) 미달! 항해 속도 -30% 페널티가 적용됩니다.`);else say(`${n} 구매 완료!`);yard()},i==S.ship||!okSt||num(S.gold)<cost-old||used()>cap];}))],
-    [`🔥 포 구입·장착 (기함 ${gunLoadTotal(myGunLoad())}/${maxGunsOf(S.ship)}문 · 화력 ${gunLoadPower(myGunLoad())})`,()=>gunManage('flag')],
-    ['선수상 구입',()=>list('선수상',HEADS.map(([n,,c,d],i)=>[`${i==S.head?'✔ ':''}${n} ${d} ${fmtG(c)}`,()=>{S.gold=num(S.gold)-c;S.head=i;yard()},i==S.head||num(S.gold)<c]))],['나가기',town]);
+  p.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>yard('ships',yardPage+(+b.dataset.pg)));
 }
-const list=(t,b)=>panel(`<h2>${t}</h2>`,...b,['뒤로',yard]);
+function gunManage(sel,msg,page){
+  if(sel==null)sel=gunSel;
+  if(sel!=='flag'&&(typeof sel!=='number'||!S.off[sel]))sel='flag';
+  gunSel=sel;
+  draw();save();
+  if(page!=null) gunPage=page;
+  curView=()=>gunManage(sel,msg,gunPage);
+  const land=IS_LAND();
+  const stock=S.gunStock||(S.gunStock={});
+  const shipIdx=gunShipIdx(sel),cap=maxGunsOf(shipIdx),load=gunLoadObj(sel)||{};
+  const total=gunLoadTotal(load),power=gunLoadPower(load),rng=gunLoadRange(load);
+  const owners=[['flag',`⭐ 기함(${S.ship>=0&&SHIPS[S.ship]?SHIPS[S.ship][0]:'없음'})`]];
+  S.off.forEach((o,i)=>{if(o.ship!=null&&o.fleet&&!o.trade)owners.push([i,`⛵ ${offName(o)}(${SHIPS[o.ship][0]})`])});
+  const tgtName=sel==='flag'?`기함 ${S.ship>=0&&SHIPS[S.ship]?SHIPS[S.ship][0]:'?'}`:`${offName(S.off[sel])}의 ${SHIPS[gunShipIdx(sel)]?SHIPS[gunShipIdx(sel)][0]:'?'}`;
+  const stockTxt=Object.keys(stock).filter(k=>+stock[k]>0).map(k=>`${GUNS[k][0]}×${stock[k]}`).join(', ')||'없음';
+  const head=`<div class="p-head"><h2>🔥 포 관리 · ${tgtName}</h2><span class="p-sub">${total}/${cap}문 · 화력 ${power} · 사거리 ${rng||0}칸 · 치명 ${total?Math.round(gunLoadCrit(load)*100)+'%':'0%'}</span></div>`;
+  let html=head;
+  if(msg)html+=`<div class="mk-success">${msg}</div>`;
+  if(owners.length>1)html+=`<div class="stabs">${owners.map(([id,label])=>`<button type="button" class="stab${id===sel?' on':''}" data-gown="${id}">${id===sel?'▶ ':''}${label}</button>`).join('')}</div>`;
+  const list=[]; for(let i=1;i<GUNS.length;i++)list.push(i);
+  const per=land?3:5;
+  const pg=pageSlice(list,gunPage,per);
+  gunPage=pg.page;
+  html+=`<div class="mk-sec"><span>대포 6종 <small>장착 ${gunLoadLabel(load)}</small></span><small>창고 ${stockTxt} · 포탄 ${S.ball}발</small></div><div class="gun-list">`;
+  pg.items.forEach(i=>{
+    const [nm,crit,price,range,dmg]=GUNS[i];
+    const own=(+load[i]||0), have=(+stock[i]||0), fit=cap-total;
+    const canBuy=total<cap&&num(S.gold)>=price;
+    let b='';
+    if(total<cap)b+=`<button type="button" data-gun="buy" data-i="${i}" data-n="1" ${canBuy?'':'disabled'}>1문 ${fmtG(price)}</button>`;
+    if(fit>0)b+=`<button type="button" data-gun="buy" data-i="${i}" data-n="${fit}" ${num(S.gold)>=price?'':'disabled'}>최대 ${fit}문 ${fmtG(fit*price)}</button>`;
+    if(have>0)b+=`<button type="button" data-gun="stock" data-i="${i}" ${total>=cap?'disabled':''}>창고 ${have}문 장착</button>`;
+    if(!b)b+=`<button type="button" disabled>장착 칸 가득</button>`;
+    html+=`<div class="gun-row"><div class="gun-head"><b>${nm}</b>${own?` ×${own}`:''}<small> · 위력 ${dmg} · 사거리 ${range} · 치명 ${Math.round(crit*100)}% · 보유 ${own+have}</small></div><div class="mk-btns">${b}</div></div>`;
+  });
+  html+=`</div>${pg.pager}`;
+  const btns=[];
+  if(total>0)btns.push([`⏏️ 포 전부 내리기 (창고로 ${total}문)`,()=>{for(const k in load){stock[k]=(+stock[k]||0)+(+load[k]||0);delete load[k];}if(sel==='flag')S.gun=0;save();gunManage(sel,'포를 모두 내려 창고에 보관했습니다.',0);}]);
+  btns.push(['⬅ 조선소로',()=>yard('repair')]);
+  const p=setPanelHtml(html,btns);
+  p.querySelectorAll('[data-gown]').forEach(b=>b.onclick=()=>{const v=b.dataset.gown;gunManage(v==='flag'?'flag':+v,undefined,0);});
+  p.querySelectorAll('[data-gun]').forEach(b=>b.onclick=()=>{
+    if(b.dataset.gun==='stock'){if(total>=cap)return;const i=+b.dataset.i;stock[i]=+stock[i]-1;if(!stock[i])delete stock[i];load[i]=(+load[i]||0)+1;if(sel==='flag')S.gun=gunLoadPrimary(load);save();gunManage(sel,undefined,gunPage);return;}
+    const i=+b.dataset.i,[nm,crit,price]=GUNS[i];const want=+b.dataset.n;
+    if(total>=cap||num(S.gold)<price)return;
+    const can=Math.min(want,cap-total,Math.floor(num(S.gold)/price));
+    if(can<=0)return;
+    S.gold=num(S.gold)-can*price;load[i]=(+load[i]||0)+can;if(sel==='flag')S.gun=gunLoadPrimary(load);save();
+    gunManage(sel,`${nm} ${can}문 장착! (${total+can}/${cap}문 · 화력 ${gunLoadPower(load)})`,gunPage);
+  });
+  p.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>gunManage(sel,undefined,gunPage+(+b.dataset.pg)));
+}
+
 function guild(){
   draw();save();const q=S.quest;
   if(q){const ready=q.type=='deliver'?(S.port==q.to||far(me.pos,P(q.to))<=2):q.type=='buy'?S.port==q.from&&(S.cargo[q.g]||0)>=10:S.port==q.from&&S.kills>=q.need;
@@ -3982,37 +4560,58 @@ function restDay(){
   if(S.loan&&S.day>S.loan.due)return over();
   save();draw();say(`🛏️ 하루 휴식! (${date1492(S.day)} · 선체 ${S.hp}/${S.max})`);tavern();
 }
-function tavern(){
-  draw();save();const top=MAX[S.ship]||0,add=Math.min(5,top-S.crew);
+let tavernTab='main';
+function tavern(tab){
+  draw();save();
+  if(tab==='main'||tab==='officers') tavernTab=tab;
+  curView=()=>tavern(tavernTab);
+  const top=MAX[S.ship]||0,add=Math.min(5,Math.max(0,top-S.crew));
   const local=portOfficers(S.port), rName=REG_NAMES[portRegion(S.port)], hasH=hasHostess(S.port);
   const hn=currentHostName(S.port), hv=affVal(S.port), spTag=(S.spouse===S.port&&!(S.wife&&S.wife.homeBought))?'💍 배우자 (집 대기)':affTitle(hv);
-  const hostBox=hasH?`<div class="host-card"><img class="host-pic" src="${portHostImg(S.port)}" style="${hostPicStyle(S.port)}" alt="${hn}"><div><b>여급 ${hn}</b> · ${spTag}<br><small>호감도 ${hv}/100 · 정보·퀘스트${S.spouse==null?'·결혼':''}</small><br><small>선원 ${S.crew}명 (최소 ${MIN[S.ship]||0}, 최대 ${top}) · ${rName}</small></div></div>`:
-    `<p><small>이곳은 작은 항구라 주점 여급이 상주하지 않습니다. 주요 거점 항구에서 여급과 항해사를 만나 보세요!</small><br>선원 ${S.crew}명 (최소 ${MIN[S.ship]||0}, 최대 ${top}) · ${rName}</p>`;
-  const btns=[];
-  S.off.forEach(o=>{
-    if(o.loyalty==null)o.loyalty=o.custom?40:70;
-    const wait=o.drinkCD!=null?Math.max(0,30-Math.floor(S.day-o.drinkCD)):0;
-    btns.push([wait>0?`🍺 ${offName(o)} 한 잔 (${wait}일 후 가능)`:`🍺 ${offName(o)}에게 한 잔 (150G · 충성↑)`,()=>{
-      if(S.gold<150){say('금화가 부족합니다.');return;}
-      const inc=8+R(18);
-      S.gold-=150;
-      o.loyalty=Math.min(100,Math.floor(o.loyalty)+inc);
-      o.drinkCD=Math.floor(S.day);
-      save();say(`${offName(o)}에게 술을 사줬습니다! 충성도 +${inc} → ${o.loyalty}`);tavern();
-    },wait>0||S.gold<150]);
-  });
-  if(hasH) btns.push([`👩 여급 ${hn} (정보·호감·결혼)`,hostessView]);
-  btns.push(['🃏 블랙잭 게임',blackjackMenu]);
-  btns.push([`선원 ${add}명 고용 ${add*30}`,()=>{S.crew+=add;S.gold-=add*30;tavern()},add<=0||S.gold<add*30]);
-  btns.push(['선원 5명 해고',()=>{S.crew=Math.max(0,S.crew-5);tavern()},!S.crew]);
-  if(local.length){
-    local.forEach(i=>{const[n,a,b,c,d,cost,,gen]=OFF[i];const have=S.off.some(o=>!o.custom&&o.id==i);const sal=offSalary({lv:1,custom:false,ship:null});btns.push([have?`${n}(${gen}) · 고용함 (월급 ${sal}G)`:`${n}(${gen}): 항${a} 운${b} 검${c} 포${d}, 스카웃 ${cost}G · 월급 ${sal}G`,()=>{S.gold-=cost;S.off.push({id:i,lv:1,xp:0,s:[a,b,c,d],ship:null,fleet:false,loyalty:70,gunLoad:{}});tavern()},have||S.gold<cost])});
+  const head=`<div class="p-head"><h2>🍺 주점 · ${PORTS[S.port][0]}</h2><span class="p-sub">${rName} · 선원 ${S.crew}/${top} (최소 ${MIN[S.ship]||0})</span></div>`;
+  const tabs=`<div class="stabs"><button type="button" class="stab${tavernTab==='main'?' on':''}" data-tvtab="main">🍺 주점</button><button type="button" class="stab${tavernTab==='officers'?' on':''}" data-tvtab="officers">🧑‍✈️ 항해사 ${local.length}</button></div>`;
+  let html=head+tabs; const btns=[];
+  if(tavernTab==='main'){
+    html+=hasH?`<div class="host-card"><img class="host-pic" src="${portHostImg(S.port)}" alt="${hn}"><div><b>여급 ${hn}</b> <small>· ${spTag} · 호감 <b>${hv}</b>/100</small><div class="aff-bar"><i style="width:${Math.min(100,hv)}%"></i></div></div></div>`:`<div class="hint-line">이곳은 작은 항구라 주점 여급이 상주하지 않습니다. 주요 거점 항구에서 여급과 항해사를 만나 보세요!</div>`;
+    S.off.forEach(o=>{
+      if(o.loyalty==null)o.loyalty=o.custom?40:70;
+      const wait=o.drinkCD!=null?Math.max(0,30-Math.floor(S.day-o.drinkCD)):0;
+      btns.push([wait>0?`🍺 ${offName(o)} 한 잔 (${wait}일 후)`:`🍺 ${offName(o)} 한 잔 150G (충성↑)`,()=>{
+        if(S.gold<150){say('금화가 부족합니다.');return;}
+        const inc=8+R(18);
+        S.gold-=150;o.loyalty=Math.min(100,Math.floor(o.loyalty)+inc);o.drinkCD=Math.floor(S.day);
+        save();say(`${offName(o)}에게 술을 사줬습니다! 충성도 +${inc} → ${o.loyalty}`);tavern('main');
+      },wait>0||S.gold<150]);
+    });
+    if(hasH)btns.push([`👩 여급 ${hn} (정보·호감·결혼)`,hostessView]);
+    btns.push(['🃏 블랙잭',blackjackMenu]);
+    btns.push([`🧑‍🤝‍🧑 선원 ${add}명 고용 ${add*30}G`,()=>{S.crew+=add;S.gold-=add*30;save();tavern('main')},add<=0||S.gold<add*30]);
+    btns.push(['선원 5명 해고',()=>{S.crew=Math.max(0,S.crew-5);save();tavern('main')},!S.crew]);
+    btns.push(['🛏 하루 휴식 (식량·물 1일 · 선체+1)',restDay,S.ship==null||S.ship<0]);
+    btns.push(['⬅ 항구로',town]);
+  }else{
+    if(local.length){
+      html+=local.map(i=>{
+        const [n,a,b,c,d,cost,,gen]=OFF[i];
+        const have=S.off.some(o=>!o.custom&&o.id==i);
+        const sal=offSalary({lv:1,custom:false,ship:null});
+        return `<div class="off-card">${officerPortraitHtml({id:i},'mini')}<div class="off-info"><div class="off-name">${n} <small>(${gen})</small>${have?' <span class="off-tag">고용함</span>':''}</div><div class="istat"><span>항해 <b>${a}</b></span><span>운영 <b>${b}</b></span><span>검술 <b>${c}</b></span><span>포술 <b>${d}</b></span></div><small>스카웃 ${fmtG(cost)} · 월급 ${sal}G</small></div><button type="button" class="off-hire" data-hire="${i}" ${have||S.gold<cost?'disabled':''}>${have?'고용함':`고용 ${fmtG(cost)}`}</button></div>`;
+      }).join('');
+    }else{
+      html+=`<div class="icard"><small>이 항구에는 지금 고용할 수 있는 항해사가 없습니다. (월이 바뀌면 항해사가 바뀝니다)</small></div>`;
+    }
+    btns.push(['⬅ 주점으로',()=>tavern('main')]);
   }
-  btns.push(['🛏️ 하루 휴식 (식량·물 1일분 소비 · 선체 +1)',restDay,S.ship==null||S.ship<0]);
-  btns.push(['나가기',town]);
-  const localCards=local.length?`<div class="pt-strip">${local.map(i=>{const[n,a,b,c,d,cost,,gen]=OFF[i];const have=S.off.some(o=>!o.custom&&o.id==i);return `<div class="pt-mini-card"${have?' style="opacity:.6"':''}>${officerPortraitHtml({id:i},'mini')}<span><b>${n}</b>(${gen})${have?' ✔고용함':''}<br><small>항${a} 운${b} 검${c} 포${d} · ${cost}G</small></span></div>`}).join('')}</div>`:'';
-  panel(`<h2>🍺 주점 · ${PORTS[S.port][0]}</h2>${hostBox}${localCards}`,...btns);
+  const p=setPanelHtml(html,btns);
+  p.querySelectorAll('[data-tvtab]').forEach(b=>b.onclick=()=>tavern(b.dataset.tvtab));
+  p.querySelectorAll('[data-hire]').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.hire,[n,a,bb,c,d,cost]=OFF[i];
+    if(S.gold<cost)return say('금화가 부족합니다.');
+    S.gold-=cost;S.off.push({id:i,lv:1,xp:0,s:[a,bb,c,d],ship:null,fleet:false,loyalty:70,gunLoad:{}});save();
+    say(`${n} 항해사를 고용했습니다!`);tavern('officers');
+  });
 }
+
 function tap(x,y){
   if(B)return btap(x,y);if(busy)return;
   const el=cv(),at=cam||me.pos,hit=p=>Math.hypot(wd(p[0]-at[0])*Z+el.width/2-x,(p[1]-at[1])*Z+el.height/2-y);
@@ -4180,7 +4779,7 @@ if(nvTavern)nvTavern.onclick=()=>{if(!navOk())return;atPortNow()?tavern():say('�
 if(nvInfo)nvInfo.onclick=()=>{if(!navOk())return;info(atPortNow()?town:()=>atSea());};
 if(nvDepart)nvDepart.onclick=()=>{if(!navOk())return;if(atPortNow())depart();else{if(timer)stop();atSea();}};
 // v90: 첫 항해 안내 배너의 바로가기 버튼 (보급소·교역소·출항)
-document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('.fv-go'):null;if(!b||!b.dataset)return;const a=b.dataset.fvGo;if(typeof S==='undefined'||!S||B)return;if(a==='supply')supply();else if(a==='trade')trade();else if(a==='depart')depart();else if(a==='sail'){const d=+b.dataset.dest;if(d>=0){if(timer)stop();sail(d);}}});
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('.fv-go'):null;if(!b||!b.dataset)return;const a=b.dataset.fvGo;if(typeof S==='undefined'||!S||B)return;if(a==='supply')supply();else if(a==='trade'){let g=null;try{g=firstVoyageState();}catch(e){}trade(g&&g.step===3?'sell':'rec');}else if(a==='depart')depart();else if(a==='sail'){const d=+b.dataset.dest;if(d>=0){if(timer)stop();sail(d);}}});
   $('mine').onclick=()=>{
     if(B){say('전투 중에는 노란 돛이 내 기함입니다! 바다를 터치해 이동하세요.');return}
     if(!me||!S)return;
@@ -4394,6 +4993,7 @@ $('slot-close').onclick=()=>{$('slot-overlay').classList.remove('on');syncMusic(
 $('btn-new-start').onclick=openCharSelect;
 $('char-back').onclick=()=>{$('char-overlay').style.display='none';$('intro-overlay').style.display='flex';syncMusic()};
 updateSndBtns();
+initOrient();
 renderHud();
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tryBootMusic);else tryBootMusic();
 
