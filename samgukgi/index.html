@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8">
+<html lang="ko" data-orient="portrait"><head><meta charset="utf-8">
+<script>try{var __o=localStorage.getItem('gababo_orient_v1');document.documentElement.setAttribute('data-orient',(__o==='landscape'||__o==='portrait')?__o:(window.innerWidth>window.innerHeight?'landscape':'portrait'));}catch(e){}</script>
 <title>가바보삼국기</title>
 <meta name="claude:search" content="한반도 삼국시대 지도에서 성을 점령하는 턴제 전략 게임. 고구려·백제·신라·가야·탐라 다섯 나라 중 하나를 골라 장수들의 가위바위보 일기토와 병력전으로 삼국을 통일한다.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -300,6 +301,217 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 @keyframes continue-glow{from{box-shadow:0 3px 12px rgba(36,154,75,.35)}to{box-shadow:0 3px 26px rgba(120,255,160,.8)}}
 .intro-actions{flex-wrap:wrap;row-gap:8px}
 @media (max-width:560px){.intro-actions{gap:8px;padding:0 12px}.intro-actions button{padding:9px 14px!important;font-size:.88rem!important}.intro-actions .continue-btn{flex:0 0 100%;order:-1;font-size:1.04rem!important;font-weight:900!important;padding:13px 18px!important}}
+
+/* ===== v2-21: 가독성·가로/세로 전환·간소화·전 화면 무스크롤(app shell) ===== */
+:root{--hdr-h:40px;--ftr-h:30px;--app-gap:4px}
+html,body{height:100%!important;overflow:hidden!important;overscroll-behavior:none}
+body{font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif!important;font-size:14px;line-height:1.35;-webkit-text-size-adjust:100%}
+*{-webkit-tap-highlight-color:transparent}
+main#app{height:100dvh!important;width:100%!important;max-width:none!important;margin:0!important;padding:4px 7px calc(4px + env(safe-area-inset-bottom,0))!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;grid-template-columns:none!important;grid-template-rows:none!important;grid-template-areas:none!important;gap:4px!important;overflow:hidden!important;box-sizing:border-box}
+.appbar{flex:0 0 auto;display:flex;align-items:center;gap:6px;height:var(--hdr-h);min-width:0}
+.appbar h1{margin:0!important;font-size:15px;line-height:1;letter-spacing:-.02em;white-space:nowrap;flex:0 0 auto;color:var(--ink);font-weight:800}
+.appbar #status{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:800;color:#eef7fa;background:#162c37;border:1px solid #4a6977;border-radius:999px;padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;line-height:1.2}
+.appbar #status:empty{display:none}
+.top-tools{display:flex!important;align-items:center;gap:4px;margin:0!important;flex:0 0 auto;flex-wrap:nowrap!important}
+.top-tools button{margin:0!important;padding:0!important;height:32px;min-width:32px;border-radius:9px;font-size:12.5px!important;font-weight:800;line-height:1;display:inline-flex;align-items:center;justify-content:center;border:1px solid #5b7a89;background:#1d3541;color:#f4eedb}
+.top-tools .orient-btn{padding:0 6px!important;min-width:52px;background:#243f4d;border-color:#d4af55;color:#ffe591}
+.top-tools .shop-btn{background:linear-gradient(135deg,#b47d14,#f2c14e)!important;color:#1b1202!important;border-color:#ffe599!important}
+.top-tools .icon-btn{width:32px;padding:0!important;font-size:15px!important}
+#more-menu{position:fixed;top:calc(env(safe-area-inset-top,0) + 44px);right:8px;z-index:190;display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:7px;background:#152731;border:2px solid #c8a24a;border-radius:12px;box-shadow:0 12px 34px rgba(0,0,0,.65);width:min(260px,calc(100vw - 16px))}
+#more-menu[hidden]{display:none}
+#more-menu button{margin:0!important;padding:7px 6px!important;font-size:12.5px!important;font-weight:700;border-radius:8px;background:#233f4c;color:#f4eedb;border:1px solid #587789;min-height:34px}
+#more-menu #bgm-toggle{background:#1d333f;color:#f3e7bd;border-color:#8a7239}
+#more-menu #bgm-toggle.off{opacity:.7;background:#2a3236;color:#cbd2d4}
+#guide-bar{margin:0!important;padding:4px 8px!important;border-radius:8px!important;font-size:12.5px!important;line-height:1.25!important;flex:0 0 auto;min-height:0}
+#guide-bar .gd-step{font-size:11.5px!important;padding:1px 6px!important}
+#guide-bar .gd-close{font-size:11.5px!important;padding:3px 6px!important}
+.stage{flex:1 1 auto;min-height:0;min-width:0;display:flex;gap:5px;overflow:hidden}
+.map-box{flex:1 1 auto;min-height:0;min-width:0;width:auto!important;height:auto!important;display:flex;align-items:center;justify-content:center;overflow:hidden!important;max-height:none!important;position:relative}
+#map{display:block;flex:0 0 auto;margin:0!important;max-width:none!important;max-height:none!important;border-radius:8px;border:2px solid #9d8247;box-shadow:0 4px 14px rgba(0,0,0,.38);background:#18588f}
+.side{flex:0 0 auto;display:flex;flex-direction:column;min-width:0;min-height:0;gap:3px;overflow:hidden}
+#panel{background:var(--panel-bg,#17262f)!important;color:#f4eedb!important;border:2px solid #b8943f!important;border-radius:10px!important;padding:7px 8px!important;margin:0!important;overflow:hidden!important;font-size:13px;line-height:1.32;min-height:0;flex:0 1 auto}
+#panel p{margin:2px 0}
+#panel h2{margin:0 0 2px!important;font-size:15px!important;color:#ffd76a!important}
+#panel b{color:#fff3cf}
+#log{flex:0 0 auto;margin:0!important;font-size:12px;line-height:1.25;color:#dfeef2;background:#14242d;border:1px solid #3d5a67;border-radius:8px;padding:3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:22px;cursor:pointer}
+#log:empty{display:none}
+.footer-bar{flex:0 0 auto;display:flex;align-items:center;gap:5px;margin:0!important;height:var(--ftr-h);min-width:0}
+.footer-bar .version-tag{flex:0 0 auto;font-size:11px!important;padding:2px 6px!important;opacity:.95!important;color:#eef7fa;background:#162c37;border-color:#4a6977;font-weight:800;letter-spacing:.02em}
+.footer-bar .inv-bar{flex:1 1 auto;justify-content:center;gap:4px;margin:0!important;flex-wrap:nowrap;overflow:hidden;min-width:0}
+.inv-pill{font-size:11.5px!important;padding:2px 6px!important;background:#1d333f;border:1px solid #6f8ea0;border-radius:999px;color:#ffe9a8;white-space:nowrap;font-weight:800;line-height:1.25}
+.inv-pill.pass{background:linear-gradient(135deg,#996515,#e0b145);color:#1a1203}
+.footer-bar #reset{margin:0!important;padding:0 8px!important;height:26px;font-size:11.5px!important;font-weight:800;line-height:1.05;white-space:normal;max-width:112px;border-radius:8px;background:#233c48;color:#f4eedb;border:1px solid #5b7a89}
+html[data-orient="portrait"] .stage{flex-direction:column}
+html[data-orient="portrait"] .map-box{width:100%!important;height:auto!important}
+html[data-orient="portrait"] .side{flex:0 0 auto;max-height:60%;width:100%}
+html[data-orient="portrait"] body[data-screen="battle"] .side{max-height:78%}
+html[data-orient="portrait"] #panel{flex:0 1 auto}
+html[data-orient="landscape"] .stage{flex-direction:row}
+html[data-orient="landscape"] .map-box{flex:1 1 44%;width:auto!important;height:100%!important}
+html[data-orient="landscape"] .side{flex:0 0 56%;width:56%;height:100%;max-height:none}
+/* common panel typography */
+.sub-muted{font-size:12.5px!important;color:#c8d8dc!important;line-height:1.3}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px!important;flex-wrap:nowrap!important}
+.panel-title{font-size:14.5px!important;color:#ffd76a!important;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wall-badge{font-size:12px!important;padding:2px 7px!important;background:#0d1b22!important;border:1px solid #6c8ca0!important;color:#fff3cf!important;font-weight:800;white-space:nowrap}
+.info-line{font-size:13px!important;margin:2px 0!important;line-height:1.3!important}
+.grid{gap:3px!important;margin:4px 0!important}
+.grid div{padding:3px 7px!important;border-radius:6px;background:#10202a;border:1px solid #456372!important;font-size:12.5px;align-items:center}
+.grid span{color:#8fe3d2!important;font-weight:700}
+.grid b{font-size:13.5px;color:#fff}
+#panel button{font-size:13px!important;font-weight:700;padding:5px 10px!important;margin:2px!important;min-height:34px;border-radius:8px;background:#264451!important;color:#fff!important;border:1px solid #6f8ea0!important;line-height:1.15}
+#panel button.pg-btn{min-width:34px;padding:2px 8px!important;min-height:30px;background:#18303c!important;border-color:#5a7888!important}
+#panel button:disabled{opacity:.35}
+.btn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px;margin:4px 0;min-width:0;max-width:100%}
+#panel .btn-grid button{margin:0!important;width:100%;min-width:0!important;max-width:100%!important;overflow-wrap:anywhere;text-align:center;display:flex;align-items:center;justify-content:center;min-height:34px;font-size:12.5px!important;line-height:1.15}
+.pager-row{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0}
+.pg-label{font-size:12px;font-weight:800;color:#ffe591;min-width:34px;text-align:center}
+.officer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin:4px 0}
+.officer-chip{display:flex;align-items:baseline;justify-content:space-between;gap:4px;background:#10202a;border:1px solid #456372;border-radius:6px;padding:3px 6px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.officer-chip b{color:#fff;font-size:12.5px;overflow:hidden;text-overflow:ellipsis}
+.officer-chip em{font-style:normal;color:#ffd76a;font-weight:800}
+.help-list{margin:2px 0;padding-left:18px;font-size:12.5px;line-height:1.35}
+.help-list li{margin:0 0 3px}
+.help-note{font-size:11.5px!important;margin:2px 0!important}
+.warn-line{margin:3px 0!important;padding:4px 7px!important;border-radius:7px;font-size:12px!important;line-height:1.3}
+.save-note{font-size:11.5px!important;margin-top:2px!important}
+.scene-foot{margin-top:4px!important}
+.scene-foot button{margin:0!important;padding:5px 10px!important;font-size:12.5px!important}
+.net-entry-row .net-entry-btn{margin:3px 0 0!important;padding:6px 12px!important;font-size:12.5px!important;min-height:34px}
+.continue-title-btn{margin:0 0 4px!important;padding:9px 12px!important;font-size:13px!important;border-radius:10px!important}
+#panel #title-continue-btn{margin:0 0 4px!important;width:100%!important;max-width:100%!important}
+#panel .net-entry-btn{width:100%!important;max-width:100%!important;margin:3px 0 0!important}
+/* battle compact */
+.battle-tips{margin:3px 0!important;padding:4px 7px!important;font-size:12px!important;line-height:1.3!important;border-radius:7px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#eaf2f4}
+.battle-tips b{color:#ffd97a}
+.battle-tips ul{margin:2px 0 0;padding-left:16px}
+.battle-stage{aspect-ratio:auto!important;height:84px!important;margin:3px 0!important;border-radius:8px}
+.battle-stage-shade{padding:4px 8px!important;font-size:12px!important}
+.duel-arena{gap:5px!important;margin:4px 0!important}
+.fighter{padding:5px 7px!important;border-radius:7px}
+.fighter-role{font-size:11.5px!important;margin-bottom:0!important}
+.fighter-name{font-size:14.5px!important;line-height:1.15}
+.hp-row{font-size:12px!important;margin:2px 0!important}
+.hp-track{height:8px!important}
+.reserve-tag{font-size:11.5px!important;margin-top:1px!important}
+.vs-col{font-size:13px!important;min-width:22px}
+.dmg-pop{font-size:14px!important}
+.clash-bar{padding:3px 8px!important;margin:3px 0!important;min-height:32px!important;gap:8px!important}
+.clash-hand{font-size:1.35rem!important}
+.clash-badge{font-size:12.5px!important;padding:2px 8px!important}
+.rps{display:flex;justify-content:center;gap:8px;margin-top:3px!important}
+.rps button{font-size:1.65rem!important;padding:1px 16px!important;min-height:40px;min-width:60px;line-height:1!important;background:#24414d!important;border:1px solid #7d9cab!important;border-radius:10px;margin:0!important}
+.auto-bar{margin-top:3px!important;gap:4px!important;padding:0!important;background:none!important;border:none!important}
+.auto-bar.prominent{background:rgba(255,209,102,.08)!important;border:1px solid rgba(255,209,102,.4)!important;padding:3px 4px!important;border-radius:8px!important}
+.auto-btn{min-height:32px!important;padding:3px 10px!important;font-size:12.5px!important;margin:0!important}
+.speed-btn{min-height:30px!important;padding:2px 8px!important;font-size:12px!important}
+.auto-hint{font-size:11.5px!important;padding:2px 7px!important}
+.mon-bar{gap:4px!important;margin:3px 0!important}
+.mon-btn{padding:3px 7px!important;font-size:12px!important;border-radius:7px;min-height:30px}
+.hint-banner{margin:3px 0!important;padding:3px 7px!important;font-size:12.5px!important;border-radius:7px}
+.retreat-note{font-size:11.5px!important;margin-top:2px!important}
+.auto-guide{display:none!important}
+.month-summary{padding:5px 8px!important;margin:0 0 4px!important;font-size:12px!important;line-height:1.3!important;border-radius:8px}
+.month-summary h3{font-size:12.5px!important;margin:0 0 2px!important}
+.month-summary ul{margin:2px 0 0!important;padding-left:16px!important}
+.ms-more{font-size:11.5px;margin-top:2px}
+.ms-more-btn{margin:0 0 0 4px!important;padding:1px 6px!important;font-size:11.5px!important;min-height:24px!important}
+/* modals */
+#log-modal,#summary-modal{position:fixed;inset:0;z-index:140;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);backdrop-filter:blur(4px)}
+#log-modal.open,#summary-modal.open{display:flex}
+#shop-modal,#ad-modal,#revive-modal,#buy-modal,#prisoner-modal,#overwrite-modal,#log-modal,#summary-modal{padding:8px!important;overflow:hidden}
+.shop-card{width:min(440px,100%);max-height:100%!important;overflow:hidden!important;padding:10px!important;border-radius:12px!important}
+.shop-head{margin-bottom:5px!important}
+.shop-head h2{font-size:15px!important}
+.shop-note{font-size:12px!important;padding:4px 7px!important;margin-bottom:6px!important;line-height:1.3!important;border-radius:6px!important}
+.shop-item{padding:6px 8px!important;margin-bottom:5px!important;border-radius:9px!important}
+.shop-item-title{font-size:13px!important}
+.shop-item-desc{font-size:12px!important;line-height:1.25}
+.shop-buy{font-size:12.5px!important;padding:5px 9px!important}
+.shop-close{font-size:12.5px!important;padding:4px 8px!important}
+.ad-box{width:min(340px,100%);padding:14px!important;border-radius:12px!important;max-height:100%;overflow:hidden}
+.ad-box p{font-size:12.5px!important;margin:6px 0!important;line-height:1.35!important}
+.prisoner-line{font-size:11.5px!important;margin:0 0 6px!important}
+.log-line{display:flex;gap:6px;font-size:12.5px;line-height:1.3;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.log-no{flex:0 0 auto;color:#ffd76a;font-weight:800;min-width:14px}
+.log-card .pager-row{margin-top:4px}
+.ending-frame{height:min(92dvh,760px)!important}
+.ending-actions{padding:6px 8px!important}
+.ending-actions button{padding:5px 10px!important;font-size:12.5px!important}
+/* short viewport (가로 폰 844×390 등) */
+@media (max-height:500px){
+  :root{--hdr-h:32px;--ftr-h:24px}
+  main#app{padding:3px 7px calc(3px + env(safe-area-inset-bottom,0))!important;gap:3px!important}
+  .appbar h1{font-size:14.5px}
+  .appbar #status{font-size:11.5px;padding:2px 7px}
+  .top-tools button{height:30px;min-width:30px;font-size:11.5px!important}
+  .top-tools .orient-btn{min-width:54px}
+  .top-tools .icon-btn{width:30px;font-size:15px!important}
+  #more-menu{top:calc(env(safe-area-inset-top,0) + 36px)}
+  #guide-bar{padding:2px 7px!important;font-size:11.5px!important}
+  #panel{padding:4px 6px!important;font-size:12px;line-height:1.25}
+  .panel-title{font-size:13.5px!important}
+  .panel-head{margin-bottom:2px!important}
+  .info-line{font-size:12.5px!important;margin:1px 0!important}
+  #panel button{font-size:12px!important;min-height:30px;padding:4px 8px!important;margin:1px!important}
+  #panel button.pg-btn{min-height:26px;padding:1px 6px!important}
+  .btn-grid{gap:3px;margin:3px 0}
+  #panel .btn-grid button{min-height:30px;font-size:11.5px!important}
+  .officer-grid{gap:2px;margin:2px 0}
+  .officer-chip{padding:2px 5px;font-size:11.5px}
+  .grid div{padding:2px 6px!important;font-size:11.5px}
+  .grid b{font-size:12.5px}
+  .battle-stage{height:32px!important;margin:1px 0!important}
+  .battle-stage-shade{font-size:11px!important;padding:2px 6px!important}
+  .duel-arena{margin:2px 0!important;gap:4px!important}
+  .fighter{padding:2px 5px!important}
+  .fighter-role{display:none!important}
+  .fighter-name{font-size:13.5px!important}
+  .hp-row{font-size:11.5px!important;margin:1px 0!important}
+  .hp-track{height:6px!important}
+  .reserve-tag{display:none!important}
+  .vs-col{font-size:12px!important}
+  .clash-bar{min-height:21px!important;padding:0 6px!important;margin:1px 0!important}
+  .clash-hand{font-size:1.2rem!important}
+  .clash-badge{font-size:12px!important;padding:2px 7px!important}
+  .rps{margin-top:1px!important;gap:6px!important}
+  .rps button{font-size:1.4rem!important;min-height:30px;min-width:52px;padding:0 12px!important}
+  .auto-bar,.mon-bar{display:inline-flex!important;vertical-align:middle;margin:1px 3px 0 0!important;padding:0!important;gap:3px!important;background:none!important;border:none!important}
+  .auto-bar.prominent{padding:2px 3px!important;border:1px solid rgba(255,209,102,.35)!important}
+  .auto-btn{min-height:26px!important;padding:1px 7px!important;font-size:11.5px!important}
+  .speed-btn{min-height:24px!important;padding:0 5px!important;font-size:11px!important}
+  .auto-hint{display:none!important}
+  .mon-btn{padding:1px 6px!important;font-size:11.5px!important;min-height:26px!important}
+  .hint-banner{padding:2px 6px!important;font-size:11.5px!important;margin:2px 0!important}
+  .battle-tips{padding:3px 6px!important;font-size:11px!important;line-height:1.25!important;margin:2px 0!important}
+  .retreat-note{font-size:11px!important}
+  .help-list{font-size:11.5px!important;line-height:1.3!important}
+  .help-note{font-size:11px!important}
+  .month-summary{padding:4px 7px!important;font-size:11.5px!important;line-height:1.3!important;margin-bottom:4px!important}
+  .month-summary h3{font-size:12px!important}
+  .sub-muted{font-size:11.5px!important}
+  .footer-bar .version-tag{font-size:10px!important;padding:1px 5px!important}
+  .inv-pill{font-size:10.5px!important;padding:1px 5px!important}
+  .footer-bar #reset{height:22px;font-size:10.5px!important;max-width:96px}
+  #log{font-size:11px;padding:2px 6px;min-height:18px}
+  #shop-modal .shop-card{width:min(680px,100%)}
+  #shop-items{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+  .shop-item{margin-bottom:0!important;padding:4px 6px!important;gap:4px}
+  .shop-item-title{font-size:11.5px!important}
+  .shop-item-desc{font-size:10.5px!important;line-height:1.2}
+  .shop-card{padding:8px!important}
+  .shop-head h2{font-size:13.5px!important}
+  .shop-buy{font-size:11.5px!important;padding:4px 7px!important}
+  .shop-close{font-size:11.5px!important;padding:3px 7px!important}
+  .ad-box{padding:10px!important}
+  .ad-box p{font-size:11.5px!important}
+}
+/* short & portrait-mode(가로 뷰포트에서 세로 모드로 전환한 경우): 지도 숨기고 패널이 전체 사용 */
+@media (max-height:500px){
+  html[data-orient="portrait"] .map-box{display:none}
+  html[data-orient="portrait"] .side{flex:1 1 auto!important;max-height:none!important;height:auto!important}
+}
+
 </style><link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#17262f">
 <meta name="mobile-web-app-capable" content="yes">
@@ -318,25 +530,36 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
     <button type="button" id="intro-sound-btn" class="skip-btn">🔊 오프닝 소리 켜기</button>
   </div>
 </div>
-<main>
-<h1>가바보삼국기</h1>
-<div id="status"></div>
-<div class="top-tools">
-  <button type="button" onclick="document.getElementById('map').style.width=(this.big=!this.big)?'180%':'100%';this.textContent=this.big?'지도 축소':'지도 확대'">지도 확대</button>
-  <button type="button" id="intro-replay">오프닝 보기</button>
+<main id="app">
+<header class="appbar">
+  <h1>가바보삼국기</h1>
+  <div id="status"></div>
+  <div class="top-tools">
+    <button type="button" id="orient-toggle" class="orient-btn" title="가로 화면으로 전환">⤢ 가로</button>
+    <button type="button" id="shop-open" class="shop-btn icon-btn" title="상점" aria-label="상점">🛒</button>
+    <button type="button" id="more-toggle" class="icon-btn" title="더보기" aria-label="더보기" aria-expanded="false">☰</button>
+  </div>
+</header>
+<div id="more-menu" class="more-menu" hidden>
+  <button type="button" id="map-zoom-btn">🔍 지도 확대</button>
+  <button type="button" id="intro-replay">🎬 오프닝 보기</button>
   <button type="button" id="bgm-toggle">🔊 음악 켜기</button>
-  <button type="button" id="shop-open" class="shop-btn">🛒 상점</button>
+  <button type="button" id="log-open">📜 기록</button>
+  <button type="button" id="help-open">📖 게임 방법</button>
 </div>
 <div id="guide-bar" role="status" aria-live="polite"></div>
-<div class="inv-bar" id="inv-bar"></div>
-<div class="map-box"><svg id="map" viewBox="215 80 480 545"></svg></div>
-<div id="panel"></div>
-<div id="log"></div>
-<div class="footer-bar"><span class="version-tag">삼국기 v4-8</span><button id="reset">처음부터</button></div>
+<div class="stage">
+  <div class="map-box"><svg id="map" viewBox="215 80 480 545"></svg></div>
+  <div class="side">
+    <div id="panel"></div>
+    <div id="log" title="눌러서 기록 보기"></div>
+  </div>
+</div>
+<footer class="footer-bar"><span class="version-tag">삼국기 v4-9</span><div class="inv-bar" id="inv-bar"></div><button id="reset">처음부터</button></footer>
 <div id="shop-modal" role="dialog" aria-modal="true" aria-label="가바보삼국기 상점">
   <div class="shop-card">
     <div class="shop-head"><h2>🛒 군량·책략 상점</h2><button type="button" class="shop-close" id="shop-close">닫기</button></div>
-    <div class="shop-note">※ 현재는 <b>체험용 결제 모드</b>입니다. 정식 출시 시 원스토어·구글 플레이 인앱 결제와 보상형 광고로 연결됩니다.</div>
+    <div class="shop-note">※ <b>체험용 결제 모드</b> — 정식 출시 시 원스토어·구글 플레이 인앱 결제·보상형 광고로 연결됩니다.</div>
     <div id="shop-items"></div>
   </div>
 </div>
@@ -391,6 +614,18 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
     </div>
   </div>
 </div>
+<div id="log-modal" role="dialog" aria-modal="true" aria-label="최근 기록">
+  <div class="shop-card log-card">
+    <div class="shop-head"><h2>📜 최근 기록</h2><button type="button" class="shop-close" id="log-close">닫기</button></div>
+    <div id="log-body"></div>
+  </div>
+</div>
+<div id="summary-modal" role="dialog" aria-modal="true" aria-label="월간 정산 전체 요약">
+  <div class="shop-card log-card">
+    <div class="shop-head"><h2 id="summary-modal-title">📅 월간 정산</h2><button type="button" class="shop-close" id="summary-close">닫기</button></div>
+    <div id="summary-body"></div>
+  </div>
+</div>
 <div id="ending-overlay" role="dialog" aria-modal="true" aria-label="삼국통일 엔딩 크레딧">
   <div class="ending-frame">
     <div class="ending-hero">
@@ -442,20 +677,35 @@ function recruit(){
   const list=TALENT.filter(t=>!hired.has(t.n)&&!G.some(g=>g.n==t.n));
   if(own[c]!=me||!list.length)return recruit();
   const t=list[Math.random()*list.length|0],max=Math.max(2,Math.round(t.m/12));
-  asking=true;draw();
+  asking=true;draw();setScreen('map');
   panel(`<h2>인재 발견</h2>${C[c].n}에서 <b>${t.n}</b> (무력 ${t.m}, 최대 ${max}만)을 찾았습니다.<br>`,
     btn('등용',()=>{hired.add(t.n);G.push({n:t.n,m:t.m,c,f:me,t:1,max});mLog({t:'join',n:t.n,m:t.m,c});say(`${t.n}, ${C[c].n}에서 합류`);recruit()}),btn('돌려보내기',recruit));
 }
 const HELP=`<h2>게임 방법</h2><ol><li>★ 표시가 내 땅이고, 👑는 군주가 머무는 수도입니다.</li><li>내 땅을 누르고, 밝아진 옆 땅을 누릅니다.</li><li>장수를 고르고 ‘출진’ 또는 ‘이동’을 누릅니다. 한 달에 한 번 행동합니다. 성에 남는 장수가 없어도 그 성이 빈 땅으로 바뀌지는 않지만, 무방비가 되어 다음 적 차례에 방어 없이 그대로 빼앗길 수 있습니다. (👑 군주가 출진에 이기면 수도도 새 성으로 옮겨집니다.)</li><li>전투마다 먼저 일기토를 <b>한 번</b> 합니다 — 내 장수 중 <b>한 명</b>을 골라 적 선봉과 1대1 가위바위보로 맞붙습니다(일기토를 건너뛰면 아군 전체 병력 -1만). 무력이 크게 앞서면 비김을 우위로 돌리거나 상대의 승을 회심으로 뒤집고, 피해도 무력 차에 따라 커집니다. 체력이 0이 되면 잡힙니다.</li><li>병력 전투는 이긴 쪽이 상대 선봉 장수의 병력을 크게 깎습니다(병력·선봉 무력이 우세할수록 더 크게). 비기면 양쪽 병력이 함께 줄고 성벽이 1씩 무너집니다(최대 3회).</li><li>전투 중에는 <b>1× · 2× · 4× · 즉시</b> 속도를 골라 자동 전투를 돌릴 수 있습니다.</li><li>책사(을지문덕, 을파소, 성충 등)가 있으면 전투마다 한 번 화계나 수공을 쓸 수 있습니다.</li><li>빈 땅을 차지하면 인재를 만나고, 내 땅에서도 가끔 나타납니다.</li><li>다른 세력의 땅을 모두 없애면 승리합니다.</li><li><b>자동 저장</b>은 내 차례가 시작되는 <b>턴 경계</b>마다 됩니다. 전투·출진 도중에는 저장되지 않으므로 전투 중에 앱을 닫으면 전투 전(내 차례 시작) 시점으로 이어집니다. 첫 화면의 <b>▶ 이어하기</b>로 계속할 수 있고, 새 게임을 시작할 때 기존 저장이 있으면 먼저 확인을 받습니다.</li></ol>`;
 const HELP_KEY='gababo_help_off_v1';
 const helpOff=()=>{try{return localStorage.getItem(HELP_KEY)==='1'}catch(e){return false}};
-function help(back){
+let helpPage=0,helpBack=null;
+function help(back){helpBack=back;helpPage=0;renderHelp();}
+function renderHelp(){
+  const back=helpBack||(()=>start());
   const off=helpOff();
-  const t=btn(off?'☑ 다시 보지 않기':'☐ 다시 보지 않기',()=>{try{localStorage.setItem(HELP_KEY,off?'0':'1')}catch(e){} help(back)});
+  const items=[...HELP.matchAll(/<li>([\s\S]*?)<\/li>/g)].map(m=>m[1].trim());
+  const per=isShort()?1:2;
+  const pages=Math.max(1,Math.ceil(items.length/per));
+  if(helpPage>=pages)helpPage=pages-1;
+  const slice=items.slice(helpPage*per,helpPage*per+per);
+  const ol=`<ol start="${helpPage*per+1}" class="help-list">${slice.map(t=>`<li>${t}</li>`).join('')}</ol>`;
+  const pager=pages>1?`<div class="pager-row"><button type="button" class="pg-btn" id="help-prev" ${helpPage===0?'disabled':''}>◀</button><span class="pg-label">${helpPage+1}/${pages}</span><button type="button" class="pg-btn" id="help-next" ${helpPage===pages-1?'disabled':''}>▶</button></div>`:'';
+  const html=`<div class="panel-head"><span class="panel-title">📖 게임 방법</span><span class="wall-badge">${helpPage+1}/${pages}</span></div>${ol}${pager}<div class="sub-muted help-note">‘다시 보지 않기’를 켜면 다음부터 이 설명을 건너뜁니다.</div>`;
+  const t=btn(off?'☑ 다시 보지 않기':'☐ 다시 보지 않기',()=>{try{localStorage.setItem(HELP_KEY,off?'0':'1')}catch(e){} renderHelp();});
   const quick=btn('▶ 다시 보지 않고 바로 시작',()=>{try{localStorage.setItem(HELP_KEY,'1')}catch(e){} back()});
   quick.className='help-quick-btn';
-  panel(HELP+'<div class="sub-muted" style="margin:4px 0 2px">‘다시 보지 않기’를 켜거나 <b>다시 보지 않고 바로 시작</b>을 누르면 다음부터 이 설명 없이 바로 시작합니다. 언제든 ‘📖 게임 방법’ 버튼으로 다시 볼 수 있어요.</div>',btn('알겠습니다',back),t,quick);
+  panel(html,btn('알겠습니다',back),t,quick);
+  const pv=$('help-prev'),nx=$('help-next');
+  if(pv)pv.onclick=()=>{helpPage--;renderHelp();};
+  if(nx)nx.onclick=()=>{helpPage++;renderHelp();};
 }
+
 let G,own,me,turn,sel,target,pickd,fight,logs,queue;
 const FIELD_CAPTURE_RATE=0.20; // 전장 전투에서 병력 0이 된 장수별 독립 포로 확률
 let prisonerQueue=[],prisonerShowing=false,afterPrisoners=null;
@@ -464,10 +714,12 @@ const adj=i=>near[i];
 const at=c=>G.filter(g=>g.c==c);
 const ready=c=>at(c).filter(g=>g.t>0).sort((a,b)=>b.m-a.m);
 const sum=a=>a.reduce((s,g)=>s+g.t,0);
-const say=m=>{logs.unshift(m);logs.length=Math.min(logs.length,8);$('log').innerHTML=logs.join('<br>')};
+const say=m=>{logs.unshift(m);logs.length=Math.min(logs.length,8);const _l=$('log');if(_l){_l.innerHTML=logs[0]||'';_l.title=logs.join('\n');}};
 const tag=g=>`${g.n} 무${g.m} ${g.t}만`;
-const btn=(label,fn,off)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;b.disabled=!!off;return b};
+const btn=(label,fn,off)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;b.disabled=!!off;return b};
+const pgBtn=(label,fn,off)=>{const b=btn(label,fn,off);b.classList.add('pg-btn');return b};
 function panel(html,...b){$('panel').innerHTML=html;$('panel').append(...b)}
+function panelGrid(html,gridButtons,...rest){const p=$('panel');p.innerHTML=html;if(gridButtons&&gridButtons.length){const g=document.createElement('div');g.className='btn-grid';gridButtons.forEach(b=>g.append(b));p.append(g);}if(rest.length)p.append(...rest);}
 
 const rnd=(a,b)=>Math.sin(a*12.9898+b*78.233)*43758.5453%1;
 const near=[
@@ -479,26 +731,38 @@ const near=[
 ];
 const shape=C.map(()=>'');
 function start(){
-  stopAuto();autoResumeAfterPrisoner=false;prisonerQueue=[];prisonerShowing=false;afterPrisoners=null;closePrisonerModal();me=fight=sel=scene=null;queue=[];found=[];asking=false;hired=new Set();F={'-':['공백','#b9b39a']};G=[];own=C.map(()=>'-');turn=1;logs=[];$('log').innerHTML='';monthSnap=null;pendingMonthSummary=null;monthEvents=[];guideStep='';renderGuide();draw();
-  const gWrap=document.createElement('div');gWrap.className='scene-grid';
+  stopAuto();autoResumeAfterPrisoner=false;prisonerQueue=[];prisonerShowing=false;afterPrisoners=null;closePrisonerModal();me=fight=sel=scene=null;queue=[];found=[];asking=false;hired=new Set();F={'-':['공백','#b9b39a']};G=[];own=C.map(()=>'-');turn=1;logs=[];$('log').innerHTML='';monthSnap=null;pendingMonthSummary=null;monthEvents=[];if(typeof monthSummaryLines!=='undefined'){monthSummaryLines=[];monthSummaryTitle='';monthSummaryShort='';}guideStep='';renderGuide();draw();setScreen('title');
+  const gWrap=document.createElement('div');gWrap.className='btn-grid';
   SC.forEach((x,i)=>gWrap.append(btn(`${i+1}. ${x[0]} (${x[1]}년)`,()=>load(i))));
   const fWrap=document.createElement('div');fWrap.className='scene-foot';fWrap.append(btn('📖 게임 방법',()=>help(start)));
   const sv=readSave();
-  const note='<div class="sub-muted" style="margin-top:4px">※ 시나리오별 장수는 각 시대를 대표하는 인물을 폭넓게 모은 것으로, 일부 장수·지명은 실제 활동 연도나 후대 명칭과 차이가 있을 수 있습니다.</div><div class="autosave-note">💾 <b>자동 저장</b>: 내 차례가 시작되는 <b>턴 경계</b>에서만 저장됩니다. 전투 중에 닫으면 전투 전 저장 시점으로 이어집니다.<br>⚠️ 새 게임을 시작할 때 기존 저장이 있으면 덮어쓰기 전에 확인을 받습니다.</div>';
-  if(sv){const cb=btn(`▶ 이어하기 (${saveSummary(sv)})`,continueGame);cb.className='continue-title-btn';cb.id='title-continue-btn';panel('<b>시나리오를 고르세요</b>'+note,cb,gWrap,fWrap);}
-  else panel('<b>시나리오를 고르세요</b>'+note,gWrap,fWrap);
+  const p=$('panel');
+  p.innerHTML=`<div class="panel-head"><span class="panel-title">시나리오를 고르세요</span><span class="wall-badge">가바보삼국기</span></div>`;
+  const note='<div class="sub-muted" style="margin-top:2px">※ 일부 장수·지명은 실제 활동 연도와 다를 수 있어요.</div><div class="sub-muted save-note" id="save-timing-note">💾 자동 저장: 내 차례 시작(<b>턴 경계</b>) · 전투 중 미복원 · 새 게임 시 덮어쓰기 확인</div>';
+  if(sv){const cb=btn(`▶ 이어하기 (${saveSummary(sv)})`,continueGame);cb.className='continue-title-btn';cb.id='title-continue-btn';p.innerHTML+=note;p.append(cb,gWrap,fWrap);}
+  else{p.innerHTML+=note;p.append(gWrap,fWrap);}
   syncIntroContinue();
+  fitMap();
 }
 const factionCities=f=>own.filter(o=>o===f).length;
 const territoryBonus=f=>Math.min(6,Math.max(0,factionCities(f)-1)); // 성 2개부터 추가 1개당 장수 최대 병력 +1만 (최대 +6만)
 const effMax=g=>g.max+(g.f&&g.f!=='-'?territoryBonus(g.f):0);
+let facPage=0;
 function load(k){
   scene=SC[k];
   scene[2].split(';').forEach(t=>{const[f,cs,gs]=t.split('='),ids=cs.split(',').map(n=>n-1);F[f]=[f,COL[f]];ids.forEach(i=>own[i]=f);const tb=Math.min(6,Math.max(0,ids.length-1));gs.split(',').forEach((n,j)=>{const m=M[n],base=Math.max(2,Math.round(m/12)),startT=base+tb;G.push({n,m,c:ids[j%ids.length],f,t:startT,max:base,lord:j===0})});if(ids.length>1){const ci=(CAP[scene[0]]&&CAP[scene[0]][f])?CAP[scene[0]][f]-1:null;const ld=G.find(g=>g.f===f&&g.lord);if(ld){if(ci!==null&&own[ci]===f)ld.c=ci;else{const rc=safeRearCity(f,null);if(rc!==null)ld.c=rc;}}}});
   // 475년 오국쟁패: 약소국(가야·탐라)의 초기 병력을 낮춰 역사적 세력 차이를 반영 (매달 징병으로 곧 회복)
   if(scene[0]==='오국쟁패'){G.filter(g=>g.f==='가야').forEach(g=>{g.t=Math.min(g.t,5)});G.filter(g=>g.f==='탐라').forEach(g=>{g.t=Math.min(g.t,6)});}
-  draw();
-  panel(`<b>${scene[0]}</b>: 세력을 고르세요<br>`,...Object.keys(F).slice(1).map(f=>{const m=C.filter((c,i)=>own[i]==f);const ld=G.find(x=>x.f===f&&x.lord);return btn(m.length>1?`${f} · 👑 ${ld?ld.n:''} (${m.length}곳)`:`${f} · 👑 ${ld?ld.n:''} (${m[0].n})`,()=>{const go=()=>{me=f;draw();if(helpOff())idle();else help(idle)};const sv=readSave();if(sv)confirmOverwrite(`기존 저장: <b>${saveSummary(sv)}</b><br>새 게임(<b>${scene[0]} · ${f}</b>)으로 시작하면 이 저장을 덮어씁니다.`,go);else go()})}),btn('뒤로',start));
+  facPage=0;draw();setScreen('factions');renderFactions();
+}
+function renderFactions(){
+  const fs=Object.keys(F).slice(1);
+  const per=6,pages=Math.max(1,Math.ceil(fs.length/per));
+  if(facPage>=pages)facPage=pages-1;
+  const slice=fs.slice(facPage*per,facPage*per+per);
+  const bs=slice.map(f=>{const m=C.filter((c,i)=>own[i]==f);const ld=G.find(x=>x.f===f&&x.lord);return btn(m.length>1?`${f} · 👑 ${ld?ld.n:''} (${m.length}곳)`:`${f} · 👑 ${ld?ld.n:''} (${m[0].n})`,()=>{const go=()=>{me=f;draw();if(helpOff())idle();else help(idle)};const sv=readSave();if(sv)confirmOverwrite(`기존 저장: <b>${saveSummary(sv)}</b><br>새 게임(<b>${scene[0]} · ${f}</b>)으로 시작하면 이 저장을 덮어씁니다.`,go);else go()})});
+  const pager=pages>1?[pgBtn('◀',()=>{facPage--;renderFactions();},facPage===0),pgBtn('▶',()=>{facPage++;renderFactions();},facPage===pages-1)]:[];
+  panelGrid(`<div class="panel-head"><span class="panel-title">${scene[0]} · 세력을 고르세요</span><span class="wall-badge">${facPage+1}/${pages}</span></div>`,bs,...pager,btn('뒤로',start));
 }
 // === v4-8: 지도 지명 라벨 — 지역 원·성 마커·다른 라벨과 겹치지 않는 자동 배치 (남부 밀집 구역 포함 겹침 0건) ===
 // 라벨은 항상 g#label-layer(최상위 z순서)에 그려져 지역 원(g.c circle)·성 마커(g#castles)를 가리지 않는다.
@@ -570,7 +834,7 @@ function labelLayerSvg(){
     const isMe=me&&own[i]===me,isSel=i===sel;
     const isCap=own[i]!=='-'&&G.some(g=>g.f===own[i]&&g.lord&&g.c===i);
     const t=sum(at(i));
-    const fill=isSel?'rgba(70,52,8,.94)':(isMe?'rgba(10,44,24,.88)':'rgba(8,16,24,.84)');
+    const fill=isSel?'rgba(70,52,8,.97)':(isMe?'rgba(10,44,24,.94)':'rgba(8,16,24,.91)');
     const stroke=isSel?'#ffd23f':(isMe?'#ffe14d':(isCap?'#ffd98a':'rgba(255,255,255,.45)'));
     s+=`<g class="lbl" data-i="${i}" role="button" tabindex="0" aria-label="${n}"><rect x="${L.x.toFixed(1)}" y="${L.y.toFixed(1)}" width="${L.w.toFixed(1)}" height="${L.h}" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="${isSel?1.6:(isMe||isCap?1.2:0.8)}"/>`+
       `<text x="${(L.x+L.w/2).toFixed(1)}" y="${(L.y+L.h/2+3.9).toFixed(1)}" style="font-size:${isSel?LBL_CFG.selF+'px':LBL_CFG.nameF+'px'}">${isCap?'👑':''}${isMe?'★':''}${n}${t?`<tspan> ${t}만</tspan>`:''}</text></g>`;
@@ -633,7 +897,8 @@ function draw(){
   const _nearest=ev=>{let b=-1,bd=1e9;const pt=_svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const p=pt.matrixTransform(_svg.getScreenCTM().inverse());C.forEach((c,k)=>{const d=Math.hypot(c.x-p.x,c.y-p.y);if(d<bd){bd=d;b=k}});return b};
   _svg.querySelectorAll('g.c').forEach(g=>{g.onclick=(ev)=>{const k=_nearest(ev);tap(k>=0?k:+g.dataset.i)};g.onkeydown=e=>{if(e.key=='Enter')tap(+g.dataset.i)}});
   _svg.querySelectorAll('g.city-castle, #label-layer .lbl').forEach(g=>{g.onclick=(ev)=>{if(ev)ev.stopPropagation();tap(+g.dataset.i)};g.onkeydown=e=>{if(e.key=='Enter')tap(+g.dataset.i)}});
-  $('status').textContent=scene?`${scene[0]}, ${scene[1]+((turn-1)/12|0)}년 ${(turn-1)%12+1}월`+(me?`, ${me}의 땅 ${own.filter(o=>o==me).length}곳`:''):'';
+  $('status').textContent=scene?`${scene[1]+((turn-1)/12|0)}년 ${(turn-1)%12+1}월`+(me?` · ${me} ${own.filter(o=>o==me).length}성`:''):'';
+  if(typeof fitMap==='function')requestAnimationFrame(fitMap);
 }
 function info(i){
   const g=at(i),best=[...g].sort((a,b)=>b.m-a.m)[0],f=own[i];
@@ -643,25 +908,30 @@ function info(i){
   return `<h2>${i+1}. ${C[i].n}${isCap?' <span style="font-size:.78rem;color:#ffd23f">👑 수도</span>':''}</h2><div>👑 군주 ${(()=>{const ld=f!='-'&&G.find(x=>x.f===f&&x.lord);return ld?`${ld.n} (${f})`:'없음'})()} · 태수 ${best?best.n:'없음'}</div><div class="grid">${cells.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`;
 }
 function idle(){
-  sel=fight=null;draw();
+  sel=fight=null;draw();setScreen('map');
   if(!monthSnap)snapMonth();
-  const ms=pendingMonthSummary||'';pendingMonthSummary=null;
-  panel(`${ms}<div class="info-line"><b>★ 내 땅:</b> ${C.filter((c,i)=>own[i]==me).map(c=>c.n).join(', ')}</div><div class="sub-muted">내 땅을 눌러 출진하거나 이동하세요.<br>💾 자동 저장: 내 차례 시작(<b>턴 경계</b>)마다 · 전투 중 상태는 저장되지 않음</div>`,btn('게임 방법',()=>help(idle)),btn('이번 달 쉬기',enemy));
+  const ms=pendingMonthSummary?((typeof monthSummaryShort!=='undefined'&&monthSummaryShort)||pendingMonthSummary):'';pendingMonthSummary=null;
+  const cities=C.filter((c,i)=>own[i]==me).map(c=>c.n);
+  const shown=cities.slice(0,16).join(', ')+(cities.length>16?` 외 ${cities.length-16}곳`:'');
+  panel(`${ms}<div class="info-line"><b>★ 내 땅:</b> ${shown}</div><div class="sub-muted save-note" id="save-timing-idle">💾 자동 저장: 내 차례 시작(<b>턴 경계</b>)마다 · 전투 중 상태는 저장되지 않음</div>`,btn('게임 방법',()=>help(idle)),btn('이번 달 쉬기',enemy));
   saveGame(); // v4-8: 자동 저장은 이 지점(내 차례 시작 = 턴 경계)에서만 호출된다. 전투 중 상태는 저장하지 않는다.
   if(!guideDone&&!guideOff)setGuide('tap');
+  const mb=$('month-more-btn');if(mb)mb.onclick=openSummaryModal;
+  fitMap();
 }
+let tapPage=0,tapCity=null,choosePage=0,duelPickPage=0;
 function tap(i){
   if(!me)return;
   if(fight){toast('전투 중에는 지도에서 다른 성을 고를 수 없어요. 아래 전투 화면에서 진행하세요.',2400);return;}
   if(asking||queue?.length){toast('적이 움직이는 중입니다… 잠시만 기다려 주세요',2200);return;}
-  if(sel!==null&&adj(sel).includes(i)){target=i;pickd=new Set();return choose()}
+  if(sel!==null&&adj(sel).includes(i)){target=i;pickd=new Set();choosePage=0;return choose()}
   const mine=own[i]===me;
   if(sel!==null&&!adj(sel).includes(i)){
     const fromName=C[sel].n,toName=C[i].n;
     if(!mine){
       const owner=own[i]==='-'?'빈 땅':((F[own[i]]&&F[own[i]][0])||own[i]);
       toast(`⚠️ ${josaEun(toName)} ${fromName}와 인접하지 않아 지금은 공격할 수 없어요. (${owner}) 밝게 표시된 이웃 지역 중에서 고르세요.`,4000);
-      draw();
+      draw();setScreen('map');
       panel(`<div class="warn-line" id="move-reason">⚠️ ${josaEun(toName)} ${fromName}와 인접하지 않아 공격할 수 없어요. (${toName}: ${owner})<br>밝게 표시된 ${fromName}의 이웃 지역 중에서 고르세요: ${adj(sel).map(k=>C[k].n).join(', ')}</div>`,btn('취소',idle));
       setGuide('target');
       return;
@@ -671,23 +941,50 @@ function tap(i){
     const owner=own[i]==='-'?'빈 땅이에요(점령 가능)':`${((F[own[i]]&&F[own[i]][0])||own[i])}의 땅이에요`;
     toast(`ℹ️ ${josaEun(C[i].n)} ${owner}. 먼저 내 성(★)을 누른 뒤 이웃 지역을 고르세요.`,3600);
   }
-  sel=mine?i:null;draw();
-  panel(`${info(i)}${g_list(i)}<br>${sel!==null?'밝게 표시된 지역 중 목표를 누르세요.<br>':''}`,btn('취소',idle));
+  sel=mine?i:null;draw();setScreen('map');
+  if(tapCity!==i){tapCity=i;tapPage=0;}
+  renderTapPanel(i);
   if(sel!==null&&!guideDone&&!guideOff)setGuide('target');
 }
+function renderTapPanel(i){
+  const g=at(i),best=[...g].sort((a,b)=>b.m-a.m)[0],f=own[i];
+  const ld=f!=='-'?G.find(x=>x.f===f&&x.lord):null;
+  const isCap=f!=='-'&&G.some(x=>x.f===f&&x.lord&&x.c===i);
+  const fCnt=f!=='-'?factionCities(f):0,tb=f!=='-'?territoryBonus(f):0;
+  const cells=[['병사',sum(g)+'만'],['장수',g.length],['최고 무력',best?best.m:0],['영토',fCnt?`${fCnt}곳 (+${tb}만)`:'-']];
+  const per=6,pages=Math.max(1,Math.ceil(g.length/per));
+  if(tapPage>=pages)tapPage=pages-1;
+  const slice=g.slice(tapPage*per,tapPage*per+per);
+  const chips=slice.map(x=>`<span class="officer-chip"><b>${x.n}</b><em>무${x.m}</em>${x.t}만</span>`).join('');
+  const pager=pages>1?`<div class="pager-row"><button type="button" class="pg-btn" id="tap-prev" ${tapPage===0?'disabled':''}>◀</button><span class="pg-label">${tapPage+1}/${pages}</span><button type="button" class="pg-btn" id="tap-next" ${tapPage===pages-1?'disabled':''}>▶</button></div>`:'';
+  const list=g.length?`<div class="officer-grid">${chips}</div>${pager}`:'<div class="sub-muted">장수 없음</div>';
+  const html=`<div class="panel-head"><span class="panel-title">${i+1}. ${C[i].n}${isCap?' 👑':''}</span><span class="wall-badge">${f!=='-'?((F[f]&&F[f][0])||f):'빈 땅'}${ld?' · 👑'+ld.n:''}${best?' · 태수 '+best.n:''}</span></div><div class="grid">${cells.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>${list}${sel!==null?'<div class="sub-muted">밝게 표시된 지역 중 목표를 누르세요.</div>':''}`;
+  panel(html,btn('취소',idle));
+  const pv=$('tap-prev'),nx=$('tap-next');
+  if(pv)pv.onclick=()=>{tapPage--;renderTapPanel(i);};
+  if(nx)nx.onclick=()=>{tapPage++;renderTapPanel(i);};
+}
+
 const g_list=i=>at(i).map(tag).join(', ')||'장수 없음';
 function choose(){
-  setGuide('pick');
+  setGuide('pick');setScreen('choose');
   const mine=own[target]===me,list=mine?at(sel):ready(sel);
-  const bs=list.map(g=>btn((pickd.has(g)?'✔ ':'')+tag(g),()=>{pickd.has(g)?pickd.delete(g):pickd.add(g);choose()}));
+  const per=6,pages=Math.max(1,Math.ceil(list.length/per));
+  if(choosePage>=pages)choosePage=pages-1;
+  const slice=list.slice(choosePage*per,choosePage*per+per);
+  const bs=slice.map(g=>btn((pickd.has(g)?'✔ ':'')+tag(g),()=>{pickd.has(g)?pickd.delete(g):pickd.add(g);choose()}));
   const allPicked=list.length>0&&list.every(g=>pickd.has(g));
   const lordLeaving=list.some(g=>g.lord&&pickd.has(g));
-  // v4-8: 실제 동작과 일치하도록 수정 — 전원 출진/이동해도 성은 빈 땅('-')이 되지 않고 소유는 유지되지만, 방어할 장수가 없는 '무방비' 상태가 된다.
+  // v4-8: 실제 동작과 일치 — 전원 출진/이동해도 성은 빈 땅이 되지 않고 소유는 유지되지만, 방어할 장수가 없는 '무방비' 상태가 된다.
   const emptyWarn=allPicked?`<div class="warn-line" id="leave-warn">⚠️ ${C[sel].n}에 남는 장수가 없어 <b>무방비</b>가 됩니다! (빈 땅이 되지는 않지만, 다음 적 차례에 방어 없이 그대로 빼앗길 수 있어요.)${lordLeaving?(mine?' 👑 군주가 함께 이동합니다 — 수도도 옮겨진 성으로 바뀝니다.':' 👑 군주가 함께 출진합니다 — 이기면 새 성으로 수도가 옮겨지고, 실패하면 이 성에 남습니다. 포로가 되면 후방에서 새 군주를 옹립합니다.'):''}</div>`:'';
-  panel(`<div class="info-line"><b>${C[sel].n} → ${C[target].n}</b> · 장수를 여러 명 고를 수 있어요.</div>${mine?'':'<div class="sub-muted" style="margin-bottom:4px">수비: '+(at(target).map(tag).join(', ')||'없음')+'</div>'}${emptyWarn}`,...bs,
+  const pager=pages>1?[pgBtn('◀',()=>{choosePage--;choose();},choosePage===0),pgBtn('▶',()=>{choosePage++;choose();},choosePage===pages-1)]:[];
+  const html=`<div class="panel-head"><span class="panel-title">${C[sel].n} → ${C[target].n}</span><span class="wall-badge">${mine?'이동':'출진'} ${pickd.size}/${list.length}${pages>1?' · '+(choosePage+1)+'/'+pages:''}</span></div>`+
+    (mine?'':'<div class="sub-muted">수비: '+(at(target).map(tag).join(', ')||'없음')+'</div>')+emptyWarn;
+  panelGrid(html,bs,...pager,
     btn(allPicked?'선택 해제':'모두 선택',()=>{pickd=allPicked?new Set():new Set(list);choose()}),
     btn(mine?'이동':'출진',()=>{const A=[...pickd];if(mine){A.forEach(g=>{const fromC=g.c;g.c=target;mLog({t:'move',n:g.n,from:fromC,to:target,f:me});});say(`${A.length}명 ${C[target].n} 이동`);return enemy()}offerAttack(A,sel,target)},!pickd.size),btn('취소',idle));
 }
+
 function battle(A,from,c,attacking){
   A.sort((a,b)=>b.m-a.m);autoResumeAfterPrisoner=false;
   const D=ready(c);
@@ -695,35 +992,46 @@ function battle(A,from,c,attacking){
   if(!fight.D.length){fight.emptyTarget=true;return finish();}
   const mine=attacking?A:fight.D;
   const rInfo=retreatOptions(c,me);
-  draw();
-  const rNote=rInfo.ok?`<div class="sub-muted" style="margin:2px 0 4px">🏳️ 퇴각 가능 — ${josaRo((attacking?C[from].n:C[rInfo.dest].n)+( !attacking&&rInfo.empty?'(빈 땅 점령)':''))} 이동</div>`:`<div class="warn-line" id="retreat-block">${RETREAT_BLOCK_MSG} — 퇴각할 수 없습니다.</div>`;
+  draw();setScreen('battle');
+  const rNote=rInfo.ok?`<div class="sub-muted retreat-inline">🏳️ 퇴각 가능 → ${josaRo((attacking?C[from].n:C[rInfo.dest].n)+( !attacking&&rInfo.empty?'(빈 땅 점령)':''))} 이동</div>`:`<div class="warn-line" id="retreat-block">${RETREAT_BLOCK_MSG} — 퇴각할 수 없습니다.</div>`;
   setGuide('duel');
-  const preTips=`<div class="battle-tips"><b>⚔️ 초보자 전투 안내</b><ul><li>일기토는 전투마다 <b>한 번</b> — 내 장수 중 <b>한 명</b>을 골라 적 선봉과 1대1 가위바위보로 맞붙습니다.</li><li>일기토를 하지 않으면 아군 전체 장수 병력이 1만씩 줄어요.</li><li>일기토가 끝나면 남은 장수 <b>전원</b>이 선봉부터 차례로 병력전을 치릅니다.</li><li>🏳️ 퇴각하면 이번 달 행동이 끝나고 <b>바로 적의 차례</b>가 진행됩니다.</li><li>⛓️ 병력이 0이 된 장수는 20% 확률로 <b>포로</b> — 등용·석방·처형 중 고를 수 있어요.</li><li>🤖 전투 중 <b>자동 전투(2×·4×·⚡즉시)</b>로 빠르게 끝낼 수 있어요.</li></ul></div>`;
-  panel(`<b>일기토!</b> 나설 장수를 고르세요.${preTips}${rNote}`,...mine.map(g=>btn(`${g.n} 무${g.m}`,()=>{
-    const a=attacking?g:A[0],d=attacking?fight.D[0]:g;
-    fight.duel={a,d,ha:a.m,hd:d.m,maxHa:a.m,maxHd:d.m};fight.lastFx=null;fight.duelEnd=null;show(`상대는 ${(attacking?d:a).n}. 손을 내세요.`);
-  })),btn('일기토 안 함 (전체 병력 -1만)',()=>{
-    const party=attacking?fight.A:fight.D;
-    const lost=[];
-    const foeF=attacking?(fight.defF||own[c]):fight.atkF;
-    const capCity=attacking?c:from;
-    for(let idx=party.length-1;idx>=0;idx--){
-      const g=party[idx];
-      g.t=Math.max(0,g.t-1);
-      if(g.t<=0){
-        party.splice(idx,1);
-        if(rollFieldCapture())captureGeneral(g,foeF,capCity);
-        else retreatZeroTroop(g,attacking?from:c,!attacking);
-        lost.push(g.n);
+  const preTips=`<div class="battle-tips"><b>⚔️ 전투 안내</b> · 일기토는 전투마다 <b>한 번</b> — 내 장수 중 <b>한 명</b>을 골라 적 선봉과 1대1 가위바위보.<br>안 하면 아군 전체 병력 -1만 · 일기토 후에는 남은 장수 <b>전원</b>이 선봉부터 차례로 병력전 · 병력 0이면 20% 포로 · 퇴각하면 바로 적의 차례</div>`;
+  duelPickPage=0;
+  const renderDuelPick=()=>{
+    const per=6,pages=Math.max(1,Math.ceil(mine.length/per));
+    if(duelPickPage>=pages)duelPickPage=pages-1;
+    const pageList=mine.slice(duelPickPage*per,duelPickPage*per+per);
+    const bs=pageList.map(g=>btn(`${g.n} 무${g.m}`,()=>{
+      const a=attacking?g:A[0],d=attacking?fight.D[0]:g;
+      fight.duel={a,d,ha:a.m,hd:d.m,maxHa:a.m,maxHd:d.m};fight.lastFx=null;fight.duelEnd=null;show(`상대는 ${(attacking?d:a).n}. 손을 내세요.`);
+    }));
+    const pager=pages>1?[pgBtn('◀',()=>{duelPickPage--;renderDuelPick();},duelPickPage===0),pgBtn('▶',()=>{duelPickPage++;renderDuelPick();},duelPickPage===pages-1)]:[];
+    const skipBtn=btn('일기토 안 함 (전체 병력 -1만)',()=>{
+      const party=attacking?fight.A:fight.D;
+      const lost=[];
+      const foeF=attacking?(fight.defF||own[c]):fight.atkF;
+      const capCity=attacking?c:from;
+      for(let idx=party.length-1;idx>=0;idx--){
+        const g=party[idx];
+        g.t=Math.max(0,g.t-1);
+        if(g.t<=0){
+          party.splice(idx,1);
+          if(rollFieldCapture())captureGeneral(g,foeF,capCity);
+          else retreatZeroTroop(g,attacking?from:c,!attacking);
+          lost.push(g.n);
+        }
       }
-    }
-    const lostTxt=lost.length?` (${lost.join(', ')} 부대 병력 소진)` : '';
-    say(`일기토 회피 · 아군 전체 병력 -1만${lostTxt}`);
-    fight.duel=null;fight.lastFx=null;fight.duelEnd=null;
-    if(over1())return finish();
-    show(`일기토를 피하고 병력전으로 돌입합니다! (아군 전체 -1만${lostTxt})`);
-  }),btn('🏳️ 퇴각',doBattleRetreat,!rInfo.ok));
+      const lostTxt=lost.length?` (${lost.join(', ')} 부대 병력 소진)` : '';
+      say(`일기토 회피 · 아군 전체 병력 -1만${lostTxt}`);
+      fight.duel=null;fight.lastFx=null;fight.duelEnd=null;
+      if(over1())return finish();
+      show(`일기토를 피하고 병력전으로 돌입합니다! (아군 전체 -1만${lostTxt})`);
+    });
+    panelGrid(`<div class="panel-head"><span class="panel-title">⚔️ ${C[c].n} 전투 · 일기토!</span><span class="wall-badge">${attacking?'공격':'방어'} · 나설 장수 선택</span></div><div class="info-line">일기토! 나설 장수를 고르세요${pages>1?` <span class="pg-label">${duelPickPage+1}/${pages}</span>`:''}</div>${preTips}${rNote}`,bs,...pager,skipBtn,btn('🏳️ 퇴각',doBattleRetreat,!rInfo.ok));
+  };
+  renderDuelPick();
 }
+
 function safeRearCity(f, exclude){
   const list=C.map((_,i)=>i).filter(i=>own[i]===f&&i!==exclude);
   if(!list.length)return null;
@@ -1197,13 +1505,11 @@ function show(msg){
     (over1()&&!f0.duelEnd)?(stopAuto(),say(m),finish()):show(m);
   });b.setAttribute('aria-label',['가위','바위','보'][i]);box.append(b)});
   const wise=(attacking?A:D).filter(g=>WIT[g.n]).sort((p,q)=>WIT[q.n]-WIT[p.n])[0];
-  const plans=!u&&wise&&!fight.used?[['화계',0,'1~3만'],['수공',.15,'2~3만']].flatMap(([k,minus,dmg])=>[
-    btn(`${wise.n} ${k} ${Math.round((WIT[wise.n]/130-minus)*100)}% (${dmg})`,()=>{fight.lastFx=null;scheme(k,wise,false)}),
-    btn(`🔥 ${k} 100% (책략권 ${inv.strat})`,()=>{
-      if(inv.strat>0){inv.strat--;saveInv();fight.lastFx=null;scheme(k,wise,true);}
-      else{openShop();}
-    })
-  ]):[];
+  const plans=!u&&wise&&!fight.used?[['화계',0,'1~3만'],['수공',.15,'2~3만']].flatMap(([k,minus,dmg])=>{
+    const b1=btn(`${k} ${Math.round((WIT[wise.n]/130-minus)*100)}%`,()=>{fight.lastFx=null;scheme(k,wise,false)});b1.title=`${wise.n}의 ${k} (피해 ${dmg})`;
+    const b2=btn(`🔥 ${k} 100% (${inv.strat})`,()=>{if(inv.strat>0){inv.strat--;saveInv();fight.lastFx=null;scheme(k,wise,true);}else{openShop();}});b2.title=`${wise.n}의 ${k} 100% 확정 (천재일우 책략권)`;
+    return [b1,b2];
+  }):[];
   const autoBar=document.createElement('div');autoBar.className='auto-bar'+(autoBattle?'':' prominent');
   const autoBtn=btn(autoBattle?'✋ 수동 전투로 전환':`🤖 자동 전투 켜기 (${speedLabel()})`,()=>{
     autoBattle=!autoBattle;
@@ -1278,7 +1584,7 @@ function show(msg){
   const hintHtml=fight.aiNextHand!==null?`<div class="hint-banner">🔮 천리안 예언: 상대의 다음 수는 <b>${hands[fight.aiNextHand]} ${['가위','바위','보'][fight.aiNextHand]}</b>입니다!</div>`:'';
   const rInfo=retreatOptions(c,me);
   const retreatHtml=rInfo.ok?`<div class="sub-muted retreat-note">🏳️ 퇴각 가능 — ${josaRo((attacking?C[from].n:C[rInfo.dest].n)+(!attacking&&rInfo.empty?'(빈 땅 점령)':''))} 이동</div>`:`<div class="retreat-note">${RETREAT_BLOCK_MSG}</div>`;
-  const autoGuideHtml=autoBattle?'':'<div class="auto-guide">💡 전투가 길어지면 <b>🤖 자동 전투</b>를 켜세요 — 속도를 <b>2× · 4× · ⚡즉시</b>로 올리면 몇 초 만에 끝납니다.</div>';
+  const autoGuideHtml=autoBattle?'':'<div class="auto-guide">💡 길어지면 <b>🤖 자동 전투</b>(2×·4×·⚡즉시)</div>';
   panel(`${head}${armyImg}${hintHtml}<div class="duel-arena">${card(me_,false,allyState,allyDmg)}<div class="vs-col">VS</div>${card(foe,true,foeState,foeDmg)}</div>${clash}${retreatHtml}${autoGuideHtml}`,autoBar,box,...skillBtns,monBar,...plans,
     btn('🏳️ 퇴각',doBattleRetreat,!rInfo.ok));
   if(autoBattle){
@@ -1407,10 +1713,10 @@ function bfsDistToFront(f, startCity, frontSet){
 }
 function runAiBattle(f, A, from, c){
   if(own[c]==me&&ready(c).length){
-    draw();
+    draw();setScreen('map');
     const info=retreatOptions(c,me);
-    const rNote=info.ok?`<div class="sub-muted" style="margin:4px 0 6px">퇴각하면 ${josaEul(C[c].n)} 적에게 넘기고 장수들은 ${josaRo(C[info.dest].n)}${info.empty?'(빈 땅 점령)':''} 이동합니다.</div>`:`<div class="warn-line" id="retreat-block">${RETREAT_BLOCK_MSG} — 맞서 싸워야 합니다.</div>`;
-    return panel(`<b>적습!</b> ${F[f][0]}의 ${A.map(g=>g.n).join(', ')} (${sum(A)}만)이 ${C[c].n}에 쳐들어왔습니다.<br>${rNote}`,
+    const rNote=info.ok?`<div class="sub-muted">🏳️ 퇴각 → ${josaRo(C[info.dest].n)}${info.empty?'(빈 땅 점령)':''} · ${josaEul(C[c].n)} 적에게 넘김</div>`:`<div class="warn-line" id="retreat-block">${RETREAT_BLOCK_MSG} — 맞서 싸워야 합니다.</div>`;
+    return panel(`<div class="panel-head"><span class="panel-title">⚔️ 적습!</span><span class="wall-badge">${C[c].n} 방어</span></div><div class="info-line">${F[f][0]}의 ${A.map(g=>g.n).join(', ')} (${sum(A)}만) 침공</div>${rNote}`,
       btn('⚔️ 맞서 싸우기',()=>battle(A,from,c,false)),
       btn('🏳️ 퇴각',()=>{if(retreatFromCity(c,f,A)){sel=null;draw();ensureLords();next();}},!info.ok));
   }
@@ -1460,7 +1766,7 @@ function next(){
     const mine=C.map((x,i)=>i).filter(i=>own[i]==me);
     if(Math.random()<.35)found.push(mine[Math.random()*mine.length|0]);
     const k=SC.indexOf(scene),[when,text,run]=EV[k];
-    if(turn==when){run();mLog({t:'event',text});say(text);draw();asking=true;return panel(`<h2>사건 발생</h2>${text}<br>`,btn('확인',recruit))}
+    if(turn==when){run();mLog({t:'event',text});say(text);draw();asking=true;setScreen('map');return panel(`<h2>사건 발생</h2>${text}<br>`,btn('확인',recruit))}
     return recruit();
   }
   const myCities=own.map((o,i)=>o===f?i:-1).filter(i=>i>=0);
@@ -1703,6 +2009,7 @@ function syncIntroContinue(){
 // 스냅샷 diff만으로는 같은 달에 점령했다가 다시 빼앗긴 성, 이동 후 돌아온 장수, 포로·등용·전투 결과가 빠지므로
 // 턴 진행 중 일어나는 주요 사건을 monthEvents에 그때그때 누적하고, 월말 요약은 누적 사건 + 스냅샷 diff 보정으로 만든다.
 let monthSnap=null,pendingMonthSummary=null,monthEvents=[];
+let monthSummaryLines=[],monthSummaryTitle='',monthSummaryShort='';
 function mLog(e){if(monthSnap&&own&&G)monthEvents.push(e);}
 function snapMonth(){if(!own||!G)return;monthSnap={own:own.slice(),gens:G.map(g=>({n:g.n,m:g.m,f:g.f,c:g.c}))};monthEvents=[];}
 function buildMonthSummary(prevTurn){
@@ -1746,23 +2053,123 @@ function buildMonthSummary(prevTurn){
   const evtexts=ev.filter(e=>e.t==='event').map(e=>e.text);
   const yr=scene?scene[1]+((prevTurn-1)/12|0):0,mo=scene?((prevTurn-1)%12)+1:0;
   const lines=[];
-  if(caps.length)lines.push(`<li><b>🏯 성 변화 ${caps.length}곳</b><br>${caps.slice(0,8).join('<br>')}${caps.length>8?`<br>… 외 ${caps.length-8}곳`:''}</li>`);
-  if(myB.length)lines.push(`<li><b>⚔️ 내 전투 ${myB.length}회</b>: ${myBtxt.slice(0,6).join(' · ')}${myB.length>6?` … 외 ${myB.length-6}회`:''}</li>`);
+  if(caps.length)lines.push(`<li><b>🏯 성 변화 ${caps.length}곳</b>: ${caps.slice(0,3).join(' · ')}${caps.length>3?` … 외 ${caps.length-3}곳`:''}</li>`);
+  if(myB.length)lines.push(`<li><b>⚔️ 내 전투 ${myB.length}회</b>: ${myBtxt.slice(0,4).join(' · ')}${myB.length>4?` … 외 ${myB.length-4}회`:''}</li>`);
   if(otherB.length)lines.push(`<li><b>⚔️ 다른 세력 전투 ${otherB.length}회</b>: 공격 승 ${otherB.filter(b=>b.atkWin).length} · 수성 성공 ${otherB.filter(b=>!b.atkWin).length}</li>`);
-  if(recruits.length)lines.push(`<li><b>⛓️ 포로·등용 ${recruits.length}명</b><br>${recruits.slice(0,8).join(', ')}${recruits.length>8?` … 외 ${recruits.length-8}명`:''}</li>`);
-  if(exes.length)lines.push(`<li><b>⚔️ 처형 ${exes.length}명</b>: ${exes.slice(0,8).join(', ')}</li>`);
-  if(releases.length)lines.push(`<li><b>🕊️ 석방 ${releases.length}명</b>: ${releases.slice(0,8).join(', ')}</li>`);
-  if(moves.length)lines.push(`<li><b>🚶 장수 이동 ${moves.length}명</b><br>${moves.slice(0,8).join(', ')}${moves.length>8?` … 외 ${moves.length-8}명`:''}</li>`);
-  if(joins.length)lines.push(`<li><b>🎉 새로 합류 ${joins.length}명</b>: ${joins.slice(0,8).join(', ')}${joins.length>8?` … 외 ${joins.length-8}명`:''}</li>`);
-  if(wild.length)lines.push(`<li><b>🍃 재야로 ${wild.length}명</b>: ${wild.slice(0,8).join(', ')}</li>`);
-  if(lords.length)lines.push(`<li>${lords.join('<br>')}</li>`);
-  if(evtexts.length)lines.push(`<li><b>📜 사건</b><br>${evtexts.join('<br>')}</li>`);
+  if(recruits.length)lines.push(`<li><b>⛓️ 포로·등용 ${recruits.length}명</b>: ${recruits.slice(0,4).join(', ')}${recruits.length>4?` … 외 ${recruits.length-4}명`:''}</li>`);
+  if(exes.length)lines.push(`<li><b>⚔️ 처형 ${exes.length}명</b>: ${exes.slice(0,4).join(', ')}${exes.length>4?` … 외 ${exes.length-4}명`:''}</li>`);
+  if(releases.length)lines.push(`<li><b>🕊️ 석방 ${releases.length}명</b>: ${releases.slice(0,4).join(', ')}${releases.length>4?` … 외 ${releases.length-4}명`:''}</li>`);
+  if(moves.length)lines.push(`<li><b>🚶 장수 이동 ${moves.length}명</b>: ${moves.slice(0,3).join(', ')}${moves.length>3?` … 외 ${moves.length-3}명`:''}</li>`);
+  if(joins.length)lines.push(`<li><b>🎉 새로 합류 ${joins.length}명</b>: ${joins.slice(0,4).join(', ')}${joins.length>4?` … 외 ${joins.length-4}명`:''}</li>`);
+  if(wild.length)lines.push(`<li><b>🍃 재야로 ${wild.length}명</b>: ${wild.slice(0,4).join(', ')}${wild.length>4?` … 외 ${wild.length-4}명`:''}</li>`);
+  if(lords.length)lines.push(`<li>${lords.join(' · ')}</li>`);
+  if(evtexts.length)lines.push(`<li><b>📜 사건</b>: ${evtexts.join(' / ')}</li>`);
   const body=lines.length?`<ul>${lines.join('')}</ul>`:'<div>큰 변화 없이 지나간 달이었습니다.</div>';
   const nt=prevTurn+1,nyr=scene?scene[1]+((nt-1)/12|0):0,nmo=((nt-1)%12)+1;
-  pendingMonthSummary=`<div class="month-summary" id="month-summary"><h3>📅 ${yr}년 ${mo}월 정산 → ${nyr}년 ${nmo}월 시작</h3>${body}</div>`;
+  const msTitle=`📅 ${yr}년 ${mo}월 정산 → ${nyr}년 ${nmo}월 시작`;
+  monthSummaryTitle=msTitle;monthSummaryLines=lines.slice();
+  pendingMonthSummary=`<div class="month-summary" id="month-summary"><h3>${msTitle}</h3>${body}</div>`;
+  if(lines.length>3){
+    const more=lines.length-3;
+    monthSummaryShort=`<div class="month-summary" id="month-summary"><h3>${msTitle}</h3><ul>${lines.slice(0,3).join('')}</ul><div class="ms-more">… 외 ${more}가지 요약 <button type="button" class="ms-more-btn" id="month-more-btn">전체 보기</button></div></div>`;
+  }else monthSummaryShort='';
   say(`📅 ${mo}월 정산: 성 변화 ${caps.length}곳 · 전투 ${battles.length}회 · 포로·등용 ${recruits.length}명 · 장수 이동 ${moves.length}명`);
   snapMonth();
 }
+
+// ===== v2-21 UI shell: 방향 전환 · 무스크롤 레이아웃 · 가독성 · 페이지네이션 =====
+const ORIENT_KEY='gababo_orient_v1';
+let orientPref=(()=>{try{const v=localStorage.getItem(ORIENT_KEY);return (v==='landscape'||v==='portrait')?v:null;}catch(e){return null;}})();
+let orientUserSet=!!orientPref;
+let mapZoomed=false;
+function isShort(){return window.innerHeight<=500;}
+function setScreen(s){try{document.body.dataset.screen=s;}catch(e){}}
+function fitMap(){
+  const box=document.querySelector('.map-box'),svg=$('map');
+  if(!box||!svg)return;
+  const vb=(svg.getAttribute('viewBox')||'0 0 360 400').trim().split(/[\s,]+/).map(Number);
+  const vw=vb[2]||360,vh=vb[3]||400;
+  const bw=box.clientWidth,bh=box.clientHeight;
+  if(bw<24||bh<24)return;
+  const z=mapZoomed?1.38:1;
+  const s=Math.min(bw/vw,bh/vh)*z;
+  svg.style.setProperty('width',(vw*s)+'px','important');
+  svg.style.setProperty('height',(vh*s)+'px','important');
+}
+function toggleMapZoom(){
+  mapZoomed=!mapZoomed;
+  const b=$('map-zoom-btn');if(b)b.textContent=mapZoomed?'🔍 지도 축소':'🔍 지도 확대';
+  const box=document.querySelector('.map-box');if(box)box.classList.toggle('zoomed',mapZoomed);
+  fitMap();
+}
+function computeOrient(){return orientPref||(window.innerWidth>window.innerHeight?'landscape':'portrait');}
+function applyOrient(mode){
+  document.documentElement.setAttribute('data-orient',mode);
+  const b=$('orient-toggle');
+  if(b){b.textContent=mode==='portrait'?'⤢ 가로':'⤢ 세로';b.title=mode==='portrait'?'가로 화면으로 전환':'세로 화면으로 전환';b.setAttribute('aria-label',b.title);}
+  requestAnimationFrame(()=>{fitMap();});
+}
+function toggleOrient(){
+  const cur=document.documentElement.getAttribute('data-orient')||computeOrient();
+  const next=cur==='landscape'?'portrait':'landscape';
+  orientPref=next;orientUserSet=true;
+  try{localStorage.setItem(ORIENT_KEY,next);}catch(e){}
+  applyOrient(next);
+  try{if(screen.orientation&&screen.orientation.lock){const p=screen.orientation.lock(next);if(p&&p.catch)p.catch(()=>{});}}catch(e){}
+  closeMoreMenu();
+  setTimeout(fitMap,60);setTimeout(fitMap,240);
+  toast(next==='landscape'?'가로 화면 모드':'세로 화면 모드',1100);
+}
+function closeMoreMenu(){const m=$('more-menu');if(m)m.hidden=true;const b=$('more-toggle');if(b)b.setAttribute('aria-expanded','false');}
+let logPage=0;
+function renderLogModal(){
+  const body=$('log-body');if(!body)return;
+  const per=4,pages=Math.max(1,Math.ceil(logs.length/per));
+  if(logPage>=pages)logPage=pages-1;
+  const items=logs.slice(logPage*per,logPage*per+per);
+  body.innerHTML=(items.length?items.map((t,i)=>`<div class="log-line"><span class="log-no">${logPage*per+i+1}</span><span>${t}</span></div>`).join(''):'<div class="sub-muted">기록이 없습니다.</div>')+
+    (pages>1?`<div class="pager-row"><button type="button" class="pg-btn" id="log-prev" ${logPage===0?'disabled':''}>◀</button><span class="pg-label">${logPage+1}/${pages}</span><button type="button" class="pg-btn" id="log-next" ${logPage===pages-1?'disabled':''}>▶</button></div>`:'');
+  const pv=$('log-prev'),nx=$('log-next');
+  if(pv)pv.onclick=()=>{logPage--;renderLogModal();};
+  if(nx)nx.onclick=()=>{logPage++;renderLogModal();};
+}
+function openLogModal(){logPage=0;renderLogModal();const m=$('log-modal');if(m)m.classList.add('open');}
+let summaryPage=0;
+function renderSummaryModal(){
+  const body=$('summary-body');if(!body)return;
+  const lines=(typeof monthSummaryLines!=='undefined'&&monthSummaryLines)||[];
+  const per=2,pages=Math.max(1,Math.ceil(lines.length/per));
+  if(summaryPage>=pages)summaryPage=pages-1;
+  const shown=lines.slice(summaryPage*per,summaryPage*per+per).join('');
+  body.innerHTML=`<div class="month-summary" style="margin:0 0 4px"><h3>${(typeof monthSummaryTitle!=='undefined'&&monthSummaryTitle)||'📅 월간 정산'}</h3><ul>${shown||'<li>요약이 없습니다.</li>'}</ul></div>`+
+    (pages>1?`<div class="pager-row"><button type="button" class="pg-btn" id="summary-prev" ${summaryPage===0?'disabled':''}>◀</button><span class="pg-label">${summaryPage+1}/${pages}</span><button type="button" class="pg-btn" id="summary-next" ${summaryPage===pages-1?'disabled':''}>▶</button></div>`:'');
+  const pv=$('summary-prev'),nx=$('summary-next');
+  if(pv)pv.onclick=()=>{summaryPage--;renderSummaryModal();};
+  if(nx)nx.onclick=()=>{summaryPage++;renderSummaryModal();};
+}
+function openSummaryModal(){summaryPage=0;renderSummaryModal();const m=$('summary-modal');if(m)m.classList.add('open');}
+function bindShell(){
+  applyOrient(computeOrient());
+  const ot=$('orient-toggle');if(ot)ot.onclick=toggleOrient;
+  const mt=$('more-toggle');if(mt)mt.onclick=(e)=>{e.stopPropagation();const m=$('more-menu');if(!m)return;m.hidden=!m.hidden;mt.setAttribute('aria-expanded',m.hidden?'false':'true');};
+  const mm=$('more-menu');if(mm)mm.addEventListener('click',(e)=>{if(e.target.closest('button'))setTimeout(closeMoreMenu,30);});
+  document.addEventListener('pointerdown',(e)=>{const m=$('more-menu');if(m&&!m.hidden&&!e.target.closest('#more-menu')&&!e.target.closest('#more-toggle'))closeMoreMenu();});
+  const mz=$('map-zoom-btn');if(mz)mz.onclick=toggleMapZoom;
+  const ho=$('help-open');if(ho)ho.onclick=()=>{closeMoreMenu();const back=(typeof fight!=='undefined'&&fight)?()=>show('도움말을 닫았습니다. 손을 내세요.'):(me?()=>idle():()=>start());help(back);};
+  const lo=$('log-open');if(lo)lo.onclick=()=>{closeMoreMenu();openLogModal();};
+  const lg=$('log');if(lg)lg.onclick=openLogModal;
+  const lc=$('log-close');if(lc)lc.onclick=()=>$('log-modal')?.classList.remove('open');
+  const lm=$('log-modal');if(lm)lm.onclick=(e)=>{if(e.target===lm)lm.classList.remove('open');};
+  const sc=$('summary-close');if(sc)sc.onclick=()=>$('summary-modal')?.classList.remove('open');
+  const sm=$('summary-modal');if(sm)sm.onclick=(e)=>{if(e.target===sm)sm.classList.remove('open');};
+  const box=document.querySelector('.map-box');
+  if(box&&window.ResizeObserver)new ResizeObserver(()=>fitMap()).observe(box);
+  window.addEventListener('resize',()=>{if(!orientUserSet)applyOrient(computeOrient());fitMap();});
+  window.addEventListener('orientationchange',()=>setTimeout(()=>{if(!orientUserSet)applyOrient(computeOrient());fitMap();},120));
+  fitMap();
+}
+
+bindShell();
 start();
 let armed;
 if($('preview-ending'))$('preview-ending').onclick=()=>showEnding(true);
@@ -1952,10 +2359,10 @@ function saveInv(){ localStorage.setItem(INV_KEY, JSON.stringify(inv)); renderIn
 function renderInvBar(){
   const el = $('inv-bar'); if (!el) return;
   el.innerHTML =
-    `<span class="inv-pill ${hasPass()?'pass':''}">${hasPass()?'👑 쾌적 패스 ON (광고제거·즉시스킵)':'📺 무료판 (광고/상점)'}</span>` +
-    `<span class="inv-pill">🔮 천리안 ${inv.oracle}</span>` +
-    `<span class="inv-pill">🛡️ 부활권 ${inv.revive}</span>` +
-    `<span class="inv-pill">🔥 100% 책략 ${inv.strat}</span>`;
+    `<span class="inv-pill ${hasPass()?'pass':''}" title="${hasPass()?'쾌적 패스 ON · 광고 제거·즉시 스킵':'무료판 · 광고/상점'}">${hasPass()?'👑 패스':'📺 무료'}</span>` +
+    `<span class="inv-pill" title="천리안 두루마리">🔮 ${inv.oracle}</span>` +
+    `<span class="inv-pill" title="승리 부활권">🛡 ${inv.revive}</span>` +
+    `<span class="inv-pill" title="천재일우 책략권">🔥 ${inv.strat}</span>`;
 }
 // 실제 원스토어/구글플레이 결제·AdMob SDK 연동 시 이 객체만 교체하면 됩니다.
 const StoreBridge = {
