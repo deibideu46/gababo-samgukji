@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>가바보삼국기</title>
-<meta name="claude:search" content="삼국지 지도에서 성을 점령하는 턴제 전략 게임. 장수마다 병력이 있고 전투는 가위바위보로 겨룬다. 위, 촉, 오 중 하나를 골라 천하를 통일한다.">
+<meta name="claude:search" content="한반도 삼국시대 지도에서 성을 점령하는 턴제 전략 게임. 고구려·백제·신라·가야·탐라 다섯 나라 중 하나를 골라 장수들의 가위바위보 일기토와 병력전으로 삼국을 통일한다.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 :root{--bg:#e9e4d3;--card:#f8f5ea;--ink:#1f2a2c;--land:#cfc6a4;--river:#5d8aa0;--line:#8a8266}
@@ -132,10 +132,11 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 /* Desktop / wide landscape: map on the left, controls on the right, all inside one screen (no page or double scrollbars) */
 @media (orientation: landscape) and (min-width: 820px){
   body{overflow:hidden}
-  main{display:grid;height:100dvh;overflow:hidden;grid-template-columns:minmax(0,1fr) minmax(330px,.8fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-areas:"h1 tools" "status inv" "map panel" "map log" "map foot";column-gap:16px;row-gap:6px;align-items:start;padding:8px clamp(10px,2vw,22px) 10px!important}
+  main{display:grid;height:100dvh;overflow:hidden;grid-template-columns:minmax(0,1fr) minmax(330px,.8fr);grid-template-rows:auto auto auto minmax(0,1fr) auto auto;grid-template-areas:"h1 tools" "status inv" "guide guide" "map panel" "map log" "map foot";column-gap:16px;row-gap:6px;align-items:start;padding:8px clamp(10px,2vw,22px) 10px!important}
   main > h1{grid-area:h1;margin:0!important;line-height:1.2}
   main > .top-tools{grid-area:tools;justify-self:end;margin:0}
   main > #status{grid-area:status}
+  main > #guide-bar{grid-area:guide;margin:0;padding:5px 10px;font-size:.82rem}
   main > .inv-bar{grid-area:inv;justify-content:flex-end;margin:0}
   main > .map-box{grid-area:map;display:flex;justify-content:center;align-items:flex-start;width:100%;height:100%;min-height:0;max-height:none;overflow:hidden}
   #map{height:100%!important;width:auto!important;max-width:100%!important;max-height:100%!important;margin:0 auto}
@@ -267,6 +268,34 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 .shop-buy.exec{background:linear-gradient(135deg,#9d2f2f,#dc5a4a);color:#fff}
 .prisoner-line{font-size:.8rem;color:#9fb8c8;margin:0 0 10px}
 .retreat-note{font-size:.78rem;color:#ffb3a8;margin-top:6px}
+/* v2-19/v4-7: 한 줄 초보자 안내 · 자동전투 접근성 · 지명 라벨 가독성 */
+#guide-bar{display:none;align-items:center;gap:8px;margin:6px 0 0;padding:8px 12px;border-radius:10px;background:linear-gradient(135deg,#1b3a45,#0f2530);border:1.5px solid #ffd166;color:#fff7dd;font-weight:800;font-size:.9rem;line-height:1.35;box-shadow:0 3px 12px rgba(0,0,0,.3)}
+#guide-bar.show{display:flex}
+#guide-bar .gd-step{flex:0 0 auto;background:#ffd166;color:#1a1303;border-radius:999px;padding:2px 8px;font-size:.76rem;font-weight:900;white-space:nowrap}
+#guide-bar .gd-text{flex:1 1 auto;min-width:0}
+#guide-bar .gd-close{flex:0 0 auto;background:transparent;border:1px solid rgba(255,255,255,.35);color:#ffe9ad;font-size:.72rem;padding:4px 7px;border-radius:8px;margin:0}
+#guide-bar.done{border-color:#7df29c;background:linear-gradient(135deg,#1f6b3a,#2f9a55);color:#f0fff4}
+#guide-bar.done .gd-step{background:#d8ffe2;color:#0b3a1d}
+#label-layer text{fill:#fff!important;stroke:none!important;stroke-width:0!important;paint-order:normal}
+#label-layer tspan{fill:#ffe38a!important;font-weight:700}
+#label-layer .lbl{pointer-events:auto;cursor:pointer}
+.auto-guide{font-size:.8rem;color:#ffe08a;background:rgba(20,35,43,.85);border:1px dashed rgba(255,209,102,.6);border-radius:8px;padding:6px 9px;margin:6px 0 0;text-align:center;line-height:1.4}
+.auto-bar.prominent{background:rgba(255,209,102,.08);border:1px solid rgba(255,209,102,.45);border-radius:12px;padding:8px 6px;margin-top:8px}
+.auto-btn{min-height:44px}
+.speed-btn{min-height:40px;padding:7px 13px!important}
+.battle-tips{margin:6px 0;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);font-size:.82rem;color:#e8f1f4;line-height:1.5}
+.battle-tips b{color:#ffd97a}
+.battle-tips ul{margin:4px 0 0;padding-left:18px}
+.month-summary{margin:0 0 8px;padding:9px 11px;border-radius:10px;background:linear-gradient(135deg,#173645,#0f2530);border:1.5px solid #7fd4ff;color:#eaf7ff;font-size:.86rem;line-height:1.55}
+.month-summary h3{margin:0 0 4px;font-size:.95rem;color:#9ee4ff}
+.month-summary ul{margin:4px 0 0;padding-left:18px}
+.month-summary li{margin:1px 0}
+/* 이어하기 버튼 (삼국지 v2-18과 동일 스타일) */
+.intro-actions .continue-btn{flex:0 0 100%;order:-1;font-size:1.14rem!important;font-weight:900!important;padding:14px 24px!important;background:linear-gradient(135deg,#57cf6e,#249a4b)!important;color:#04210e!important;border:2px solid #d8ffe2!important;box-shadow:0 0 26px rgba(87,207,110,.65)!important;animation:continue-glow 1.3s ease-in-out infinite alternate}
+.continue-title-btn{display:block;width:100%;margin:0 0 10px!important;padding:14px 16px!important;font-size:1.04rem!important;font-weight:900!important;border-radius:12px!important;background:linear-gradient(135deg,#57cf6e,#249a4b)!important;color:#04210e!important;border:2px solid #d8ffe2!important;box-shadow:0 4px 18px rgba(36,154,75,.5);cursor:pointer;animation:continue-glow 1.3s ease-in-out infinite alternate}
+@keyframes continue-glow{from{box-shadow:0 3px 12px rgba(36,154,75,.35)}to{box-shadow:0 3px 26px rgba(120,255,160,.8)}}
+.intro-actions{flex-wrap:wrap;row-gap:8px}
+@media (max-width:560px){.intro-actions{gap:8px;padding:0 12px}.intro-actions button{padding:9px 14px!important;font-size:.88rem!important}.intro-actions .continue-btn{flex:0 0 100%;order:-1;font-size:1.04rem!important;font-weight:900!important;padding:13px 18px!important}}
 </style><link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#17262f">
 <meta name="mobile-web-app-capable" content="yes">
@@ -294,11 +323,12 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
   <button type="button" id="bgm-toggle">🔊 음악 켜기</button>
   <button type="button" id="shop-open" class="shop-btn">🛒 상점</button>
 </div>
+<div id="guide-bar" role="status" aria-live="polite"></div>
 <div class="inv-bar" id="inv-bar"></div>
 <div class="map-box"><svg id="map" viewBox="215 80 480 545"></svg></div>
 <div id="panel"></div>
 <div id="log"></div>
-<div class="footer-bar"><span class="version-tag">삼국기 v4-6</span><button id="reset">처음부터</button></div>
+<div class="footer-bar"><span class="version-tag">삼국기 v4-7</span><button id="reset">처음부터</button></div>
 <div id="shop-modal" role="dialog" aria-modal="true" aria-label="가바보삼국기 상점">
   <div class="shop-card">
     <div class="shop-head"><h2>🛒 군량·책략 상점</h2><button type="button" class="shop-close" id="shop-close">닫기</button></div>
@@ -346,13 +376,13 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
     </div>
   </div>
 </div>
-<div id="ending-overlay" role="dialog" aria-modal="true" aria-label="천하통일 엔딩 크레딧">
+<div id="ending-overlay" role="dialog" aria-modal="true" aria-label="삼국통일 엔딩 크레딧">
   <div class="ending-frame">
     <div class="ending-hero">
-      <img id="ending-art" alt="천하통일 일러스트" src="">
+      <img id="ending-art" alt="삼국통일 일러스트" src="">
       <div class="ending-hero-title">
         <span class="crown">👑</span>
-        <h2>천 하 통 일</h2>
+        <h2>삼 국 통 일</h2>
         <p id="ending-sub"></p>
       </div>
     </div>
@@ -407,7 +437,9 @@ const helpOff=()=>{try{return localStorage.getItem(HELP_KEY)==='1'}catch(e){retu
 function help(back){
   const off=helpOff();
   const t=btn(off?'☑ 다시 보지 않기':'☐ 다시 보지 않기',()=>{try{localStorage.setItem(HELP_KEY,off?'0':'1')}catch(e){} help(back)});
-  panel(HELP+'<div class="sub-muted" style="margin:4px 0 2px">‘다시 보지 않기’를 켜면 시나리오를 새로 고를 때 이 설명을 건너뜁니다. 언제든 ‘📖 게임 방법’ 버튼으로 다시 볼 수 있어요.</div>',btn('알겠습니다',back),t);
+  const quick=btn('▶ 다시 보지 않고 바로 시작',()=>{try{localStorage.setItem(HELP_KEY,'1')}catch(e){} back()});
+  quick.className='help-quick-btn';
+  panel(HELP+'<div class="sub-muted" style="margin:4px 0 2px">‘다시 보지 않기’를 켜거나 <b>다시 보지 않고 바로 시작</b>을 누르면 다음부터 이 설명 없이 바로 시작합니다. 언제든 ‘📖 게임 방법’ 버튼으로 다시 볼 수 있어요.</div>',btn('알겠습니다',back),t,quick);
 }
 let G,own,me,turn,sel,target,pickd,fight,logs,queue;
 const FIELD_CAPTURE_RATE=0.20; // 전장 전투에서 병력 0이 된 장수별 독립 포로 확률
@@ -432,11 +464,15 @@ const near=[
 ];
 const shape=C.map(()=>'');
 function start(){
-  stopAuto();autoResumeAfterPrisoner=false;prisonerQueue=[];prisonerShowing=false;afterPrisoners=null;closePrisonerModal();me=fight=sel=scene=null;queue=[];found=[];asking=false;hired=new Set();F={'-':['공백','#b9b39a']};G=[];own=C.map(()=>'-');turn=1;logs=[];$('log').innerHTML='';draw();
+  stopAuto();autoResumeAfterPrisoner=false;prisonerQueue=[];prisonerShowing=false;afterPrisoners=null;closePrisonerModal();me=fight=sel=scene=null;queue=[];found=[];asking=false;hired=new Set();F={'-':['공백','#b9b39a']};G=[];own=C.map(()=>'-');turn=1;logs=[];$('log').innerHTML='';monthSnap=null;pendingMonthSummary=null;guideStep='';renderGuide();draw();
   const gWrap=document.createElement('div');gWrap.className='scene-grid';
   SC.forEach((x,i)=>gWrap.append(btn(`${i+1}. ${x[0]} (${x[1]}년)`,()=>load(i))));
   const fWrap=document.createElement('div');fWrap.className='scene-foot';fWrap.append(btn('📖 게임 방법',()=>help(start)));
-  panel('<b>시나리오를 고르세요</b><div class="sub-muted" style="margin-top:4px">※ 시나리오별 장수는 각 시대를 대표하는 인물을 폭넓게 모은 것으로, 일부 장수·지명은 실제 활동 연도나 후대 명칭과 차이가 있을 수 있습니다.</div>',gWrap,fWrap);
+  const sv=readSave();
+  const note='<div class="sub-muted" style="margin-top:4px">※ 시나리오별 장수는 각 시대를 대표하는 인물을 폭넓게 모은 것으로, 일부 장수·지명은 실제 활동 연도나 후대 명칭과 차이가 있을 수 있습니다.</div>';
+  if(sv){const cb=btn(`▶ 이어하기 (${saveSummary(sv)})`,continueGame);cb.className='continue-title-btn';cb.id='title-continue-btn';panel('<b>시나리오를 고르세요</b>'+note,cb,gWrap,fWrap);}
+  else panel('<b>시나리오를 고르세요</b>'+note,gWrap,fWrap);
+  syncIntroContinue();
 }
 const factionCities=f=>own.filter(o=>o===f).length;
 const territoryBonus=f=>Math.min(6,Math.max(0,factionCities(f)-1)); // 성 2개부터 추가 1개당 장수 최대 병력 +1만 (최대 +6만)
@@ -448,6 +484,49 @@ function load(k){
   if(scene[0]==='오국쟁패'){G.filter(g=>g.f==='가야').forEach(g=>{g.t=Math.min(g.t,5)});G.filter(g=>g.f==='탐라').forEach(g=>{g.t=Math.min(g.t,6)});}
   draw();
   panel(`<b>${scene[0]}</b>: 세력을 고르세요<br>`,...Object.keys(F).slice(1).map(f=>{const m=C.filter((c,i)=>own[i]==f);const ld=G.find(x=>x.f===f&&x.lord);return btn(m.length>1?`${f} · 👑 ${ld?ld.n:''} (${m.length}곳)`:`${f} · 👑 ${ld?ld.n:''} (${m[0].n})`,()=>{me=f;draw();if(helpOff())idle();else help(idle)})}),btn('뒤로',start));
+}
+// === v4-7: 지도 지명 라벨(어두운 반투명 배경 + 흰 글자) 겹침 완화 자동 배치 ===
+const LBL_CFG={x0:216,y0:81,x1:694,y1:624,cy:-30,ch:23,nameF:10.8,troopF:8.6,h:14,pad:3.5,markW:9,
+  cands:[[0,4],[0,16],[0,-36],[30,4],[-30,4],[32,16],[-32,16],[32,-12],[-32,-12],[0,28],[0,-48],[44,0],[-44,0],[20,28],[-20,28],[0,40],[48,16],[-48,16]]};
+function layoutLabels(){
+  const c=LBL_CFG,out=new Array(C.length),placed=[];
+  const castles=C.map(cc=>[cc.x-9,cc.y+c.cy,18,c.ch]);
+  const ov=(a,b)=>!(a[0]+a[2]<=b[0]||b[0]+b[2]<=a[0]||a[1]+a[3]<=b[1]||b[1]+b[3]<=a[1]);
+  const ao=(a,b)=>{const ox=Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0]),oy=Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1]);return Math.max(0,ox)*Math.max(0,oy);};
+  for(let i=C.length-1;i>=0;i--){
+    const {n,x,y}=C[i],t=sum(at(i));
+    const isMe=me&&own[i]===me,isCap=own[i]!=='-'&&G.some(g=>g.f===own[i]&&g.lord&&g.c===i);
+    const mk=(isCap?1:0)+(isMe?1:0);
+    const w=n.length*c.nameF+mk*c.markW+(t?3+(String(t).length+1)*c.troopF:0)+c.pad*2,hh=c.h;
+    let best=null,bestPen=null;
+    for(const [dx,dy] of c.cands){
+      const bx=x+dx-w/2,by=y+dy-hh/2;
+      if(bx<c.x0||by<c.y0||bx+w>c.x1||by+hh>c.y1)continue;
+      const r=[bx,by,w,hh];let pen=0;
+      for(const p of placed)if(ov(r,p))pen+=ao(r,p)+100;
+      for(let k=0;k<castles.length;k++){if(k===i)continue;if(ov(r,castles[k]))pen+=ao(r,castles[k])+50;}
+      if(pen===0){best=r;bestPen=0;break;}
+      if(bestPen===null||pen<bestPen){best=r;bestPen=pen;}
+    }
+    out[i]=best?{x:best[0],y:best[1],w:best[2],h:best[3]}:{x:x-w/2,y:y+4-hh/2,w:w,h:hh};
+    placed.push([out[i].x,out[i].y,out[i].w,out[i].h]);
+  }
+  return out;
+}
+function labelLayerSvg(){
+  const labels=layoutLabels();
+  let s='<g id="label-layer">';
+  C.forEach(({n},i)=>{
+    const L=labels[i];if(!L)return;
+    const isMe=me&&own[i]===me,isSel=i===sel;
+    const isCap=own[i]!=='-'&&G.some(g=>g.f===own[i]&&g.lord&&g.c===i);
+    const t=sum(at(i));
+    const fill=isSel?'rgba(70,52,8,.94)':(isMe?'rgba(10,44,24,.88)':'rgba(8,16,24,.84)');
+    const stroke=isSel?'#ffd23f':(isMe?'#ffe14d':(isCap?'#ffd98a':'rgba(255,255,255,.45)'));
+    s+=`<g class="lbl" data-i="${i}" role="button" tabindex="0" aria-label="${n}"><rect x="${L.x.toFixed(1)}" y="${L.y.toFixed(1)}" width="${L.w.toFixed(1)}" height="${L.h}" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="${isSel?1.6:(isMe||isCap?1.2:0.8)}"/>`+
+      `<text x="${(L.x+L.w/2).toFixed(1)}" y="${(L.y+L.h/2+3.9).toFixed(1)}" style="font-size:${isSel?'11.6px':'10.8px'}">${isCap?'👑':''}${isMe?'★':''}${n}${t?`<tspan> ${t}만</tspan>`:''}</text></g>`;
+  });
+  return s+'</g>';
 }
 function draw(){
   let h=`<defs>
@@ -495,12 +574,13 @@ function draw(){
       +`<path d="M${x-6.2} ${cy-2.2}Q${x} ${cy-6.4} ${x+6.2} ${cy-2.2}Z" fill="${col}" stroke="#1f1810" stroke-width=".65"/>`
       +`<line x1="${x}" y1="${cy-4.6}" x2="${x}" y2="${cy-8.8}" stroke="#3a2a18" stroke-width=".9"/>`
       +`<polygon points="${x},${cy-8.8} ${x+5.2},${cy-7.2} ${x},${cy-5.8}" fill="${isCap||isMe?'#ffd23f':col}" stroke="#1f1810" stroke-width=".4"/>`
-      +`<text x="${x}" y="${y+1}" style="font-size:${isSel?'13px':'11px'}">${isCap?'👑':''}${isMe?'★':''}${n}</text>`
-      +(t?`<text x="${x}" y="${y+10.5}" style="fill:#ffe9a0!important;font-size:9.8px">${t}만</text>`:'')
       +`</g>`;
   });
-  $('map').innerHTML=h+'</g>';
-  $('map').querySelectorAll('g.c, g.city-castle').forEach(g=>{g.onclick=()=>tap(+g.dataset.i);g.onkeydown=e=>{if(e.key=='Enter')tap(+g.dataset.i)}});
+  h+='</g>'+labelLayerSvg();
+  $('map').innerHTML=h;
+  const _svg=$('map'),_nearest=ev=>{let b=-1,bd=1e9;const pt=_svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const p=pt.matrixTransform(_svg.getScreenCTM().inverse());C.forEach((c,k)=>{const d=Math.hypot(c.x-p.x,c.y-p.y);if(d<bd){bd=d;b=k}});return b};
+  _svg.querySelectorAll('g.c').forEach(g=>{g.onclick=(ev)=>{const k=_nearest(ev);tap(k>=0?k:+g.dataset.i)};g.onkeydown=e=>{if(e.key=='Enter')tap(+g.dataset.i)}});
+  _svg.querySelectorAll('g.city-castle, #label-layer .lbl').forEach(g=>{g.onclick=(ev)=>{if(ev)ev.stopPropagation();tap(+g.dataset.i)};g.onkeydown=e=>{if(e.key=='Enter')tap(+g.dataset.i)}});
   $('status').textContent=scene?`${scene[0]}, ${scene[1]+((turn-1)/12|0)}년 ${(turn-1)%12+1}월`+(me?`, ${me}의 땅 ${own.filter(o=>o==me).length}곳`:''):'';
 }
 function info(i){
@@ -512,17 +592,41 @@ function info(i){
 }
 function idle(){
   sel=fight=null;draw();
-  panel(`<div class="info-line"><b>★ 내 땅:</b> ${C.filter((c,i)=>own[i]==me).map(c=>c.n).join(', ')}</div><div class="sub-muted">내 땅을 눌러 출진하거나 이동하세요.</div>`,btn('게임 방법',()=>help(idle)),btn('이번 달 쉬기',enemy));
+  if(!monthSnap)snapMonth();
+  const ms=pendingMonthSummary||'';pendingMonthSummary=null;
+  panel(`${ms}<div class="info-line"><b>★ 내 땅:</b> ${C.filter((c,i)=>own[i]==me).map(c=>c.n).join(', ')}</div><div class="sub-muted">내 땅을 눌러 출진하거나 이동하세요.</div>`,btn('게임 방법',()=>help(idle)),btn('이번 달 쉬기',enemy));
+  saveGame();
+  if(!guideDone&&!guideOff)setGuide('tap');
 }
 function tap(i){
-  if(!me||fight||asking||queue?.length)return;
+  if(!me)return;
+  if(fight){toast('전투 중에는 지도에서 다른 성을 고를 수 없어요. 아래 전투 화면에서 진행하세요.',2400);return;}
+  if(asking||queue?.length){toast('적이 움직이는 중입니다… 잠시만 기다려 주세요',2200);return;}
   if(sel!==null&&adj(sel).includes(i)){target=i;pickd=new Set();return choose()}
-  sel=own[i]==me?i:null;draw();
+  const mine=own[i]===me;
+  if(sel!==null&&!adj(sel).includes(i)){
+    const fromName=C[sel].n,toName=C[i].n;
+    if(!mine){
+      const owner=own[i]==='-'?'빈 땅':((F[own[i]]&&F[own[i]][0])||own[i]);
+      toast(`⚠️ ${josaEun(toName)} ${fromName}와 인접하지 않아 지금은 공격할 수 없어요. (${owner}) 밝게 표시된 이웃 지역 중에서 고르세요.`,4000);
+      draw();
+      panel(`<div class="warn-line" id="move-reason">⚠️ ${josaEun(toName)} ${fromName}와 인접하지 않아 공격할 수 없어요. (${toName}: ${owner})<br>밝게 표시된 ${fromName}의 이웃 지역 중에서 고르세요: ${adj(sel).map(k=>C[k].n).join(', ')}</div>`,btn('취소',idle));
+      setGuide('target');
+      return;
+    }
+    toast(`ℹ️ ${josaEun(toName)} ${fromName}와 인접하지 않아 바로 이동할 수 없어요. ${josaEul(toName)} 선택했습니다 — 밝게 표시된 이웃 성으로 이동하세요.`,4200);
+  }else if(!mine&&sel===null){
+    const owner=own[i]==='-'?'빈 땅이에요(점령 가능)':`${((F[own[i]]&&F[own[i]][0])||own[i])}의 땅이에요`;
+    toast(`ℹ️ ${josaEun(C[i].n)} ${owner}. 먼저 내 성(★)을 누른 뒤 이웃 지역을 고르세요.`,3600);
+  }
+  sel=mine?i:null;draw();
   panel(`${info(i)}${g_list(i)}<br>${sel!==null?'밝게 표시된 지역 중 목표를 누르세요.<br>':''}`,btn('취소',idle));
+  if(sel!==null&&!guideDone&&!guideOff)setGuide('target');
 }
 const g_list=i=>at(i).map(tag).join(', ')||'장수 없음';
 function choose(){
-  const mine=own[target]==me,list=mine?at(sel):ready(sel);
+  setGuide('pick');
+  const mine=own[target]===me,list=mine?at(sel):ready(sel);
   const bs=list.map(g=>btn((pickd.has(g)?'✔ ':'')+tag(g),()=>{pickd.has(g)?pickd.delete(g):pickd.add(g);choose()}));
   const allPicked=list.length>0&&list.every(g=>pickd.has(g));
   const lordLeaving=!mine&&list.some(g=>g.lord&&pickd.has(g));
@@ -535,12 +639,14 @@ function battle(A,from,c,attacking){
   A.sort((a,b)=>b.m-a.m);autoResumeAfterPrisoner=false;
   const D=ready(c);
   fight={A,D,from,c,attacking,atkF:A[0]?.f,defF:D[0]?.f,oldOwner:own[c],wall:3,duel:null,used:false,duelUsed:false,aiNextHand:null,revived:false,capLostFactions:new Set(),initCapOwner:(own[c]!=='-'&&G.some(g=>g.f===own[c]&&g.lord&&g.c===c))?own[c]:null,snapA:A.map(g=>({g,t:g.t})),snapD:D.map(g=>({g,t:g.t}))};
-  if(!fight.D.length)return finish();
+  if(!fight.D.length){fight.emptyTarget=true;return finish();}
   const mine=attacking?A:fight.D;
   const rInfo=retreatOptions(c,me);
   draw();
   const rNote=rInfo.ok?`<div class="sub-muted" style="margin:2px 0 4px">🏳️ 퇴각 가능 — ${josaRo((attacking?C[from].n:C[rInfo.dest].n)+( !attacking&&rInfo.empty?'(빈 땅 점령)':''))} 이동</div>`:`<div class="warn-line" id="retreat-block">${RETREAT_BLOCK_MSG} — 퇴각할 수 없습니다.</div>`;
-  panel(`<b>일기토!</b> 나설 장수를 고르세요.<div class="sub-muted" style="margin:4px 0 6px">일기토를 하지 않으면 아군 전체 장수의 병력이 1만씩 감소합니다.</div>${rNote}`,...mine.map(g=>btn(`${g.n} 무${g.m}`,()=>{
+  setGuide('duel');
+  const preTips=`<div class="battle-tips"><b>⚔️ 초보자 전투 안내</b><ul><li>출진한 장수 <b>전원</b>이 일기토 → 병력전 순서로 차례로 싸웁니다.</li><li>일기토를 하지 않으면 아군 전체 장수 병력이 1만씩 줄어요.</li><li>🏳️ 퇴각하면 이번 달 행동이 끝나고 <b>바로 적의 차례</b>가 진행됩니다.</li><li>⛓️ 병력이 0이 된 장수는 20% 확률로 <b>포로</b> — 등용·석방·처형 중 고를 수 있어요.</li><li>🤖 전투 중 <b>자동 전투(2×·4×·⚡즉시)</b>로 빠르게 끝낼 수 있어요.</li></ul></div>`;
+  panel(`<b>일기토!</b> 나설 장수를 고르세요.${preTips}${rNote}`,...mine.map(g=>btn(`${g.n} 무${g.m}`,()=>{
     const a=attacking?g:A[0],d=attacking?fight.D[0]:g;
     fight.duel={a,d,ha:a.m,hd:d.m,maxHa:a.m,maxHd:d.m};fight.lastFx=null;fight.duelEnd=null;show(`상대는 ${(attacking?d:a).n}. 손을 내세요.`);
   })),btn('일기토 안 함 (전체 병력 -1만)',()=>{
@@ -627,12 +733,31 @@ function retreatOptions(city,f){
 const RETREAT_BLOCK_MSG='주변에 퇴각할 아군/빈 땅 없음';
 function josaRo(name){const ch=name.charCodeAt(name.length-1);const has=(ch>=0xAC00&&ch<=0xD7A3)&&((ch-0xAC00)%28!==0);const rieul=has&&((ch-0xAC00)%28===8);return name+((!has||rieul)?'로':'으로');}
 function josaEul(name){const ch=name.charCodeAt(name.length-1);const has=(ch>=0xAC00&&ch<=0xD7A3)&&((ch-0xAC00)%28!==0);return name+(has?'을':'를');}
+function josaEun(name){const ch=name.charCodeAt(name.length-1);const has=(ch>=0xAC00&&ch<=0xD7A3)&&((ch-0xAC00)%28!==0);return name+(has?'은':'는');}
 function toast(msg,ms=3600){
   let el=document.getElementById('toast');
   if(!el){el=document.createElement('div');el.id='toast';el.setAttribute('role','status');document.body.appendChild(el);}
   el.textContent=msg;el.classList.add('show');
   clearTimeout(window._toastTimer);
   window._toastTimer=setTimeout(()=>el.classList.remove('show'),ms);
+}
+// === 한 줄 초보자 안내 (단계별) ===
+const GUIDE_DONE_KEY='gababo_samgukgi_guide_done_v1',GUIDE_OFF_KEY='gababo_samgukgi_guide_off_v1';
+let guideDone=(()=>{try{return localStorage.getItem(GUIDE_DONE_KEY)==='1'}catch(e){return false}})();
+let guideOff=(()=>{try{return localStorage.getItem(GUIDE_OFF_KEY)==='1'}catch(e){return false}})();
+let guideStep='';
+const GUIDE_STEPS=['tap','target','pick','attack','duel','rps','army'];
+const GUIDE_TEXT={tap:'내 성(★)을 눌러 출진을 준비하세요',target:'밝게 빛나는 이웃 지역을 누르세요',pick:'출진할 장수를 고르고 [출진]을 누르세요',attack:'[⚔️ 맞서 싸우기]를 눌러 전투를 시작하세요',duel:'일기토! 나설 장수를 고르세요 (또는 [일기토 안 함])',rps:'✌️✊✋ 중 하나를 내거나 🤖 자동 전투를 켜세요',army:'병력전! 🤖 자동 전투 + 4×/⚡즉시로 빠르게 끝내요'};
+function setGuide(step){if(guideDone||guideOff)return;guideStep=step;renderGuide();}
+function finishGuide(){if(guideDone||guideOff)return;guideDone=true;guideStep='done';try{localStorage.setItem(GUIDE_DONE_KEY,'1')}catch(e){}renderGuide();setTimeout(()=>{if(guideStep==='done'){guideStep='';renderGuide();}},4500);}
+function renderGuide(){
+  const el=$('guide-bar');if(!el)return;
+  if(guideOff||!guideStep){el.className='';el.innerHTML='';return;}
+  if(guideStep==='done'){el.className='show done';el.innerHTML='<span class="gd-step">완료</span><span class="gd-text">🎉 첫 전투 완료! 이제 자유롭게 삼국통일을 노려보세요.</span>';return;}
+  const idx=GUIDE_STEPS.indexOf(guideStep);if(idx<0){el.className='';el.innerHTML='';return;}
+  el.className='show';
+  el.innerHTML=`<span class="gd-step">${idx+1}/${GUIDE_STEPS.length}</span><span class="gd-text">${GUIDE_TEXT[guideStep]}</span><button type="button" class="gd-close" id="guide-off">안내 끄기</button>`;
+  const off=$('guide-off');if(off)off.onclick=()=>{guideOff=true;try{localStorage.setItem(GUIDE_OFF_KEY,'1')}catch(e){}renderGuide();};
 }
 function ensureLords(){
   Object.keys(F).filter(f=>f!=='-').forEach(f=>{
@@ -788,6 +913,7 @@ function doBattleRetreat(){
   if(retreatFromCity(c,fight.atkF,fight.A)){fight=null;sel=null;draw();ensureLords();next();}
 }
 function offerAttack(A,from,c){
+  setGuide('attack');
   const info=retreatOptions(c,me);
   const html=`<div class="info-line"><b>${C[from].n} → ${C[c].n}</b> · 장수 ${A.length}명 (${sum(A)}만)</div>`+
     `<div class="sub-muted" style="margin-bottom:4px">수비: ${at(c).map(tag).join(', ')||'없음'}</div>`+
@@ -954,6 +1080,7 @@ function show(msg){
     if(autoBattle&&battleSpeed!=='i'){if(autoTimer)clearTimeout(autoTimer);autoTimer=setTimeout(()=>{if(autoBattle&&fight&&fight.duelEnd)goBtn.click();},Math.max(200,speedMs()));}
     return;
   }
+  if(!guideDone&&!guideOff)setGuide(fight.duel?'rps':'army');
   const a=u?u.a:A[0],d=u?u.d:D[0];
   const me_=attacking?a:d,foe=attacking?d:a,hands=['✌️','✊','✋'];
   if(!me_||!foe){stopAuto();return finish();}
@@ -1016,8 +1143,8 @@ function show(msg){
       else{openShop();}
     })
   ]):[];
-  const autoBar=document.createElement('div');autoBar.className='auto-bar';
-  const autoBtn=btn(autoBattle?'✋ 수동 전투로 전환':`🤖 자동 전투 (${speedLabel()})`,()=>{
+  const autoBar=document.createElement('div');autoBar.className='auto-bar'+(autoBattle?'':' prominent');
+  const autoBtn=btn(autoBattle?'✋ 수동 전투로 전환':`🤖 자동 전투 켜기 (${speedLabel()})`,()=>{
     autoBattle=!autoBattle;
     if(autoBattle){scheduleAuto();}else{stopAuto();}
     show(msg);
@@ -1090,7 +1217,8 @@ function show(msg){
   const hintHtml=fight.aiNextHand!==null?`<div class="hint-banner">🔮 천리안 예언: 상대의 다음 수는 <b>${hands[fight.aiNextHand]} ${['가위','바위','보'][fight.aiNextHand]}</b>입니다!</div>`:'';
   const rInfo=retreatOptions(c,me);
   const retreatHtml=rInfo.ok?`<div class="sub-muted retreat-note">🏳️ 퇴각 가능 — ${josaRo((attacking?C[from].n:C[rInfo.dest].n)+(!attacking&&rInfo.empty?'(빈 땅 점령)':''))} 이동</div>`:`<div class="retreat-note">${RETREAT_BLOCK_MSG}</div>`;
-  panel(`${head}${armyImg}${hintHtml}<div class="duel-arena">${card(me_,false,allyState,allyDmg)}<div class="vs-col">VS</div>${card(foe,true,foeState,foeDmg)}</div>${clash}${retreatHtml}`,box,...skillBtns,autoBar,monBar,...plans,
+  const autoGuideHtml=autoBattle?'':'<div class="auto-guide">💡 전투가 길어지면 <b>🤖 자동 전투</b>를 켜세요 — 속도를 <b>2× · 4× · ⚡즉시</b>로 올리면 몇 초 만에 끝납니다.</div>';
+  panel(`${head}${armyImg}${hintHtml}<div class="duel-arena">${card(me_,false,allyState,allyDmg)}<div class="vs-col">VS</div>${card(foe,true,foeState,foeDmg)}</div>${clash}${retreatHtml}${autoGuideHtml}`,autoBar,box,...skillBtns,monBar,...plans,
     btn('🏳️ 퇴각',doBattleRetreat,!rInfo.ok));
   if(autoBattle){
     const pEl=$('panel');
@@ -1130,6 +1258,7 @@ function showBigResult(isWin, sub){
 }
 
 function finish(){
+  if(!fight.emptyTarget)finishGuide();
   const{A,D,c,attacking}=fight;
   const old=fight.oldOwner!==undefined?fight.oldOwner:own[c];
   const atkWin=!!(A.length&&!D.length);
@@ -1246,7 +1375,10 @@ function next(){
   if(end())return;
   const f=queue.shift();
   if(!f){
+    const prevTurn=turn;
+    buildMonthSummary(prevTurn);
     turn++;
+    snapMonth();
     // 기본 징병: 영토 보너스가 포함된 effMax까지 매달 +1만
     G.forEach(g=>{const mx=effMax(g);if(g.t<mx)g.t++;});
     // 대국 징병 보너스: 성 3개마다 매달 병력 부족 장수 1명에게 +1만 추가 징병!
@@ -1393,7 +1525,7 @@ function showEnding(isPreview){
   const scName=scene?scene[0]:'가바보삼국기';
   const yr=scene?scene[1]+((turn-1)/12|0):200;
   const mo=(turn-1)%12+1;
-  const heroFaction=me||'유비';
+  const heroFaction=me||'고구려';
   const myGens=G.filter(g=>g.f==heroFaction).sort((a,b)=>b.m-a.m);
   const topGen=myGens[0];
   const cityCount=isPreview?C.length:own.filter(o=>o==heroFaction).length;
@@ -1401,9 +1533,9 @@ function showEnding(isPreview){
   const roll=$('credits-roll');
   const castHtml=myGens.length
     ?myGens.slice(0,18).map(g=>`<span>${g.n} 무${g.m}</span>`).join('')
-    :'<span>유비 무75</span><span>관우 무97</span><span>장비 무98</span>';
+    :'<span>광개토대왕 무96</span><span>을지문덕 무94</span><span>연개소문 무95</span>';
   roll.innerHTML=`
-    <h3>천하를 통일한 군주</h3>
+    <h3>삼국을 통일한 군주</h3>
     <div class="big">${heroFaction}</div>
     <h3>기록</h3>
     <div class="stats">
@@ -1429,13 +1561,97 @@ function end(){
   const n=own.filter(o=>o==me).length;
   if(n&&own.some(o=>o!=me&&o!='-'))return false;
   queue=[];draw();
+  clearSave();
   if(n){
-    panel(`<b>👑 천하통일! 승리했습니다.</b><br>`,btn('엔딩 크레딧 보기',()=>showEnding(false)),btn('다시 하기',start));
+    panel(`<b>👑 삼국통일! 승리했습니다.</b><br>`,btn('엔딩 크레딧 보기',()=>showEnding(false)),btn('다시 하기',start));
     showEnding(false);
   }else{
     panel(`<b>모든 성을 잃었습니다.</b><br>`,btn('다시 하기',start));
   }
   return true;
+}
+// === v4-7: 자동 저장 + 첫 화면 이어하기 (삼국지와 동일, 저장 키는 분리) ===
+const SAVE_KEY='gababo_samgukgi_save_v1';
+function saveGame(){
+  try{
+    if(!me||!scene||!own||!G||!G.length)return;
+    const k=SC.indexOf(scene);if(k<0)return;
+    if(!own.some(o=>o===me))return;
+    const data={v:1,ts:Date.now(),k,me,turn,F,own:own.slice(),G:G.map(g=>({n:g.n,m:g.m,c:g.c,f:g.f,t:g.t,max:g.max,lord:!!g.lord})),found:[...found],hired:[...hired],logs:logs.slice(0,8)};
+    localStorage.setItem(SAVE_KEY,JSON.stringify(data));
+  }catch(e){}
+}
+function readSave(){
+  try{
+    const raw=localStorage.getItem(SAVE_KEY);if(!raw)return null;
+    const o=JSON.parse(raw);
+    if(!o||o.v!==1||!o.me||!Array.isArray(o.own)||!Array.isArray(o.G)||!o.G.length)return null;
+    if(!SC[o.k]||!o.own.some(x=>x===o.me))return null;
+    return o;
+  }catch(e){return null;}
+}
+function saveSummary(o){
+  const cities=o.own.filter(x=>x===o.me).length;
+  return `${o.me} · ${o.turn}턴 · ${cities}성`;
+}
+function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}}
+function continueGame(){
+  const o=readSave();
+  if(!o){start();return;}
+  try{
+    stopAuto();prisonerQueue=[];prisonerShowing=false;afterPrisoners=null;closePrisonerModal();
+    scene=SC[o.k];
+    F=Object.assign({'-':['공백','#b9b39a']},o.F||{});
+    own=o.own.slice();
+    G=o.G.map(g=>({n:g.n,m:g.m,c:g.c,f:g.f,t:g.t,max:g.max,lord:!!g.lord}));
+    own.forEach(f=>{if(f!=='-'&&!F[f])F[f]=[f,(typeof COL!=='undefined'&&COL[f])||'#7a8a94'];});
+    G.forEach(g=>{if(g.f&&g.f!=='-'&&!F[g.f])F[g.f]=[g.f,(typeof COL!=='undefined'&&COL[g.f])||'#7a8a94'];});
+    me=o.me;turn=o.turn;found=(o.found||[]).slice();hired=new Set(o.hired||[]);logs=(o.logs||[]).slice();
+    queue=[];sel=null;target=null;pickd=new Set();fight=null;asking=false;monthSnap=null;pendingMonthSummary=null;
+    if(typeof closeIntro==='function')closeIntro();
+    draw();
+  }catch(e){start();return;}
+  say(`▶ 저장된 게임을 이어합니다 — ${me} · ${turn}턴`);
+  idle();
+}
+function syncIntroContinue(){
+  const acts=document.querySelector('#intro-overlay .intro-actions');if(!acts)return;
+  let b=document.getElementById('intro-continue');
+  const sv=readSave();
+  if(!sv){if(b)b.remove();return;}
+  if(!b){b=document.createElement('button');b.type='button';b.id='intro-continue';b.className='start-btn continue-btn';b.onclick=()=>continueGame();acts.prepend(b);}
+  b.textContent=`▶ 이어하기 (${saveSummary(sv)})`;
+}
+// === v4-7: 월 전환 요약 (점령·장수 이동·포로) ===
+let monthSnap=null,pendingMonthSummary=null;
+function snapMonth(){if(!own||!G)return;monthSnap={own:own.slice(),gens:G.map(g=>({n:g.n,m:g.m,f:g.f,c:g.c}))};}
+function buildMonthSummary(prevTurn){
+  if(!monthSnap||!own||!G)return;
+  const prev=monthSnap;
+  const fname=f=>(!f||f==='-')?'공백':((F[f]&&F[f][0])||f);
+  const caps=[];
+  C.forEach((c,i)=>{if(prev.own[i]!==own[i])caps.push(`🏯 ${c.n}: ${fname(prev.own[i])} → ${fname(own[i])}`)});
+  const moves=[],captures=[],newG=[],gone=[];
+  const prevMap=new Map(prev.gens.map(g=>[g.n,g])),curMap=new Map(G.map(g=>[g.n,g]));
+  G.forEach(g=>{
+    const p=prevMap.get(g.n);
+    if(!p){newG.push(`${g.n}(무${g.m})`);return;}
+    if(p.f!==g.f)captures.push(`${g.n} (${fname(p.f)} → ${fname(g.f)})`);
+    else if(p.c!==g.c)moves.push(`${g.n} (${C[p.c]?C[p.c].n:'?'}→${C[g.c]?C[g.c].n:'?'})`);
+  });
+  prev.gens.forEach(g=>{if(!curMap.has(g.n))gone.push(g.n)});
+  const yr=scene?scene[1]+((prevTurn-1)/12|0):0,mo=scene?((prevTurn-1)%12)+1:0;
+  const lines=[];
+  if(caps.length)lines.push(`<li><b>성 변화 ${caps.length}곳</b><br>${caps.slice(0,8).join('<br>')}${caps.length>8?`<br>… 외 ${caps.length-8}곳`:''}</li>`);
+  if(captures.length)lines.push(`<li><b>포로·등용 ${captures.length}명</b><br>${captures.slice(0,8).join(', ')}${captures.length>8?` … 외 ${captures.length-8}명`:''}</li>`);
+  if(moves.length)lines.push(`<li><b>장수 이동 ${moves.length}명</b><br>${moves.slice(0,6).join(', ')}${moves.length>6?` … 외 ${moves.length-6}명`:''}</li>`);
+  if(newG.length)lines.push(`<li><b>새로 합류 ${newG.length}명</b>: ${newG.slice(0,8).join(', ')}${newG.length>8?` … 외 ${newG.length-8}명`:''}</li>`);
+  if(gone.length)lines.push(`<li><b>세력에서 이탈 ${gone.length}명</b>: ${gone.slice(0,8).join(', ')}${gone.length>8?` … 외 ${gone.length-8}명`:''}</li>`);
+  const body=lines.length?`<ul>${lines.join('')}</ul>`:'<div>큰 변화 없이 지나간 달이었습니다.</div>';
+  const nt=prevTurn+1,nyr=scene?scene[1]+((nt-1)/12|0):0,nmo=((nt-1)%12)+1;
+  pendingMonthSummary=`<div class="month-summary" id="month-summary"><h3>📅 ${yr}년 ${mo}월 정산 → ${nyr}년 ${nmo}월 시작</h3>${body}</div>`;
+  say(`📅 ${mo}월 정산: 성 변화 ${caps.length}곳 · 포로·등용 ${captures.length}명 · 장수 이동 ${moves.length}명`);
+  snapMonth();
 }
 start();
 let armed;
@@ -1449,7 +1665,7 @@ $('prisoner-execute').onclick=()=>resolvePrisoner('execute');
 $('reset').onclick=()=>{
   const b=$('reset');clearTimeout(armed);
   if(b.textContent=='처음부터'){b.textContent='한 번 더 누르면 처음부터';armed=setTimeout(()=>b.textContent='처음부터',3000);return}
-  b.textContent='처음부터';start();
+  b.textContent='처음부터';clearSave();start();
 };
 
 // --- v1 BGM & Opening Intro Engine ---
@@ -1569,6 +1785,7 @@ function closeIntro(){
   unlockBgm(fight ? 'battle' : (me ? 'map' : 'title'));
 }
 $('intro-start').onclick = closeIntro;
+syncIntroContinue();
 if(introSoundBtn) introSoundBtn.onclick = (e) => {
   e.stopPropagation();
   setIntroSound(!introBgmOn, true);

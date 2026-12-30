@@ -132,10 +132,11 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 /* Desktop / wide landscape: map on the left, controls on the right, all inside one screen (no page or double scrollbars) */
 @media (orientation: landscape) and (min-width: 820px){
   body{overflow:hidden}
-  main{display:grid;height:100dvh;overflow:hidden;grid-template-columns:minmax(0,1fr) minmax(330px,.8fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-areas:"h1 tools" "status inv" "map panel" "map log" "map foot";column-gap:16px;row-gap:6px;align-items:start;padding:8px clamp(10px,2vw,22px) 10px!important}
+  main{display:grid;height:100dvh;overflow:hidden;grid-template-columns:minmax(0,1fr) minmax(330px,.8fr);grid-template-rows:auto auto auto minmax(0,1fr) auto auto;grid-template-areas:"h1 tools" "status inv" "guide guide" "map panel" "map log" "map foot";column-gap:16px;row-gap:6px;align-items:start;padding:8px clamp(10px,2vw,22px) 10px!important}
   main > h1{grid-area:h1;margin:0!important;line-height:1.2}
   main > .top-tools{grid-area:tools;justify-self:end;margin:0}
   main > #status{grid-area:status}
+  main > #guide-bar{grid-area:guide;margin:0;padding:5px 10px;font-size:.82rem}
   main > .inv-bar{grid-area:inv;justify-content:flex-end;margin:0}
   main > .map-box{grid-area:map;display:flex;justify-content:center;align-items:flex-start;width:100%;height:100%;min-height:0;max-height:none;overflow:hidden}
   #map{height:100%!important;width:auto!important;max-width:100%!important;max-height:100%!important;margin:0 auto}
@@ -271,6 +272,28 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
 .shop-buy.exec{background:linear-gradient(135deg,#9d2f2f,#dc5a4a);color:#fff}
 .prisoner-line{font-size:.8rem;color:#9fb8c8;margin:0 0 10px}
 .retreat-note{font-size:.78rem;color:#ffb3a8;margin-top:6px}
+/* v2-19/v4-7: 한 줄 초보자 안내 · 자동전투 접근성 · 지명 라벨 가독성 */
+#guide-bar{display:none;align-items:center;gap:8px;margin:6px 0 0;padding:8px 12px;border-radius:10px;background:linear-gradient(135deg,#1b3a45,#0f2530);border:1.5px solid #ffd166;color:#fff7dd;font-weight:800;font-size:.9rem;line-height:1.35;box-shadow:0 3px 12px rgba(0,0,0,.3)}
+#guide-bar.show{display:flex}
+#guide-bar .gd-step{flex:0 0 auto;background:#ffd166;color:#1a1303;border-radius:999px;padding:2px 8px;font-size:.76rem;font-weight:900;white-space:nowrap}
+#guide-bar .gd-text{flex:1 1 auto;min-width:0}
+#guide-bar .gd-close{flex:0 0 auto;background:transparent;border:1px solid rgba(255,255,255,.35);color:#ffe9ad;font-size:.72rem;padding:4px 7px;border-radius:8px;margin:0}
+#guide-bar.done{border-color:#7df29c;background:linear-gradient(135deg,#1f6b3a,#2f9a55);color:#f0fff4}
+#guide-bar.done .gd-step{background:#d8ffe2;color:#0b3a1d}
+#label-layer text{fill:#fff!important;stroke:none!important;stroke-width:0!important;paint-order:normal}
+#label-layer tspan{fill:#ffe38a!important;font-weight:700}
+#label-layer .lbl{pointer-events:auto;cursor:pointer}
+.auto-guide{font-size:.8rem;color:#ffe08a;background:rgba(20,35,43,.85);border:1px dashed rgba(255,209,102,.6);border-radius:8px;padding:6px 9px;margin:6px 0 0;text-align:center;line-height:1.4}
+.auto-bar.prominent{background:rgba(255,209,102,.08);border:1px solid rgba(255,209,102,.45);border-radius:12px;padding:8px 6px;margin-top:8px}
+.auto-btn{min-height:44px}
+.speed-btn{min-height:40px;padding:7px 13px!important}
+.battle-tips{margin:6px 0;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);font-size:.82rem;color:#e8f1f4;line-height:1.5}
+.battle-tips b{color:#ffd97a}
+.battle-tips ul{margin:4px 0 0;padding-left:18px}
+.month-summary{margin:0 0 8px;padding:9px 11px;border-radius:10px;background:linear-gradient(135deg,#173645,#0f2530);border:1.5px solid #7fd4ff;color:#eaf7ff;font-size:.86rem;line-height:1.55}
+.month-summary h3{margin:0 0 4px;font-size:.95rem;color:#9ee4ff}
+.month-summary ul{margin:4px 0 0;padding-left:18px}
+.month-summary li{margin:1px 0}
 </style><link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#17262f">
 <meta name="mobile-web-app-capable" content="yes">
@@ -300,11 +323,12 @@ main{max-width:none!important;width:100%!important;padding:10px clamp(10px,2.5vw
   <button type="button" id="top-net-btn">⚔️ 네트워크 대전</button>
   <button type="button" id="shop-open" class="shop-btn">🛒 상점</button>
 </div>
+<div id="guide-bar" role="status" aria-live="polite"></div>
 <div class="inv-bar" id="inv-bar"></div>
 <div class="map-box"><svg id="map" viewBox="0 0 360 400"></svg></div>
 <div id="panel"></div>
 <div id="log"></div>
-<div class="footer-bar"><span class="version-tag">v2-18</span><button id="reset">처음부터</button></div>
+<div class="footer-bar"><span class="version-tag">v2-19</span><button id="reset">처음부터</button></div>
 <div id="shop-modal" role="dialog" aria-modal="true" aria-label="가바보삼국지 상점">
   <div class="shop-card">
     <div class="shop-head"><h2>🛒 군량·책략 상점</h2><button type="button" class="shop-close" id="shop-close">닫기</button></div>
@@ -414,7 +438,9 @@ const helpOff=()=>{try{return localStorage.getItem(HELP_KEY)==='1'}catch(e){retu
 function help(back){
   const off=helpOff();
   const t=btn(off?'☑ 다시 보지 않기':'☐ 다시 보지 않기',()=>{try{localStorage.setItem(HELP_KEY,off?'0':'1')}catch(e){} help(back)});
-  panel(HELP+'<div class="sub-muted" style="margin:4px 0 2px">‘다시 보지 않기’를 켜면 시나리오를 새로 고를 때 이 설명을 건너뜁니다. 언제든 ‘📖 게임 방법’ 버튼으로 다시 볼 수 있어요.</div>',btn('알겠습니다',back),t);
+  const quick=btn('▶ 다시 보지 않고 바로 시작',()=>{try{localStorage.setItem(HELP_KEY,'1')}catch(e){} back()});
+  quick.className='help-quick-btn';
+  panel(HELP+'<div class="sub-muted" style="margin:4px 0 2px">‘다시 보지 않기’를 켜거나 <b>다시 보지 않고 바로 시작</b>을 누르면 다음부터 이 설명 없이 바로 시작합니다. 언제든 ‘📖 게임 방법’ 버튼으로 다시 볼 수 있어요.</div>',btn('알겠습니다',back),t,quick);
 }
 let G,own,me,turn,sel,target,pickd,fight,logs,queue;
 const FIELD_CAPTURE_RATE=0.20; // 전장 전투에서 병력 0이 된 장수별 독립 포로 확률
@@ -436,7 +462,7 @@ function clip(i){let P=LAND;const a=C[i];C.forEach(b=>{if(b==a)return;const f=p=
 C.forEach((a,i)=>{const P=clip(i);C.forEach((b,j)=>{if(i==j)return;const on=P.filter(p=>Math.abs((p[0]-(a.x+b.x)/2)*(b.x-a.x)+(p[1]-(a.y+b.y)/2)*(b.y-a.y))<.01);if(on.some(p=>on.some(q=>Math.hypot(p[0]-q[0],p[1]-q[1])>5))){if(!near[i].includes(j))near[i].push(j);if(!near[j].includes(i))near[j].push(i)}})});
 const shape=C.map((c,i)=>clip(i).flatMap((p,k,P)=>{const q=P[(k+1)%P.length],flip=p[0]>q[0],[u,v]=flip?[q,p]:[p,q],m=[.25,.5,.75].map(t=>{const d=rnd(u[0]+v[1]*t,u[1]+v[0]+t)*3.5;return[u[0]+(v[0]-u[0])*t+d,u[1]+(v[1]-u[1])*t-d]});return[p,...(flip?m.reverse():m)]}).join(' '));
 function start(){
-  stopAuto();autoResumeAfterPrisoner=false;prisonerQueue=[];prisonerShowing=false;afterPrisoners=null;closePrisonerModal();me=fight=sel=scene=null;queue=[];found=[];asking=false;hired=new Set();F={'-':['공백','#b9b39a']};G=[];own=C.map(()=>'-');turn=1;logs=[];$('log').innerHTML='';draw();
+  stopAuto();autoResumeAfterPrisoner=false;prisonerQueue=[];prisonerShowing=false;afterPrisoners=null;closePrisonerModal();me=fight=sel=scene=null;queue=[];found=[];asking=false;hired=new Set();F={'-':['공백','#b9b39a']};G=[];own=C.map(()=>'-');turn=1;logs=[];$('log').innerHTML='';guideStep='';renderGuide();draw();
   const gWrap=document.createElement('div');gWrap.className='scene-grid';
   SC.forEach((x,i)=>gWrap.append(btn(`${i+1}. ${x[0]} (${x[1]}년)`,()=>load(i))));
   const fWrap=document.createElement('div');fWrap.className='scene-foot';fWrap.append(btn('📖 게임 방법',()=>help(start)));
@@ -456,6 +482,49 @@ function load(k){
   scene[2].split(';').forEach(t=>{const[f,cs,gs]=t.split('='),ids=cs.split(',').map(n=>n-1);F[f]=[f,COL[f]];ids.forEach(i=>own[i]=f);const tb=Math.min(6,Math.max(0,ids.length-1));gs.split(',').forEach((n,j)=>{const m=M[n],base=Math.max(2,Math.round(m/12)),startT=base+tb;G.push({n,m,c:ids[j%ids.length],f,t:startT,max:base,lord:j===0})});if(ids.length>1){const rc=safeRearCity(f,null);const ld=G.find(g=>g.f===f&&g.lord);if(ld&&rc!==null)ld.c=rc;}});
   draw();
   panel(`<b>${scene[0]}</b>: 세력을 고르세요<br>`,...Object.keys(F).slice(1).map(f=>{const m=C.filter((c,i)=>own[i]==f);return btn(m.length>1?`${f} (${m[0].n} 등 ${m.length}곳)`:`${f} (${m[0].n})`,()=>{me=f;draw();if(helpOff())idle();else help(idle)})}),btn('뒤로',start));
+}
+// === v2-19: 지도 지명 라벨(어두운 반투명 배경 + 흰 글자) 겹침 완화 자동 배치 ===
+const LBL_CFG={x0:1,y0:1,x1:359,y1:399,cy:-22,ch:21,nameF:9.0,troopF:7.4,h:11.5,pad:2.5,markW:8.5,
+  cands:[[0,8],[0,18],[0,28],[0,-25],[0,-34],[0,38],[0,-44],[22,2],[-22,2],[24,12],[-24,12],[24,-11],[-24,-11],[24,22],[-24,22],[24,-22],[-24,-22],[34,0],[-34,0],[34,14],[-34,14],[34,-14],[-34,-14],[34,28],[-34,28],[34,-28],[-34,-28],[0,48],[0,-54],[44,0],[-44,0],[44,20],[-44,20],[44,-20],[-44,-20],[0,58],[0,-64],[56,0],[-56,0],[56,30],[-56,30],[56,-30],[-56,-30],[18,46],[-18,46],[44,40],[-44,40]]};
+function layoutLabels(){
+  const c=LBL_CFG,out=new Array(C.length),placed=[];
+  const castles=C.map(cc=>[cc.x-9,cc.y+c.cy,18,c.ch]);
+  const ov=(a,b)=>!(a[0]+a[2]<=b[0]||b[0]+b[2]<=a[0]||a[1]+a[3]<=b[1]||b[1]+b[3]<=a[1]);
+  const ao=(a,b)=>{const ox=Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0]),oy=Math.min(a[1]+a[3],b[1]+b[3])-Math.max(a[1],b[1]);return Math.max(0,ox)*Math.max(0,oy);};
+  for(let i=C.length-1;i>=0;i--){
+    const {n,x,y}=C[i],t=sum(at(i));
+    const isMe=me&&own[i]===me,isCap=own[i]!=='-'&&G.some(g=>g.f===own[i]&&g.lord&&g.c===i);
+    const mk=(isCap?1:0)+(isMe?1:0);
+    const w=n.length*c.nameF+mk*c.markW+(t?3+(String(t).length+1)*c.troopF:0)+c.pad*2,hh=c.h;
+    let best=null,bestPen=null;
+    for(const [dx,dy] of c.cands){
+      const bx=x+dx-w/2,by=y+dy-hh/2;
+      if(bx<c.x0||by<c.y0||bx+w>c.x1||by+hh>c.y1)continue;
+      const r=[bx,by,w,hh];let pen=0;
+      for(const p of placed)if(ov(r,p))pen+=ao(r,p)+100;
+      for(let k=0;k<castles.length;k++){if(k===i)continue;if(ov(r,castles[k]))pen+=ao(r,castles[k])+50;}
+      if(pen===0){best=r;bestPen=0;break;}
+      if(bestPen===null||pen<bestPen){best=r;bestPen=pen;}
+    }
+    out[i]=best?{x:best[0],y:best[1],w:best[2],h:best[3]}:{x:x-w/2,y:y+8-hh/2,w:w,h:hh};
+    placed.push([out[i].x,out[i].y,out[i].w,out[i].h]);
+  }
+  return out;
+}
+function labelLayerSvg(){
+  const labels=layoutLabels();
+  let s='<g id="label-layer">';
+  C.forEach(({n},i)=>{
+    const L=labels[i];if(!L)return;
+    const isMe=me&&own[i]===me,isSel=i===sel;
+    const isCap=own[i]!=='-'&&G.some(g=>g.f===own[i]&&g.lord&&g.c===i);
+    const t=sum(at(i));
+    const fill=isSel?'rgba(70,52,8,.94)':(isMe?'rgba(10,44,24,.88)':'rgba(8,16,24,.82)');
+    const stroke=isSel?'#ffd23f':(isMe?'#ffe14d':(isCap?'#ffd98a':'rgba(255,255,255,.42)'));
+    s+=`<g class="lbl" data-i="${i}" role="button" tabindex="0" aria-label="${n}"><rect x="${L.x.toFixed(1)}" y="${L.y.toFixed(1)}" width="${L.w.toFixed(1)}" height="${L.h}" rx="3.4" fill="${fill}" stroke="${stroke}" stroke-width="${isSel?1.4:(isMe||isCap?1:0.7)}"/>`+
+      `<text x="${(L.x+L.w/2).toFixed(1)}" y="${(L.y+L.h/2+3.1).toFixed(1)}" style="font-size:${isSel?'9.6px':'9px'}">${isCap?'👑':''}${isMe?'★':''}${n}${t?`<tspan> ${t}만</tspan>`:''}</text></g>`;
+  });
+  return s+'</g>';
 }
 function draw(){
   let h=`<defs>
@@ -489,12 +558,11 @@ function draw(){
       +`<path d="M${x-6.2} ${cy-2.2}Q${x} ${cy-6.4} ${x+6.2} ${cy-2.2}Z" fill="${col}" stroke="#1f1810" stroke-width=".65"/>`
       +`<line x1="${x}" y1="${cy-4.6}" x2="${x}" y2="${cy-8.8}" stroke="#3a2a18" stroke-width=".9"/>`
       +`<polygon points="${x},${cy-8.8} ${x+5.2},${cy-7.2} ${x},${cy-5.8}" fill="${isCap||isMe?'#ffd23f':col}" stroke="#1f1810" stroke-width=".4"/>`
-      +`<text x="${x}" y="${y+1}" style="font-size:${isSel?'9.5px':'8.2px'}">${isCap?'👑':''}${isMe?'★':''}${n}</text>`
-      +(t?`<text x="${x}" y="${y+10.5}" style="fill:#ffe9a0!important;font-size:7.6px">${t}만</text>`:'')
       +`</g>`;
   });
-  $('map').innerHTML=h+'</g>';
-  $('map').querySelectorAll('g.c, g.city-castle').forEach(g=>{g.onclick=()=>tap(+g.dataset.i);g.onkeydown=e=>{if(e.key=='Enter')tap(+g.dataset.i)}});
+  h+='</g>'+labelLayerSvg();
+  $('map').innerHTML=h;
+  $('map').querySelectorAll('g.c, g.city-castle, #label-layer .lbl').forEach(g=>{g.onclick=(ev)=>{if(ev)ev.stopPropagation();tap(+g.dataset.i)};g.onkeydown=e=>{if(e.key=='Enter')tap(+g.dataset.i)}});
   $('status').textContent=scene?`${scene[0]}, ${scene[1]+((turn-1)/12|0)}년 ${(turn-1)%12+1}월`+(me?`, ${me}의 땅 ${own.filter(o=>o==me).length}곳`:''):'';
 }
 function info(i){
@@ -508,16 +576,37 @@ function idle(){
   sel=fight=null;draw();
   panel(`<div class="info-line"><b>★ 내 땅:</b> ${C.filter((c,i)=>own[i]==me).map(c=>c.n).join(', ')}</div><div class="sub-muted">내 땅을 눌러 출진하거나 이동하세요.</div>`,btn('게임 방법',()=>help(idle)),btn('이번 달 쉬기',enemy));
   saveGame();
+  if(!guideDone&&!guideOff)setGuide('tap');
 }
 function tap(i){
-  if(!me||fight||asking||queue?.length)return;
+  if(!me)return;
+  if(fight){toast('전투 중에는 지도에서 다른 성을 고를 수 없어요. 아래 전투 화면에서 진행하세요.',2400);return;}
+  if(asking||queue?.length){toast('적이 움직이는 중입니다… 잠시만 기다려 주세요',2200);return;}
   if(sel!==null&&adj(sel).includes(i)){target=i;pickd=new Set();return choose()}
-  sel=own[i]==me?i:null;draw();
+  const mine=own[i]===me;
+  if(sel!==null&&!adj(sel).includes(i)){
+    const fromName=C[sel].n,toName=C[i].n;
+    if(!mine){
+      const owner=own[i]==='-'?'빈 땅':((F[own[i]]&&F[own[i]][0])||own[i]);
+      toast(`⚠️ ${josaEun(toName)} ${fromName}와 인접하지 않아 지금은 공격할 수 없어요. (${owner}) 밝게 표시된 이웃 지역 중에서 고르세요.`,4000);
+      draw();
+      panel(`<div class="warn-line" id="move-reason">⚠️ ${josaEun(toName)} ${fromName}와 인접하지 않아 공격할 수 없어요. (${toName}: ${owner})<br>밝게 표시된 ${fromName}의 이웃 지역 중에서 고르세요: ${adj(sel).map(k=>C[k].n).join(', ')}</div>`,btn('취소',idle));
+      setGuide('target');
+      return;
+    }
+    toast(`ℹ️ ${josaEun(toName)} ${fromName}와 인접하지 않아 바로 이동할 수 없어요. ${josaEul(toName)} 선택했습니다 — 밝게 표시된 이웃 성으로 이동하세요.`,4200);
+  }else if(!mine&&sel===null){
+    const owner=own[i]==='-'?'빈 땅이에요(점령 가능)':`${((F[own[i]]&&F[own[i]][0])||own[i])}의 땅이에요`;
+    toast(`ℹ️ ${josaEun(C[i].n)} ${owner}. 먼저 내 성(★)을 누른 뒤 이웃 지역을 고르세요.`,3600);
+  }
+  sel=mine?i:null;draw();
   panel(`${info(i)}${g_list(i)}<br>${sel!==null?'밝게 표시된 지역 중 목표를 누르세요.<br>':''}`,btn('취소',idle));
+  if(sel!==null&&!guideDone&&!guideOff)setGuide('target');
 }
 const g_list=i=>at(i).map(tag).join(', ')||'장수 없음';
 function choose(){
-  const mine=own[target]==me,list=mine?at(sel):ready(sel);
+  setGuide('pick');
+  const mine=own[target]===me,list=mine?at(sel):ready(sel);
   const bs=list.map(g=>btn((pickd.has(g)?'✔ ':'')+tag(g),()=>{pickd.has(g)?pickd.delete(g):pickd.add(g);choose()}));
   const allPicked=list.length>0&&list.every(g=>pickd.has(g));
   const lordLeaving=!mine&&list.some(g=>g.lord&&pickd.has(g));
@@ -530,12 +619,14 @@ function battle(A,from,c,attacking){
   A.sort((a,b)=>b.m-a.m);autoResumeAfterPrisoner=false;
   const D=ready(c);
   fight={A,D,from,c,attacking,atkF:A[0]?.f,defF:D[0]?.f,oldOwner:own[c],wall:3,duel:null,used:false,duelUsed:false,aiNextHand:null,revived:false,capLostFactions:new Set(),initCapOwner:(own[c]!=='-'&&G.some(g=>g.f===own[c]&&g.lord&&g.c===c))?own[c]:null,snapA:A.map(g=>({g,t:g.t})),snapD:D.map(g=>({g,t:g.t}))};
-  if(!fight.D.length)return finish();
+  if(!fight.D.length){fight.emptyTarget=true;return finish();}
   const mine=attacking?A:fight.D;
   const rInfo=retreatOptions(c,me);
   draw();
   const rNote=rInfo.ok?`<div class="sub-muted" style="margin:2px 0 4px">🏳️ 퇴각 가능 — ${josaRo((attacking?C[from].n:C[rInfo.dest].n)+( !attacking&&rInfo.empty?'(빈 땅 점령)':''))} 이동</div>`:`<div class="warn-line" id="retreat-block">${RETREAT_BLOCK_MSG} — 퇴각할 수 없습니다.</div>`;
-  panel(`<b>일기토!</b> 나설 장수를 고르세요.<div class="sub-muted" style="margin:4px 0 6px">일기토를 하지 않으면 아군 전체 장수의 병력이 1만씩 감소합니다.</div>${rNote}`,...mine.map(g=>btn(`${g.n} 무${g.m}`,()=>{
+  setGuide('duel');
+  const preTips=`<div class="battle-tips"><b>⚔️ 초보자 전투 안내</b><ul><li>출진한 장수 <b>전원</b>이 일기토 → 병력전 순서로 차례로 싸웁니다.</li><li>일기토를 하지 않으면 아군 전체 장수 병력이 1만씩 줄어요.</li><li>🏳️ 퇴각하면 이번 달 행동이 끝나고 <b>바로 적의 차례</b>가 진행됩니다.</li><li>⛓️ 병력이 0이 된 장수는 20% 확률로 <b>포로</b> — 등용·석방·처형 중 고를 수 있어요.</li><li>🤖 전투 중 <b>자동 전투(2×·4×·⚡즉시)</b>로 빠르게 끝낼 수 있어요.</li></ul></div>`;
+  panel(`<b>일기토!</b> 나설 장수를 고르세요.${preTips}${rNote}`,...mine.map(g=>btn(`${g.n} 무${g.m}`,()=>{
     const a=attacking?g:A[0],d=attacking?fight.D[0]:g;
     fight.duel={a,d,ha:a.m,hd:d.m,maxHa:a.m,maxHd:d.m};fight.lastFx=null;fight.duelEnd=null;show(`상대는 ${(attacking?d:a).n}. 손을 내세요.`);
   })),btn('일기토 안 함 (전체 병력 -1만)',()=>{
@@ -622,12 +713,31 @@ function retreatOptions(city,f){
 const RETREAT_BLOCK_MSG='주변에 퇴각할 아군/빈 땅 없음';
 function josaRo(name){const ch=name.charCodeAt(name.length-1);const has=(ch>=0xAC00&&ch<=0xD7A3)&&((ch-0xAC00)%28!==0);const rieul=has&&((ch-0xAC00)%28===8);return name+((!has||rieul)?'로':'으로');}
 function josaEul(name){const ch=name.charCodeAt(name.length-1);const has=(ch>=0xAC00&&ch<=0xD7A3)&&((ch-0xAC00)%28!==0);return name+(has?'을':'를');}
+function josaEun(name){const ch=name.charCodeAt(name.length-1);const has=(ch>=0xAC00&&ch<=0xD7A3)&&((ch-0xAC00)%28!==0);return name+(has?'은':'는');}
 function toast(msg,ms=3600){
   let el=document.getElementById('toast');
   if(!el){el=document.createElement('div');el.id='toast';el.setAttribute('role','status');document.body.appendChild(el);}
   el.textContent=msg;el.classList.add('show');
   clearTimeout(window._toastTimer);
   window._toastTimer=setTimeout(()=>el.classList.remove('show'),ms);
+}
+// === 한 줄 초보자 안내 (단계별) ===
+const GUIDE_DONE_KEY='gababo_samgukji_guide_done_v1',GUIDE_OFF_KEY='gababo_samgukji_guide_off_v1';
+let guideDone=(()=>{try{return localStorage.getItem(GUIDE_DONE_KEY)==='1'}catch(e){return false}})();
+let guideOff=(()=>{try{return localStorage.getItem(GUIDE_OFF_KEY)==='1'}catch(e){return false}})();
+let guideStep='';
+const GUIDE_STEPS=['tap','target','pick','attack','duel','rps','army'];
+const GUIDE_TEXT={tap:'내 성(★)을 눌러 출진을 준비하세요',target:'밝게 빛나는 이웃 지역을 누르세요',pick:'출진할 장수를 고르고 [출진]을 누르세요',attack:'[⚔️ 맞서 싸우기]를 눌러 전투를 시작하세요',duel:'일기토! 나설 장수를 고르세요 (또는 [일기토 안 함])',rps:'✌️✊✋ 중 하나를 내거나 🤖 자동 전투를 켜세요',army:'병력전! 🤖 자동 전투 + 4×/⚡즉시로 빠르게 끝내요'};
+function setGuide(step){if(guideDone||guideOff)return;guideStep=step;renderGuide();}
+function finishGuide(){if(guideDone||guideOff)return;guideDone=true;guideStep='done';try{localStorage.setItem(GUIDE_DONE_KEY,'1')}catch(e){}renderGuide();setTimeout(()=>{if(guideStep==='done'){guideStep='';renderGuide();}},4500);}
+function renderGuide(){
+  const el=$('guide-bar');if(!el)return;
+  if(guideOff||!guideStep){el.className='';el.innerHTML='';return;}
+  if(guideStep==='done'){el.className='show done';el.innerHTML='<span class="gd-step">완료</span><span class="gd-text">🎉 첫 전투 완료! 이제 자유롭게 천하통일을 노려보세요.</span>';return;}
+  const idx=GUIDE_STEPS.indexOf(guideStep);if(idx<0){el.className='';el.innerHTML='';return;}
+  el.className='show';
+  el.innerHTML=`<span class="gd-step">${idx+1}/${GUIDE_STEPS.length}</span><span class="gd-text">${GUIDE_TEXT[guideStep]}</span><button type="button" class="gd-close" id="guide-off">안내 끄기</button>`;
+  const off=$('guide-off');if(off)off.onclick=()=>{guideOff=true;try{localStorage.setItem(GUIDE_OFF_KEY,'1')}catch(e){}renderGuide();};
 }
 function ensureLords(){
   Object.keys(F).filter(f=>f!=='-').forEach(f=>{
@@ -783,6 +893,7 @@ function doBattleRetreat(){
   if(retreatFromCity(c,fight.atkF,fight.A)){fight=null;sel=null;draw();ensureLords();next();}
 }
 function offerAttack(A,from,c){
+  setGuide('attack');
   const info=retreatOptions(c,me);
   const html=`<div class="info-line"><b>${C[from].n} → ${C[c].n}</b> · 장수 ${A.length}명 (${sum(A)}만)</div>`+
     `<div class="sub-muted" style="margin-bottom:4px">수비: ${at(c).map(tag).join(', ')||'없음'}</div>`+
@@ -951,6 +1062,7 @@ function show(msg){
     if(autoBattle&&battleSpeed!=='i'){if(autoTimer)clearTimeout(autoTimer);autoTimer=setTimeout(()=>{if(autoBattle&&fight&&fight.duelEnd)goBtn.click();},Math.max(200,speedMs()));}
     return;
   }
+  if(!guideDone&&!guideOff)setGuide(fight.duel?'rps':'army');
   const a=u?u.a:A[0],d=u?u.d:D[0];
   const me_=attacking?a:d,foe=attacking?d:a,hands=['✌️','✊','✋'];
   if(!me_||!foe){stopAuto();return finish();}
@@ -1013,8 +1125,8 @@ function show(msg){
       else{openShop();}
     })
   ]):[];
-  const autoBar=document.createElement('div');autoBar.className='auto-bar';
-  const autoBtn=btn(autoBattle?'✋ 수동 전투로 전환':`🤖 자동 전투 (${speedLabel()})`,()=>{
+  const autoBar=document.createElement('div');autoBar.className='auto-bar'+(autoBattle?'':' prominent');
+  const autoBtn=btn(autoBattle?'✋ 수동 전투로 전환':`🤖 자동 전투 켜기 (${speedLabel()})`,()=>{
     autoBattle=!autoBattle;
     if(autoBattle){scheduleAuto();}else{stopAuto();}
     show(msg);
@@ -1088,7 +1200,8 @@ function show(msg){
   const hintHtml=fight.aiNextHand!==null?`<div class="hint-banner">🔮 천리안 예언: 상대의 다음 수는 <b>${hands[fight.aiNextHand]} ${["가위","바위","보"][fight.aiNextHand]}</b>입니다!</div>`:'';
   const rInfo=retreatOptions(c,me);
   const retreatHtml=rInfo.ok?`<div class="sub-muted retreat-note">🏳️ 퇴각 가능 — ${josaRo((attacking?C[from].n:C[rInfo.dest].n)+(!attacking&&rInfo.empty?'(빈 땅 점령)':''))} 이동</div>`:`<div class="retreat-note">${RETREAT_BLOCK_MSG}</div>`;
-  panel(`${head}${armyImg}${hintHtml}<div class="duel-arena">${card(me_,false,allyState,allyDmg)}<div class="vs-col">VS</div>${card(foe,true,foeState,foeDmg)}</div>${clash}${retreatHtml}`,box,...skillBtns,autoBar,monBar,...plans,
+  const autoGuideHtml=autoBattle?'':'<div class="auto-guide">💡 전투가 길어지면 <b>🤖 자동 전투</b>를 켜세요 — 속도를 <b>2× · 4× · ⚡즉시</b>로 올리면 몇 초 만에 끝납니다.</div>';
+  panel(`${head}${armyImg}${hintHtml}<div class="duel-arena">${card(me_,false,allyState,allyDmg)}<div class="vs-col">VS</div>${card(foe,true,foeState,foeDmg)}</div>${clash}${retreatHtml}${autoGuideHtml}`,autoBar,box,...skillBtns,monBar,...plans,
     btn('🏳️ 퇴각',doBattleRetreat,!rInfo.ok));
   if(autoBattle){
     const pEl=$('panel');
@@ -1128,6 +1241,7 @@ function showBigResult(isWin, sub){
 }
 
 function finish(){
+  if(!fight.emptyTarget)finishGuide();
   const{A,D,c,attacking}=fight;
   const old=fight.oldOwner!==undefined?fight.oldOwner:own[c];
   const atkWin=!!(A.length&&!D.length);
