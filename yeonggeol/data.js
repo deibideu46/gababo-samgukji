@@ -1,13 +1,13 @@
 /* ============================================================
    가바보영걸삼국 — 데이터 (v2.2)
-   시나리오 7종 · 도시 4단계 42성 · 병종 11계열×3단계=33종 · 장수 300명 (v4.3)
+   시나리오 7종 · 도시 4단계 42성 · 병종 11계열×3단계=33종 · 장수 300명 (v4.4)
    병종별 고유 승급재료(2차/3차) · 레벨별 책략 해금·3단계 진화 · 재설계 상성
    양측 본진(HQ) · (v2.4: 30종 육각 전장은 maps-data.js · 아래 16×11 맵은 호환용 구 데이터) · 계절
    ============================================================ */
 (function (root) {
   'use strict';
   const YG = root.YG = root.YG || {};
-  YG.VERSION = 'v4.3';
+  YG.VERSION = 'v4.4';
   YG.GAME_TITLE = '가바보영걸삼국';
   YG.START = { year: 194, month: 1, gold: 1200 };
   YG.MAX_TURNS = 60;
@@ -949,8 +949,8 @@
     dongzhuo: ['luoyang', 'changan', 'tianshui'],
     yuanshu: ['wancheng', 'shouchun', 'hefei', 'lujiang'],
     liubei: ['xuzhou', 'xiaopei', 'xiabi'],
-    sunquan: ['jianye', 'wujun', 'kuaiji'],
-    liubiao: ['xiangyang', 'xinye', 'jiangxia', 'jiangling', 'shishang', 'yuzhang', 'changsha', 'wuling', 'lingling', 'guiyang'],
+    sunquan: ['jianye', 'wujun', 'kuaiji', 'changsha', 'wuling', 'lingling', 'guiyang'],
+    liubiao: ['xiangyang', 'xinye', 'jiangxia', 'jiangling', 'shishang', 'yuzhang'],
     mateng: ['xiliang', 'anding'],
     zhanglu: ['hanzhong'],
     liuzhang: ['chengdu', 'yongan', 'jiangzhou', 'jianning'],
@@ -963,8 +963,8 @@
     dongzhuo: ['luoyang', 'changan', 'tianshui'],
     yuanshu: ['wancheng', 'shouchun', 'hefei', 'lujiang'],
     liubei: ['xuzhou', 'xiaopei', 'xiabi'],
-    sunquan: ['jianye', 'wujun', 'kuaiji'],
-    liubiao: ['xiangyang', 'xinye', 'jiangxia', 'jiangling', 'shishang', 'yuzhang', 'changsha', 'wuling', 'lingling', 'guiyang'],
+    sunquan: ['jianye', 'wujun', 'kuaiji', 'changsha', 'wuling', 'lingling', 'guiyang'],
+    liubiao: ['xiangyang', 'xinye', 'jiangxia', 'jiangling', 'shishang', 'yuzhang'],
     mateng: ['xiliang', 'anding'],
     zhanglu: ['hanzhong'],
     liuzhang: ['chengdu', 'yongan', 'jiangzhou', 'jianning'],
@@ -1072,7 +1072,7 @@
       dev: { xuchang: 30, jinliu: 26, luoyang: 22, xuzhou: 18, up: 30, nanpi: 22 },
       moves: { zhangliao: 'caocao', zhanghe: 'caocao', gaolan: 'caocao' },
       absent: DEAD_GONG.concat(DEAD_DONG, ['lvbu', 'dianwei', 'simayi', 'caopi', 'caozhen', 'wanglang'], ['luxun', 'guoyong', 'buzhi', 'dingfeng', 'quancong', 'zhuran', 'zhuheng', 'zhugejin', 'panzhang0'], LATE_SHU).filter(function (x) { return !!YG.OFF[x]; }),
-      assign: { caocao: { xuchang: ['caocao', 'xiahoudun', 'xuzhu', 'guojia', 'xunyu', 'jiaxu', 'zhangliao', 'zhanghe', 'gaolan'] } }
+      assign: {}
     },
     {
       id: '208', year: 208, month: 10, name: '적벽대전', sub: '208년 10월 가을 · 장강의 불바람',
@@ -1215,6 +1215,112 @@
   YG.V43_ADDED = Object.keys(V43_PRESENT).concat(['zuoci', 'zhangjue', 'zhangbao2', 'zhangliang', 'mengyou', 'mulu', 'wutugu', 'jinhuansanjie']);
   YG.V43_PRESENT = V43_PRESENT;
   YG.V43_MOVES = V43_MOVES;
+
+
+
+
+
+
+
+
+  // ------------------------------------------------------------
+  //  v4.4 — 역사 고증: 시나리오별 군주(leaderId) · 생몰년/활약 연대표 · 세력별 장수 배치
+  //   LIFE[id] = [출생년, 사망년, 사망월(0=연말), 출사·활약 시작년(0=없음), 'P'=왕족(나이 제한 예외)]
+  //   · 시나리오 연월(Y, M) 기준 — 출생+15년 > Y 이면 미성년으로 제외, 사망년 < Y 또는 (Y=사망년 && M>=사망월)이면 제외.
+  //   · 시나리오별 역사 군주(SCENARIO_LORDS): 오(손견→손책→손권), 동탁군(동탁→이각), 위(220년 3월 조비), 유장군(유언) 등.
+  // ------------------------------------------------------------
+  const V44_LIFE = {liubei:[161,223], guanyu:[160,220,1,0], zhangfei:[165,221], zhaoyun:[168,229], caocao:[155,220,3,0], xiahoudun:[157,220,4,0], xuzhu:[170,226], guojia:[170,207], xiahouyuan:[160,219], yuejin:[160,218], lidian:[174,215], yuanshao:[154,202], yanliang:[160,200,4,0], wenchou:[160,200,4,0], shenpei:[160,204], tianfeng:[160,200], zhanghe:[167,231], gaolan:[170,230], guotu:[160,205], gongsunzan:[150,199,3,0], yangang:[155,191], gongsunyue:[160,191], guanjing:[160,199], gongsunfan:[160,199], xianyufu:[165,230], dongzhuo:[139,192,5,0], lvbu:[161,199,2,0], huaxiong:[160,191], houjin:[160,192], lijue:[160,198], guosi:[160,197], zhangliao:[169,222], chengong:[160,198], gaoshun:[160,198], liubiao:[142,208,8,0], caimao:[160,220], huangzu:[150,208,4,0], kuailiang:[160,210], kuaiyue:[160,214], wenpin:[165,226], hanxian:[160,215], sunquan:[182,252], zhouyu:[175,210], taishici:[166,206], huanggai:[145,215], lvmeng:[178,220,1,0], chengpu:[140,215], lingtong:[189,217], xusheng:[177,227], liuzhang:[162,219], zhangren:[160,214], yanan:[150,220], lengbao:[160,214], liyan:[160,234], zhanglu:[150,216], yangren:[170,215], yanpu:[160,240], zhangwei:[170,215], luxun:[183,245], handang:[145,226], zhoutai:[150,223], panzhang:[160,234], zhangzhao:[156,236], zhanghong:[152,212], guoyong:[168,243], zhugejin:[174,241], buzhi:[165,247], dingfeng:[190,271], quancong:[198,249], zhuran:[182,249], zhuheng:[177,238], madai:[175,230], wangping:[180,248], zhangbao:[190,230], guanxing:[190,225], fazheng:[176,220], masu:[190,228], feiyi:[195,253], zhangwan:[187,246], dongyun:[192,246], jianyong:[160,225], sunqian:[160,215], simayi:[179,251,12,208], xuhuang:[169,227], yujin:[159,221], caoren:[168,223], caohong:[169,232], caopi:[187,226], caozhen:[179,231], manchong:[170,242], xunyu:[163,212], xunyou:[157,214], jiaxu:[147,223], chengyu:[141,220], dengai:[197,264,12,220], dianwei:[160,197], mateng:[150,212], pangde:[170,219], yuanshu:[155,199,6,0], jiling:[155,200], zhangxun:[160,200], shixie:[137,226], weixu:[165,199], yangsong:[165,215], huatuo:[145,208], zhouchang:[170,220], liaohua:[170,264], guanhai:[160,195], yanbaihu:[150,196], wanglang:[150,228], simaju:[160,200], menghuo:[190,230], zhurong:[195,235], ganning:[175,220], zhangkai:[160,200], zhugeliang:[181,234], dongqian:[132,194], machao:[176,222], huangzhong:[148,220], xushu:[168,230], pangtong:[179,214,8,0], weiyan:[170,234], jiangwei:[202,264,12,228], majun:[180,240], mizhu:[160,221], zhangyun:[165,210], liuqi:[176,209], sufei:[165,215], wangwei:[165,210], caixun:[165,210], xingdaorong:[165,210], baolong:[165,210], liuxian:[165,210], yangfeng:[150,197], yuanyin:[165,200], leibo:[160,200], hanxian2:[150,197], hansui:[140,215], matie:[170,212], maxiu:[175,212], liangxing:[170,212], chengyin:[170,215], chengyi:[170,211], zhangheng:[165,215], mawan:[170,212], liuyan:[130,194], wanglu:[165,214], zhangsong:[170,212], yanghuai:[165,212], gaopei:[165,212], liru:[150,192], caiyong:[133,192], xurong:[155,192], dongmin:[155,192], zhangji:[155,196], fanchou:[160,195], danjing:[160,199], gongsunxu:[170,199], tiankai:[160,199], gongsunkang:[170,221], gongsunyeon:[190,238], gongsundu:[150,204], jiafan:[180,238], caoxing:[165,199], yangbo:[170,215], haozhao:[175,229], simashi:[208,255], simazhao:[211,265], zhonghui:[225,264], yanghu:[221,278], duyu:[222,285], guohuai:[180,255], chentai:[200,260], caozhang:[185,223], zhangxiu:[160,207], xiahoushang:[180,226], caochun:[170,210], caoang:[177,197], jiachong:[217,282], dongzhao:[156,236], liuye:[170,234], guanping:[178,219], guansuo:[185,230], maliang:[187,222], chendeng:[163,201], huangquan:[170,240], lihui:[170,231], zhangyi:[195,254], huojun:[178,217], xiangchong:[190,240], liaoli:[170,230], liufeng:[180,220,2,0], mengda:[170,228], zhugezhan:[227,263], dengzhi:[170,251], sunjian:[155,191], sunce:[175,200,5,0], lusu:[172,217], lukang:[226,274], zhugeke:[203,253], sunshao:[188,241], sunhuan:[198,223], zumao:[155,195], kanze:[170,243], zhuju:[194,250], chenwu:[177,215], heqi:[170,227], jiangqin:[165,221], lingcao:[150,203], jushou:[155,200], xinping:[160,204], yuanxi:[175,207], chunyuqiong:[160,200], fengji:[160,202], yuantan:[173,205], huangfusong:[140,195], zhujun:[140,195], luzhi:[139,192], wangyun:[137,192], kongrong:[153,208,9,0], panfeng:[160,191], liuyao:[156,197], zhangying:[160,200], caozhi:[192,232], caoxiu:[175,228], caorui:[205,239], xiahouba:[190,259], xinpi:[170,235], chenqun:[167,237], yangxiu:[175,219,8,0], wangshuang:[180,228], tianyu:[171,252], qianzhao:[175,231], wangling:[172,251], liushan:[207,271,12,0,'P'], yangyi:[175,235], chendao:[170,230], wuyi:[160,237], wuban:[170,230], zhangyi2:[195,264], huoyi:[195,270], lvkai:[190,225], qiaozhou:[201,270], luoxian:[218,270], machung:[185,249], lvfan:[160,228], panjun:[165,239], lvdai:[161,256], zhangwen:[193,228], xuezong:[165,243], shiyi_wu:[165,245], zhuyi:[180,257], sunyi:[184,204], sunyu:[177,215], sunjiao:[177,219], xuyou:[160,204], xunchen:[165,205], gaogan:[165,206], yuanshang:[177,207], lvkuang:[170,230], lvxiang:[170,230], lisu:[160,192], niufu:[155,192], houcheng:[165,199], songxian:[165,199], chenglian:[165,199], liucong:[175,220], wangcan:[177,217], yiji:[165,220], xianglang:[167,247], fuxun:[165,220], zhanghu:[165,210], chensheng:[165,210], denglong:[165,210], liugui:[170,214], dengxian:[170,214], wulan:[170,218], qiaorui:[160,197], chenlan:[160,199], yuejiu:[160,197], lifeng:[160,197], yanxiang:[160,200], shiyi:[150,230], shiwu:[150,230], shihui:[170,226], shier:[170,230], shiguang:[170,230], shiyou:[170,230], yanxing:[160,230], chenggongying:[165,230], gongsungong:[170,230], beiyan:[185,238], zuoci:[150,220], zhangjue:[150,184,10,0], zhangbao2:[160,184,10,0], zhangliang:[160,184,10,0], mengyou:[195,235], mulu:[190,230], wutugu:[190,230], jinhuansanjie:[195,230]};
+  const V44_LORDS = {
+    '184': { sunquan: 'sunjian', liuzhang: 'liuyan' },
+    '190': { sunquan: 'sunjian', liuzhang: 'liuyan' },
+    '194': { sunquan: 'sunce', dongzhuo: 'lijue' },
+    '200': { sunquan: 'sunce' },
+    '208': { liubiao: 'liucong' },
+    '214': {},
+    '220': { caocao: 'caopi' }
+  };
+  // 시나리오별 추가 등장(생몰상 가능하지만 기존 표에서 빠졌던 인물) / 추가 제외(세력 규모·역사 배치에 따른 조정)
+  const V44_PRESENT_ADD = {
+    '184': ['liuyan', 'lvfan', 'jiangqin', 'caoren'],
+    '190': ['lvfan', 'lingcao'],
+    '194': [],
+    '200': [],
+    '208': ['liuqi'],
+    '214': ['xunyou', 'gaolan'],
+    '220': ['xiahoudun', 'mengda', 'dengai', 'gaolan', 'lvkuang', 'lvxiang', 'jiangqin', 'ganning']
+  };
+  const V44_PRESENT_DROP = {
+    '184': ['zhaoyun', 'sunqian', 'chendeng', 'zhangxiu', 'xinping', 'chunyuqiong', 'guotu', 'yangang', 'gongsunyue', 'xianyufu', 'houjin', 'dongmin', 'zhangji', 'fanchou', 'lisu', 'niufu', 'hanxian', 'zhangyun', 'sufei', 'wangwei', 'caixun', 'xingdaorong', 'baolong', 'liuxian', 'yiji', 'xianglang', 'fuxun', 'zhanghu', 'chensheng', 'denglong', 'taishici', 'zhoutai', 'zhangzhao'],
+    '190': ['zhaoyun', 'sunqian', 'chendeng', 'zhangxiu', 'yuanxi', 'yuantan', 'xuyou', 'xinpi', 'gongsunxu', 'gongsundu', 'gongsungong', 'dongmin', 'fanchou', 'zhanghu', 'chensheng', 'taishici', 'zhoutai', 'zhangzhao', 'zhouyu', 'shier', 'shiguang', 'shiyou'],
+    '194': ['zhaoyun', 'zhangxiu', 'yuanxi', 'yuantan', 'lvkuang', 'lvxiang', 'gongsunxu', 'songxian', 'chenglian', 'sufei', 'wangwei', 'caixun', 'xingdaorong', 'baolong', 'liuxian', 'zhanghu', 'chensheng', 'lvmeng', 'xusheng', 'sunyu', 'sunjiao', 'kanze', 'maxiu', 'liangxing', 'chengyi', 'zhangheng', 'mawan', 'yangfeng', 'leibo', 'hanxian2', 'shier', 'shiguang', 'shiyou'],
+    '200': ['chendeng', 'gongsungong', 'sufei', 'wangwei', 'caixun', 'baolong', 'chensheng', 'denglong', 'zhanghu', 'sunyi', 'sunyu', 'sunjiao', 'zhanghong', 'heqi', 'lvdai', 'maxiu', 'liangxing', 'mawan', 'shier', 'shiguang', 'shiyou'],
+    '208': ['gongsungong', 'sunjiao', 'liugui', 'dengxian', 'maxiu', 'liangxing', 'mawan', 'shier', 'shiguang', 'shiyou', 'liaohua', 'huojun', 'xianglang'],
+    '214': ['zhangbao', 'guanxing', 'guansuo', 'wangping', 'feiyi', 'dongyun', 'zhangwan', 'zhangyi2', 'huoyi', 'xiangchong', 'yangyi', 'machung', 'liaoli', 'liushan', 'zhuju', 'zhuyi', 'yangbo', 'shier', 'shiguang', 'shiyou'],
+    '220': ['zhangbao', 'guanxing', 'guansuo', 'zhangyi2', 'huoyi', 'lvkai', 'dengzhi', 'yangyi', 'zhouchang', 'zhugeke', 'shiyou']
+  };
+  // 시나리오별 세력 이동 추가 (기존 V35/V43 moves 뒤에 적용)
+  const V44_MOVES = {
+    '190': { mizhu: 'liubei' },
+    '200': { gaolan: 'yuanshao' },
+    '214': { gaolan: 'caocao' },
+    '220': { gongsunkang: 'caocao', xianyufu: 'caocao', ganning: 'sunquan', gaolan: 'caocao', lvkuang: 'caocao', lvxiang: 'caocao' }
+  };
+  function v44Eligible(sc, id) {
+    const L = V44_LIFE[id]; if (!L) return true;
+    const born = L[0], died = L[1], diedM = L[2] || 12, first = L[3] || 0, flag = L[4];
+    if (flag !== 'P' && born && sc.year < born + 15) return false;   // 최소 출사 연령 15세
+    if (died) { if (sc.year > died) return false; if (sc.year === died && sc.month >= diedM) return false; }
+    if (first && sc.year < first) return false;
+    return true;
+  }
+  YG.SCENARIOS.forEach(function (sc) {
+    // ① 시나리오별 세력 이동 추가 (이동한 장수는 제외 목록에서 뺀다)
+    const mv44 = V44_MOVES[sc.id] || {};
+    Object.keys(mv44).forEach(function (id) { sc.moves[id] = mv44[id]; const ix = sc.absent.indexOf(id); if (ix >= 0) sc.absent.splice(ix, 1); });
+    // ② 기존 표(V35/V43 PRESENT) 보정
+    (V44_PRESENT_ADD[sc.id] || []).forEach(function (id) { const ix = sc.absent.indexOf(id); if (ix >= 0) sc.absent.splice(ix, 1); });
+    // ② 생몰년·활약 시기 위반 → 제외
+    YG.OFFICER_IDS.forEach(function (id) {
+      if (!v44Eligible(sc, id)) { if (sc.absent.indexOf(id) < 0) sc.absent.push(id); }
+    });
+    // ③ 시나리오별 세력 규모 조정 제외
+    (V44_PRESENT_DROP[sc.id] || []).forEach(function (id) { if (sc.absent.indexOf(id) < 0) sc.absent.push(id); });
+    // ④ 역사 군주 (그 세력에 실제로 남아 있을 때만 적용)
+    sc.lords = {};
+    const L = V44_LORDS[sc.id] || {};
+    Object.keys(L).forEach(function (fid) {
+      const lid = L[fid]; if (!lid) return;
+      if (sc.absent.indexOf(lid) >= 0) return;
+      const o = YG.OFF[lid]; if (!o) return;
+      const base = sc.moves && sc.moves[lid] ? sc.moves[lid] : o.faction;
+      if (o.type === 'faction' && base === fid) sc.lords[fid] = lid;
+    });
+  });
+  YG.V44_LIFE = V44_LIFE;
+  YG.V44_LORDS = V44_LORDS;
+  YG.V44_PRESENT_ADD = V44_PRESENT_ADD;
+  YG.V44_PRESENT_DROP = V44_PRESENT_DROP;
+  YG.V44_MOVES = V44_MOVES;
+  YG.V44_ELIGIBLE = v44Eligible;
+
+  // ------------------------------------------------------------
+  //  v4.4 — 재야(在野) 장수: 연고 성(WANDER_HOME) · 세력별 계열 취향(FACTION_TASTE)
+  //   · 활동 가능한 재야형 장수는 시나리오 시작 시 연고 성에 머물며, 그 마을 주점에서 만난다.
+  //   · 월이 지날 때 잔류 / 인접 성 이동 / 그 성 주인의 AI 등용 중 하나가 확률로 일어난다.
+  // ------------------------------------------------------------
+  YG.WANDER_HOME = {
+    zhugeliang: ['xiangyang', 'xinye'], xushu: ['xinye', 'xiangyang'], pangtong: ['xiangyang', 'jiangling'],
+    weiyan: ['xiangyang', 'wancheng'], huangzhong: ['changsha', 'jiangling'], jiangwei: ['tianshui', 'anding'],
+    huatuo: ['xuzhou', 'shouchun'], majun: ['luoyang', 'xuchang'], mizhu: ['xuzhou', 'xiaopei'],
+    dongqian: ['xuzhou'], huangfusong: ['luoyang'], zhujun: ['luoyang'], luzhi: ['luoyang', 'beihai'],
+    wangyun: ['changan', 'luoyang'], kongrong: ['beihai'], panfeng: ['up', 'jinyang'],
+    liuyao: ['shouchun', 'jianye'], zhangying: ['jianye', 'shouchun'], zuoci: ['lujiang', 'shouchun']
+  };
+  YG.FACTION_TASTE = {
+    liubei: [0, 1, 3, 6, 8, 10], caocao: [0, 2, 4, 7, 8, 10], sunquan: [1, 3, 5, 6, 10], yuanshao: [3, 4, 9],
+    gongsun: [3, 4, 6], dongzhuo: [4, 9, 0], lvbu: [4, 3, 9], liubiao: [1, 5, 8], liuzhang: [0, 1, 2],
+    zhanglu: [0, 9, 10], mateng: [3, 4, 6], yuanshu: [0, 3], jiaozhi: [1, 5, 10]
+  };
 
   // ------------------------------------------------------------
   //  v4.0 — 일기토 명대사 · 라이벌 전용 대사 · 무명/병종별 대사 풀

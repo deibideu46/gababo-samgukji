@@ -111,7 +111,20 @@
   Core.set = function (st) { S = st; };
   Core.scenario = function () { return S ? (YG.scenarioById[S.scenarioId] || YG.SCENARIOS[1]) : YG.SCENARIOS[1]; };
   Core.playerFaction = function () { return S ? S.playerFaction : 'liubei'; };
-  Core.factionName = function (fid) { return (YG.FACTIONS[fid] || YG.FACTIONS.free).name; };
+  // v4.4 — 세력 표시명은 그 시나리오의 실제 군주 이름을 따른다 (손견군 → 손책군 → 손권군 · 이각군 · 조비군 …)
+  Core.factionName = function (fid) {
+    const F = YG.FACTIONS[fid] || YG.FACTIONS.free;
+    if (fid && fid !== 'free') {
+      const lordId = (S && S.lords && S.lords[fid]) || (S && S.scenarioId && YG.scenarioById[S.scenarioId] ? Core.scenarioLord(YG.scenarioById[S.scenarioId], fid) : null);
+      if (lordId && OFF[lordId]) return OFF[lordId].name + '군';
+    }
+    return F.name;
+  };
+  Core.scenarioFactionName = function (sc, fid) {
+    const F = YG.FACTIONS[fid] || YG.FACTIONS.free;
+    if (fid && fid !== 'free' && sc) { const lordId = Core.scenarioLord(sc, fid); if (lordId && OFF[lordId]) return OFF[lordId].name + '군'; }
+    return F.name;
+  };
   // v3.6 — 전역 장수 목록(기본 장수 + 의뢰에서 태어난 무명 장수). 무명 장수는 YG.OFFICER_IDS를 건드리지 않고 S.genericIds로 관리한다.
   Core.allOfficerIds = function () {
     const g = (S && S.genericIds) ? S.genericIds : [];
@@ -158,6 +171,8 @@
   Core.scenarioLord = function (sc, fid) {
     const F = YG.FACTIONS[fid]; if (!F || !sc) return null;
     const inF = function (id) { return !!id && Core.scenarioFactionOf(sc, id) === fid; };
+    // v4.4 — 시나리오별 역사 군주 지정(손견·손책·이각·조비·유언 등)을 우선 적용
+    if (sc.lords && sc.lords[fid] && inF(sc.lords[fid])) return sc.lords[fid];
     if (inF(F.lord)) return F.lord;
     const pool = YG.OFFICER_IDS.filter(inF);
     pool.sort(function (a, b) { return (YG.OFF[b].lead + YG.OFF[b].war * 0.5) - (YG.OFF[a].lead + YG.OFF[a].war * 0.5); });
@@ -201,12 +216,12 @@
       // 2) 성마다 최소 1명 — 비어 있는 성부터 (큰 성·연결 많은 전선 우선)
       const order = fCastles.slice().sort(function (a, b) { return (countAt(a.id) - countAt(b.id)) || (YG.SIZES[b.size].rank - YG.SIZES[a.size].rank) || (b.adj.length - a.adj.length); });
       if (fCastles.length > 1) order.forEach(function (c) { if (pool.length && countAt(c.id) === 0) castleOf[pool.shift()] = c.id; });
-      // 3) 남은 장수 — 정원(garrison) 여유가 있는 성에 차례로 (수도·전선 우선)
+      // 3) 남은 장수 — v4.4: 한 성 몰빵 금지. 정원(garrison)을 넘겨도 가장 적게 주둔한 성으로 고르게 분산(대도시·수도에 약간 가중)
       while (pool.length) {
         let best = null;
         fCastles.forEach(function (c) {
-          const cnt = countAt(c.id), need = YG.SIZES[c.size].garrison, room = need - cnt;
-          const scv = (room > 0 ? -room * 10 : 1000 - need) + (c.id === cap.id ? -3 : 0) - c.adj.length * 0.5;
+          const cnt = countAt(c.id), need = YG.SIZES[c.size].garrison;
+          const scv = cnt * 10 - need * 2 + (c.id === cap.id ? -1 : 0) - c.adj.length * 0.3;
           if (!best || scv < best.sc) best = { id: c.id, sc: scv };
         });
         castleOf[pool.shift()] = best.id;
@@ -244,12 +259,25 @@
         else if (Core.castlesOf(f).length) status = 'faction';
         else status = 'free';
       }
+      // v4.4 — 이 시나리오에 없는 사람(미성년·미출생·사망·활약 전·시대 부적합·성 없는 세력 잔당)은 'absent'로 둔다 (재야 인재로도 등장하지 않음)
+      if (YG.V44_LORDS && YG.V44_LIFE && YG.V44_ELIGIBLE) {
+        if (!YG.V44_ELIGIBLE(sc, id) || (status === 'free' && o.type === 'faction')) status = 'absent';
+      }
       st.officers[id] = { id: id, lv: lv, exp: 0, line: o.line, tier: 1, equip: { weapon: null, armor: null, acc: null }, tools: [null, null, null], status: status, lord: lord, castle: castle, cityId: cityId, triedMonth: -1, capturedBy: null, intBonus: 0, jailMonths: 0, jailStart: -1 };
     });
     YG.OFFICER_IDS.forEach(function (id) {
       const rt = st.officers[id]; if (rt.status !== 'player') return;
       const g = Core.starterGear(OFF[id].line, sc.gearTier || 1);
       rt.equip.weapon = g.weapon; rt.equip.armor = g.armor;
+    });
+    // v4.4 — 재야(在野) 장수: 활동 가능한 재야형 장수는 연고 성(cityId)에 머문다 (그 마을 주점에서 만난다)
+    if (YG.WANDER_HOME) YG.OFFICER_IDS.forEach(function (id) {
+      const rt = st.officers[id];
+      if (rt.status === 'free' && OFF[id].type === 'wanderer') {
+        const h = YG.WANDER_HOME[id] || [];
+        const home = h.filter(function (c) { return !!YG.castleById[c]; })[0] || null;
+        if (home) { rt.cityId = home; rt.castle = home; }
+      }
     });
     Core.generateRequests();
     const sea = Core.seasonOf(sc.month);
@@ -546,8 +574,14 @@
   Core.capturedAllies = function () {
     return Core.allOfficerIds().filter(function (id) { return S.officers[id] && S.officers[id].status === 'captured'; }).map(function (id) { return S.officers[id]; });
   };
-  Core.wanderers = function () {
-    return Core.allOfficerIds().filter(function (id) { const o = OFF[id]; return S.officers[id] && S.officers[id].status === 'free' && (o.type === 'wanderer' || o.type === 'faction'); }).map(function (id) { return S.officers[id]; });
+  // v4.4 — cityId를 주면 그 성(마을 주점)에 머무는 재야만 (연고지별 재야 등장)
+  Core.wanderers = function (cityId) {
+    return Core.allOfficerIds().filter(function (id) {
+      const o = OFF[id], rt = S.officers[id];
+      if (!rt || rt.status !== 'free' || !(o.type === 'wanderer' || o.type === 'faction')) return false;
+      if (cityId) return (rt.cityId || rt.castle) === cityId;
+      return true;
+    }).map(function (id) { return S.officers[id]; });
   };
   Core.hireCost = function (id) { const o = OFF[id], rt = S.officers[id]; return o.hire || Math.round(300 + rt.lv * 130); };
   Core.tavernHireCost = function (id) {
@@ -648,7 +682,7 @@
       list.forEach(function (c) { if (pool.length && cnt[c.id] === 0) { const id = pool.shift(); st.officers[id].cityId = c.id; st.officers[id].castle = c.id; cnt[c.id]++; } });
       pool.forEach(function (id) {
         let best = null;
-        list.forEach(function (c) { const room = YG.SIZES[c.size].garrison - cnt[c.id]; const scv = (room > 0 ? -room * 10 : 1000 - YG.SIZES[c.size].garrison) + (c.id === list[0].id ? -3 : 0); if (!best || scv < best.sc) best = { id: c.id, sc: scv }; });
+        list.forEach(function (c) { const need = YG.SIZES[c.size].garrison; const scv = cnt[c.id] * 10 - need * 2 + (c.id === list[0].id ? -1 : 0) - c.adj.length * 0.3; if (!best || scv < best.sc) best = { id: c.id, sc: scv }; });
         st.officers[id].cityId = best.id; st.officers[id].castle = best.id; cnt[best.id]++;
       });
     });
@@ -944,6 +978,94 @@
     return { ok: true };
   };
 
+  // ---------- v4.4: 연고지 재야(在野) 장수 · 세력/군주 상성 등용 확률 · 월별 잔류/이동/AI 등용 ----------
+  Core.wanderHome = function (id) {
+    const h = (YG.WANDER_HOME && YG.WANDER_HOME[id]) || [];
+    for (let i = 0; i < h.length; i++) if (YG.castleById[h[i]]) return h[i];
+    return null;
+  };
+  // 세력(군주)과 장수의 상성 0~100 — 계열 취향 · 의리/야심 성향 · 군주 성향 · 거리(영향력)
+  Core.affinityFor = function (id, fid) {
+    const o = OFF[id]; if (!o || !fid || fid === 'free' || !YG.FACTIONS[fid]) return 50;
+    const lo = OFF[Core.lordOf(fid)] || {};
+    let sc = 50;
+    const taste = (YG.FACTION_TASTE && YG.FACTION_TASTE[fid]) || [];
+    if (taste.length) sc += (taste.indexOf(o.line) >= 0) ? 24 : -10;
+    const yedeok = (lo.lead || 60) + (lo.int || 60);
+    if ((o.loy || 50) >= 80) sc += Math.round((yedeok - 130) * 0.35);        // 의리파 → 인덕 있는 군주에게
+    else if ((o.loy || 50) <= 55) sc += Math.round((150 - yedeok) * 0.25);   // 야심파 → 패도 군주에게
+    sc += Math.round(((lo.int || 60) - 60) * 0.2);
+    const home = Core.wanderHome(id), hc = home ? YG.castleById[home] : null, pc = Core.castlesOf(fid)[0];
+    if (hc && pc) sc -= Math.min(18, Math.round(Math.hypot(hc.x - pc.x, hc.y - pc.y) * 0.35));
+    return Core.clamp(Math.round(sc), 5, 95);
+  };
+  Core.affinity = function (id) { return Core.affinityFor(id, S.playerFaction); };
+  Core.affinityLabel = function (sc) { return sc >= 75 ? '천생연분' : sc >= 60 ? '잘 맞음' : sc >= 45 ? '보통' : sc >= 30 ? '어긋남' : '상극'; };
+  // 플레이어 세력의 등용 성공 확률(%) — 상성·군주 지력·금화 여유·재도전 누적 반영
+  Core.wandererChance = function (id) {
+    const o = OFF[id], rt = S.officers[id]; if (!rt || rt.status !== 'free') return 0;
+    const sc = Core.affinityFor(id, S.playerFaction);
+    const lo = OFF[Core.lordOf(S.playerFaction)] || {};
+    const cost = Core.hireCost(id);
+    let ch = 14 + sc * 0.5 + ((lo.int || 60) - 60) * 0.22 + (S.gold >= cost * 2 ? 9 : S.gold >= cost * 1.25 ? 5 : 0) - (o.loy || 50) * 0.12;
+    ch += Math.min(20, (rt.refused || 0) * 4);
+    return Core.clamp(Math.round(ch), 8, 92);
+  };
+  // 확률 등용 시도 — 실패해도 재야로 남는다 (다음 달 재도전 · 거절 누적 시 확률 상승)
+  Core.tryHireWanderer = function (id, rnd) {
+    const rt = S.officers[id], o = OFF[id]; if (!rt || !o) return { ok: false, why: '없는 장수' };
+    if (rt.status !== 'free' || !(o.type === 'wanderer' || o.type === 'faction')) return { ok: false, why: '재야에 없는 장수다' };
+    const nowM = S.year * 12 + S.monthIndex;
+    if (rt.triedMonth === nowM) return { ok: false, why: '이번 달에는 이미 거절당했다 — 다음 달에 다시 설득할 수 있다' };
+    const cost = Core.hireCost(id);
+    const chance = Core.wandererChance(id);
+    if (S.gold < cost) return { ok: false, why: '금화 ' + cost + '가 부족하다' };
+    const sp = Core.spendAction(); if (!sp.ok) return sp;
+    rt.triedMonth = nowM;
+    const r = (typeof rnd === 'function' ? rnd : Math.random)() * 100;
+    if (r < chance) {
+      S.gold -= cost; rt.status = 'player'; rt.lord = S.playerFaction;
+      const homeW = Core.defaultCity(); rt.castle = homeW; rt.cityId = homeW; rt.refused = 0;
+      Core.addLog(S, o.name + '이(가) 아군에 합류했다! (상성 ' + Core.affinityLabel(sc0(id)) + ' · 확률 ' + chance + '%)', 'good');
+      return { ok: true, joined: true, chance: chance, cost: cost };
+    }
+    rt.refused = (rt.refused || 0) + 1;
+    Core.addLog(S, o.name + '이(가) 뜻이 맞지 않는다며 거절했다. (확률 ' + chance + '%) — 이 땅에 머물거나 다른 땅으로 떠날 수 있다.', 'info');
+    return { ok: false, joined: false, chance: chance, why: o.name + ' 거절 (' + chance + '%) — 다음 달에 다시 설득하거나 다른 성 주점에서 만날 수 있다' };
+  };
+  function sc0(id) { return Core.affinity(id); }
+  // 월 전환: 재야 장수마다 ① 같은 성 잔류(~56%) ② 인접 성으로 방랑 이동(~28%) ③ 그 성 주인의 AI 등용(~16% · 상성 맞으면 확률↑)
+  Core.wanderMonthTick = function (rnd) {
+    const rr = typeof rnd === 'function' ? rnd : Math.random;
+    const news = [];
+    const P_STAY = 0.56, P_MOVE = 0.28;
+    Core.allOfficerIds().forEach(function (id) {
+      const rt = S.officers[id], o = OFF[id];
+      if (!rt || rt.status !== 'free' || o.type !== 'wanderer') return;
+      const cur = rt.cityId || rt.castle || Core.wanderHome(id); if (!cur || !YG.castleById[cur]) return;
+      rt.cityId = cur; rt.castle = cur;
+      const owner = S.castles[cur] ? S.castles[cur].owner : null;
+      const r1 = rr();
+      if (r1 < P_STAY) return;                                              // ① 잔류
+      if (r1 < P_STAY + P_MOVE) {                                            // ② 인접 성으로 이동
+        const adj = YG.castleById[cur].adj || [];
+        if (adj.length) { const nx = adj[Math.floor(rr() * adj.length) % adj.length]; rt.cityId = nx; rt.castle = nx; }
+        return;
+      }
+      if (!owner || owner === 'free' || owner === S.playerFaction) return;   // 플레이어 땅의 재야는 플레이어가 설득한다
+      const sc = Core.affinityFor(id, owner);                               // ③ AI 등용 시도
+      const aiCh = Core.clamp(0.30 + (sc - 50) * 0.011, 0.06, 0.92);
+      if (rr() < aiCh) {
+        rt.status = 'faction'; rt.lord = owner; rt.castle = cur; rt.cityId = cur; rt.refused = 0;
+        const line = YG.castleById[cur].name + '에서 재야 장수 ' + o.name + '가 ' + Core.factionName(owner) + '에 등용됐다!';
+        Core.addLog(S, line, 'warn'); news.push(line);
+      } else {
+        rt.refused = (rt.refused || 0) + 1;
+      }
+    });
+    return news;
+  };
+
   // ---------- 의뢰 두목 토벌 → 주점 등장 → 금화 등용 ----------
   Core.subjugateLeader = function (id) {
     const rt = S.officers[id], o = OFF[id];
@@ -1174,6 +1296,8 @@
       if ((rt.jailMonths || 0) < 12) rt.jailMonths = (rt.jailMonths || 0) + 1;
       if ((rt.jailMonths || 0) === 12) Core.addLog(S, OFF[rt.id].name + '이(가) 옥중 1년을 채웠다 — 해방하거나 처형해야 한다.', 'bad');
     });
+    // v4.4 — 재야 장수 월별 잔류·인접 이동·AI 등용
+    S.wanderNews = Core.wanderMonthTick() || [];
     Core.generateRequests();
     const sea = Core.seasonOf(S.month);
     Core.addLog(S, S.year + '년 ' + S.month + '월(' + sea.name + ') — 수입 ' + inc + '금화. 행동 횟수 회복, 새 의뢰가 들어왔다.', 'info');
@@ -1338,6 +1462,7 @@
   Core.selfTest = function () {
     const out = []; let fails = 0;
     function ok(cond, label, detail) { if (cond) out.push('PASS ' + label); else { fails++; out.push('FAIL ' + label + (detail ? ' — ' + detail : '')); } }
+    const v44DropAll = []; Object.keys(YG.V44_PRESENT_DROP || {}).forEach(function (k) { (YG.V44_PRESENT_DROP[k] || []).forEach(function (id) { v44DropAll.push(id); }); });
 
     // ================= 1) 병종 33종 & 레벨별 책략 해금·진화 =================
     ok(YG.CLASS_LINES.length === 11, '병종 11계열 (수송병 계열 포함)', 'n=' + YG.CLASS_LINES.length);
@@ -1557,10 +1682,10 @@
     ok((S.inventory.u_heal || 0) === 2, '공용 창고의 회복약은 변하지 않음 (도구는 개별 슬롯)');
     const b2 = Core.buyItem('u_heal', 'xuzhou', 'zhangfei');
     ok(b2.ok && Core.toolCount('zhangfei', 'u_heal') === 1 && Core.toolCount('guanyu', 'u_heal') === 1, '장수별 도구 슬롯 격리 (장비·관우 각 1개)');
-    ok(Core.toolCount('zhaoyun', 'u_heal') === 0, '다른 장수는 그 도구를 쓰지 못함');
+    ok(Core.toolCount('jianyong', 'u_heal') === 0, '다른 장수는 그 도구를 쓰지 못함');
     ok(S.actions.left === beforeAct - 2, '구매 2회 = 행동 2 차감');
-    Core.addTool('zhaoyun', 'u_mp', 1); Core.addTool('zhaoyun', 'u_morale', 1); Core.addTool('zhaoyun', 'u_heal2', 1);
-    const b3 = Core.buyItem('u_heal', 'xuzhou', 'zhaoyun');
+    Core.addTool('jianyong', 'u_mp', 1); Core.addTool('jianyong', 'u_morale', 1); Core.addTool('jianyong', 'u_heal2', 1);
+    const b3 = Core.buyItem('u_heal', 'xuzhou', 'jianyong');
     ok(!b3.ok && b3.why.indexOf('가득') >= 0, '도구 슬롯 3칸 초과 구매 차단');
     S.actions.left = YG.ACTIONS_PER_MONTH;
     const b4 = Core.buyItem('w2_iron', 'kuaiji', null);
@@ -1717,8 +1842,8 @@
     S.officers.zhaoyun.status = 'captured'; S.officers.zhaoyun.capturedBy = 'caocao';
     const rr = Core.ransomAlly('zhaoyun');
     ok(rr.ok && S.officers.zhaoyun.status === 'player', '사로잡힌 아군 몸값 구출');
-    const hw = Core.hireWanderer('zhugeliang');
-    ok(hw.ok && S.officers.zhugeliang.status === 'player', '재야 인재(제갈량) 주점 고용');
+    const hw = Core.hireWanderer('xushu');
+    ok(hw.ok && S.officers.xushu.status === 'player', '재야 인재(서서) 주점 고용');
     ok(Core.seasonOf(1).id === 'winter' && Core.seasonOf(4).id === 'spring' && Core.seasonOf(7).id === 'summer' && Core.seasonOf(10).id === 'autumn', '계절: 1월 겨울 · 4월 봄 · 7월 여름 · 10월 가을');
     S.year = 190; S.month = 12; S.monthIndex = 11; S.pendingInvasion = null;
     Core.advanceMonth();
@@ -1793,10 +1918,10 @@
         Core.newGame(sc.id, fid);
         const pcs = Core.playerCastles(), pos = Core.playerOfficers();
         const isMajor = sc.majors.indexOf(fid) >= 0;
-        const need = isMajor ? 6 : 1;
+        const need = isMajor ? 4 : 1;
         const lordId = Core.scenarioLord(sc, fid);
         ok(pcs.length >= 1 && pos.length >= need && !!lordId && pos.some(function (r) { return r.id === lordId; }),
-          '[' + sc.year + ' ' + sc.name + ' ' + YG.FACTIONS[fid].name + '] 시작 성 ' + pcs.length + '곳 · 장수 ' + pos.length + '명 (' + (isMajor ? '대세력 6명 이상' : '소세력 군주 포함 1명 이상') + ') · 금화 ' + S.gold);
+          '[' + sc.year + ' ' + sc.name + ' ' + YG.FACTIONS[fid].name + '] 시작 성 ' + pcs.length + '곳 · 장수 ' + pos.length + '명 (' + (isMajor ? '대세력 4명 이상' : '소세력 군주 포함 1명 이상') + ') · 금화 ' + S.gold);
         ok(S.lords[fid] && S.lords[fid] === lordId && S.officers[S.lords[fid]].status === 'player', '[' + sc.year + ' ' + YG.FACTIONS[fid].name + '] 플레이어 세력 군주(' + (lordId ? YG.OFF[lordId].name : '없음') + ')가 아군으로 시작');
         ok(S.year === sc.year && S.month === sc.month && S.playerFaction === fid, '[' + sc.year + ' ' + YG.FACTIONS[fid].name + '] 연/월·플레이어 세력 적용');
         ok(YG.OFFICER_IDS.every(function (id) { const r = S.officers[id]; return r.lv === 1 && r.tier === 1; }), '[' + sc.year + ' ' + YG.FACTIONS[fid].name + '] 전원 Lv.1·1차 병종 (군주 포함 예외 없음)');
@@ -1815,15 +1940,15 @@
     ok(rulerFactions.every(function (f) { return allSelectable[f]; }), rulerFactions.length + '개 세력 군주 모두 하나 이상의 시나리오에서 선택 가능', rulerFactions.filter(function (f) { return !allSelectable[f]; }).join(','));
     // v2.8: 새로 개방한 소세력 — 군주 확정·소속 장수·시작 성·승계
     Core.newGame('208', 'mateng');
-    ok(S.playerFaction === 'mateng' && S.lords.mateng === 'mateng' && Core.playerOfficers().length === 13 && Core.playerCastles().length === 3 && ['mateng', 'machao', 'pangde', 'hansui', 'matie', 'maxiu', 'liangxing', 'chengyin', 'chengyi', 'zhangheng', 'mawan', 'yanxing', 'chenggongying'].every(function (id) { return S.officers[id].status === 'player'; }), '208년 적벽대전 마등군 선택 가능 (군주 마등 · 장수 ' + Core.playerOfficers().length + '명 · 성 ' + Core.playerCastles().length + '곳 · 한수·마철·마휴·양흥 · 염행·성공영 추가)');
+    ok(S.playerFaction === 'mateng' && S.lords.mateng === 'mateng' && Core.playerOfficers().length === 10 && Core.playerCastles().length === 3 && ['mateng', 'machao', 'pangde', 'hansui', 'matie', 'chengyin', 'chengyi', 'zhangheng', 'yanxing', 'chenggongying'].every(function (id) { return S.officers[id].status === 'player'; }), '208년 적벽대전 마등군 선택 가능 (군주 마등 · 장수 ' + Core.playerOfficers().length + '명 · 성 ' + Core.playerCastles().length + '곳 — v4.4 세력 규모 목표 10명)');
     Core.newGame('184', 'jiaozhi');
     ok(S.playerFaction === 'jiaozhi' && S.lords.jiaozhi === 'shixie' && S.officers.shixie.status === 'player' && Core.playerCastles().length === 1, '184년 황건의 난 사섭군 선택 가능 (군주 사섭 · 남해 1성)');
     Core.newGame('194', 'dongzhuo');
     ok(S.playerFaction === 'dongzhuo' && S.lords.dongzhuo === 'lijue' && S.officers.lijue.status === 'player' && S.officers.guosi.status === 'player', '194년 군웅할거 동탁군 선택 가능 — 잔존 장수 이각이 군주로 승계');
     Core.newGame('184', 'liuzhang');
-    ok(S.lords.liuzhang === 'liuzhang' && S.officers.yanan.status === 'player' && S.officers.zhangren.status === 'player' && Core.playerOfficers().length === 5, '184년 황건의 난 유장군 선택 가능 (유장·장임·엄안·냉포·이엄 5명)');
+    ok(S.lords.liuzhang === 'liuyan' && S.officers.yanan.status === 'player' && S.officers.zhangren.status === 'player' && Core.playerOfficers().length === 6 && S.officers.liuyan.status === 'player', '184년 황건의 난 유장군(익주) 선택 가능 — v4.4 역사 군주 유언 · 장수 6명(유언·유장·장임·엄안·냉포·이엄)');
     Core.newGame('194', 'yuanshu');
-    ok(S.lords.yuanshu === 'yuanshu' && Core.playerOfficers().length === 12 && Core.playerCastles().length === 4 && ['yuanshu', 'jiling', 'zhangxun', 'yangfeng', 'yuanyin', 'leibo', 'hanxian2', 'qiaorui', 'chenlan', 'yuejiu', 'lifeng', 'yanxiang'].every(function (id) { return S.officers[id].status === 'player'; }), '194년 군웅할거 원술군 선택 가능 (4성 · ' + Core.playerOfficers().length + '명 · 양봉·원윤·뇌박·한섬·교예·진란·악취·이풍·염상 추가)');
+    ok(S.lords.yuanshu === 'yuanshu' && Core.playerOfficers().length === 9 && Core.playerCastles().length === 4 && ['yuanshu', 'jiling', 'zhangxun', 'yuanyin', 'qiaorui', 'chenlan', 'yuejiu', 'lifeng', 'yanxiang'].every(function (id) { return S.officers[id].status === 'player'; }), '194년 군웅할거 원술군 선택 가능 (4성 · ' + Core.playerOfficers().length + '명 — v4.4 세력 규모 목표 9명)');
     Core.newGame('184', 'lvbu');
     ok(S.playerFaction === 'liubei', '184년 미등장 세력(여포)은 기존처럼 기본 세력으로 안전 폴백');
     // 220년 삼국정립 세력별 인원
@@ -1834,7 +1959,7 @@
     Core.newGame('220', 'caocao'); YG.OFFICER_IDS.forEach(function (id) { const r = S.officers[id]; if (r.status === 'player') c220.caocao++; });
     ok(c220.sunquan >= 12 && c220.liubei >= 12 && c220.caocao >= 12, '220년 삼국정립: 손권 ' + c220.sunquan + '명 · 유비 ' + c220.liubei + '명 · 조조 ' + c220.caocao + '명 (각 12명 이상)');
     Core.newGame('220', 'sunquan');
-    ok(c220.sunquan >= 12 && ['luxun', 'zhangzhao', 'zhugejin', 'guoyong', 'buzhi', 'zhoutai', 'handang', 'zhuheng', 'zhuran', 'dingfeng', 'quancong', 'panzhang', 'xusheng', 'lingtong'].every(function (id) { return S.officers[id].lord === 'sunquan' && S.officers[id].status !== 'free'; }), '220년 손권군에 오의 명장 12명 이상 배치');
+    ok(c220.sunquan >= 12 && ['luxun', 'zhangzhao', 'zhugejin', 'guoyong', 'buzhi', 'zhoutai', 'handang', 'zhuheng', 'zhuran', 'dingfeng', 'quancong', 'panzhang', 'xusheng'].every(function (id) { return S.officers[id].lord === 'sunquan' && S.officers[id].status !== 'free'; }), '220년 손권군에 오의 명장 12명 이상 배치 (v4.4: 217년 사망한 능통 제외)');
     // 고증 배치
     Core.newGame('184', 'liubei');
     ok(S.officers.lvbu.status !== 'faction' && S.officers.lvbu.lord !== 'dongzhuo' && S.officers.lvbu.status !== 'player', '184년: 여포 미등장');
@@ -2142,7 +2267,7 @@
               const cs = r.cityId && S.castles[r.cityId];
               const own = (r.status === 'player') ? S.playerFaction : r.lord;
               if (!cs || cs.owner !== own) cidBad++;
-            } else if (r.cityId) cidBad++;
+            } else if (r.cityId && r.status !== 'free') cidBad++;   // v4.4: 재야(free)는 연고 성 cityId를 가질 수 있다
           });
           if (pcs.length > 1 && pos.length >= pcs.length) {
             const cnt = {}; pos.forEach(function (r) { cnt[r.cityId] = 1; });
@@ -2179,7 +2304,7 @@
       ok(detourMaps.length >= 3, 'v3.5 굽이진 우회로: 대각선 최단경로보다 더 돌아가는 전장 ' + detourMaps.length + '곳 (' + detourMaps.join(',') + ')');
       const midBad = diag.filter(function (k) { const a = V3.audit(k); return a.mid_obs < 4; });
       ok(midBad.length === 0, 'v3.5 대각선 20개 전장 모두 중앙(열 8~15·행 5~9)에 장애물 4칸 이상 (우회 강제)');
-      ok(V3.version === '4.3' && YG.VERSION === 'v4.3', 'v4.3 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
+      ok(V3.version === '4.4' && YG.VERSION === 'v4.4', 'v4.4 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
     }
     {
       const added = YG.V35_ADDED || [];
@@ -2211,17 +2336,22 @@
         added.forEach(function (id) { const f = Core.scenarioFactionOf(sc, id); if (f) { seenSc[id] = (seenSc[id] || 0) + 1; } });
       });
       added.forEach(function (id) { if (OFF[id].type === 'wanderer') { wanderN++; return; } if (!seenSc[id]) absentAll.push(id); });
-      ok(absentAll.length === 0 && wanderN >= 8, 'v3.5 신규 장수: 세력 장수 전원 최소 1개 시나리오 이상 등장 · 재야 ' + wanderN + '명은 주점 등용 (미등장 ' + absentAll.length + '명)', absentAll.join(','));
+      // v4.4 — 생몰년상 어떤 시나리오에도 출사 연령(15세)이 안 되거나, 세력 규모 조정으로 뺀 인물만 미등장으로 허용
+      const absUnexplained = absentAll.filter(function (id) { const elig = YG.SCENARIOS.some(function (sc) { return Core.scenarioFactionOf(sc, id) && YG.V44_ELIGIBLE(sc, id); }); return elig && v44DropAll.indexOf(id) < 0; });
+      ok(absUnexplained.length === 0 && wanderN >= 8, 'v3.5 신규 장수: 세력 장수 전원 최소 1개 시나리오 이상 등장 · 재야 ' + wanderN + '명은 주점 등용 (v4.4 생몰·세력규모 제외 ' + absentAll.length + '명 · 설명 없는 미등장 ' + absUnexplained.length + ')', absUnexplained.join(','));
       ok(YG.V35_PRESENT.simashi.indexOf('220') >= 0 && YG.V35_PRESENT.simashi.indexOf('184') < 0 && YG.V35_PRESENT.sunjian.indexOf('220') < 0 && YG.V35_PRESENT.sunce.indexOf('208') < 0 && YG.V35_PRESENT.jushou.indexOf('220') < 0 && YG.V35_PRESENT.lukang.indexOf('214') < 0,
         'v3.5 신규 장수 생몰·활약 시기 반영 (사마사=220만 · 손견=184/190 · 손책=190~200 · 저수=200까지 · 육항=220만)');
       Core.newGame('220', 'caocao');
-      const c220names = ['simashi', 'simazhao', 'zhonghui', 'yanghu', 'duyu', 'jiachong', 'zhugezhan', 'lukang', 'zhugeke', 'sunhuan'];
-      const exp220 = { simashi: 'caocao', simazhao: 'caocao', zhonghui: 'caocao', yanghu: 'caocao', duyu: 'caocao', jiachong: 'caocao', zhugezhan: 'liubei', lukang: 'sunquan', zhugeke: 'sunquan', sunhuan: 'sunquan' };
-      ok(c220names.every(function (id) { const r = S.officers[id]; return r.lord === exp220[id] && (r.status === 'player' || r.status === 'faction') && r.cityId && !!S.castles[r.cityId]; }), 'v3.5 220년 후기 장수(사마사·사마소·종회·양호·두예·제갈첨·육항·제갈각 등) 각 세력 성에 주둔');
+      // v4.4 — 220년 3월에 아직 미성년·미출생인 후기 인물(사마사 208년생·사마소 211·종회 225·양호 221·두예 222·가충 217·제갈첨 227·육항 226)은 미등장, 제갈각(203)·손환(198)·조예(205)는 등장
+      const lateAbsent = ['simashi', 'simazhao', 'zhonghui', 'yanghu', 'duyu', 'jiachong', 'zhugezhan', 'lukang', 'zhugeke', 'jiangwei'];
+      const c220names = ['sunhuan', 'dingfeng', 'caorui', 'luxun', 'sunquan'];
+      const exp220 = { sunhuan: 'sunquan', dingfeng: 'sunquan', caorui: 'caocao', luxun: 'sunquan', sunquan: 'sunquan' };
+      ok(lateAbsent.every(function (id) { return S.officers[id].status === 'absent'; }) && c220names.every(function (id) { const r = S.officers[id]; return r.lord === exp220[id] && (r.status === 'player' || r.status === 'faction') && r.cityId && !!S.castles[r.cityId]; }),
+        'v4.4 220년 생몰년 반영: 후기·연소 인물 10명(사마사·사마소·종회·양호·두예·가충·제갈첨·육항·제갈각·강유) 미등장 · 손환·정봉·조예·육손·손권은 각 세력 성에 주둔');
       Core.newGame('208', 'liubei');
       ok(S.officers.mengda.lord === 'liuzhang' && S.officers.zhangyun.lord === 'caocao', 'v3.5 208년 맹달=유장군 · 장윤=조조군 (역사 이동 규칙)');
       Core.newGame('194', 'liubiao');
-      ok(Core.playerOfficers().length >= 15 && ['zhangyun', 'sufei', 'wangwei', 'caixun', 'xingdaorong', 'baolong', 'liuqi', 'liuxian'].every(function (id) { return S.officers[id].status === 'player'; }), 'v3.5 194년 유표군 장수 확대 (' + Core.playerOfficers().length + '명 · 장윤·소비·왕위·채훈·형도영·포륭·유기·유현 합류)');
+      ok(Core.playerOfficers().length >= 14 && ['zhangyun', 'hanxian', 'liuqi', 'liucong', 'wangcan', 'fuxun'].every(function (id) { return S.officers[id].status === 'player'; }), 'v3.5 194년 유표군 장수 확대 (' + Core.playerOfficers().length + '명 — v4.4 세력 규모 목표 14명 · 장윤·한현·유기·유종·왕찬·부손)');
     }
     {
       // v3.5 → v3.6 전투 UI/AI API
@@ -2469,7 +2599,7 @@
       const z0 = Core.endShopSession();
       ok(z0.charged === 0 && z0.bought === false && S.actions.left === YG.ACTIONS_PER_MONTH, 'v3.9 ② 구입창에 들어왔다가 아무것도 안 사고 나가면 행동 소모 0 (' + S.actions.left + '/' + S.actions.max + ')');
       Core.beginShopSession('xuzhou', 'weapon');
-      const b1 = Core.buyItem('u_heal', 'xuzhou', 'guanyu'), b2 = Core.buyItem('u_heal', 'xuzhou', 'zhangfei'), b3 = Core.buyItem('u_heal', 'xuzhou', 'zhaoyun');
+      const b1 = Core.buyItem('u_heal', 'xuzhou', 'guanyu'), b2 = Core.buyItem('u_heal', 'xuzhou', 'zhangfei'), b3 = Core.buyItem('u_heal', 'xuzhou', 'jianyong');
       ok(b1.ok && b2.ok && b3.ok && b1.charged === true && b2.charged === false && b3.charged === false && S.actions.left === YG.ACTIONS_PER_MONTH - 1,
         'v3.9 ② 한 구입창에서 3명에게 3건 연속 구매 → 행동 1회만 소모 (' + b1.charged + '/' + b2.charged + '/' + b3.charged + ' · 남은 행동 ' + S.actions.left + ')');
       const sEnd = Core.endShopSession();
@@ -2730,9 +2860,9 @@
       let seen43 = {}, none43 = [], wander43 = 0;
       YG.SCENARIOS.forEach(function (sc) { added43.forEach(function (id) { if (Core.scenarioFactionOf(sc, id)) seen43[id] = (seen43[id] || 0) + 1; }); });
       added43.forEach(function (id) { if (OFF[id].type !== 'faction') { wander43++; return; } if (!seen43[id]) none43.push(id); });
-      ok(none43.length === 0 && wander43 === 8, 'v4.3 신규 세력 장수 69명 전원 1개 이상 시나리오 등장 · 재야/황건/남만 8명은 주점·의뢰 등장');
+      ok(none43.filter(function (id) { return v44DropAll.indexOf(id) < 0 && !YG.SCENARIOS.every(function (sc) { return !YG.V44_ELIGIBLE(sc, id); }); }).length === 0 && wander43 === 8, 'v4.3 신규 세력 장수 69명 전원 1개 이상 시나리오 등장(생몰·세력규모 조정 제외 ' + none43.length + '명) · 재야/황건/남만 8명은 주점·의뢰 등장', none43.join(','));
       Core.newGame('220', 'caocao');
-      const v43_220 = { caocao: ['caozhi', 'caoxiu', 'caorui', 'xiahouba', 'xinpi', 'chenqun', 'wangshuang', 'tianyu', 'qianzhao', 'wangling'], liubei: ['liushan', 'yangyi', 'chendao', 'wuyi', 'wuban', 'zhangyi2', 'huoyi', 'lvkai', 'qiaozhou', 'luoxian', 'machung'], sunquan: ['lvfan', 'panjun', 'lvdai', 'zhangwen', 'xuezong', 'shiyi_wu', 'zhuyi', 'shixie', 'shiyi', 'shiwu', 'shihui', 'shier', 'shiguang', 'shiyou'] };
+      const v43_220 = { caocao: ['caozhi', 'caoxiu', 'caorui', 'xiahouba', 'xinpi', 'chenqun', 'wangshuang', 'tianyu', 'qianzhao', 'wangling'], liubei: ['liushan', 'wuyi', 'qiaozhou'], sunquan: ['lvfan', 'panjun', 'lvdai', 'zhangwen', 'xuezong', 'shiyi_wu', 'zhuyi', 'shixie', 'shihui'] };
       let bad220 = [];
       Object.keys(v43_220).forEach(function (f) { v43_220[f].forEach(function (id) { const r = S.officers[id]; if (!r || r.lord !== f || r.status === 'free' || !r.cityId) bad220.push(id); }); });
       ok(bad220.length === 0, 'v4.3 220년 삼국정립: 신규 장수 위 ' + v43_220.caocao.length + ' · 촉 ' + v43_220.liubei.length + ' · 오 ' + v43_220.sunquan.length + ' 명 각 세력 성에 주둔', bad220.join(','));
@@ -2793,6 +2923,158 @@
       const mNo = Core.magicDamage({ int: 90, lv: 5 }, { int: 40, lv: 5 }, 'fire', 'p', false).dmg;
       const mBuf = Core.magicDamage({ int: 90, lv: 5 }, { int: 40, lv: 5, buff: { def: 3, turns: 2 } }, 'fire', 'p', false).dmg;
       ok(dAtkDefBuf < dAtkNoDef * 0.9 && mNo === mBuf, 'v4.3 방어 정비(+40%)는 일반 공격 피해만 감소(' + dAtkNoDef.toFixed(1) + '→' + dAtkDefBuf.toFixed(1) + ') · 책략 피해는 불변(' + mNo + '=' + mBuf + ')');
+    }
+    // ================= v4.4: 역사 군주 · 생몰년·활약 시기 · 세력 규모별 장수 수(몰빵 0) =================
+    {
+      // (1) 생몰년/활약 연대표 전수
+      const missLife = [], badLife = [];
+      YG.OFFICER_IDS.forEach(function (id) { const L = YG.V44_LIFE[id]; if (!L) { missLife.push(id); return; } if (!(L[0] > 0 && L[1] > L[0]) || L[1] - L[0] > 100) badLife.push(id); });
+      ok(missLife.length === 0 && badLife.length === 0, 'v4.4 ① 장수 300명 전원 생몰년·활약 연대표(V44_LIFE) 정의 · 출생<사망', missLife.concat(badLife).slice(0, 8).join(','));
+      // (2) 시나리오별 역사 군주
+      const expLords = [
+        ['184', 'sunquan', 'sunjian'], ['190', 'sunquan', 'sunjian'], ['194', 'sunquan', 'sunce'], ['200', 'sunquan', 'sunce'],
+        ['208', 'sunquan', 'sunquan'], ['214', 'sunquan', 'sunquan'], ['220', 'sunquan', 'sunquan'],
+        ['184', 'dongzhuo', 'dongzhuo'], ['190', 'dongzhuo', 'dongzhuo'], ['194', 'dongzhuo', 'lijue'],
+        ['184', 'liuzhang', 'liuyan'], ['190', 'liuzhang', 'liuyan'], ['200', 'yuanshao', 'yuanshao'],
+        ['214', 'caocao', 'caocao'], ['220', 'caocao', 'caopi'], ['208', 'mateng', 'mateng'], ['208', 'liubiao', 'liucong']
+      ];
+      const badLord = expLords.filter(function (e) { return Core.scenarioLord(YG.scenarioById[e[0]], e[1]) !== e[2]; });
+      ok(badLord.length === 0, 'v4.4 ② 시나리오별 역사 군주 일치 — 184·190 손견 / 194·200 손책 / 208~220 손권 / 194 동탁군=이각 / 220 위=조비 / 184·190 익주=유언 / 208 마등·유종', JSON.stringify(badLord));
+      Core.newGame('184', 'sunquan'); const n184 = Core.factionName('sunquan');
+      Core.newGame('194', 'sunquan'); const n194 = Core.factionName('sunquan');
+      Core.newGame('208', 'sunquan'); const n208 = Core.factionName('sunquan');
+      Core.newGame('220', 'caocao'); const n220c = Core.factionName('caocao');
+      Core.newGame('194', 'dongzhuo'); const n194d = Core.factionName('dongzhuo');
+      ok(n184 === '손견군' && n194 === '손책군' && n208 === '손권군' && n220c === '조비군' && n194d === '이각군', 'v4.4 ② 세력 표시명이 시나리오 군주를 따른다 (' + [n184, n194, n208, n220c, n194d].join(' · ') + ')');
+      // (3) 생몰년·출사 연령(15세) 위반 0
+      let lifeBad = [];
+      YG.SCENARIOS.forEach(function (sc) {
+        Core.newGame(sc.id, sc.playable[0]);
+        YG.OFFICER_IDS.forEach(function (id) {
+          const r = S.officers[id];
+          if (!YG.V44_ELIGIBLE(sc, id) && r.status !== 'absent') lifeBad.push(sc.id + ':' + OFF[id].name + '=' + r.status);
+          if ((r.status === 'player' || r.status === 'faction') && !YG.V44_ELIGIBLE(sc, id)) lifeBad.push(sc.id + ':' + OFF[id].name);
+        });
+      });
+      ok(lifeBad.length === 0, 'v4.4 ③ 시나리오 7종×300명 생몰년·출사 연령(15세) 위반 0건 — 미성년·미출생·사망·활약 전 장수는 absent(재야 인재로도 미등장)', lifeBad.slice(0, 6).join(','));
+      const spotAbsent = [['184', 'sunquan'], ['184', 'zhugeliang'], ['184', 'sunce'], ['184', 'zhouyu'], ['184', 'taishici'], ['184', 'zhaoyun'],
+        ['190', 'sunquan'], ['190', 'zhouyu'], ['190', 'taishici'], ['190', 'zhoutai'], ['190', 'zhangzhao'], ['190', 'zhaoyun'], ['190', 'chendeng'], ['190', 'sunqian'],
+        ['194', 'sunquan'], ['194', 'zhugeliang'], ['194', 'luxun'], ['194', 'sunjian'], ['194', 'dongzhuo'], ['194', 'zhangjue'], ['194', 'huaxiong'], ['194', 'lvmeng'], ['194', 'xusheng'],
+        ['200', 'lvbu'], ['200', 'dianwei'], ['208', 'sunce'], ['208', 'yuanshao'], ['208', 'guojia'], ['208', 'yanliang'],
+        ['214', 'zhouyu'], ['214', 'lvbu'], ['214', 'liushan'], ['214', 'guanxing'], ['214', 'zhangbao'], ['214', 'guansuo'], ['214', 'yangyi'],
+        ['220', 'caocao'], ['220', 'guanyu'], ['220', 'lvmeng'], ['220', 'zhouyu'], ['220', 'dianwei'], ['220', 'xiahouyuan'], ['220', 'jiangwei'], ['220', 'zhugezhan'], ['220', 'zhonghui'], ['220', 'yanghu'], ['220', 'duyu'], ['220', 'simazhao'], ['220', 'lukang'], ['220', 'zhugeke']];
+      const spotAbsBad = spotAbsent.filter(function (e) { const sc = YG.scenarioById[e[0]]; Core.newGame(sc.id, sc.playable[0]); return S.officers[e[1]].status !== 'absent'; });
+      ok(spotAbsBad.length === 0, 'v4.4 ③ 대표 미등장 검증 ' + spotAbsent.length + '건: 184·190 손권·주유·태사자·조운 / 194 손권·제갈량·육손·손견·동탁·장각·화웅·여몽·서성 / 200 여포 / 208 손책·원소·곽가 / 214 후대·연소 인물 / 220 조조·관우·여몽·주유·강유·제갈첨·종회·양호·두예·사마소·육항·제갈각', spotAbsBad.map(function (e) { return e.join(':'); }).join(','));
+      const spotAlive = [['190', 'sunce'], ['190', 'dongzhuo'], ['190', 'liuyan'], ['194', 'sunce'], ['194', 'zhouyu'], ['194', 'taishici'], ['200', 'yanliang'], ['200', 'wenchou'], ['200', 'sunce'], ['200', 'yuanshao'], ['200', 'guojia'], ['200', 'zhouyu'], ['208', 'zhouyu'], ['208', 'guanyu'], ['208', 'xiahouyuan'], ['214', 'pangtong'], ['214', 'guanyu'], ['214', 'caocao'], ['220', 'caopi'], ['220', 'liubei'], ['220', 'sunquan'], ['220', 'zhangfei'], ['220', 'simayi']];
+      const aliveBad = spotAlive.filter(function (e) { const sc = YG.scenarioById[e[0]]; Core.newGame(sc.id, sc.playable[0]); const r = S.officers[e[1]]; return !r || !(r.status === 'player' || r.status === 'faction') || !YG.V44_ELIGIBLE(sc, e[1]); });
+      ok(aliveBad.length === 0, 'v4.4 ③ 대표 생존·등장 검증 ' + spotAlive.length + '건: 190 손책·동탁·유언 / 194 손책·주유 / 200 안량·문추·손책·원소·곽가·주유 / 208 주유·방통·관우·하후연 / 214 방통·관우·조조 / 220 조비·유비·손권·장비·사마의', aliveBad.map(function (e) { return e.join(':'); }).join(','));
+      // (4) 시나리오별 세력 규모 목표 장수 수 — 목표 대비 일치 여부
+      const target = {
+        '184': { dongzhuo: 10, yuanshao: 7, liubiao: 6, caocao: 6, sunquan: 7, gongsun: 5, liubei: 4 },
+        '190': { dongzhuo: 14, yuanshao: 12, liubiao: 8, sunquan: 8, gongsun: 8, caocao: 8, liubei: 5 },
+        '194': { caocao: 16, yuanshao: 16, liubiao: 14, sunquan: 12, yuanshu: 9, mateng: 8, gongsun: 8, lvbu: 7, liubei: 6 },
+        '200': { caocao: 26, yuanshao: 20, sunquan: 18, liubiao: 16, mateng: 10, liubei: 7 },
+        '208': { caocao: 40, sunquan: 24, liubei: 16, liuzhang: 12, mateng: 10 },
+        '214': { caocao: 42, liubei: 34, sunquan: 26, zhanglu: 6 },
+        '220': { caocao: 46, sunquan: 34, liubei: 32 }
+      };
+      const cntBad = [], cntLog = [];
+      YG.SCENARIOS.forEach(function (sc) {
+        Core.newGame(sc.id, sc.playable[0]);
+        const got = {};
+        YG.OFFICER_IDS.forEach(function (id) { const r = S.officers[id]; if (r.status === 'player' || r.status === 'faction') got[r.lord] = (got[r.lord] || 0) + 1; });
+        Object.keys(target[sc.id]).forEach(function (f) { if ((got[f] || 0) !== target[sc.id][f]) cntBad.push(sc.id + ':' + f + ' ' + (got[f] || 0) + '≠' + target[sc.id][f]); });
+        cntLog.push(sc.id + ' ' + Object.keys(target[sc.id]).map(function (f) { return Core.factionName(f).replace('군', '') + ' ' + (got[f] || 0); }).join('·'));
+      });
+      ok(cntBad.length === 0, 'v4.4 ④ 시나리오×세력 장수 수 목표 일치 — ' + cntLog.join(' / '), cntBad.join(', '));
+      // 1성 소세력(사섭)은 3~4명
+      const smallBad = [];
+      YG.SCENARIOS.forEach(function (sc) { Core.newGame(sc.id, sc.playable[0]); if (!Core.castlesOf('jiaozhi').length) return; const n = YG.OFFICER_IDS.filter(function (id) { const r = S.officers[id].lord === 'jiaozhi' && (S.officers[id].status === 'player' || S.officers[id].status === 'faction'); return r; }).length; if (n < 3 || n > 4) smallBad.push(sc.id + ':' + n); });
+      ok(smallBad.length === 0, 'v4.4 ④ 성 1개 소세력(사섭군)은 3~4명으로 축소', smallBad.join(','));
+      // (5) 단일 성 몰빵 0 — 성 3곳 이상 세력은 한 성에 최대 8명 이하, 1성 세력도 9명 이하
+      const concBad = [];
+      YG.SCENARIOS.forEach(function (sc) {
+        Core.newGame(sc.id, sc.playable[0]);
+        Object.keys(YG.FACTIONS).forEach(function (f) {
+          const cs = Core.castlesOf(f); if (!cs.length) return;
+          const c = {}; YG.OFFICER_IDS.forEach(function (id) { const r = S.officers[id]; if ((r.status === 'player' || r.status === 'faction') && r.lord === f) c[r.cityId] = (c[r.cityId] || 0) + 1; });
+          const mx = Math.max.apply(null, Object.keys(c).map(function (k) { return c[k]; }));
+          if ((cs.length >= 3 && mx > 8) || mx > 9) concBad.push(sc.id + ':' + f + ' ' + mx + '/' + cs.length + '성');
+        });
+      });
+      ok(concBad.length === 0, 'v4.4 ⑤ 단일 성 과밀(몰빵) 0 — 성 3곳 이상 세력 최대 8명 이하 · 1성 세력도 9명 이하, 보유 성 전반 분산', concBad.join(','));
+      // 세력 규모 서열: 208 조조>손권>유비 · 214 조조>유비>손권 · 220 조비>손권≥유비 · 200 조조>원소>손책>유표
+      function fcnt(sid, f) { Core.newGame(sid, YG.scenarioById[sid].playable[0]); return YG.OFFICER_IDS.filter(function (id) { const r = S.officers[id]; return r.lord === f && (r.status === 'player' || r.status === 'faction'); }).length; }
+      ok(fcnt('208', 'caocao') > fcnt('208', 'sunquan') && fcnt('208', 'sunquan') > fcnt('208', 'liubei') && fcnt('214', 'caocao') > fcnt('214', 'liubei') && fcnt('214', 'liubei') > fcnt('214', 'sunquan') && fcnt('220', 'caocao') > fcnt('220', 'sunquan') && fcnt('220', 'sunquan') >= fcnt('220', 'liubei') && fcnt('200', 'caocao') > fcnt('200', 'yuanshao') && fcnt('200', 'yuanshao') > fcnt('200', 'sunquan') && fcnt('200', 'sunquan') > fcnt('200', 'liubiao'),
+        'v4.4 ⑤ 세력 규모 서열: 208 조조 ' + fcnt('208', 'caocao') + ' > 손권 ' + fcnt('208', 'sunquan') + ' > 유비 ' + fcnt('208', 'liubei') + ' · 214 조조 ' + fcnt('214', 'caocao') + ' > 유비 ' + fcnt('214', 'liubei') + ' > 손권 ' + fcnt('214', 'sunquan') + ' · 220 조비 ' + fcnt('220', 'caocao') + ' > 손권 ' + fcnt('220', 'sunquan') + ' ≥ 유비 ' + fcnt('220', 'liubei') + ' · 200 조조 ' + fcnt('200', 'caocao') + ' > 원소 ' + fcnt('200', 'yuanshao') + ' > 손책 ' + fcnt('200', 'sunquan') + ' > 유표 ' + fcnt('200', 'liubiao'));
+    }
+    // ================= v4.4: 연고지 재야(在野) 장수 · 상성별 등용 확률 · 월별 잔류/이동/AI 등용 =================
+    {
+      const wandIds = YG.OFFICER_IDS.filter(function (id) { return OFF[id].type === 'wanderer'; });
+      ok(wandIds.length >= 15 && wandIds.every(function (id) { const h = YG.WANDER_HOME[id]; return !!(h && h.length && h.every(function (c) { return !!YG.castleById[c]; })); }),
+        'v4.4 재야 장수 ' + wandIds.length + '명 전원 연고 성(WANDER_HOME) 매핑 · 실재 성 ID');
+      // ① 연고지 재야 등장
+      Core.newGame('200', 'liubei');
+      const zh = S.officers.zhugeliang, zhHome = zh.cityId;
+      ok(zh.status === 'free' && YG.WANDER_HOME.zhugeliang.indexOf(zhHome) >= 0 && Core.wanderers(zhHome).some(function (r) { return r.id === 'zhugeliang'; }),
+        'v4.4 재야 ① 200년 제갈량은 연고지(' + (YG.castleById[zhHome] ? YG.castleById[zhHome].name : '?') + ') 재야 — 그 성 주점에 노출');
+      const other = YG.CASTLES.filter(function (c) { return c.id !== zhHome; })[0].id;
+      ok(!Core.wanderers(other).some(function (r) { return r.id === 'zhugeliang'; }) && Core.wanderers(other).length < Core.wanderers().length,
+        'v4.4 재야 ① 주점은 그 땅(성)에 머무는 재야만 노출 — 다른 성(' + YG.castleById[other].name + ') 주점에 제갈량 없음, 마을별 목록 분리');
+      // ② 전역 중복 방지
+      let dupe = [];
+      YG.SCENARIOS.forEach(function (sc) {
+        Core.newGame(sc.id, sc.playable[0]);
+        Core.wanderers().forEach(function (r) { const o = OFF[r.id]; if (r.status !== 'free' || r.lord || o.type !== 'wanderer') dupe.push(sc.id + ':' + r.id); if (!r.cityId || !YG.castleById[r.cityId]) dupe.push(sc.id + ':nocity:' + r.id); });
+        YG.OFFICER_IDS.forEach(function (id) { const r = S.officers[id]; if (r.status === 'free' && r.lord) dupe.push(sc.id + ':lordfree:' + id); });
+      });
+      ok(dupe.length === 0, 'v4.4 재야 ② 전역 중복 0 — 아군·타세력·포로·사망·absent 장수는 재야 목록에 없고, 모든 재야는 연고 성에 머문다', dupe.slice(0, 6).join(','));
+      // ③ 상성별 등용 확률 차이 (200년 — 제갈량은 연고지 형주 양양의 재야)
+      Core.newGame('200', 'liubei'); S.gold = 99999; S.actions.left = 5;
+      const affL = Core.affinityFor('zhugeliang', 'liubei'), affC = Core.affinityFor('zhugeliang', 'caocao'), affS = Core.affinityFor('zhugeliang', 'sunquan');
+      const chL = Core.wandererChance('zhugeliang');
+      Core.newGame('200', 'caocao'); S.gold = 99999; S.actions.left = 5;
+      const chC = Core.wandererChance('zhugeliang');
+      Core.newGame('200', 'sunquan'); S.gold = 99999; S.actions.left = 5;
+      const chS = Core.wandererChance('zhugeliang');
+      ok(affL !== affC && chL > 0 && chC > 0 && new Set([chL, chC, chS]).size >= 2 && chS < chL,
+        'v4.4 재야 ③ 상성(affinity)에 따라 등용 확률 차이 — 제갈량: 유비군 상성 ' + affL + '(' + Core.affinityLabel(affL) + '→' + chL + '%) · 조조군 ' + affC + '(' + Core.affinityLabel(affC) + '→' + chC + '%) · 손권군 ' + affS + '(' + Core.affinityLabel(affS) + '→' + chS + '%)');
+      // ④ 등용 거절 → 재야 유지 · 같은 달 재시도 차단 · 다음 달 재도전(확률 상승) · 성공 시 합류
+      Core.newGame('200', 'liubei'); S.gold = 99999; S.actions.left = 5;
+      const g0 = S.gold, ch0 = Core.wandererChance('zhugeliang');
+      const fail = Core.tryHireWanderer('zhugeliang', function () { return 0.999; });
+      ok(fail.ok === false && fail.joined === false && S.officers.zhugeliang.status === 'free' && S.officers.zhugeliang.lord === null && Core.wanderers(S.officers.zhugeliang.cityId).some(function (r) { return r.id === 'zhugeliang'; }) && S.gold === g0 && S.actions.left === 4 && S.officers.zhugeliang.refused === 1,
+        'v4.4 재야 ④ 등용 거절 → 재야 유지(같은 땅·같은 주점에서 계속 만남) · 실패 시 금화 미소모 · 행동 -1 · 거절 누적 1');
+      const again = Core.tryHireWanderer('zhugeliang', function () { return 0; });
+      ok(again.ok === false && again.why.indexOf('다음 달') >= 0, 'v4.4 재야 ④ 같은 달 재시도 차단 — 다음 달에 다시 설득');
+      S.month += 1; S.monthIndex += 1; S.actions.left = 5;
+      const ch1 = Core.wandererChance('zhugeliang');
+      ok(ch1 > ch0, 'v4.4 재야 ④ 다음 달 재도전 시 확률 상승 (' + ch0 + '% → ' + ch1 + '%)');
+      const g1a = S.gold;
+      const win = Core.tryHireWanderer('zhugeliang', function () { return 0; });
+      ok(win.ok && win.joined && S.officers.zhugeliang.status === 'player' && S.officers.zhugeliang.lord === 'liubei' && S.gold === g1a - Core.hireCost('zhugeliang') && !Core.wanderers().some(function (r) { return r.id === 'zhugeliang'; }) && Core.playerOfficers().some(function (r) { return r.id === 'zhugeliang'; }),
+        'v4.4 재야 ④ 확률 등용 성공 → 아군 합류 · 금화 차감 · 재야 목록에서 제거 (확률 ' + win.chance + '%)');
+      // ⑤ 월 전환 — 잔류 / 인접 이동 / AI 등용
+      Core.newGame('200', 'liubei'); S.pendingInvasion = null;
+      const before = {}; Core.wanderers().forEach(function (r) { if (OFF[r.id].type === 'wanderer') before[r.id] = r.cityId; });
+      const n8 = Object.keys(before).length;
+      Core.wanderMonthTick(function () { return 0.1; });
+      const stayed = Object.keys(before).filter(function (id) { return S.officers[id].status === 'free' && S.officers[id].cityId === before[id]; }).length;
+      ok(n8 >= 3 && stayed === n8, 'v4.4 재야 ⑤ 월 전환(잔류 분기) — 재야 ' + stayed + '/' + n8 + '명 같은 성에 머무름');
+      Core.wanderMonthTick(function () { return 0.7; });
+      const movedOk = Object.keys(before).every(function (id) { const r = S.officers[id]; if (r.status !== 'free' || !OFF[id] || OFF[id].type !== 'wanderer') return true; const cd = YG.castleById[before[id]]; if (!cd) return true; return cd.adj.indexOf(r.cityId) >= 0 && r.cityId !== before[id]; });
+      ok(movedOk, 'v4.4 재야 ⑤ 월 전환(이동 분기) — 모든 재야가 인접 성으로 방랑 이동 (새 땅 주점에서 다시 만날 수 있다)');
+      Core.newGame('200', 'liubei'); S.pendingInvasion = null;
+      let newsAll = [];
+      for (let k = 0; k < 40 && !newsAll.some(function (x) { return x.indexOf('재야 장수') >= 0 && x.indexOf('등용됐다') >= 0; }); k++) {
+        const seq = [0.95, 0]; let ci = 0;
+        const ns = Core.wanderMonthTick(function () { return seq[(ci++) % 2]; }) || [];
+        newsAll = newsAll.concat(ns);
+      }
+      const hired = YG.OFFICER_IDS.filter(function (id) { const r = S.officers[id]; return OFF[id].type === 'wanderer' && r.status === 'faction'; });
+      ok(hired.length >= 1 && newsAll.length >= 1 && newsAll[0].indexOf('재야 장수') >= 0 && newsAll[0].indexOf('등용됐다') >= 0 && hired.every(function (id) { const r = S.officers[id]; return r.lord && r.cityId && S.castles[r.cityId].owner === r.lord; }),
+        'v4.4 재야 ⑤ 월 전환(AI 등용 분기) — ' + hired.map(function (id) { return OFF[id].name + '→' + Core.factionName(S.officers[id].lord); }).join(', ') + ' · 소식: 「' + (newsAll[0] || '') + '」');
+      ok(!Core.wanderers().some(function (r) { return hired.indexOf(r.id) >= 0; }), 'v4.4 재야 ⑤ AI에 등용된 장수는 재야 목록에서 빠진다 (중복 없음)');
     }
     if (backup) {
       (S && S.genericIds ? S.genericIds : []).forEach(function (gid) { if (backupGen.indexOf(gid) < 0) delete OFF[gid]; });

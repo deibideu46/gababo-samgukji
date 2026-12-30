@@ -861,6 +861,7 @@
       ctx.restore();
     }
 
+    // v4.4 — 정적 본진 타일은 '바닥 기반'만 그린다 (천막·성루·깃발·화톳불·이름표는 battle.js의 drawHQAll이 매 프레임 선명하게 그림)
     function paintAllyHQ(X, Y, rnd, x, y) {
       if (imgs.wall) {
         const p = makePattern(ctx, imgs.wall, T * 1.7);
@@ -869,20 +870,11 @@
       const g = ctx.createLinearGradient(X, Y, X + T, Y + T);
       g.addColorStop(0, 'rgba(255,246,220,0.35)'); g.addColorStop(1, 'rgba(24,20,30,0.30)');
       ctx.fillStyle = g; ctx.fillRect(X, Y, T, T);
-      // 발밑 청색 링
+      // 발밑 청색 링 (세력색 바닥 표시)
       ctx.strokeStyle = 'rgba(96,176,255,0.75)'; ctx.lineWidth = T * 0.04;
       ctx.beginPath(); ctx.ellipse(X + T * 0.5, Y + T * 0.64, T * 0.32, T * 0.2, 0, 0, 6.3); ctx.stroke();
       ctx.fillStyle = 'rgba(80,160,255,0.16)'; ctx.beginPath(); ctx.ellipse(X + T * 0.5, Y + T * 0.64, T * 0.32, T * 0.2, 0, 0, 6.3); ctx.fill();
-      flag(X + T * 0.33, Y + T * 0.05, T * 0.64, T * 0.88, '#3f97f0', '#1c5cb0', glyphA);
-      ctx.save();
-      ctx.fillStyle = 'rgba(232,244,255,0.98)';
-      ctx.font = '700 ' + Math.round(T * 0.135) + 'px "Noto Sans CJK KR", sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.strokeStyle = 'rgba(10,14,20,0.82)'; ctx.lineWidth = T * 0.032; ctx.lineJoin = 'round';
-      ctx.strokeText(labelA, X + T * 0.5, Y + T * 0.93); ctx.fillText(labelA, X + T * 0.5, Y + T * 0.93);
-      ctx.restore();
     }
-
     function paintEnemyHQ(X, Y, rnd, x, y) {
       if (imgs.road) {
         const p = makePattern(ctx, imgs.road, T * 1.9);
@@ -897,18 +889,6 @@
       ctx.fillStyle = cg; ctx.beginPath(); ctx.ellipse(X + T * 0.5, Y + T * 0.58, T * 0.37, T * 0.3, 0, 0, 6.3); ctx.fill();
       ctx.strokeStyle = 'rgba(244,212,128,0.9)'; ctx.lineWidth = T * 0.028;
       ctx.beginPath(); ctx.ellipse(X + T * 0.5, Y + T * 0.58, T * 0.32, T * 0.25, 0, 0, 6.3); ctx.stroke();
-      flag(X + T * 0.33, Y + T * 0.05, T * 0.64, T * 0.88, '#e3594a', '#8f2119', glyphE);
-      ellipseStr(ctx, X + T * 0.18, Y + T * 0.845, T * 0.1, T * 0.1, 'rgba(20,10,4,0.45)');
-      ellipseStr(ctx, X + T * 0.18, Y + T * 0.84, T * 0.1, T * 0.1, '#5a3418');
-      ellipseStr(ctx, X + T * 0.18, Y + T * 0.82, T * 0.1, T * 0.09, '#b34432');
-      ellipseStr(ctx, X + T * 0.18, Y + T * 0.82, T * 0.07, T * 0.06, '#e6d2a4');
-      ctx.save();
-      ctx.fillStyle = 'rgba(255,230,220,0.98)';
-      ctx.font = '700 ' + Math.round(T * 0.135) + 'px "Noto Sans CJK KR", sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.strokeStyle = 'rgba(30,8,6,0.85)'; ctx.lineWidth = T * 0.032; ctx.lineJoin = 'round';
-      ctx.strokeText(labelE, X + T * 0.5, Y + T * 0.95); ctx.fillText(labelE, X + T * 0.5, Y + T * 0.95);
-      ctx.restore();
     }
 
     for (let y = 0; y < H; y++) {

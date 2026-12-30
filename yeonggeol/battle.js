@@ -25,7 +25,15 @@
 
   // 세력 깃발 글리프 (본진 깃발에 새긴다)
   const FACTION_GLYPH = { liubei: '劉', caocao: '曹', yuanshao: '袁', gongsun: '公', dongzhuo: '董', lvbu: '呂', liubiao: '劉', sunquan: '孫', liuzhang: '劉', zhanglu: '張', mateng: '馬', yuanshu: '袁', jiaozhi: '士', free: '賊', bandit: '賊', pirate: '海', tribal: '胡' };
-  function glyphOf(fid) { return FACTION_GLYPH[fid] || '軍'; }
+  // v4.4 — 본진 깃발 글자도 시나리오의 실제 군주 성씨를 따른다 (손견·손책=孫, 이각=李, 조비=曹 …)
+  function glyphOf(fid) {
+    if (fid && fid !== 'free' && fid !== 'bandit' && fid !== 'pirate' && fid !== 'tribal') {
+      const lordId = (C.lordOf ? C.lordOf(fid) : null) || null;
+      const lo = lordId ? OFF[lordId] : null;
+      if (lo && lo.han) return lo.han.charAt(0);
+    }
+    return FACTION_GLYPH[fid] || '軍';
+  }
 
   // ---------- 도우미 ----------
   function tierForLv(lv) { return lv >= 22 ? 3 : (lv >= 10 ? 2 : 1); }
@@ -287,7 +295,7 @@
       const gens = C.castleGenericDefenders(targetCastle, garr.length);
       gens.forEach(function (sp) { enemyUnits.push(enemyGeneric({ name: sp.name, line: sp.line, lv: sp.lv }, enemyUnits.length === 0, sp.typeKey)); });
       if (!enemyUnits.length) enemyUnits.push(enemyGeneric({ name: '수비대장', line: 1, lv: 2 }, true, enemyFaction));
-      title = cd.name + ' 공략전'; sub = YG.FACTIONS[enemyFaction].name + ' · ' + cd.size + ' · 주둔 ' + garr.length + '명 · 1단계 ' + V3.mapName(mapKey) + (fromCity ? ' (' + YG.castleById[fromCity].name + ' 출진)' : '');
+      title = cd.name + ' 공략전'; sub = C.factionName(enemyFaction) + ' · ' + cd.size + ' · 주둔 ' + garr.length + '명 · 1단계 ' + V3.mapName(mapKey) + (fromCity ? ' (' + YG.castleById[fromCity].name + ' 출진)' : '');
     } else if (kind === 'defense') {
       invasion = cfg.invasion || (S.pendingInvasion) || null;
       targetCastle = cfg.castleId || (invasion && invasion.castleId);
@@ -301,7 +309,7 @@
         else enemyUnits.push(enemyGeneric({ name: sp.name, line: sp.line, lv: sp.lv }, i === 0, sp.typeKey || enemyFaction));
       });
       if (!enemyUnits.length) enemyUnits.push(enemyGeneric({ name: '침공대장', line: 1, lv: 3 }, true, enemyFaction));
-      title = cd.name + ' 수비전'; sub = YG.FACTIONS[enemyFaction].name + '의 침공 · ' + V3.mapName(mapKey) + ' · 수비 보너스 방어 +15%';
+      title = cd.name + ' 수비전'; sub = C.factionName(enemyFaction) + '의 침공 · ' + V3.mapName(mapKey) + ' · 수비 보너스 방어 +15%';
     } else {
       request = S.requests.filter(function (r) { return r.id === cfg.requestId; })[0];
       if (!request) { toast('의뢰를 찾을 수 없습니다'); return; }
@@ -1377,7 +1385,9 @@
   // ============================================================
   //  캔버스 전장 렌더링 (24×15 타일 · 카메라 · 미니맵)
   // ============================================================
-  function isMobileLayout() { return B && B.cw < 720; }
+  // v4.4 — 화면 방향(가로/세로)에 따른 레이아웃: 가로는 오른쪽 패널 2단, 세로는 1단
+  function isLand() { return document.documentElement && document.documentElement.getAttribute('data-orient') === 'landscape'; }
+  function isMobileLayout() { return !!B && (B.cw < 720 || B.ch < 480); }
   // v4.3 — HUD를 피한 '보이는 영역'(safe rect)의 중심. 월드 좌표(view.cx,view.cy)는 이 지점에 그려진다.
   function hudInset() { return (B && B.hud) || { t: 0, b: 0, l: 0, r: 0 }; }
   function viewCenter() { const h = hudInset(); return [(h.l + (B.cw - h.r)) / 2, (h.t + (B.ch - h.b)) / 2]; }
@@ -1386,6 +1396,12 @@
     const stage = el('bt-stage'); if (!stage) return;
     const sr = stage.getBoundingClientRect(); if (!sr.width || !sr.height) return;
     const h = { t: 0, b: 0, l: 0, r: 0 };
+    // v4.4 가로 2단: 오른쪽 정보·조작 패널 폭만큼 전장 가시 영역을 비운다
+    if (isLand()) {
+      const mm = el('bt-mm-box'); const panelW = (mm && mm.getBoundingClientRect().width) || Math.max(220, Math.min(320, Math.round((root.innerWidth || 844) * 0.27)));
+      h.r = Math.min(Math.round(panelW + 6), Math.round(B.cw * 0.62));
+      B.hud = h; return;
+    }
     const scr = el('screen-battle');
     const collapsedB = !!(scr && scr.classList.contains('bar-bottom-collapsed'));
     const act = el('bt-actions'), dock = el('bt-botdock');
@@ -1393,7 +1409,7 @@
     else if (act) { const ar = act.getBoundingClientRect(); if (ar.height > 0) h.b = Math.max(0, Math.round(sr.bottom - ar.top + 4)); }
     if (isMobileLayout()) {
       const mm = el('bt-mm-box');
-      if (mm && !mm.classList.contains('hud-hide')) { const mr = mm.getBoundingClientRect(); if (mr.height > 0) h.t = Math.max(0, Math.round(mr.bottom - sr.top + 4)); }
+      if (mm && !mm.classList.contains('hud-hide')) { const mr = mm.getBoundingClientRect(); if (mr.height > 0) h.t = Math.max(0, Math.round(mr.bottom - sr.top + 12)); }
     }
     B.hud = h;
   }
@@ -1413,8 +1429,10 @@
   function mobileZoom() {
     const c = B.cam, h = hudInset();
     const fitH = Math.max(0.1, (B.ch - h.t - h.b) / (H * TILE));
-    const lo = Math.min(c.fit * 2.05, fitH);
-    const z = clamp(Math.min(c.fit * 3.1, fitH), lo, c.maxZoom);
+    const fitW = Math.max(0.1, (B.cw - h.l - h.r) / (W * TILE));
+    let z;
+    if (isLand()) z = clamp(Math.min(c.fit * 2.6, fitH * 2.0, fitW * 2.0), c.fit, c.maxZoom);
+    else { const lo = Math.min(c.fit * 2.05, fitH); z = clamp(Math.min(c.fit * 3.1, fitH), lo, c.maxZoom); }
     B._mz = z;   // 모바일 기본(자동) 배율 기억 — HUD 높이가 바뀌면 이 값이면 자동으로 다시 맞춘다
     return z;
   }
@@ -1436,6 +1454,10 @@
     else { B.cam.zoom = B.cam.fit; B.cam.cx = W * TILE / 2; B.cam.cy = H * TILE / 2; }  // 데스크톱은 전장 전체가 한눈에(양 진영 모두 보이게)
     clampCam(); snapView();
   }
+  Battle.refit = function () {
+    if (!B) return;
+    try { resizeStage(); resetCamera(); renderMinimap(); if (B.ready) { updateCardFlip && null; } } catch (e) { }
+  };
   function resizeStage() {
     if (!B) return;
     const stage = el('bt-stage'), canvas = el('bt-canvas'); if (!stage || !canvas) return;
@@ -1933,6 +1955,418 @@
   }
 
   let rafStarted = false;
+  // ============================================================
+  //  v4.4 — 본진(HQ) 그래픽: 야전 천막 진영 / 공성 석축 성루·누각
+  //   · 정적 부분은 2배 해상도 스프라이트로 한 번만 그려 캐시(성능), 깃발·화톳불·연기·등불은 매 프레임 동적(선명·생동)
+  //   · 유닛보다 먼저 그려서 장수가 본진 위에 당당히 선다 (frame()에서 terrain 다음, 유닛 앞)
+  // ============================================================
+  const HQ_W0 = 232, HQ_H = 214, HQ_PAD = 36;   // 디자인 좌표(px) · 좌우 여유 패드(깃발)
+  const HQ_W = HQ_W0 + HQ_PAD * 2, HQ_CX = 116 + HQ_PAD;
+  const hqSprites = {};
+  function hqTheme(side) {
+    if (side === 'ally') return { side: 'ally', main: '#2e7cd6', light: '#93d6ff', dark: '#14427e', deep: '#0a2648', cloth: '#e8f0fa', clothSh: '#9fb6d2', roof: '#2b5ea8', roofSh: '#163a6c', roofHi: '#5a90d8', wood: '#5c3c20', stone: '#8d939e', stoneSh: '#5d6470', stoneHi: '#c2c8d2', gold: '#ffdf8c', flame: '#ffb347' };
+    return { side: 'enemy', main: '#c9432f', light: '#ff9c7e', dark: '#6b1a12', deep: '#3b0c08', cloth: '#f4e0d6', clothSh: '#c2968a', roof: '#8e2a20', roofSh: '#58150f', roofHi: '#c85a44', wood: '#4f3018', stone: '#8c8680', stoneSh: '#5c5650', stoneHi: '#c0b8ae', gold: '#ffd76a', flame: '#ff9a3c' };
+  }
+  function hqGlyph(side) {
+    try {
+      const fid = side === 'ally' ? ((B && B.allyFaction) || C.playerFaction()) : (B && B.enemyFaction);
+      const g = glyphOf(fid); if (g && g !== '軍') return g;
+    } catch (e) { }
+    return side === 'ally' ? '劉' : '賊';
+  }
+  function hqRR(c, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
+    c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r);
+    c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath();
+  }
+  function hqInfo(side, siege) {
+    const k = side + '|' + (siege ? 's' : 'f') + '|' + hqGlyph(side);
+    if (!hqSprites[k]) hqSprites[k] = hqBuildSprite(side, siege);
+    return hqSprites[k];
+  }
+  function hqBuildSprite(side, siege) {
+    const th = hqTheme(side), glyph = hqGlyph(side);
+    const cv = document.createElement('canvas'); cv.width = HQ_W * 2; cv.height = HQ_H * 2;
+    const c = cv.getContext('2d'); c.scale(2, 2); c.translate(HQ_PAD, 0);
+    const D = { flags: [], flames: [], glows: [], smoke: [] };
+    if (!siege) {
+      // ---------- 야전 진영 (목책 · 모래주머니 · 천막 · 처마 · 화톳불) ----------
+      const cx = 116, baseY = 182;
+      // 접지 그림자
+      c.save(); const sg = c.createRadialGradient(cx, baseY - 8, 6, cx, baseY - 8, 108);
+      sg.addColorStop(0, 'rgba(0,0,0,.55)'); sg.addColorStop(0.7, 'rgba(0,0,0,.30)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = sg; c.beginPath(); c.ellipse(cx, baseY - 8, 108, 26, 0, 0, 6.3); c.fill(); c.restore();
+      // 흙바닥 + 세력색 링
+      c.save(); c.beginPath(); c.ellipse(cx, baseY - 10, 94, 22, 0, 0, 6.3);
+      c.fillStyle = 'rgba(96,74,44,.55)'; c.fill();
+      c.strokeStyle = th.light; c.globalAlpha = 0.55; c.lineWidth = 2.2; c.stroke(); c.restore();
+      // 뒤 목책 (뾰족한 말뚝)
+      for (let i = 0; i < 15; i++) {
+        const lx = 16 + i * 14.2, hh = 30 + ((i * 7) % 5) * 3;
+        const lg = c.createLinearGradient(lx, 0, lx + 10, 0);
+        lg.addColorStop(0, '#3f2a15'); lg.addColorStop(0.45, '#8a5f33'); lg.addColorStop(1, '#4a3018');
+        c.fillStyle = lg; c.beginPath();
+        c.moveTo(lx, 150); c.lineTo(lx, 150 - hh); c.lineTo(lx + 5, 150 - hh - 7); c.lineTo(lx + 10, 150 - hh); c.lineTo(lx + 10, 150); c.closePath(); c.fill();
+        c.fillStyle = 'rgba(0,0,0,.30)'; c.fillRect(lx + 7.5, 150 - hh, 2.5, hh);
+      }
+      c.fillStyle = '#6b4522'; c.fillRect(10, 136, 212, 4); c.fillStyle = 'rgba(255,220,150,.25)'; c.fillRect(10, 136, 212, 1.2);
+      // 모래주머니 (좌·우)
+      function bags(bx0, dir) {
+        for (let r = 0; r < 3; r++) for (let i = 0; i < 3 - r; i++) {
+          const bx = bx0 + dir * (i * 13 + r * 6), by = 168 - r * 8;
+          hqRR(c, bx - 7, by - 5, 14, 9, 4); c.fillStyle = r % 2 ? '#b89a68' : '#c9ac7a'; c.fill();
+          c.strokeStyle = 'rgba(60,42,20,.6)'; c.lineWidth = 1; c.stroke();
+          c.fillStyle = 'rgba(255,240,200,.25)'; c.fillRect(bx - 4, by - 4, 8, 1.4);
+        }
+      }
+      bags(20, 1); bags(212, -1);
+      // 창 거치대 (오른쪽 뒤)
+      for (let i = 0; i < 4; i++) {
+        const sx0 = 186 + i * 5, sy0 = 152, tx = sx0 + 12 - i * 2, ty = 104 - i * 2;
+        c.strokeStyle = '#6a4a26'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(sx0, sy0); c.lineTo(tx, ty); c.stroke();
+        c.fillStyle = '#dfe6ee'; c.beginPath(); c.moveTo(tx, ty); c.lineTo(tx - 2.4, ty + 9); c.lineTo(tx + 2.4, ty + 9); c.closePath(); c.fill();
+        c.fillStyle = th.main; c.fillRect(tx - 1.8, ty + 9, 3.6, 5);
+      }
+      // 천막
+      const T0x = 58, T1x = 174, Ty = 118, Tb = 170;
+      // 그림자
+      c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(cx, Tb + 2, 62, 10, 0, 0, 6.3); c.fill();
+      // 옆 날개 (측면 커튼)
+      c.fillStyle = th.clothSh; c.beginPath(); c.moveTo(T0x + 4, Ty); c.lineTo(T0x - 16, Tb - 4); c.lineTo(T0x - 6, Tb + 2); c.lineTo(T0x + 6, Tb + 2); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(T1x - 4, Ty); c.lineTo(T1x + 16, Tb - 4); c.lineTo(T1x + 6, Tb + 2); c.lineTo(T1x - 6, Tb + 2); c.closePath(); c.fill();
+      // 본체 벽
+      const wg = c.createLinearGradient(0, Ty, 0, Tb);
+      wg.addColorStop(0, th.cloth); wg.addColorStop(1, th.clothSh);
+      c.fillStyle = wg; c.beginPath();
+      c.moveTo(T0x, Tb + 2); c.quadraticCurveTo(T0x + 2, Ty + 6, T0x + 14, Ty - 2);
+      c.lineTo(T1x - 14, Ty - 2); c.quadraticCurveTo(T1x - 2, Ty + 6, T1x, Tb + 2); c.closePath(); c.fill();
+      // 주름
+      for (let i = 0; i < 7; i++) {
+        const fx = T0x + 12 + i * 15.5;
+        c.strokeStyle = 'rgba(30,24,16,.22)'; c.lineWidth = 1.8; c.beginPath();
+        c.moveTo(fx, Ty + 2); c.quadraticCurveTo(fx + (i % 2 ? 2.5 : -2.5), (Ty + Tb) / 2, fx, Tb); c.stroke();
+        c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = 1; c.beginPath();
+        c.moveTo(fx + 2.4, Ty + 4); c.quadraticCurveTo(fx + 2.4 + (i % 2 ? 2.5 : -2.5), (Ty + Tb) / 2, fx + 2.4, Tb - 4); c.stroke();
+      }
+      // 출입구 (안쪽 어둠 + 젖힌 막)
+      c.fillStyle = th.deep; c.beginPath(); c.moveTo(cx - 16, Tb + 2); c.quadraticCurveTo(cx - 15, Ty + 20, cx, Ty + 16); c.quadraticCurveTo(cx + 15, Ty + 20, cx + 16, Tb + 2); c.closePath(); c.fill();
+      const dg = c.createLinearGradient(0, Ty + 16, 0, Tb); dg.addColorStop(0, 'rgba(0,0,0,0)'); dg.addColorStop(1, 'rgba(0,0,0,.6)');
+      c.fillStyle = dg; c.beginPath(); c.moveTo(cx - 16, Tb + 2); c.quadraticCurveTo(cx - 15, Ty + 20, cx, Ty + 16); c.quadraticCurveTo(cx + 15, Ty + 20, cx + 16, Tb + 2); c.closePath(); c.fill();
+      c.fillStyle = th.cloth; c.beginPath(); c.moveTo(cx - 16, Tb + 2); c.quadraticCurveTo(cx - 26, Ty + 44, cx - 34, Ty + 42); c.lineTo(cx - 30, Tb + 2); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(cx + 16, Tb + 2); c.quadraticCurveTo(cx + 26, Ty + 44, cx + 34, Ty + 42); c.lineTo(cx + 30, Tb + 2); c.closePath(); c.fill();
+      c.strokeStyle = th.gold; c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(cx - 16, Tb + 2); c.quadraticCurveTo(cx - 26, Ty + 44, cx - 34, Ty + 42); c.stroke();
+      c.beginPath(); c.moveTo(cx + 16, Tb + 2); c.quadraticCurveTo(cx + 26, Ty + 44, cx + 34, Ty + 42); c.stroke();
+      // 처마 지붕 (팔작지붕 곡선)
+      const rg = c.createLinearGradient(0, 82, 0, 142);
+      rg.addColorStop(0, th.roofHi); rg.addColorStop(0.4, th.roof); rg.addColorStop(1, th.roofSh);
+      c.fillStyle = rg; c.beginPath();
+      c.moveTo(20, 132); c.quadraticCurveTo(44, 120, 76, 100); c.lineTo(156, 100);
+      c.quadraticCurveTo(188, 120, 212, 132); c.quadraticCurveTo(190, 138, 168, 140);
+      c.quadraticCurveTo(116, 146, 64, 140); c.quadraticCurveTo(42, 138, 20, 132); c.closePath(); c.fill();
+      // 기와 골
+      for (let i = 0; i < 9; i++) {
+        const u = (i + 0.5) / 9, rx = 76 + u * 80, ex = 34 + u * 164;
+        c.strokeStyle = 'rgba(0,0,0,.26)'; c.lineWidth = 2; c.beginPath(); c.moveTo(rx, 101); c.quadraticCurveTo((rx + ex) / 2, 122, ex, 137); c.stroke();
+        c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = 1; c.beginPath(); c.moveTo(rx + 2, 101); c.quadraticCurveTo((rx + ex) / 2 + 2, 122, ex + 2, 137); c.stroke();
+      }
+      // 용마루(금장)
+      c.strokeStyle = th.gold; c.lineWidth = 3; c.beginPath(); c.moveTo(74, 100); c.lineTo(158, 100); c.stroke();
+      c.strokeStyle = 'rgba(30,16,4,.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(74, 101.8); c.lineTo(158, 101.8); c.stroke();
+      // 처마 끝 장식(치미)
+      c.fillStyle = th.gold; c.beginPath(); c.moveTo(18, 131); c.lineTo(28, 122); c.lineTo(30, 134); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(214, 131); c.lineTo(204, 122); c.lineTo(202, 134); c.closePath(); c.fill();
+      // 처마 금테
+      c.strokeStyle = th.gold; c.lineWidth = 2.2; c.beginPath();
+      c.moveTo(20, 132); c.quadraticCurveTo(42, 138, 64, 140); c.quadraticCurveTo(116, 146, 168, 140); c.quadraticCurveTo(190, 138, 212, 132); c.stroke();
+      // 꼭대기 장식 기둥 + 구슬
+      c.fillStyle = '#5a3c1c'; c.fillRect(cx - 1.5, 78, 3, 24);
+      c.fillStyle = th.gold; c.beginPath(); c.arc(cx, 76, 5, 0, 6.3); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.arc(cx - 1.5, 74.5, 1.6, 0, 6.3); c.fill();
+      // 등롱 (처마 양끝)
+      [40, 192].forEach(function (lx, i) {
+        c.fillStyle = '#3a2410'; c.fillRect(lx - 0.8, 134, 1.6, 8);
+        hqRR(c, lx - 5, 142, 10, 14, 3); c.fillStyle = '#ffbe55'; c.fill();
+        c.strokeStyle = '#7a3a12'; c.lineWidth = 1.2; c.stroke();
+        c.fillStyle = '#c0392b'; c.fillRect(lx - 1.5, 156, 3, 6);
+        D.glows.push({ x: lx, y: 149, r: 20, col: '255,190,90' });
+      });
+      // 화톳불 받침 (앞 좌우)
+      [66, 166].forEach(function (bx) {
+        c.fillStyle = '#4a2f14'; c.beginPath(); c.ellipse(bx, 178, 11, 4.5, 0, 0, 6.3); c.fill();
+        c.strokeStyle = '#2a1a0a'; c.lineWidth = 2;
+        for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(bx - 9 + i * 3, 180); c.lineTo(bx + 8 - i * 2, 173); c.stroke(); }
+        D.flames.push({ x: bx, y: 177, s: 1.0, ph: bx * 0.13 }); D.smoke.push({ x: bx, y: 164, ph: bx * 0.21 });
+      });
+      // 보급 궤짝
+      hqRR(c, 66, 160, 16, 14, 2); c.fillStyle = '#7a5226'; c.fill(); c.strokeStyle = '#3a2410'; c.lineWidth = 1.2; c.stroke();
+      c.fillStyle = '#a87a3c'; c.fillRect(66, 166, 16, 2); c.fillRect(73, 160, 2, 14);
+      // 대장기 기둥 (오른쪽)
+      c.fillStyle = '#4a2f14'; c.fillRect(199, 84, 3.4, 96);
+      c.fillStyle = th.gold; c.beginPath(); c.arc(200.7, 82, 4.2, 0, 6.3); c.fill();
+      // 작은 지휘기 기둥 (왼쪽)
+      c.fillStyle = '#4a2f14'; c.fillRect(26, 100, 2.6, 74);
+      c.fillStyle = th.gold; c.beginPath(); c.arc(27.3, 98, 3, 0, 6.3); c.fill();
+      // 꼭대기 소기 기둥
+      c.fillStyle = '#4a2f14'; c.fillRect(cx - 1, 56, 2, 22);
+      c.fillStyle = th.gold; c.beginPath(); c.arc(cx, 54, 2.6, 0, 6.3); c.fill();
+      // 이름 패널
+      hqRR(c, cx - 46, 188, 92, 19, 6); c.fillStyle = 'rgba(6,10,18,.86)'; c.fill();
+      c.strokeStyle = th.gold; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = '#f6ead0'; c.font = '800 12.5px "Noto Sans CJK KR", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(side === 'ally' ? '아군 본진' : '적군 본진', cx, 198);
+      // 동적 정의
+      D.flags = [
+        { x: 200.7, y: 86, w: 48, h: 34, ph: 0.4, dir: 1, glyph: glyph },       // 대장기 (오른쪽 기둥 → 오른쪽으로)
+        { x: 27.3, y: 101, w: 26, h: 20, ph: 1.9, dir: -1, glyph: '' },          // 지휘기 (왼쪽 기둥 → 왼쪽으로)
+        { x: cx, y: 57, w: 22, h: 15, ph: 3.1, dir: 1, glyph: '' }               // 꼭대기 소기
+      ];
+    } else {
+      // ---------- 공성전 성루 · 누각 (석축 성대 · 성가퀴 · 격자 성문 · 붉은 기둥 · 현판 · 봉화) ----------
+      const cx = 116, baseY = 186;
+      // 접지 그림자
+      c.save(); const sg = c.createRadialGradient(cx, baseY - 6, 6, cx, baseY - 6, 112);
+      sg.addColorStop(0, 'rgba(0,0,0,.6)'); sg.addColorStop(0.72, 'rgba(0,0,0,.32)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = sg; c.beginPath(); c.ellipse(cx, baseY - 6, 112, 23, 0, 0, 6.3); c.fill(); c.restore();
+      // 돌바닥 광장
+      const pg = c.createLinearGradient(0, 152, 0, 190); pg.addColorStop(0, th.stone); pg.addColorStop(1, th.stoneSh);
+      hqRR(c, 14, 152, 204, 38, 8); c.fillStyle = pg; c.fill();
+      c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1.2;
+      for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(20 + i * 34, 153); c.lineTo(16 + i * 34, 189); c.stroke(); }
+      c.beginPath(); c.moveTo(14, 171); c.lineTo(218, 171); c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,.16)'; c.lineWidth = 1; c.beginPath(); c.moveTo(14, 153.5); c.lineTo(218, 153.5); c.stroke();
+      // 석축 성대 (사다리꼴)
+      const wallTop = 108, wallBot = 158;
+      const wg2 = c.createLinearGradient(0, wallTop, 0, wallBot); wg2.addColorStop(0, th.stoneHi); wg2.addColorStop(0.25, th.stone); wg2.addColorStop(1, th.stoneSh);
+      c.fillStyle = wg2; c.beginPath(); c.moveTo(18, wallBot); c.lineTo(24, wallTop); c.lineTo(208, wallTop); c.lineTo(214, wallBot); c.closePath(); c.fill();
+      // 돌 켜 (줄눈)
+      c.save(); c.beginPath(); c.moveTo(18, wallBot); c.lineTo(24, wallTop); c.lineTo(208, wallTop); c.lineTo(214, wallBot); c.closePath(); c.clip();
+      for (let r = 0; r < 5; r++) {
+        const y = wallTop + r * 10.4;
+        c.strokeStyle = 'rgba(0,0,0,.34)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(10, y); c.lineTo(222, y); c.stroke();
+        c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 1; c.beginPath(); c.moveTo(10, y + 1.5); c.lineTo(222, y + 1.5); c.stroke();
+        for (let x = 20 + (r % 2) * 13; x < 214; x += 26) { c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 1, y + 10.4); c.stroke(); }
+      }
+      c.restore();
+      // 성가퀴 (여장)
+      for (let i = 0; i < 9; i++) {
+        const bx = 26 + i * 21.5;
+        c.fillStyle = th.stoneHi; hqRR(c, bx, wallTop - 11, 14, 12, 2); c.fill();
+        c.strokeStyle = 'rgba(0,0,0,.42)'; c.lineWidth = 1.2; c.stroke();
+        c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(bx + 1.5, wallTop - 2.5, 11, 2.5);
+      }
+      // 성문 (홍예 아치 + 격자 문짝)
+      const gcx = cx, gBot = wallBot + 14, gTop = wallBot - 24;
+      // 홍예석
+      c.save(); c.beginPath(); c.arc(gcx, gTop + 2, 27, Math.PI, 0); c.lineTo(gcx + 27, gTop + 4); c.lineTo(gcx - 27, gTop + 4); c.closePath();
+      c.fillStyle = th.stoneHi; c.fill(); c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1.4; c.stroke();
+      for (let i = 0; i <= 8; i++) { const a = Math.PI + i * Math.PI / 8; c.beginPath(); c.moveTo(gcx + Math.cos(a) * 18, gTop + 2 + Math.sin(a) * 18); c.lineTo(gcx + Math.cos(a) * 27, gTop + 2 + Math.sin(a) * 27); c.stroke(); }
+      c.restore();
+      // 문 안쪽 어둠
+      c.beginPath(); c.arc(gcx, gTop + 2, 18, Math.PI, 0); c.lineTo(gcx + 18, gBot); c.lineTo(gcx - 18, gBot); c.closePath();
+      const ig = c.createLinearGradient(0, gTop - 16, 0, gBot); ig.addColorStop(0, '#241207'); ig.addColorStop(1, '#0a0503');
+      c.fillStyle = ig; c.fill();
+      // 격자 문짝 (좌·우, 살짝 열림)
+      [-1, 1].forEach(function (d) {
+        const dx0 = gcx + d * 1.6, dw = d * 16;
+        c.beginPath(); c.moveTo(dx0, gBot); c.lineTo(dx0, gTop + 2);
+        c.lineTo(gcx + dw, gTop + 8); c.lineTo(gcx + dw, gBot); c.closePath();
+        c.fillStyle = '#5a2c17'; c.fill(); c.strokeStyle = '#2a1408'; c.lineWidth = 1.4; c.stroke();
+        // 격자 살
+        c.strokeStyle = '#e0a944'; c.lineWidth = 1.5;
+        for (let i = 1; i <= 3; i++) { const yy = gTop + 2 + i * 9.5; c.beginPath(); c.moveTo(dx0, yy); c.lineTo(gcx + dw, yy + 2.5); c.stroke(); }
+        for (let i = 1; i <= 2; i++) { const xx = dx0 + dw * (i / 3); c.beginPath(); c.moveTo(xx, gTop + 2 + i * 1.5); c.lineTo(xx, gBot); c.stroke(); }
+        // 문 못(금색)
+        c.fillStyle = th.gold;
+        for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { c.beginPath(); c.arc(dx0 + dw * (0.2 + j * 0.5), gBot - 6 - i * 10, 1.5, 0, 6.3); c.fill(); }
+      });
+      // 계단
+      for (let i = 0; i < 3; i++) {
+        const w2 = 30 - i * 3, y = gBot + i * 5;
+        c.fillStyle = i % 2 ? th.stone : th.stoneHi; c.fillRect(gcx - w2, y, w2 * 2, 5);
+        c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 1; c.strokeRect(gcx - w2, y, w2 * 2, 5);
+      }
+      // 문 옆 횃불
+      [gcx - 36, gcx + 36].forEach(function (tx, i) {
+        c.fillStyle = '#3a2410'; c.fillRect(tx - 1.5, wallBot - 14, 3, 16);
+        hqRR(c, tx - 4.5, wallBot - 22, 9, 9, 2.5); c.fillStyle = '#d8a23c'; c.fill(); c.strokeStyle = '#5a3410'; c.lineWidth = 1; c.stroke();
+        D.flames.push({ x: tx, y: wallBot - 22, s: 0.62, ph: 1.1 + i }); D.smoke.push({ x: tx, y: wallBot - 36, ph: 2.2 + i });
+      });
+      // 누각 대좌
+      hqRR(c, 62, 96, 108, 14, 3); c.fillStyle = th.stoneHi; c.fill(); c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1.4; c.stroke();
+      c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(64, 107, 104, 3);
+      // 난간 (붉은 난간 + 금 장식)
+      c.fillStyle = '#9c2f24'; c.fillRect(56, 88, 120, 3.5);
+      for (let i = 0; i <= 9; i++) { c.fillStyle = '#b63a2e'; c.fillRect(56 + i * 13.3, 88, 3, 10); c.fillStyle = th.gold; c.fillRect(56 + i * 13.3, 86.6, 3, 2); }
+      // 붉은 기둥 4개
+      [68, 96, 136, 164].forEach(function (px) {
+        const pg2 = c.createLinearGradient(px - 4, 0, px + 4, 0); pg2.addColorStop(0, '#e0584a'); pg2.addColorStop(0.5, '#b63a2e'); pg2.addColorStop(1, '#5e1a13');
+        c.fillStyle = pg2; c.fillRect(px - 3.6, 56, 7.2, 34);
+        c.fillStyle = th.gold; c.fillRect(px - 4.2, 55, 8.4, 3); c.fillRect(px - 4.2, 87, 8.4, 3);
+      });
+      // 벽면 격자창 (기둥 사이)
+      [71, 100, 140].forEach(function (wx) {
+        c.fillStyle = '#1d2c3c'; c.fillRect(wx, 64, 24, 22);
+        c.strokeStyle = '#d9a441'; c.lineWidth = 1.2;
+        for (let i = 1; i < 3; i++) { c.beginPath(); c.moveTo(wx, 64 + i * 7.3); c.lineTo(wx + 24, 64 + i * 7.3); c.stroke(); c.beginPath(); c.moveTo(wx + i * 8, 64); c.lineTo(wx + i * 8, 86); c.stroke(); }
+        c.strokeStyle = '#5e1a13'; c.lineWidth = 1.6; c.strokeRect(wx, 64, 24, 22);
+      });
+      // 현판 (금테 + 本陣)
+      hqRR(c, cx - 17, 64, 34, 15, 2); c.fillStyle = th.deep; c.fill(); c.strokeStyle = th.gold; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = th.gold; c.font = '900 10px "Noto Serif CJK KR", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('本陣', cx, 72.2);
+      // 처마 지붕 (1층)
+      const rg2 = c.createLinearGradient(0, 34, 0, 62); rg2.addColorStop(0, th.roofHi); rg2.addColorStop(0.45, th.roof); rg2.addColorStop(1, th.roofSh);
+      function roof(cx0, half, ridgeHalf, yRidge, yEave, dip, tipUp) {
+        c.fillStyle = rg2; c.beginPath();
+        c.moveTo(cx0 - half, yEave - tipUp); c.quadraticCurveTo(cx0 - half + 12, yEave - 4, cx0 - ridgeHalf, yRidge);
+        c.lineTo(cx0 + ridgeHalf, yRidge); c.quadraticCurveTo(cx0 + half - 12, yEave - 4, cx0 + half, yEave - tipUp);
+        c.quadraticCurveTo(cx0 + half * 0.6, yEave + dip, cx0, yEave + dip);
+        c.quadraticCurveTo(cx0 - half * 0.6, yEave + dip, cx0 - half, yEave - tipUp); c.closePath(); c.fill();
+        for (let i = 0; i < 8; i++) {
+          const u = (i + 0.5) / 8, rx = cx0 - ridgeHalf + u * ridgeHalf * 2, ex = cx0 - half + u * half * 2;
+          c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(rx, yRidge + 1); c.quadraticCurveTo((rx + ex) / 2, (yRidge + yEave) / 2, ex, yEave + dip - 3); c.stroke();
+        }
+        c.strokeStyle = th.gold; c.lineWidth = 2.4; c.beginPath();
+        c.moveTo(cx0 - half, yEave - tipUp); c.quadraticCurveTo(cx0 - half * 0.6, yEave + dip, cx0, yEave + dip); c.quadraticCurveTo(cx0 + half * 0.6, yEave + dip, cx0 + half, yEave - tipUp); c.stroke();
+        c.fillStyle = th.gold; c.beginPath(); c.moveTo(cx0 - half - 1, yEave - tipUp); c.lineTo(cx0 - half + 8, yEave - tipUp - 8); c.lineTo(cx0 - half + 9, yEave - tipUp + 2); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(cx0 + half + 1, yEave - tipUp); c.lineTo(cx0 + half - 8, yEave - tipUp - 8); c.lineTo(cx0 + half - 9, yEave - tipUp + 2); c.closePath(); c.fill();
+      }
+      roof(cx, 64, 34, 30, 58, 6, 6);
+      // 2층 누각
+      [88, 112, 136].forEach(function (px) { c.fillStyle = '#b63a2e'; c.fillRect(px - 3, 22, 6, 12); c.fillStyle = th.gold; c.fillRect(px - 3.6, 21, 7.2, 2.4); });
+      c.fillStyle = '#1d2c3c'; c.fillRect(92, 23, 40, 8); c.strokeStyle = '#d9a441'; c.lineWidth = 1; c.strokeRect(92, 23, 40, 8);
+      roof(cx, 46, 16, 6, 26, 4, 5);
+      // 꼭대기 보주
+      c.fillStyle = th.gold; c.beginPath(); c.arc(cx, 4.5, 4, 0, 6.3); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.8)'; c.beginPath(); c.arc(cx - 1.2, 3.2, 1.3, 0, 6.3); c.fill();
+      // 대장기 기둥 2기 (좌·우)
+      [[44, 30], [188, 30]].forEach(function (p) {
+        c.fillStyle = '#3a2410'; c.fillRect(p[0] - 1.6, p[1], 3.2, 108);
+        c.fillStyle = th.gold; c.beginPath(); c.arc(p[0], p[1] - 1, 3.6, 0, 6.3); c.fill();
+      });
+      // 봉화 (오른쪽 성가퀴 위)
+      c.fillStyle = '#3a2a18'; c.beginPath(); c.ellipse(200, 96, 9, 4, 0, 0, 6.3); c.fill();
+      c.fillStyle = '#6a4a26'; c.fillRect(195, 96, 10, 4);
+      D.flames.push({ x: 200, y: 95, s: 1.15, ph: 0.2 }); D.smoke.push({ x: 200, y: 78, ph: 0.8, big: 1 });
+      // 이름 패널
+      hqRR(c, cx - 46, 190, 92, 19, 6); c.fillStyle = 'rgba(6,10,18,.86)'; c.fill();
+      c.strokeStyle = th.gold; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = '#f6ead0'; c.font = '800 12.5px "Noto Sans CJK KR", "Malgun Gothic", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(side === 'ally' ? '아군 본진' : '적군 본진', cx, 200);
+      D.flags = [
+        { x: 44, y: 31, w: 42, h: 34, ph: 0.7, dir: -1, glyph: glyph },
+        { x: 188, y: 31, w: 44, h: 32, ph: 2.4, dir: 1, glyph: '' }
+      ];
+    }
+    return { cv: cv, info: D, glyph: glyph, siege: siege };
+  }
+  function hqDrawFlag(c, f, now, th) {
+    const t = now * 0.001;
+    const seg = 12;
+    const wave = function (u) { return Math.sin(t * 3.4 + f.ph + u * 5.2) * (0.06 + u * 0.20) * f.h; };
+    c.save();
+    c.beginPath();
+    c.moveTo(f.x, f.y);
+    for (let i = 1; i <= seg; i++) { const u = i / seg; c.lineTo(f.x + f.dir * u * f.w, f.y + wave(u)); }
+    for (let i = seg; i >= 0; i--) { const u = i / seg; c.lineTo(f.x + f.dir * u * f.w, f.y + f.h + wave(u) * 0.9); }
+    c.closePath();
+    const g = c.createLinearGradient(f.x, f.y, f.x + f.dir * f.w, f.y + f.h);
+    g.addColorStop(0, th.light); g.addColorStop(0.42, th.main); g.addColorStop(1, th.dark);
+    c.fillStyle = g; c.shadowColor = th.main; c.shadowBlur = 9; c.fill(); c.shadowBlur = 0;
+    c.lineWidth = Math.max(1.5, f.h * 0.085); c.strokeStyle = th.gold; c.stroke();
+    c.lineWidth = 0.8; c.strokeStyle = 'rgba(24,10,4,.55)'; c.stroke();
+    // 주름 음영
+    for (let i = 1; i < 4; i++) {
+      const u = i / 4; const ux = f.x + f.dir * u * f.w;
+      c.strokeStyle = 'rgba(0,0,0,.16)'; c.lineWidth = 1.4;
+      c.beginPath(); c.moveTo(ux, f.y + wave(u) + 2); c.quadraticCurveTo(ux + f.dir * 2, f.y + f.h / 2 + wave(u), ux, f.y + f.h + wave(u) * 0.9 - 2); c.stroke();
+    }
+    if (f.glyph) {
+      const gx = f.x + f.dir * f.w * 0.52, gy = f.y + f.h * 0.52 + wave(0.52) * 0.5;
+      c.save(); c.translate(gx, gy); c.rotate(Math.sin(t * 3.4 + f.ph + 2.4) * 0.05);
+      c.font = '900 ' + Math.round(f.h * 0.66) + 'px "Noto Serif CJK KR", "Malgun Gothic", serif';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = 'rgba(24,10,4,.6)'; c.fillText(f.glyph, 1.6, 1.6);
+      c.fillStyle = th.gold; c.fillText(f.glyph, 0, 0);
+      c.restore();
+    }
+    c.restore();
+  }
+  function hqDrawFlame(c, f, now) {
+    const t = now * 0.001;
+    const fl = Math.sin(t * 11 + f.ph) * 0.5 + Math.sin(t * 17.3 + f.ph * 2.1) * 0.3 + Math.sin(t * 6.1 + f.ph * 3.3) * 0.2;
+    const s = f.s;
+    // 불빛 글로우
+    c.save(); c.globalCompositeOperation = 'lighter';
+    const gr = c.createRadialGradient(f.x, f.y - 8 * s, 1, f.x, f.y - 8 * s, (30 + fl * 4) * s);
+    gr.addColorStop(0, 'rgba(255,216,120,' + (0.50 + fl * 0.08).toFixed(2) + ')'); gr.addColorStop(0.45, 'rgba(255,150,60,0.26)'); gr.addColorStop(1, 'rgba(255,120,40,0)');
+    c.fillStyle = gr; c.beginPath(); c.arc(f.x, f.y - 8 * s, 34 * s, 0, 6.3); c.fill();
+    c.restore();
+    for (let i = 0; i < 3; i++) {
+      const k = i / 2;
+      const hgt = (17 - i * 4.6) * s * (1 + fl * 0.1);
+      const wid = (7.4 - i * 1.6) * s;
+      const lean = (fl * 2.4 + Math.sin(t * 9 + f.ph + i * 1.3) * 1.3) * s;
+      c.beginPath();
+      c.moveTo(f.x - wid * 0.5 + lean * 0.25, f.y);
+      c.quadraticCurveTo(f.x - wid * 0.5 - 2 * s + lean * 0.5, f.y - hgt * 0.55, f.x + lean, f.y - hgt);
+      c.quadraticCurveTo(f.x + wid * 0.5 + 2 * s + lean * 0.5, f.y - hgt * 0.55, f.x + wid * 0.5 + lean * 0.25, f.y);
+      c.closePath();
+      c.fillStyle = i === 0 ? 'rgba(226,74,22,.94)' : (i === 1 ? 'rgba(255,168,48,.96)' : 'rgba(255,244,196,.98)');
+      c.fill();
+    }
+  }
+  function hqDrawSmoke(c, sm, now) {
+    const t = now * 0.001;
+    c.save();
+    for (let i = 0; i < 3; i++) {
+      const u = ((t * 0.22 + sm.ph + i * 0.33) % 1);
+      const yy = sm.y - u * 42 * (sm.big || 0.8), rr = (3 + u * 10) * (sm.big || 1);
+      c.fillStyle = 'rgba(200,200,200,' + ((1 - u) * 0.20).toFixed(2) + ')';
+      c.beginPath(); c.arc(sm.x + Math.sin(u * 4 + sm.ph) * 5, yy, rr, 0, 6.3); c.fill();
+    }
+    c.restore();
+  }
+  function hqDrawGlow(c, gl, now) {
+    const t = now * 0.001;
+    const fl = 0.85 + Math.sin(t * 6 + gl.x) * 0.08 + Math.sin(t * 13 + gl.y) * 0.05;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    const g = c.createRadialGradient(gl.x, gl.y, 1, gl.x, gl.y, gl.r * fl);
+    g.addColorStop(0, 'rgba(' + gl.col + ',0.55)'); g.addColorStop(0.5, 'rgba(' + gl.col + ',0.22)'); g.addColorStop(1, 'rgba(' + gl.col + ',0)');
+    c.fillStyle = g; c.beginPath(); c.arc(gl.x, gl.y, gl.r * fl, 0, 6.3); c.fill();
+    c.restore();
+  }
+  // 본진을 '지금 전장'에 맞춰 그린다 — 유닛보다 먼저 호출
+  function drawHQAll(ctx, now) {
+    if (!B) return;
+    const mp = V3.maps[B.mapId];
+    const siege = !!(B.stage === 'siege' || (mp && mp.cat === 'siege'));
+    const items = [
+      B.hqAlly ? { side: 'ally', hq: B.hqAlly } : null,
+      B.hqEnemy ? { side: 'enemy', hq: B.hqEnemy } : null
+    ];
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i]; if (!it) continue;
+      const sp = hqInfo(it.side, siege), th = hqTheme(it.side);
+      const cx = clamp((it.hq.x + 0.5) * TILE, Math.min(HQ_CX * 0.62, W * TILE * 0.5), W * TILE - Math.min((HQ_W - HQ_CX) * 0.62, W * TILE * 0.5));
+      const baseY = clamp((it.hq.y + 1) * TILE + TILE * 0.28, HQ_H - 6, H * TILE - 2);
+      const x0 = cx - HQ_CX, y0 = baseY - HQ_H;
+      ctx.save();
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(sp.cv, x0, y0, HQ_W, HQ_H);
+      ctx.translate(x0, y0);
+      sp.info.glows.forEach(function (g) { hqDrawGlow(ctx, g, now); });
+      sp.info.smoke.forEach(function (sm) { hqDrawSmoke(ctx, sm, now); });
+      sp.info.flames.forEach(function (f) { hqDrawFlame(ctx, f, now); });
+      sp.info.flags.forEach(function (f) { hqDrawFlag(ctx, f, now, th); });
+      ctx.restore();
+    }
+  }
+  Battle.debugHQ = function () { return { ally: B && B.hqAlly, enemy: B && B.hqEnemy, siege: !!(B && B.stage === 'siege') }; };
+
   function frame(now) {
     root.requestAnimationFrame(frame);
     const canvas = el('bt-canvas'); if (!canvas) return;
@@ -1960,6 +2394,7 @@
     ctx.translate(-view.cx, -view.cy);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(B.terrainCanvas, 0, 0, W * TILE, H * TILE);
+    drawHQAll(ctx, now);   // v4.4 — 본진(천막 진영/성루 누각)을 유닛보다 먼저 그려 장수가 본진 위에 선다
     drawAtmosphere(ctx, now);
     drawWaterFX(ctx, now);
     if (B.fx >= 1) drawClouds(ctx, now);
@@ -2183,7 +2618,8 @@
     const rects = cells.map(function (c) { const p = tileToClient(c[0], c[1]); return { l: p[0] - half, t: p[1] - half, r: p[0] + half, b: p[1] + half }; });
     const hitCells = function (l, t, w, h) { const r = l + w, b = t + h; for (let i = 0; i < rects.length; i++) { const q = rects[i]; if (q.l < r && q.r > l && q.t < b && q.b > t) return true; } return false; };
     const hitBox = function (l, t, w, h, box) { return !!box && box.l < l + w && box.r > l && box.t < t + h && box.b > t; };
-    const mob = B.cw < 720;
+    const land = isLand();
+    const mob = B.cw < 720 || land;
     const gap = mob ? 6 : 10;
     // 하단에 떠 있는 조작 바(행동 바 · 취소/철회 바 · 접힘 칩) 중 가장 위를 기준으로 카드·미니맵을 그 위에 배치 (버튼과 겹침 방지)
     let botTop = sr.bottom;
@@ -2216,7 +2652,11 @@
     // ① 장수 카드 — 선택/조회 중인 장수가 있을 때만 표시
     const hasCard = !!u && card.innerHTML.replace(/\s/g, '') !== '';
     let cardBox = null;
-    if (hasCard) {
+    if (hasCard && land) {
+      // 가로 2단: 카드는 오른쪽 패널의 미니맵 아래 고정 (카메라가 오른쪽 패널을 피해 그리므로 유닛을 가리지 않는다)
+      card.classList.remove('hud-hide', 'mini'); clearPos(card);
+      const cr0 = card.getBoundingClientRect(); cardBox = { l: cr0.left, t: cr0.top, r: cr0.right, b: cr0.bottom };
+    } else if (hasCard) {
       card.classList.remove('hud-hide', 'mini'); clearPos(card);
       let w = card.offsetWidth, h = card.offsetHeight;
       let cands = [[sr.right - gap - w, sr.top + gap], [sr.left + gap, sr.top + gap], [sr.right - gap - w, sr.bottom - botPad - h], [sr.left + gap, sr.bottom - botPad - h]];
@@ -2248,7 +2688,7 @@
       const cs = root.getComputedStyle ? root.getComputedStyle(elm) : null;
       if (cs && cs.display === 'none') { elm.classList.remove('hud-off'); return; }
       const r = elm.getBoundingClientRect(); if (!r.width || !r.height) { elm.classList.remove('hud-off'); return; }
-      const hitsPanel = (elm.id === 'bt-log') && ((cardBox && hitBox(r.left, r.top, r.width, r.height, cardBox)) || (mmBox && hitBox(r.left, r.top, r.width, r.height, mmBox)));
+      const hitsPanel = (elm.id === 'bt-log' || land) && ((cardBox && hitBox(r.left, r.top, r.width, r.height, cardBox)) || (mmBox && hitBox(r.left, r.top, r.width, r.height, mmBox)));
       elm.classList.toggle('hud-off', hitsPanel || hitCells(r.left, r.top, r.width, r.height));
     });
   }
@@ -2674,7 +3114,26 @@
       });
     }
     bind('bt-help', function () { YG.UI.showBattleHelp(); });
-    bind('bt-top-collapse', function () { setBarCollapsed('top', true); });
+    const moreBtn = el('bt-more'), menuEl = el('bt-menu');
+    if (moreBtn && menuEl) {
+      if (!moreBtn._v44bound) {
+        moreBtn._v44bound = 1;
+        moreBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation(); ev.preventDefault();
+          const open = menuEl.hidden;
+          menuEl.hidden = !open;
+          moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          try { C.sfx('click'); } catch (e) { }
+        });
+        menuEl.addEventListener('click', function () { setTimeout(function () { menuEl.hidden = true; moreBtn.setAttribute('aria-expanded', 'false'); }, 0); });
+        document.addEventListener('pointerdown', function (ev) {
+          if (menuEl.hidden) return;
+          if (menuEl.contains(ev.target) || moreBtn.contains(ev.target) || (ev.target.closest && ev.target.closest('[data-orient-btn]'))) return;
+          menuEl.hidden = true; moreBtn.setAttribute('aria-expanded', 'false');
+        });
+      }
+    }
+    bind('bt-top-collapse', function () { if (menuEl) { menuEl.hidden = true; if (moreBtn) moreBtn.setAttribute('aria-expanded', 'false'); } setBarCollapsed('top', true); });
     bind('bt-top-unfold', function () { setBarCollapsed('top', false); });
     bind('bt-bottom-unfold', function () { setBarCollapsed('bottom', false); });
     bind('bt-bottom-endturn', function () { if (B && B.phase === 'ally' && !B.busy && !B.ended) endAllyPhase(); });
@@ -3262,7 +3721,7 @@
       S.stats.wins++;
       if (B.kind === 'castle') {
         const cs = S.castles[B.castleId], cd = C.castleDef(B.castleId), oldOwner = cs.owner;
-        const pf = S.playerFaction, pfName = YG.FACTIONS[pf].name;
+        const pf = S.playerFaction, pfName = C.factionName(pf);
         cs.owner = pf;
         goldGain = 250 * YG.SIZES[cd.size].rank + cs.dev * 2;
         // v4.2 — 포로 구분: 격파된 적 장수(u.alive=false)·일기토로 사로잡힌 장수만 포로.
@@ -3301,12 +3760,12 @@
           if (r.status === 'captured' && r.capturedBy === oldOwner) { r.status = 'player'; r.capturedBy = null; B.freedAllies.push(id); const home = C.defaultCity(); r.cityId = home; r.castle = home; }
         });
         S.gold += goldGain;
-        C.addLog(S, cd.name + '을(를) 점령하였다! ' + YG.FACTIONS[oldOwner].name + '의 ' + cd.name + '이(가) ' + pfName + '의 손에 들어왔다.', 'good');
+        C.addLog(S, cd.name + '을(를) 점령하였다! ' + C.factionName(oldOwner) + '의 ' + cd.name + '이(가) ' + pfName + '의 손에 들어왔다.', 'good');
         if (movedTo) C.addLog(S, '출격에 참여한 장수 ' + movedTo + '명이 ' + cd.name + '으로 이동해 주둔한다.', 'info');
         title = cd.name + ' 점령!';
         text = (B.stage === 'field' && B._fieldCommanderKill ? '승리 — 적 대장(★) 격파! ' : '승리 — ') + cd.name + '이(가) ' + pfName + '의 성이 되었다.';
         if (movedTo) text += ' 출격한 장수 ' + movedTo + '명이 ' + cd.name + '으로 옮겨 주둔한다.';
-        if (destroyed) text += ' ' + YG.FACTIONS[oldOwner].name + '은(는) 이로써 멸망했다! 군주를 포함한 남은 장수들은 모두 포로가 되었다.';
+        if (destroyed) text += ' ' + C.factionName(oldOwner) + '은(는) 이로써 멸망했다! 군주를 포함한 남은 장수들은 모두 포로가 되었다.';
         else if (retreatInfo && (retreatInfo.retreated || retreatInfo.freed)) text += ' 살아남은 적 장수 ' + (retreatInfo.retreated + retreatInfo.freed) + '명은 후퇴했다' + (retreatInfo.freed ? ' (갈 곳이 없어 재야로)' : '') + '.';
         if (B.stage === 'siege') text += ' 적 본진을 함락한 뒤 공성전까지 돌파했다!';
         if (B.freedAllies.length) text += ' 사로잡혀 있던 ' + B.freedAllies.length + '명이 구출되었다!';
@@ -3324,9 +3783,9 @@
         S.gold += goldGain;
         allyUnits.forEach(function (u) { if (u.rt && u.alive) { C.addExp(u.rt, expBonus); refreshAlly(u); } });
         if (S.pendingInvasion) S.pendingInvasion = null;
-        C.addLog(S, cd.name + ' 수비전 승리! ' + F.name + '의 침공을 격퇴했다.', 'good');
+        C.addLog(S, cd.name + ' 수비전 승리! ' + C.factionName(F.id) + '의 침공을 격퇴했다.', 'good');
         title = '수비 성공!';
-        text = '승리 — ' + cd.name + ' 수비 성공! ' + F.name + '의 침공을 물리쳤다. 수비 보너스(방어 +15% · 받는 피해 -13%)가 빛났다!';
+        text = '승리 — ' + cd.name + ' 수비 성공! ' + C.factionName(F.id) + '의 침공을 물리쳤다. 수비 보너스(방어 +15% · 받는 피해 -13%)가 빛났다!';
         if (B.freedAllies.length) text += ' 사로잡혀 있던 ' + B.freedAllies.length + '명이 구출되었다!';
       } else {
         const req = B.request;
@@ -3356,7 +3815,7 @@
         cs.owner = B.enemyFaction;
         if (S.pendingInvasion) S.pendingInvasion = null;
         const rr = retreatPlayerGarrison(B.castleId, B.enemyFaction);
-        text += ' ' + C.castleDef(B.castleId).name + '이(가) ' + YG.FACTIONS[B.enemyFaction].name + '의 손에 넘어갔다…' + (rr.retreat ? ' 주둔 장수 ' + rr.retreat + '명은 인접 성으로 후퇴했다.' : '');
+        text += ' ' + C.castleDef(B.castleId).name + '이(가) ' + C.factionName(B.enemyFaction) + '의 손에 넘어갔다…' + (rr.retreat ? ' 주둔 장수 ' + rr.retreat + '명은 인접 성으로 후퇴했다.' : '');
         C.addLog(S, C.castleDef(B.castleId).name + ' 수비에 실패해 적에게 빼앗겼다.', 'bad');
       }
     } else {
@@ -3368,7 +3827,7 @@
         cs.owner = B.enemyFaction;
         if (S.pendingInvasion) S.pendingInvasion = null;
         const rr = retreatPlayerGarrison(B.castleId, B.enemyFaction);
-        text += ' ' + C.castleDef(B.castleId).name + '이(가) ' + YG.FACTIONS[B.enemyFaction].name + '의 손에 넘어갔다…' + (rr.retreat ? ' 주둔 장수 ' + rr.retreat + '명은 인접 성으로 후퇴했다.' : '');
+        text += ' ' + C.castleDef(B.castleId).name + '이(가) ' + C.factionName(B.enemyFaction) + '의 손에 넘어갔다…' + (rr.retreat ? ' 주둔 장수 ' + rr.retreat + '명은 인접 성으로 후퇴했다.' : '');
         C.addLog(S, C.castleDef(B.castleId).name + ' 수비에 실패해 적에게 빼앗겼다.', 'bad');
       }
     }
@@ -3468,8 +3927,8 @@
   }
   function showSuccessorModal(res, after) {
     const S = C.state(), o = OFF[res.successor];
-    const html = '<div class="res-head win"><h2>👑 새 군주 승계</h2><p>' + YG.FACTIONS[res.faction].name + '의 군주가 처형되어, 남은 장수 중 최고 책임자가 새 군주가 되었다.</p></div>' +
-      '<div class="succ-box"><div class="succ-port">' + YGArt.portraitSVG(res.successor, o) + '</div><div><b>' + o.name + ' <small>' + o.han + '</small></b><small>새 군주 · ' + YG.FACTIONS[res.faction].name + '</small><p>' + C.esc(o.desc || '') + '</p></div></div>' +
+    const html = '<div class="res-head win"><h2>👑 새 군주 승계</h2><p>' + C.factionName(res.faction) + '의 군주가 처형되어, 남은 장수 중 최고 책임자가 새 군주가 되었다.</p></div>' +
+      '<div class="succ-box"><div class="succ-port">' + YGArt.portraitSVG(res.successor, o) + '</div><div><b>' + o.name + ' <small>' + o.han + '</small></b><small>새 군주 · ' + C.factionName(res.faction) + '</small><p>' + C.esc(o.desc || '') + '</p></div></div>' +
       '<div class="m-btns"><button class="btn gold" id="succ-ok">확인</button></div>';
     YG.UI.modal(html, { cls: 'res-modal' });
     const m = el('modal-body');
