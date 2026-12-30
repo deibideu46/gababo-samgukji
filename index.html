@@ -2250,6 +2250,8 @@ $('intro-replay').onclick = () => {
 };
 // 페이지 로드 즉시 BGM 준비·재생 시도 (인트로가 떠 있으면 인트로 영상 소리가 먼저 담당)
 bgmCurrent = bgmNow();
+if(bgmAudio.src && !bgmAudio.src.endsWith(BGM_SRC[bgmCurrent].slice(2))) bgmAudio.removeAttribute('src');
+bgmAudio.src = BGM_SRC[bgmCurrent]; // 미리 버퍼링해 첫 재생 지연을 줄인다
 if(introOv.classList.contains('hide')) playBgm(bgmCurrent);
 if(bgmEnabled){ tryPlayIntroSound(false); }
 else if(!introVideoBroken){ introVid.muted = true; try{ introVid.play().catch(()=>{}); }catch(e){} syncIntroVidBtn(); } // 음악 꺼짐 상태에서도 오프닝 영상은 무음 재생
