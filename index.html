@@ -2132,12 +2132,31 @@ const introOv = $('intro-overlay');
 const introVid = $('intro-video');
 const introSoundBtn = $('intro-sound-btn');
 let introUserMuted = false;
+let introVideoBroken = false;
 function syncIntroVidBtn(){
   if(!introSoundBtn) return;
+  if(introVideoBroken){
+    const on = !introOv.classList.contains('hide') && bgmCurrent==='title' && bgmPlaying;
+    introSoundBtn.textContent = on ? '🔇 오프닝 소리 끄기' : '🔊 오프닝 소리 켜기';
+    return;
+  }
   introSoundBtn.textContent = introVid.muted ? '🔊 오프닝 소리 켜기' : '🔇 오프닝 소리 끄기';
 }
+bgmIntroSync = syncIntroVidBtn;
+// 인트로 영상(mp4)이 없는 환경(피클 미니앱은 mp4 파일을 담지 않음)에서는 오프닝 소리를 bgm-title.mp3로 대체한다.
+function handleIntroVideoBroken(fromUser){
+  if(fromUser){ introUserMuted = false; try{ setBgmMuted(false); }catch(e){} }
+  if(introVideoBroken){ if(bgmEnabled && !introUserMuted && !bgmPlaying) unlockBgm('title'); syncIntroVidBtn(); return; }
+  introVideoBroken = true;
+  bgmCurrent = 'title';
+  if(bgmEnabled && !introUserMuted) playBgm('title');
+  syncIntroVidBtn();
+}
+introVid.addEventListener('error', () => handleIntroVideoBroken(false));
+if(introVid.error) handleIntroVideoBroken(false);
 function tryPlayIntroSound(fromUser){
   if(fromUser) introUserMuted = false;
+  if(introVideoBroken){ handleIntroVideoBroken(fromUser); return; }
   introVid.muted = false;
   introVid.volume = 0.7;
   let p;
@@ -2145,7 +2164,8 @@ function tryPlayIntroSound(fromUser){
   if(p && typeof p.then === 'function'){
     syncIntroVidBtn();
     p.then(()=>{ syncIntroVidBtn(); })
-     .catch(()=>{
+     .catch((err)=>{
+       if(introVid.error || (err && err.name === 'NotSupportedError')){ handleIntroVideoBroken(fromUser); return; }
        if(!fromUser){
          introVid.muted = true;
          try{ introVid.play().catch(()=>{}); }catch(e){}
@@ -2158,13 +2178,20 @@ function tryPlayIntroSound(fromUser){
 }
 function closeIntro(){
   introOv.classList.add('hide');
-  introVid.pause();
+  if(!introVideoBroken) introVid.pause();
   unlockBgm(bgmNow());
+  syncIntroVidBtn();
 }
 $('intro-start').onclick = closeIntro;
 syncIntroContinue();
 introSoundBtn.onclick = (e) => {
   e.stopPropagation();
+  if(introVideoBroken){
+    if(!introUserMuted && bgmPlaying){ introUserMuted = true; bgmAudio.pause(); }
+    else { introUserMuted = false; setBgmMuted(false); unlockBgm('title'); }
+    syncIntroVidBtn();
+    return;
+  }
   if(introVid.muted){
     tryPlayIntroSound(true);
   } else {
@@ -2181,7 +2208,11 @@ function unlockAudioOnGesture(e){
   if(t && t.closest && t.closest('#bgm-toggle, #intro-sound-btn, #intro-start')) return; // 각 버튼이 직접 처리
   const introVisible = !introOv.classList.contains('hide');
   if(introVisible){
-    if(!introUserMuted && bgmEnabled && (introVid.muted || introVid.paused)) tryPlayIntroSound(false);
+    if(introVideoBroken){
+      if(!introUserMuted && bgmEnabled && !(bgmCurrent==='title' && bgmPlaying)) unlockBgm('title');
+    } else if(!introUserMuted && bgmEnabled && (introVid.muted || introVid.paused)){
+      tryPlayIntroSound(false);
+    }
   } else if(bgmEnabled && !bgmPlaying){
     unlockBgm(bgmNow());
   }
@@ -2191,7 +2222,11 @@ function unlockAudioOnGesture(e){
 });
 document.addEventListener('visibilitychange', () => {
   if(document.hidden || !bgmEnabled) return;
-  if(!introOv.classList.contains('hide')) return;
+  const introVisible = !introOv.classList.contains('hide');
+  if(introVisible){
+    if(introVideoBroken && !introUserMuted && !(bgmCurrent==='title' && bgmPlaying)) playBgm('title');
+    return;
+  }
   if(!bgmPlaying) playBgm(bgmCurrent || bgmNow());
 });
 const introShade = introOv.querySelector('.intro-shade');
@@ -2208,15 +2243,17 @@ $('intro-replay').onclick = () => {
   introUserMuted = false;
   introOv.classList.remove('hide');
   restartIntroTitle();
-  introVid.currentTime = 0;
+  if(!introVideoBroken) introVid.currentTime = 0;
   if(bgmEnabled) tryPlayIntroSound(true);
-  else { introVid.muted = true; syncIntroVidBtn(); try{ introVid.play().catch(()=>{}); }catch(e){} }
+  else if(!introVideoBroken){ introVid.muted = true; syncIntroVidBtn(); try{ introVid.play().catch(()=>{}); }catch(e){} }
+  else syncIntroVidBtn();
 };
 // 페이지 로드 즉시 BGM 준비·재생 시도 (인트로가 떠 있으면 인트로 영상 소리가 먼저 담당)
 bgmCurrent = bgmNow();
 if(introOv.classList.contains('hide')) playBgm(bgmCurrent);
 if(bgmEnabled){ tryPlayIntroSound(false); }
-else { introVid.muted = true; try{ introVid.play().catch(()=>{}); }catch(e){} syncIntroVidBtn(); } // 음악 꺼짐 상태에서도 오프닝 영상은 무음 재생
+else if(!introVideoBroken){ introVid.muted = true; try{ introVid.play().catch(()=>{}); }catch(e){} syncIntroVidBtn(); } // 음악 꺼짐 상태에서도 오프닝 영상은 무음 재생
+else syncIntroVidBtn();
 
 // === Monetization & StoreBridge SDK Adapter (v2-5) ===
 const IS_PRO_EDITION = new URLSearchParams(location.search).get('edition') === 'pro';
