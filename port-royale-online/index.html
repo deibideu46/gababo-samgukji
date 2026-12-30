@@ -439,7 +439,7 @@ button{font-family:inherit; cursor:pointer;}
       <button id="btn-continue" class="ts-btn primary">⚓ 항해 시작</button>
       <button id="btn-newgame" class="ts-btn ghost hidden">새 항해 시작</button>
     </div>
-    <div class="ts-foot">BGM 5곡 · 자동 저장 · 40개 항구 · 발견물 16종</div>
+    <div class="ts-foot">v1.1 · BGM 5곡 · 자동 저장 · 40개 항구 · 교역품 20종 · 발견물 16종</div>
   </div>
 </div>
 
@@ -479,50 +479,56 @@ const GOODS = [
   {id:'porcelain',name:'도자기',icon:'🏺',base:370},
   {id:'rum',name:'럼주',icon:'🥃',base:195},
   {id:'silver',name:'은',icon:'🪙',base:500},
+  {id:'glass',name:'유리그릇',icon:'🍸',base:320},
+  {id:'cocoa',name:'카카오',icon:'🍫',base:240},
 ];
 const GOOD = {}; GOODS.forEach((g,i)=>GOOD[g.id]=i);
 
+// v1.1 고증 교정: 40개 항구 특산(prod)·수요(dem) 전수 재정비 — 실제 산지·교역 기준
+//  · 하바나 = 담배(유일 산지)·설탕, 포트로얄 = 럼주·설탕, 산토도밍고 = 설탕·카카오
+//  · 베네치아·제노바 = 유리그릇(+비단/모직물), 리스본 = 포도주·올리브유·소금, 세비야 = 올리브유·포도주·직물
+//  · 광저우 = 차·비단·도자기, 나가사키 = 도자기·차, 인도·동남아 = 향신료·직물, 아프리카 = 상아·향신료·소금
 const PORTS_RAW = [
-  ['리스본','Lisbon',-9.14,38.72,'유럽',['wine','olive'],['spice','cloth']],
-  ['포르투','Porto',-8.65,41.15,'유럽',['wine','salt'],['sugar','silk']],
-  ['세비야','Seville',-6.3,36.7,'유럽',['olive','wool'],['spice','tobacco']],
-  ['보르도','Bordeaux',-1.15,44.95,'유럽',['wine','salt'],['coffee','porcelain']],
-  ['런던','London',0.3,51.0,'유럽',['wool','cloth'],['wine','spice']],
-  ['암스테르담','Amsterdam',4.5,52.5,'유럽',['cloth','timber'],['spice','sugar']],
-  ['함부르크','Hamburg',8.1,54.0,'유럽',['grain','timber'],['wine','tobacco']],
-  ['베네치아','Venice',12.5,44.9,'유럽',['porcelain','silk'],['salt','coffee']],
-  ['제노바','Genoa',8.95,44.3,'지중해',['olive','cloth'],['ivory','tea']],
-  ['나폴리','Naples',14.2,40.75,'지중해',['olive','grain'],['silk','sugar']],
-  ['스톡홀름','Stockholm',18.5,59.0,'북유럽',['timber','iron'],['wine','spice']],
-  ['단치히','Gdansk',18.75,54.5,'북유럽',['grain','timber'],['salt','cloth']],
-  ['이스탄불','Istanbul',29.0,40.9,'오스만',['coffee','cloth'],['wine','ivory']],
-  ['튀니스','Tunis',10.4,36.95,'아프리카',['olive','wool'],['timber','tea']],
-  ['알렉산드리아','Alexandria',29.85,31.3,'아프리카',['grain','sugar'],['timber','silk']],
-  ['세네갈','Senegal',-17.3,14.8,'아프리카',['ivory','salt'],['cloth','wine']],
-  ['골드코스트','Gold Coast',-1.3,5.0,'아프리카',['ivory','sugar'],['wine','iron']],
-  ['케이프타운','Cape Town',18.35,-33.85,'아프리카',['wine','wool'],['spice','coffee']],
-  ['모잠비크','Mozambique',40.8,-15.0,'아프리카',['ivory','spice'],['cloth','grain']],
-  ['몸바사','Mombasa',39.7,-4.1,'아프리카',['coffee','spice'],['wine','silk']],
+  ['리스본','Lisbon',-9.14,38.72,'유럽',['wine','olive','salt'],['spice','cloth','porcelain','ivory']],
+  ['포르투','Porto',-8.65,41.15,'유럽',['wine','salt'],['sugar','wool']],
+  ['세비야','Seville',-6.3,36.7,'유럽',['olive','wine','cloth'],['tobacco','cocoa','sugar']],
+  ['보르도','Bordeaux',-1.15,44.95,'유럽',['wine','salt'],['sugar','tobacco']],
+  ['런던','London',0.3,51.0,'유럽',['wool','cloth'],['wine','tea','tobacco']],
+  ['암스테르담','Amsterdam',4.5,52.5,'유럽',['cloth','timber'],['grain','olive','tea','porcelain']],
+  ['함부르크','Hamburg',8.1,54.0,'유럽',['grain','timber'],['wine','olive','glass']],
+  ['베네치아','Venice',12.5,44.9,'유럽',['glass','silk'],['spice','coffee','cocoa']],
+  ['제노바','Genoa',8.95,44.3,'지중해',['glass','wool'],['spice','sugar']],
+  ['나폴리','Naples',14.2,40.75,'지중해',['olive','grain'],['silk','spice']],
+  ['스톡홀름','Stockholm',18.5,59.0,'북유럽',['iron','timber'],['salt','wine']],
+  ['단치히','Gdansk',18.75,54.5,'북유럽',['grain','timber'],['salt','wool']],
+  ['이스탄불','Istanbul',29.0,40.9,'오스만',['coffee','silk'],['spice','porcelain','glass']],
+  ['튀니스','Tunis',10.4,36.95,'아프리카',['olive','wool'],['timber','cloth']],
+  ['알렉산드리아','Alexandria',29.85,31.3,'아프리카',['grain','sugar'],['timber','coffee']],
+  ['세네갈','Senegal',-17.3,14.8,'아프리카',['ivory','salt'],['cloth','rum']],
+  ['골드코스트','Gold Coast',-1.3,5.0,'아프리카',['ivory','spice'],['cloth','iron']],
+  ['케이프타운','Cape Town',18.35,-33.85,'아프리카',['wine','grain'],['spice','cloth']],
+  ['모잠비크','Mozambique',40.8,-15.0,'아프리카',['ivory','timber'],['cloth','grain']],
+  ['몸바사','Mombasa',39.7,-4.1,'아프리카',['spice','ivory'],['cloth','silk']],
   ['아덴','Aden',45.1,12.7,'중동',['coffee','spice'],['timber','cloth']],
-  ['무스카트','Muscat',58.7,23.7,'중동',['spice','salt'],['grain','wine']],
-  ['봄베이','Bombay',72.75,18.85,'인도',['cloth','spice'],['coffee','ivory']],
-  ['캘리컷','Calicut',75.7,11.2,'인도',['spice','silk'],['wine','timber']],
-  ['콜롬보','Colombo',79.8,6.9,'인도',['spice','tea'],['iron','olive']],
-  ['말라카','Malacca',102.5,2.1,'동남아',['spice','porcelain'],['wool','wine']],
+  ['무스카트','Muscat',58.7,23.7,'중동',['spice','cloth'],['timber','grain']],
+  ['봄베이','Bombay',72.75,18.85,'인도',['cloth','timber'],['silver','coffee']],
+  ['캘리컷','Calicut',75.7,11.2,'인도',['spice','cloth'],['silver','ivory']],
+  ['콜롬보','Colombo',79.8,6.9,'인도',['spice','ivory'],['cloth','silver']],
+  ['말라카','Malacca',102.5,2.1,'동남아',['spice','cloth'],['silver','grain']],
   ['바타비아','Batavia',106.8,-6.1,'동남아',['coffee','spice'],['grain','cloth']],
-  ['광저우','Guangzhou',113.8,22.4,'동아시아',['tea','silk'],['sugar','ivory']],
-  ['나가사키','Nagasaki',129.85,32.7,'동아시아',['porcelain','silk'],['coffee','spice']],
-  ['하바나','Havana',-82.3,23.2,'카리브',['sugar','tobacco'],['cloth','grain']],
-  ['포트로얄','Port Royal',-76.9,17.85,'카리브',['rum','sugar'],['silk','wine']],
-  ['산토도밍고','Santo Domingo',-69.9,18.5,'카리브',['tobacco','sugar'],['spice','iron']],
-  ['카르타헤나','Cartagena',-75.6,10.5,'카리브',['silver','tobacco'],['wine','cloth']],
-  ['베라크루스','Veracruz',-96.0,19.3,'카리브',['silver','sugar'],['porcelain','wine']],
-  ['아카풀코','Acapulco',-99.9,16.8,'카리브',['silver','tobacco'],['silk','spice']],
-  ['리마','Lima',-77.2,-12.0,'남미',['silver','wool'],['cloth','wine']],
+  ['광저우','Guangzhou',113.8,22.4,'동아시아',['tea','silk','porcelain'],['silver','ivory']],
+  ['나가사키','Nagasaki',129.85,32.7,'동아시아',['porcelain','tea'],['silk','sugar']],
+  ['하바나','Havana',-82.3,23.2,'카리브',['tobacco','sugar'],['cloth','grain']],
+  ['포트로얄','Port Royal',-76.9,17.85,'카리브',['rum','sugar'],['wine','cloth']],
+  ['산토도밍고','Santo Domingo',-69.9,18.5,'카리브',['sugar','cocoa'],['cloth','wine']],
+  ['카르타헤나','Cartagena',-75.6,10.5,'카리브',['silver','sugar'],['wine','cloth']],
+  ['베라크루스','Veracruz',-96.0,19.3,'카리브',['silver','spice'],['cloth','wine']],
+  ['아카풀코','Acapulco',-99.9,16.8,'카리브',['silver','cocoa'],['silk','spice']],
+  ['리마','Lima',-77.2,-12.0,'남미',['silver','wine'],['cloth','silk']],
   ['리우데자네이루','Rio',-43.2,-22.9,'남미',['sugar','coffee'],['cloth','iron']],
-  ['부에노스아이레스','Buenos Aires',-57.0,-34.9,'남미',['grain','wool'],['silk','coffee']],
-  ['보스턴','Boston',-70.8,42.3,'신대륙',['rum','iron'],['tea','spice']],
-  ['뉴암스테르담','New Amsterdam',-74.0,40.7,'신대륙',['cloth','timber'],['sugar','tobacco']],
+  ['부에노스아이레스','Buenos Aires',-57.0,-34.9,'남미',['grain','salt'],['silk','coffee']],
+  ['보스턴','Boston',-70.8,42.3,'신대륙',['rum','iron'],['tea','sugar']],
+  ['뉴암스테르담','New Amsterdam',-74.0,40.7,'신대륙',['grain','timber'],['sugar','rum']],
 ];
 const PORTS = PORTS_RAW.map((r,i)=>({
   i, name:r[0], en:r[1], lon:r[2], lat:r[3], region:r[4],
@@ -554,7 +560,7 @@ const TITLES = [
   {name:'해역 총독', ren:1200, bonus:5000},
 ];
 const BLD_COST = [0, 1500, 2800, 4500];
-const BLD_NAME = {wine:'포도원', olive:'올리브 농장', salt:'제염소', grain:'곡물 농장', timber:'벌목장', iron:'제철소', wool:'목축장', cloth:'직물공방', silk:'비단 공방', coffee:'커피 농장', tea:'찻밭', spice:'향신료 농장', sugar:'설탕 농장', tobacco:'담배 농장', ivory:'교역소', porcelain:'도자기 공방', rum:'증류소', silver:'은광'};
+const BLD_NAME = {wine:'포도원', olive:'올리브 농장', salt:'제염소', grain:'곡물 농장', timber:'벌목장', iron:'제철소', wool:'목축장', cloth:'직물공방', silk:'비단 공방', coffee:'커피 농장', tea:'찻밭', spice:'향신료 농장', sugar:'설탕 농장', tobacco:'담배 농장', ivory:'교역소', porcelain:'도자기 공방', rum:'증류소', silver:'은광', glass:'유리 공방', cocoa:'카카오 농장'};
 const DISCOVERIES = [
   {name:'성 빈센트 곶의 고대 유적', kind:'유적', lon:-8.9, lat:36.8, img:'disc-ruin.jpg', desc:'폭풍이 걷힌 절벽 아래, 이베리아 항해자들이 세운 석조 등대의 터가 드러났다.'},
   {name:'아조레스의 용천', kind:'비경', lon:-28.2, lat:37.8, img:'disc-nature.jpg', desc:'대서양 한가운데 솟는 푸른 온천. 뱃사람들은 이 물을 만병통치라 불렀다.'},
@@ -604,7 +610,7 @@ const RT = {
   cvs:null, ctx:null, cw:0, ch:0, dpr:1,
   cam:{u:180, v:94, s:24, tu:180, tv:94, ts:24},
   anchors:[], zonesUV:[],
-  ship:{docked:true, port:0, u:0, v:0, dest:-1, path:null, cum:null, total:0, km:0, moving:false, heading:0, sail:2, windFactor:1, wake:[]},
+  ship:{docked:true, port:0, u:0, v:0, dest:-1, path:null, cum:null, total:0, km:0, moving:false, heading:0, face:1, sail:2, windFactor:1, wake:[]},
   wind:{dir:0.5, curDir:0.5, speed:0.8, t:0},
   floats:[], follow:true,
   screen:'title', modal:null, titleT:0, discPending:-1, promoQueue:[],
@@ -640,8 +646,8 @@ function newState(){
     discovered: DISCOVERIES.map(()=>false),
     zones: ZONES.map(()=>({rearmDay:0})),
     events: [
-      {port:2, good:GOOD.wine, type:'boom', pct:52, endDay:10},
-      {port:5, good:GOOD.spice, type:'crash', pct:30, endDay:7},
+      {port:2, good:GOOD.tobacco, type:'boom', pct:52, endDay:10}, // 세비야 담배 폭등 — 하바나→세비야 황금 항로
+      {port:23, good:GOOD.spice, type:'crash', pct:30, endDay:7},  // 캘리컷 향신료 폭락
     ],
     nextEventDay: 4,
     stats:{tradeProfit:0, battleWins:0, captures:0, builds:0, laps:0},
@@ -747,8 +753,24 @@ function toast(text, cls){
 let saveTimer = null;
 function save(){ try{ S.dockedPort = RT.ship.docked ? RT.ship.port : S.dockedPort; localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 function saveSoon(){ if(saveTimer) return; saveTimer = setTimeout(()=>{ saveTimer = null; save(); }, 250); }
+function migrateSave(o){
+  // v1.0 저장(교역품 18종) → v1.1(20종: 유리그릇·카카오 추가) 호환: 부족한 상품 칸을 채운다
+  if(!Array.isArray(o.hold) || o.hold.length !== GOODS.length){
+    const h=[], c=[]; for(let gi=0; gi<GOODS.length; gi++){ h[gi] = Number((o.hold && o.hold[gi]) || 0); c[gi] = Number((o.holdCost && o.holdCost[gi]) || 0); }
+    o.hold = h; o.holdCost = c;
+  }
+  for(let pi=0; pi<PORTS.length; pi++){
+    const ps = o.portState[pi]; if(!ps || !Array.isArray(ps.stock)) continue;
+    for(let gi=0; gi<GOODS.length; gi++){
+      if(ps.stock[gi] == null){ const tg = TARGET[roleOf(pi, gi)]; ps.stock[gi] = Math.round(tg * (0.88 + 0.24*Math.random())); }
+    }
+  }
+  // 새 특산/수요표와 안 맞는 예전 시세 이벤트는 정리
+  if(Array.isArray(o.events)) o.events = o.events.filter(e=>{ const r = roleOf(e.port, e.good); return e.type==='boom' ? r===1 : r===0; });
+  return o;
+}
 function loadSave(){
-  try{ const raw = localStorage.getItem(SAVE_KEY); if(!raw) return null; const o = JSON.parse(raw); if(!o || o.v!==1 || !Array.isArray(o.portState) || o.portState.length!==PORTS.length) return null; return o; }catch(e){ return null; }
+  try{ const raw = localStorage.getItem(SAVE_KEY); if(!raw) return null; const o = JSON.parse(raw); if(!o || o.v!==1 || !Array.isArray(o.portState) || o.portState.length!==PORTS.length) return null; return migrateSave(o); }catch(e){ return null; }
 }
 
 // ---------- 스킬 / 작위 ----------
@@ -1159,7 +1181,7 @@ function depart(pi){
 }
 function arrive(){
   const pi = RT.ship.dest;
-  RT.ship.moving = false; RT.ship.docked = true; RT.ship.port = pi; S.dockedPort = pi; RT.ship.path = null; RT.ship.heading = 0;
+  RT.ship.moving = false; RT.ship.docked = true; RT.ship.port = pi; S.dockedPort = pi; RT.ship.path = null; RT.ship.heading = 0; RT.ship.face = RT.ship.face || 1;
   const first = !S.visits[pi]; S.visits[pi] = true;
   if(first){ addJob('merce', 10); addRenown(30); }
   AudioMgr.sfx('bell'); setBgm('port');
@@ -1177,6 +1199,7 @@ function updateShip(dtDays){
   addSkill('helm', spd*dtDays/25); addSkill('survey', spd*dtDays/40); addJob('explore', spd*dtDays/30);
   const p = pointAt(sh.path, sh.cum, sh.km);
   sh.u = p.u; sh.v = p.v; sh.heading = p.heading;
+  { const dx = Math.cos(p.heading); if(dx > 0.12) sh.face = 1; else if(dx < -0.12) sh.face = -1; } // 진행 방향(동/서) — 좌우 반전용
   // 항적
   RT.wakeAcc += dtDays;
   if(RT.wakeAcc > 0.06){ RT.wakeAcc = 0; sh.wake.push({u:sh.u, v:sh.v, t:0}); if(sh.wake.length>26) sh.wake.shift(); }
@@ -1276,7 +1299,7 @@ function createConvoy(shipIdx, capIdx, legs){
   const c = {
     name: `${SHIPS[S.ships[shipIdx].cls].name} 호송대`, shipIdx, capIdx,
     legs: legs.map(l=>({buy:l.buy, gi:l.gi, sell:l.sell})),
-    legIdx: 0, purpose: 'buy', u:0, v:0, heading:0, path:null, cum:null, totalKm:0, doneKm:0,
+    legIdx: 0, purpose: 'buy', u:0, v:0, heading:0, face:1, path:null, cum:null, totalKm:0, doneKm:0,
     cargo: null, laps: 0, profit: 0,
   };
   const a = RT.anchors[c.legs[0].buy];
@@ -1294,6 +1317,7 @@ function updateConvoys(dtDays){
     c.doneKm += convoySpeed(c) * dtDays;
     const p = pointAt(c.path, c.cum, Math.min(c.doneKm, c.totalKm));
     c.u = p.u; c.v = p.v; c.heading = p.heading;
+    { const dx = Math.cos(p.heading); if(dx > 0.12) c.face = 1; else if(dx < -0.12) c.face = -1; }
     if(c.doneKm >= c.totalKm){
       if(c.purpose==='buy'){
         doConvoyBuy(c); c.purpose = 'sell'; setConvoyPath(c, RT.anchors[c.legs[c.legIdx].sell]);
@@ -1658,7 +1682,7 @@ function yardHTML(pi){
 }
 function buildHTML(pi){
   const P = PORTS[pi]; const ps = S.portState[pi];
-  const defs = [{key:String(P.prod[0]), icon:GOODS[P.prod[0]].icon, name:BLD_NAME[GOODS[P.prod[0]].id], gi:P.prod[0]}, {key:String(P.prod[1]), icon:GOODS[P.prod[1]].icon, name:BLD_NAME[GOODS[P.prod[1]].id], gi:P.prod[1]}, {key:'ware', icon:'🏬', name:'창고', gi:-1}];
+  const defs = P.prod.map(gi=>({key:String(gi), icon:GOODS[gi].icon, name:BLD_NAME[GOODS[gi].id]||GOODS[gi].name+' 공방', gi})).concat([{key:'ware', icon:'🏬', name:'창고', gi:-1}]);
   let cards = defs.map(d=>{
     const lv = ps.bld[d.key]||0; const cost = lv<3 ? BLD_COST[lv+1] : 0;
     const desc = d.key==='ware' ? `보관 한도 ${100+80*lv} → ${100+80*(lv+1)} (모든 사업장 생산품)` : `매일 ${GOODS[d.gi].icon} ${GOODS[d.gi].name} +${8*Math.max(1,lv)}개 → 창고 (Lv.${lv}${lv<3?' → '+(lv+1):''})`;
@@ -1939,7 +1963,7 @@ function render(){
     if(!cv.path) continue;
     drawPathFrom(ctx, cv.path, cv.cum, cv.doneKm, 'rgba(255,214,120,.82)', X, Y, 2, [7, 6]);
     const [sx, sy] = [X(cv.u), Y(cv.v)];
-    drawShip(ctx, SHIP_IMGS.merchant, sx, sy, shipPx()*0.85, cv.heading, 1, 0.6);
+    drawShip(ctx, SHIP_IMGS.merchant, sx, sy, shipPx()*0.85, cv.heading, 1, 0.6, cv.face);
     label(ctx, `🚚 ${cv.name}`, sx, sy - shipPx()*0.62, 10.5, '#ffe6a8', '#1b1005');
   }
   // 플레이어 경로
@@ -2026,11 +2050,11 @@ function render(){
   if(sh.docked){
     // 정박 표시: 항구 위 작은 배
     const a = RT.anchors[sh.port]; const sx = X((a[0]+PORTS[sh.port].u)/2), sy = Y((a[1]+PORTS[sh.port].v)/2);
-    drawShip(ctx, SHIP_IMGS.player, sx, sy, shipPx()*0.9, -0.5, 1, 0.65);
+    drawShip(ctx, SHIP_IMGS.player, sx, sy, shipPx()*0.9, -0.5, 1, 0.65, sh.face);
   } else {
     const sx = X(sh.u), sy = Y(sh.v);
     ctx.save(); ctx.beginPath(); ctx.arc(sx, sy, shipPx()*0.55, 0, Math.PI*2); ctx.strokeStyle = 'rgba(255,224,140,.55)'; ctx.lineWidth = 1.6; ctx.setLineDash([4,4]); ctx.stroke(); ctx.restore();
-    drawShip(ctx, SHIP_IMGS.player, sx, sy, shipPx(), sh.heading, 1, 0.8);
+    drawShip(ctx, SHIP_IMGS.player, sx, sy, shipPx(), sh.heading, 1, 0.8, sh.face);
   }
   // 플로팅 텍스트
   ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -2063,11 +2087,14 @@ const SHIP_IMGS = {};
 function loadImages(){
   ['player','ally','merchant','pirate'].forEach(k=>{ const im = new Image(); im.src = '../voyage/ship-'+k+'.png'; SHIP_IMGS[k] = im; });
 }
-function drawShip(ctx, img, x, y, size, heading, alpha, bobPhase){
+function drawShip(ctx, img, x, y, size, heading, alpha, bobPhase, faceDir){
   if(!img || !img.complete || !img.naturalWidth){ ctx.save(); ctx.fillStyle = '#f2c96b'; ctx.beginPath(); ctx.arc(x, y, size*0.3, 0, Math.PI*2); ctx.fill(); ctx.restore(); return; }
   const bob = Math.sin(performance.now()/420 + (bobPhase||0)*7) * size*0.03;
   const h = size * img.naturalHeight / img.naturalWidth;
-  ctx.save(); ctx.globalAlpha = alpha==null?1:alpha; ctx.translate(x, y + bob); ctx.rotate(heading || 0);
+  // voyage/ship-*.png 스프라이트는 뱃머리가 오른쪽(동쪽)을 향한 측면도.
+  // v1.0은 heading만큼 회전시켜 서향(π)에서 배가 뒤집혀 거꾸로 보였다 → 회전 대신 진행 방향의 동/서(x 성분)에 따라 좌우 반전(ctx.scale)만 한다.
+  const dir = faceDir || (Math.cos(heading || 0) >= 0 ? 1 : -1);
+  ctx.save(); ctx.globalAlpha = alpha==null?1:alpha; ctx.translate(x, y + bob); ctx.scale(dir, 1);
   ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
   ctx.drawImage(img, -size/2, -h/2, size, h);
   ctx.restore();
@@ -2382,7 +2409,7 @@ function boot(){
     for(const e of S_peekEvents()){ if(e.type==='boom'){ const sup = bestSupplier(e.port, e.good); if(sup>=0) findPath(RT.anchors[sup], RT.anchors[e.port]); } }
     RT.ready = true;
   };
-  function S_peekEvents(){ const s = loadSave() || {events:[{port:2, good:GOOD.wine, type:'boom', pct:52, endDay:10}]}; return s.events||[]; }
+  function S_peekEvents(){ const s = loadSave() || {events:[{port:2, good:GOOD.tobacco, type:'boom', pct:52, endDay:10}]}; return s.events||[]; }
   const img = new Image();
   img.onload = ()=>{ finishWorld(img, false); };
   img.onerror = ()=>{ try{ finishWorld(buildFallbackWorld(), true); }catch(e){ RT.sea = new Uint8Array(MW*MH).fill(1); initAnchors(); RT.maskReady = true; RT.ready = true; } };
