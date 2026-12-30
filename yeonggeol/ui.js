@@ -999,7 +999,7 @@
       const garr = C.castleGarrison(id), cmd = C.castleCommander(id), gen = C.castleGenericDefenders(id, garr.length);
       const list = garr.map(function (x) { const o = OFF[x], r = S.officers[x]; return o.name + (x === cmd ? '★' : '') + ' Lv' + r.lv + ' ' + YG.classOf(r.line, r.tier).name; }).concat(gen.map(function (g) { return g.name + ' Lv' + g.lv; }));
       const fromName = deploySel.fromCity ? YG.castleById[deploySel.fromCity].name : null;
-      return '<div class="dp-target" style="--fc:' + F.color + '"><div class="dt-ic">' + YGArt.castleSVG(F.color, { id: id, size: YG.SIZES[cd.size].rank }) + '</div><div><b>' + (fromName ? fromName + ' 출격 → ' : '') + cd.name + ' 공략전 <small class="size-tag size-' + YG.SIZES[cd.size].rank + '">' + cd.size + '</small></b><small>' + F.name + ' · 개발도 ' + cs.dev + ' · 1단계 야전장(' + YG.V3.mapName(YG.V3.fieldMapForCastle(id)) + ') → 2단계 공성전(' + YG.V3.mapName(YG.V3.siegeMapForCastle(id)) + ') · 수비: <b>북평 주둔 ' + garr.length + '명</b></small><div class="dt-list">' + list.join(' · ') + '</div></div></div>';
+      return '<div class="dp-target" style="--fc:' + F.color + '"><div class="dt-ic">' + YGArt.castleSVG(F.color, { id: id, size: YG.SIZES[cd.size].rank }) + '</div><div><b>' + (fromName ? fromName + ' 출격 → ' : '') + cd.name + ' 공략전 <small class="size-tag size-' + YG.SIZES[cd.size].rank + '">' + cd.size + '</small></b><small>' + F.name + ' · 개발도 ' + cs.dev + ' · 1단계 야전장(' + YG.V3.mapName(YG.V3.fieldMapForCastle(id)) + ') → 2단계 공성전(' + YG.V3.mapName(YG.V3.siegeMapForCastle(id)) + ') · 수비: <b>' + cd.name + ' 주둔 ' + garr.length + '명</b></small><div class="dt-list">' + list.join(' · ') + '</div></div></div>';
     }
     if (deploySel.kind === 'defense') {
       const inv = deploySel.invasion, id = deploySel.castleId || (inv && inv.castleId);
@@ -1014,6 +1014,18 @@
       ? '네임드 출현: <b>' + esc(req.leaderName) + '</b>' + (req.homeLabel ? ' (연고지 ' + esc(req.homeLabel) + ')' : '')
       : esc(req.leaderTag || '일반 두목 (무명 장수)');
     return '<div class="dp-target" style="--fc:#b0712f"><div><b>' + esc(req.title) + '</b><small>' + req.typeName + ' · 적 ' + req.enemies.length + '명 · 두목 ' + esc(req.leaderName) + ' Lv' + req.leaderLv + ' · 지형 ' + YG.V3.mapName(YG.V3.requestMap(req.type)) + '</small><div class="dt-list rq-tagline ' + (req.named ? 'named' : 'generic') + '">' + reqTag + ' · 토벌하면 주점에 등장!</div><div class="dt-list">보상: 금화 +' + comma(req.gold) + ' · 경험 +' + req.exp + '</div></div></div>';
+  }
+  // v4.2 — 수비 출진 모달을 닫으면(취소·배경 클릭) 침공 프롬프트를 다시 띄운다 — pendingInvasion이 남아 침공이 사라지는 치트 방지
+  let deploySortie = false;
+  function deployCloseGuard() {
+    if (deploySortie) { deploySortie = false; return; }
+    const S = C.state();
+    if (S && S.pendingInvasion && UI.currentScreen() === 'map') {
+      setTimeout(function () {
+        const ov = document.getElementById('ov-modal');
+        if ((!ov || !ov.classList.contains('on')) && C.state() && C.state().pendingInvasion && UI.currentScreen() === 'map') openDefensePrompt();
+      }, 60);
+    }
   }
   function renderDeploy() {
     const S = C.state();
@@ -1049,16 +1061,21 @@
     const srcName = deploySourceName();
     const scopeTxt = deploySel.kind === 'request' ? '토벌 의뢰 — 전 아군 장수 출격 가능' :
       (srcName + ' 주둔 장수만 출격 가능 (' + eligible.length + '명)' + (eligible.length ? ': ' + eligible.map(function (id) { return OFF[id].name; }).join(' · ') : ''));
+    const isReq = deploySel.kind === 'request';
+    const scopeNote = isReq ? '토벌 의뢰는 <b>모든 성의 아군 장수</b>가 출전할 수 있습니다.'
+      : (deploySel.kind === 'defense' ? '<b>' + (srcName || '이 성') + ' 주둔 장수만</b> 수비에 나설 수 있습니다.' : '<b>' + (srcName || '출격 성') + ' 주둔 장수만</b> 출전할 수 있으며, 다른 성 주둔 장수는 선택할 수 없습니다.');
     const html = '<h2 class="m-title">' + (deploySel.kind === 'defense' ? '🛡 수비 출진 장수 선택' : '⚔ 출진 장수 선택') + (srcName ? ' — ' + srcName : '') + '</h2>' + deployEnemyInfo() +
       '<div class="dp-scope">' + scopeTxt + '</div>' +
-      (eligible.length ? '' : '<div class="dp-warn">이 성에 주둔한 아군 장수가 없습니다. 월드맵 「🔀 장수 이동」으로 장수를 배치하거나, 다른 인접 아군 성에서 출진하세요.</div>') +
-      '<p class="m-sub">주둔 장수를 눌러 <b>체크/해제</b> (최대 <b>' + max + '명</b>' + (deploySel.kind === 'defense' ? ' · 수비 최대 10명' : '') + '). <b>★ 대장</b>은 카드의 「★ 대장 지정」을 눌러 직접 바꿀 수 있습니다. 다른 성 주둔 장수는 선택할 수 없습니다. ' +
+      (eligible.length ? '' : '<div class="dp-warn">' + (deploySel.kind === 'defense' ? '이 성에 주둔한 아군 장수가 없습니다. 지으면 이 성을 빼앗깁니다.' : '이 성에 주둔한 아군 장수가 없습니다. 월드맵 「🔀 장수 이동」으로 장수를 배치하거나, 다른 인접 아군 성에서 출진하세요.') + '</div>') +
+      '<p class="m-sub">주둔 장수를 눌러 <b>체크/해제</b> (최대 <b>' + max + '명</b>' + (deploySel.kind === 'defense' ? ' · 수비 최대 10명' : '') + '). <b>★ 대장</b>은 카드의 「★ 대장 지정」을 눌러 직접 바꿀 수 있습니다. ' + scopeNote + ' ' +
       '<br>승리: 적 대장(★) 격파 시 즉시 점령 · 적 본진 점령 시 공성전 진입 · 패배: 아군 대장(★) 격파 또는 <b>아군 본진</b> 점령.</p>' +
       '<div class="dp-cmd-bar">' + (cmdOff ? '현재 대장: <b>★ ' + cmdOff.name + '</b>' : '장수를 선택하면 첫 번째 장수가 대장이 됩니다') + '</div>' +
       '<div class="dp-grid">' + cards + '</div>' +
-      '<div class="m-btns"><span class="dp-count">출진 ' + sel.length + ' / ' + max + '</span><button class="btn gold big" id="btn-sortie"' + (sel.length ? '' : ' disabled') + '>' + (deploySel.kind === 'defense' ? '수비 개시 🛡' : '전투 개시 ⚔') + '</button><button class="btn" data-close="1">취소</button></div>';
-    UI.modal(html, { cls: 'deploy-modal' });
+      '<div class="m-btns"><span class="dp-count">출진 ' + sel.length + ' / ' + max + '</span><button class="btn gold big" id="btn-sortie"' + (sel.length ? '' : ' disabled') + '>' + (deploySel.kind === 'defense' ? '수비 개시 🛡' : '전투 개시 ⚔') + '</button>' +
+      (deploySel.kind === 'defense' ? '<button class="btn" data-def-back="1">취소 (다시 선택)</button>' : '<button class="btn" data-close="1">취소</button>') + '</div>';
+    UI.modal(html, { cls: 'deploy-modal', dismiss: deploySel.kind !== 'defense', onClose: deploySel.kind === 'defense' ? deployCloseGuard : null });
     UI.bindModal(function (ev) {
+      if (ev.target.closest('[data-def-back]')) { UI.closeModal(); return; }   // onClose(deployCloseGuard)가 침공 프롬프트를 다시 연다
       const cb = ev.target.closest('[data-cmd]');
       if (cb) {
         const cid = cb.dataset.cmd;
@@ -1085,9 +1102,15 @@
           invasion: deploySel.invasion
         };
         if (!cfg.allyIds.length) return;
+        deploySortie = true;
         UI.closeModal();
         C.sfx('drum');
         YG.Battle.start(cfg);
+        // 출전이 시작되지 못했으면(장수 조건 등) 수비 프롬프트를 다시 열어 침공을 놓치지 않게 한다
+        if (deploySel.kind === 'defense' && UI.currentScreen() === 'map') {
+          deploySortie = false;
+          setTimeout(function () { const ov = document.getElementById('ov-modal'); if (S && S.pendingInvasion && (!ov || !ov.classList.contains('on'))) openDefensePrompt(); }, 80);
+        }
       }
     });
   }
@@ -1187,7 +1210,7 @@
   }
   function S_yearMonth() { const S = C.state(); return S.year + '년 ' + S.month + '월'; }
 
-  const HELP_HTML = '<h2 class="m-title">📖 가바보영걸삼국 v4.1 — 게임 방법</h2>' +
+  const HELP_HTML = '<div class="help-top"><h2 class="m-title">📖 가바보영걸삼국 v4.2 — 게임 방법</h2><button class="btn sm help-close" data-close="1" aria-label="도움말 닫기">✕ 닫기</button></div>' +
     '<div class="help">' +
     '<h4>흐름 (한 턴 = 한 달)</h4><ol><li>타이틀 <b>새로 시작</b> → 오프닝 → <b>시나리오 7종</b>(184 황건의 난 · 190 반동탁 연합 · 194 군웅할거 · 200 관도대전 · 208 적벽대전 · 214 익주 평정 · 220 삼국정립) → <b>세력(군주) 선택</b> → 중국지도(42성).</li>' +
     '<li><b>v2.8 모든 군주 선택 해금</b>: 시나리오마다 성을 가진 <b>모든 세력의 군주</b>를 고를 수 있습니다 — 184·190·194년은 12~13세력 전부(유비·조조·원소·공손찬·동탁·유표·손권·원술·마등·장로·유장·사섭, 194년은 여포·이각군 포함), 200년 9세력, 208년 7세력, 214년 5세력, 220년 위·촉·오 3세력. 세력이 작으면 성·장수가 적어 난도가 높습니다(예: 사섭군 1성 1명, 동탁군 194년은 이각이 군주 승계).</li>' +
@@ -1210,8 +1233,8 @@
       return '<tr><td>' + L.name + ' (' + L.titles.join('→') + ')</td><td>' + mv + '칸</td><td>' + rg + '칸</td><td>' + (parts.join(' · ') || '—') + '</td></tr>';
     }).join('') + '</table>' +
     '<p><b>이동력</b>은 기병(경기병·돌격기병 4→3칸 · 궁기병 4칸)이 가장 빠르고, 단병·무도가 3칸, 보병(중보병·친위대)·창병·궁병·책사·방패병(철벽병·호위대) 2칸, <b>수송병(보급대·군수대)·발석차(공성) 1칸</b>이 가장 느립니다. 1칸 병종도 숲·계단에는 한 칸 들어갈 수 있습니다. 전장 최대 턴은 <b>60턴</b>입니다.</p>' +
-    '<p><b>공격 사거리</b>는 <b>최소~최대</b>로 표시합니다. 궁병(2~3칸)과 발석차(2~4칸)는 <b>인접 1칸이 사각지대</b>라서 공격도 반격도 못 합니다. 창병(1~2칸)과 중장 방패병(철벽병·호위대, 1~2칸)은 한 칸 떨어진 적을 찔러 반격합니다. 책사·수송대·공성병은 기본 공격이 1칸이고 반격하지 않습니다(주력은 책략). 궁기병은 1~2칸 기동 사격으로 반격에 강합니다.</p>' +
-    '<p><b>책략 사거리</b>: 책사 3~4칸(화계 3 → 중화계·대화계 4, 번개는 4칸) · 궁병/궁기병 화살·견제 2~3칸 · 수송 보급·치유 1~2칸 · 무장 계열은 자가 강화 <b>0칸(자신)</b>·인접 지원 1칸 · 공성 포격 4칸. <b>3차 병종</b>은 책략 사거리 +1칸.</p>' +
+    '<p><b>공격 사거리</b>는 <b>최소~최대</b>로 표시합니다. <b>궁병(2~3칸)</b>과 <b>공성병 — 투석차·발석거(2~4칸), 벽력거(2~5칸)</b>은 <b>인접 1칸이 사각지대</b>라서 공격도 반격도 못 합니다. <b>창병(1~2칸)</b>과 <b>중장 방패병(철벽병·호위대, 1~2칸)</b>은 한 칸 떨어진 적을 찔러 반격합니다. <b>책사</b>는 1차 1칸 · 2차 참모·3차 군사 1~2칸, <b>수송대</b>는 1칸이며, 책사·수송대·공성병은 <b>반격하지 않습니다</b>(책사의 주력은 책략). 궁기병은 1~2칸 기동 사격으로 반격에 강합니다.</p>' +
+    '<p><b>책략 사거리</b>: 책사 3~4칸(1차 화계·수계·낙석·혼란·허위 3칸 → 2차 중화계·중수계·중낙석·번개·대혼란·대허위 4칸 → 3차 대화계·대수계·대낙석·천벌 4칸+3차 보정) · 궁병/궁기병 화살·견제 2~3칸 · 수송 보급·치유 1~2칸 · 무장 계열은 자가 강화 <b>0칸(자신)</b>·인접 지원 1칸 · 공성병 포격(파성 포격·맹화 포격) 4칸. <b>3차 병종</b>은 책략 사거리 +1칸(벽력거 포격 5칸, 군사 대화계 5칸).</p>' +
     '<h4>지력·병종 기반 MP 와 레벨별 책략 해금·진화</h4><ul>' +
     '<li>최대 MP는 <b>지력과 병종 계열</b>로 정해집니다. Lv.1 기준 — 책사 45~60 · 수송대 40~50 · 보병/창/방패/궁병/공성 15~25 · 무력형 기병/무도가 8~16. 지력이 낮은 장비(Lv.1 MP 11)는 제갈량(Lv.1 MP 58)의 40%도 안 됩니다.</li>' +
     '<li><b>Lv.1에는 기본 책략 1~2개만</b> 보유하고, 레벨이 오르면 새 책략이 해금되며 기존 책략이 <b>상위 티어로 진화</b>합니다 (위력·사거리·MP 상승).</li>' +
@@ -1230,7 +1253,7 @@
     '<li>성 공략전은 1단계 야전장에서 <b>적 대장(★)을 격파하면 곧바로 성을 점령</b>하고, <b>적 본진을 점령</b>하면 적이 성으로 후퇴 → <b>2단계 공성전</b>(성문·성벽·내성)으로 이어집니다. 공성전에서는 적 대장 격파 또는 적 본진 점령 시 성을 점령합니다.</li>' +
     '<li><b>적 AI</b>: 적 대장(★)은 본진 주변 방어 지형에서 병사들의 방어 스크린 뒤에 안전하게 머물며 HP가 낮으면 후퇴·회복합니다. 나머지 적 병사는 킬각 → HP 낮은 아군 → 상성 우위 순으로 점사하고, 원거리·책사는 반격 없는 사거리에서 갉아먹으며, 근접병은 대장을 노리는 아군을 먼저 가로막습니다.</li>' +
     '<li><b>취소·행동 철회</b>: 공격·책략·일기토·아이템 대상을 고르는 중에는 <b>✖ 취소</b> 버튼(또는 우클릭·ESC)으로 턴을 쓰지 않고 행동 메뉴로 돌아옵니다. 이동한 뒤 아직 행동을 확정하지 않았다면 <b>↩ 행동 철회</b>로 원래 자리로 돌아갈 수 있습니다.</li>' +
-    '<li><b>상·하단 바 접기/펼치기 (v3.9)</b>: 전투 화면 위쪽 머리말의 <b>▲ 접기</b>(또는 T)를 누르면 상단 바가 한 줄 칩(<b>▼ 상단</b>)만 남는 얇은 띠로 접히고, 아래 행동 바의 <b>▼ 접기</b>(또는 B)를 누르면 <b>▲ 하단</b> 칩(아군 턴이면 <b>턴 종료 ▶</b> 칩까지)만 남아 전장이 넓어집니다. 칩을 누르면 언제든 다시 펼쳐지며, 접은 상태에서 이동을 마쳐 행동 메뉴가 필요하면 하단 바가 자시 자동으로 펼쳐집니다. 접힘 상태는 기억됩니다.</li>' +
+    '<li><b>상·하단 바 접기/펼치기 (v3.9)</b>: 전투 화면 위쪽 머리말의 <b>▲ 접기</b>(또는 T)를 누르면 상단 바가 한 줄 칩(<b>▼ 상단</b>)만 남는 얇은 띠로 접히고, 아래 행동 바의 <b>▼ 접기</b>(또는 B)를 누르면 <b>▲ 하단</b> 칩(아군 턴이면 <b>턴 종료 ▶</b> 칩까지)만 남아 전장이 넓어집니다. 칩을 누르면 언제든 다시 펼쳐지며, 접은 상태에서 이동을 마쳐 행동 메뉴가 필요하면 하단 바가 자동으로 펼쳐집니다. 접힘 상태는 기억됩니다.</li>' +
     '<li><b>v3.2 리마스터 전장 30종(24×15 정사각 탑다운 타일)</b>: 손그림 타일 11종(풀·흙길·물·기슭·숲·성벽·계단·절벽·다리·천막·민가)으로 그린 유기적 지형 위에 캐릭터가 서는 정사각 전술 그리드입니다. 평상시 격자선 없이, 장수를 선택하면 <b>이동(파랑)·사거리(빨강)·위험(주황)</b> 칸과 <b>경로 점선 화살표</b>가 표시됩니다. <b>미니맵</b>(클릭·탭으로 그곳으로 이동)과 <b>지형 정보(평지 · 방어 0%)</b>가 좌상단, <b>장수 카드</b>(초상화·Lv·병종·병력/MP/사기·금색 경험치 게이지·공격/방어/이동·책략 칩)가 우상단에 있습니다. 적을 누르면 <b>공격 예측 창</b>(예상 피해·잔여 병력·반격·지형 보정·획득 경험치 → 레벨업 예고)이 먼저 뜹니다. <b>연출 3단계</b>(지도만/단순/전체), <b>날씨</b>(4턴마다 흐림·비·맑음 — 비엔 화계 약화·수계 강화, 맑음엔 반대), <b>줌(＋/－/전체·휠·핀치)+드래그 팬</b>을 지원합니다.</li>' +
     '<li><b>전장 양끝에 아군·적군 본진</b>이 있고, 공격측은 본진 근처에서, 수비측은 성문·다리 앞·길목·고지 등 방어에 유리한 거점에서 시작합니다(수비전은 아군이 수비측).</li>' +
     '<li>병종은 11계열×3단계(33종) 각각 대기(0~1)·이동(2~3)·공격(4~7) 프레임 스프라이트로 표시되며, 승급하면 외형이 바뀝니다.</li></ul>' +
@@ -1242,6 +1265,9 @@
     '<h4>승급 · 병종 전환 · 장비</h4><ul><li><b>2차 승급</b>: 중도시 이상 + Lv.10 + 병종별 고유 2차 재료 · <b>3차 승급</b>: 대도시 + Lv.22 + 고급 재료</li><li><b>병종 전환서</b>: 중도시 이상에서 구매, 계열을 바꿉니다(등급 유지 · 책략 트리도 새 계열로).</li>' +
     '<li>전투용 도구는 <b>장수마다 3칸의 개별 도구 슬롯</b>에 들어가고 그 장수만 씁니다.</li></ul>' +
     '<li><b>일기토 리뉴얼 (v4.0)</b>: 일기토는 <b>실시간 체력바(100/100)</b>로 진행됩니다 — 합마다 일반 일격·강타·회심의 일격·회피·교착이 벌어지고, HP가 0이 되면 즉시 결착하며 7합이 지나면 남은 HP가 많은 쪽이 승리합니다(무력이 높을수록 유리, 약자도 회심으로 역전 가능). 개전 도발과 회심의 일격 순간에는 장수의 <b>명대사 컷인</b>이 좌우에서 슬라이드되고(관우 vs 화웅·장비 vs 여포 등 라이벌 전용 대사 포함), 체력바·수치·데미지 팝업과 백광/적광 플래시·스파크 연출이 더해집니다. 이긴 장수는 상대를 사로잡습니다.</li>' +
+    '<li><b>출진 화면 수비 표기</b>: 공략전 출진 화면에는 실제 목표 성의 이름과 주둔 수가 표시됩니다(예: 서주 주둔 3명).</li>' +
+    '<li><b>일기토 발생 조건 (v4.2)</b>: 아군 장수를 선택해 행동 메뉴가 뜬 상태에서 <b>상하좌우 인접 1칸(거리 1)</b>에 적이 있으면 <b>⚔ 일기토</b> 버튼이 나타납니다. <b>기본 공격이 1칸을 포함하는 병종만</b> 가능하므로, 인접 1칸이 사각지대인 궁병(2~3칸)·공성병(2~4/2~5칸)은 일기토를 신청할 수 없고, 원거리에서도 일기토가 걸리지 않습니다. 일기토는 한 번 수행하면 그 장수의 행동이 끝나며, 이기면 적 장수를 사로잡고 지면 아군이 사로잡힙니다.</li>' +
+    '<li><b>v4.2 수정·개선</b>: 돌격 질주(1차)가 다음 공격에 위력 +50%를 정상 적용하고, 공격 버프는 아군·적군·선공·반격 모두 공격 직후 동일하게 소모됩니다. 방어 정비(1차)는 설명대로 방어 +40%. 수비전 보너스(방어 +15% · 받는 피해 -13%)는 경험치를 획득해 능력치를 다시 계산해도 전투 내내 유지됩니다. 성 점령 후에는 <b>격파된 적 장수만 포로</b>가 되고 살아남은 적 장수는 후퇴합니다(세력 멸망 시에는 남은 장수 전원 포로). 전장 지형에 숲·강·언덕·마을이 늘고, 계절·날씨에 따른 색보정과 먼지·안개, 성벽·깃발·유닛 발판이 강화되었습니다.</li>' +
     '<li><b>초상화·기마 리뉴얼 (v4.1)</b>: 장수 134명 초상화를 삼국지연의·정사·코에이 삼국지 감성으로 전면 재제작했습니다(화웅=거구의 사나운 40대 맹장, 동탁=탐욕스러운 비만 폭군, 여포=자금관 꿩 깃털, 관우=대추빛 얼굴·미염공, 장비=검붉은 얼굴·표범눈·호랑이 수염, 하후돈=외눈 안대, 감녕=깃털·방울 해적 등). 또 <b>무력 80 이상 네임드 72명</b>은 각자 말 색·무기·갑옷이 다른 <b>전용 기마 일기토 일러스트</b>로 달려듭니다(관우 적토마·청룡언월도, 화웅 흑마·대도, 여포 적토마·방천화극, 조운·마초 백마 등).</li>' +
     '<h4>경험치 · 이달의 의뢰 · 일기토 · BGM</h4><p>일반 타격 +10 EXP, 레벨 차이로 격파 경험치가 달라집니다. 의뢰 두목을 토벌하면 주점에 등장해 금화로 등용합니다. 연고지 네임드가 없는 마을의 의뢰에는 <b>고유 성명을 가진 무명 장수</b>(예: 장호 · 이웅)가 대신 나타납니다. 계절별 지도 BGM 4곡과 마을·전투·일기토·오프닝·엔딩 음악(총 9곡 · MP3 루핑 재생)이 흐르며, 42성을 모두 점령하면 엔딩이 재생됩니다.</p>' +
     '</div><div class="m-btns"><button class="btn gold" data-close="1">알겠습니다</button></div>';

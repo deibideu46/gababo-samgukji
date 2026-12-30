@@ -463,8 +463,9 @@
     if (att.morale < 30) moraleF *= 0.9;
     const buffs = (att.buff && att.buff.turns > 0) ? att.buff : {};
     const buffF = (buffs.atk === 2 ? 1.45 : buffs.atk ? 1.25 : 1) * (buffs.charge === 2 ? 1.9 : buffs.charge ? 1.5 : 1) * (buffs.powder ? 1.45 : 1) * (buffs.rage ? 1.2 : 1);
-    const defB = (def.buff && def.buff.turns > 0) ? (def.buff.def === 2 ? 1.5 : def.buff.def ? 1.25 : 1) : 1;
-    const guardF = (def.buff && def.buff.guard) ? def.buff.guard : 1;
+    // v4.2 — defB: 방어 버프(1=+25%, 3=방어 정비 +40%, 2=+50%) × 수비전 상시 방어 +15%(def.defBonus, 경과 buff와 별개로 전투 내내 유지) · guard는 turns>0일 때만 + 상시 guardBonus
+    const defB = ((def.buff && def.buff.turns > 0) ? (def.buff.def === 3 ? 1.40 : def.buff.def === 2 ? 1.5 : def.buff.def ? 1.25 : 1) : 1) * (1 + (def.defBonus || 0));
+    const guardF = ((def.buff && def.buff.turns > 0 && def.buff.guard) ? def.buff.guard : 1) * (def.guardBonus || 1);
     const base = Math.max(4, att.atk * 1.25 - (def.def * defB) * 0.72);
     const gap = Core.levelGapMul(att.lv, def.lv);
     let dmg = base * adv * terr * moraleF * buffF * gap * guardF * C_rnd(0.92, 1.08);
@@ -487,8 +488,8 @@
     if (am < 30) moraleF *= 0.9;
     const buffs = (att.buff && att.buff.turns > 0) ? att.buff : {};
     const buffF = (buffs.atk === 2 ? 1.45 : buffs.atk ? 1.25 : 1) * (buffs.charge === 2 ? 1.9 : buffs.charge ? 1.5 : 1) * (buffs.powder ? 1.45 : 1) * (buffs.rage ? 1.2 : 1);
-    const defB = (def.buff && def.buff.turns > 0) ? (def.buff.def === 2 ? 1.5 : def.buff.def ? 1.25 : 1) : 1;
-    const guardF = (def.buff && def.buff.guard) ? def.buff.guard : 1;
+    const defB = ((def.buff && def.buff.turns > 0) ? (def.buff.def === 3 ? 1.40 : def.buff.def === 2 ? 1.5 : def.buff.def ? 1.25 : 1) : 1) * (1 + (def.defBonus || 0));
+    const guardF = ((def.buff && def.buff.turns > 0 && def.buff.guard) ? def.buff.guard : 1) * (def.guardBonus || 1);
     const base = Math.max(4, att.atk * 1.25 - (def.def * defB) * 0.72);
     const gap = Core.levelGapMul(att.lv, def.lv);
     return Math.max(1, Math.round(base * adv * terr * moraleF * buffF * gap * guardF));
@@ -1155,6 +1156,23 @@
     Core.generateRequests();
     const sea = Core.seasonOf(S.month);
     Core.addLog(S, S.year + '년 ' + S.month + '월(' + sea.name + ') — 수입 ' + inc + '금화. 행동 횟수 회복, 새 의뢰가 들어왔다.', 'info');
+    // v4.2 — 지난달 침공이 미처리(pendingInvasion 잔존)인 채 달을 넘기면 수비를 포기한 것으로 보고 성을 적에게 넘긴다(무한 회피 방지)
+    if (S.pendingInvasion) {
+      const inv0 = S.pendingInvasion; S.pendingInvasion = null;
+      const cs0 = S.castles[inv0.castleId]; const invF = inv0.faction;
+      if (cs0 && cs0.owner === S.playerFaction && YG.FACTIONS[invF]) {
+        cs0.owner = invF;
+        const adjMine = YG.CASTLES.filter(function (c) { return YG.castleById[inv0.castleId].adj.indexOf(c.id) >= 0 && S.castles[c.id].owner === S.playerFaction; });
+        let retreated = 0, captured0 = 0;
+        Core.allOfficerIds().forEach(function (id) {
+          const rt = S.officers[id]; if (!rt || rt.status !== 'player') return;
+          if ((rt.cityId || rt.castle) !== inv0.castleId) return;
+          if (adjMine.length) { const pk = adjMine.slice().sort(function (a, b) { return YG.SIZES[b.size].rank - YG.SIZES[a.size].rank; })[0]; rt.cityId = pk.id; rt.castle = pk.id; retreated++; }
+          else { rt.status = 'captured'; rt.capturedBy = invF; rt.cityId = null; rt.castle = null; captured0++; }
+        });
+        Core.addLog(S, YG.castleById[inv0.castleId].name + ' 수비를 포기해 ' + YG.FACTIONS[invF].name + '에게 성을 빼앗겼다.' + (retreated ? ' 주둔 장수 ' + retreated + '명은 인접 성으로 후퇴했다.' : '') + (captured0 ? ' 장수 ' + captured0 + '명은 사로잡혔다.' : ''), 'bad');
+      }
+    }
     // 적 침공 가능성 (수비전 최대 10명)
     const inv = Core.rollInvasion();
     if (inv) S.pendingInvasion = inv;
@@ -2133,7 +2151,7 @@
       ok(detourMaps.length >= 3, 'v3.5 굽이진 우회로: 대각선 최단경로보다 더 돌아가는 전장 ' + detourMaps.length + '곳 (' + detourMaps.join(',') + ')');
       const midBad = diag.filter(function (k) { const a = V3.audit(k); return a.mid_obs < 4; });
       ok(midBad.length === 0, 'v3.5 대각선 20개 전장 모두 중앙(열 8~15·행 5~9)에 장애물 4칸 이상 (우회 강제)');
-      ok(V3.version === '4.1' && YG.VERSION === 'v4.1', 'v4.1 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
+      ok(V3.version === '4.2' && YG.VERSION === 'v4.2', 'v4.2 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
     }
     {
       const added = YG.V35_ADDED || [];
@@ -2627,6 +2645,43 @@
         try { for (let i = 0; i < document.styleSheets.length; i++) { const ss = document.styleSheets[i]; for (let j = 0; j < ss.cssRules.length; j++) cssText += ss.cssRules[j].cssText; } } catch (e) { cssText = ''; }
         ok(cssText.indexOf('.duel-rider-img') >= 0 && cssText.indexOf('.duel-rider-img.flip') >= 0, 'v4.1 ④ 기마 이미지 CSS(.duel-rider-img · flip 좌우반전) 정의');
       }
+    }
+    // ================= v4.2: 전투 계산 정합 · 수비 보너스 · 방어 정비 · 지형 강화 =================
+    {
+      const BT = YG.Battle;
+      const mk = function (atk, def, role, buff) { return { lv: 1, atk: atk, def: def, role: role || 'infantry', crit: 5, morale: 90, buff: buff || {} }; };
+      const origRnd = Math.random; Math.random = function () { return 0.5; };  // C_rnd(0.92,1.08) = 1.0 로 고정
+      let dBase, dRepair, dDefUp, dDefense, dCav, dCharge, dGuard0, eBase, eRepair;
+      try {
+        dBase = Core.calcDamage(mk(300, 150), mk(200, 150), 0, { forceCrit: false }).dmg;
+        dRepair = Core.calcDamage(mk(300, 150), mk(200, 150, 'infantry', { turns: 2, def: 3 }), 0, { forceCrit: false }).dmg;
+        dDefUp = Core.calcDamage(mk(300, 150), mk(200, 150, 'infantry', { turns: 2, def: 1 }), 0, { forceCrit: false }).dmg;
+        dDefense = Core.calcDamage(mk(300, 150), Object.assign(mk(200, 150, 'infantry', {}), { defBonus: 0.15, guardBonus: 1 / 1.15 }), 0, { forceCrit: false }).dmg;
+        dCav = Core.calcDamage(mk(300, 150, 'cavalry'), mk(200, 150), 0, { forceCrit: false }).dmg;
+        dCharge = Core.calcDamage(mk(300, 150, 'cavalry', { turns: 2, charge: 1 }), mk(200, 150), 0, { forceCrit: false }).dmg;
+        dGuard0 = Core.calcDamage(mk(300, 150), mk(200, 150, 'infantry', { turns: 0, guard: 0.5 }), 0, { forceCrit: false }).dmg;
+        eBase = Core.estimateDamage(mk(300, 150), mk(200, 150), 0);
+        eRepair = Core.estimateDamage(mk(300, 150), mk(200, 150, 'infantry', { turns: 2, def: 3 }), 0);
+      } finally { Math.random = origRnd; }
+      ok(dBase === 299 && eBase === 299, 'v4.2 ① 기준 피해(공 300·방 150·사기 90) = ' + dBase + ' (calc == estimate ' + eBase + ')');
+      ok(dRepair === 251 && eRepair === 251 && dRepair < dDefUp && dDefUp === 269, 'v4.2 ② 방어 정비(1차 def:3) = 방어 +40% → 피해 ' + dBase + '→' + dRepair + ' (방어 태세 +25% def:1 = ' + dDefUp + ') · 미리보기 ' + eRepair + ' 일치');
+      ok(dDefense === 244 && dDefense < dBase, 'v4.2 ③ 수비전 보너스(방어 +15% · 피해 ÷1.15): 피해 ' + dBase + '→' + dDefense + ' (' + Math.round((dDefense / dBase - 1) * 100) + '%) — 보너스 없음보다 낮아야 정상');
+      ok(dCharge === Math.round(dCav * 1.5), 'v4.2 ④ 돌격 질주(1차, turns 설정 시) 다음 공격 위력 +50% → ' + dCav + '→' + dCharge);
+      ok(dGuard0 === dBase, 'v4.2 ⑤ guard 버프는 turns>0일 때만 적용 (만료 후 무시: ' + dGuard0 + ' = ' + dBase + ')');
+      const hDesc = YG.STRATEGIES.defRepair.desc, c2Desc = YG.STRATEGIES.charge2.desc, f2Desc = YG.STRATEGIES.focus2.desc;
+      ok(hDesc.indexOf('+40%') >= 0 && hDesc.indexOf('10%') >= 0, 'v4.2 ⑥ 방어 정비 설명 "+40%" = 계산(+40%) 일치');
+      ok(c2Desc.indexOf('128%') >= 0 && f2Desc.indexOf('80%') >= 0, 'v4.2 ⑥ 폭풍 돌격·금강 투기 설명을 실제 수치대로 정정 (' + c2Desc + ' / ' + f2Desc + ')');
+      const fbEnemy = BT.duelRiderHTML({ officerId: null, line: 1, tier: 1 }, 'enemy');
+      ok(/flip/.test(fbEnemy), 'v4.2 ⑦ 일기토 폴백 스프라이트도 적군(오른쪽)은 좌우반전으로 왼쪽을 봄');
+      // 지형 강화: 30전장 전부 audit 통과 + 숲·강·절벽·민가 비율 증가
+      const tot = {}; let badA = [];
+      Object.keys(V3.maps).forEach(function (k) {
+        const a = V3.audit(k); if (!a.ok) badA.push(k + ':' + a.errors.join(','));
+        V3.maps[k].rows.forEach(function (r) { for (let i = 0; i < r.length; i++) tot[r[i]] = (tot[r[i]] || 0) + 1; });
+      });
+      ok(badA.length === 0 && Object.keys(V3.maps).length === 30, 'v4.2 ⑧ 30전장 BFS 경로·스폰 안전성 재검증 통과 (실패 ' + badA.length + ')', badA.slice(0, 3).join(' | '));
+      ok((tot.f || 0) >= 1400 && (tot['~'] || 0) >= 760 && (tot.p || 0) <= 2350 && (tot.m || 0) >= 3300,
+        'v4.2 ⑧ 지형 비율: 평지 ' + (tot.p || 0) + ' · 숲 ' + (tot.f || 0) + ' · 강 ' + (tot['~'] || 0) + ' · 절벽/언덕 ' + (tot.m || 0) + ' · 민가 ' + (tot.v || 0) + ' (평지 축소·숲/강/언덕/마을 확대)');
     }
     if (backup) {
       (S && S.genericIds ? S.genericIds : []).forEach(function (gid) { if (backupGen.indexOf(gid) < 0) delete OFF[gid]; });

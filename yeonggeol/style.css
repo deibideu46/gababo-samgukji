@@ -39,16 +39,16 @@ svg.pt-svg{display:block;width:100%;height:100%}
 /* ============================================================
    TITLE
    ============================================================ */
-#screen-title{position:absolute;inset:0;align-items:center;justify-content:center;overflow:hidden}
+#screen-title{position:absolute;inset:0;align-items:center;justify-content:center;overflow-y:auto;overflow-x:hidden}
 .title-bg{position:absolute;inset:0;background:url(assets/battle-bg.jpg) center 40%/cover no-repeat #070d17;filter:brightness(.42) saturate(1.08)}
 .title-bg::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%, rgba(255,180,70,.22), transparent 55%), linear-gradient(180deg, rgba(4,8,14,.55), rgba(4,8,14,.25) 40%, rgba(4,8,14,.85))}
-.title-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:20px 20px 50px;width:100%;max-width:560px}
+.title-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:20px 20px 24px;width:100%;max-width:560px}
 .title-seal{font-family:'Nanum Brush Script',cursive;font-size:clamp(52px,14vw,84px);color:#ffd98a;text-shadow:0 3px 0 #6b4a18, 0 0 28px rgba(255,200,90,.55);line-height:1;letter-spacing:.05em}
 .title-main{font-weight:900;font-size:clamp(34px,9vw,58px);margin:6px 0 2px;color:#fff0c8;text-shadow:0 2px 0 #5a3f14, 0 6px 20px rgba(0,0,0,.85);letter-spacing:.04em}
 .title-sub{color:#e3c98f;font-size:13px;letter-spacing:.32em;margin:0 0 30px}
 .title-menu{display:flex;flex-direction:column;gap:12px;width:min(300px,86%)}
 .title-saveinfo{margin-top:16px;font-size:12px;color:#c9b88e;min-height:18px}
-.title-ver{position:absolute;bottom:14px;left:0;width:100%;text-align:center;font-size:11px;color:#8f8266}
+.title-ver{position:static;margin-top:10px;padding:0 8px;width:100%;max-width:520px;text-align:center;font-size:11px;color:#8f8266;line-height:1.55;word-break:keep-all}
 
 /* ============================================================
    SCENARIO SELECT
@@ -1347,3 +1347,57 @@ svg.pt-svg{display:block;width:100%;height:100%}
   #screen-battle.bar-bottom-collapsed .bt3-zoom{bottom:calc(8px + env(safe-area-inset-bottom,0))}
   .bt3-actions .bt3-fold{font-size:10.5px;min-height:34px;padding:5px 8px}
 }
+
+/* ============================================================
+   v4.2 — 전투 HUD 개선 · 도움말 닫기 · 대기 버튼 · 겹침 수정
+   ============================================================ */
+/* 정보 패널은 표시 전용 — 뒤 타일 클릭을 막지 않는다 */
+.bt3-hud > .bt3-card{pointer-events:none}
+.bt3-hud.card-flip > .bt3-card{right:auto;left:10px}
+.bt3-card.mini{width:auto;max-width:220px;padding:4px 8px}
+.bt3-card.mini .bt3-gauge,.bt3-card.mini .bt3-stats,.bt3-card.mini .bt3-port,.bt3-card.mini .bt3-strats,.bt3-card.mini .bt3-tools{display:none}
+.bt3-card.mini .bt3-chead b{font-size:14px}
+/* 전투 중에는 토스트를 취소·철회 버튼 위로 올려 겹치지 않게 */
+body[data-screen="battle"] .toast{bottom:calc(150px + env(safe-area-inset-bottom,0))}
+/* 대기 버튼 — 파랑/빨강(취소·공격)과 구분되는 청록 계열 */
+.btn.wait-btn{background:linear-gradient(180deg,#2f5a63,#142a30);border-color:#8fd0da;color:#e8fbff;font-weight:800}
+.btn.wait-btn:hover{filter:brightness(1.12)}
+.wait-confirm .wait-warn{color:#ffb37a;font-weight:800}
+.wait-sub{font-weight:700;opacity:.9}
+/* 도움말: 닫기 버튼을 스크롤해도 항상 상단에 보이게 */
+.help-modal .modal-body{padding-top:8px}
+.help-top{position:sticky;top:-8px;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-8px -14px 6px;padding:10px 12px 8px;background:linear-gradient(180deg,#101f35 78%,rgba(16,31,53,0.92));border-bottom:1px solid rgba(226,189,107,.35)}
+.help-top .m-title{margin:0;font-size:clamp(16px,4.4vw,22px);line-height:1.25}
+.help-close{flex:0 0 auto;min-height:40px;padding:7px 12px;font-weight:900;border-color:#e08b7c;color:#ffe6df;background:linear-gradient(180deg,#5a241d,#2a0f0c)}
+@media (max-width:720px){
+  /* 카드: 미니맵(하단 ~133px)과 겹치지 않게 74px 아래로 */
+  .bt3-card{top:74px}
+  .bt3-hud.card-flip > .bt3-card{left:auto;right:6px}
+  /* 터치 타깃·글자 크기 보강 */
+  .bt3-btn{font-size:11px;padding:5px 8px;min-height:34px}
+  .bt3-seg button{font-size:10.5px;padding:5px 7px;min-height:34px}
+  .bt3-zoom{right:6px;bottom:calc(82px + env(safe-area-inset-bottom,0))}
+  .bt3-zoom button{width:40px;height:40px;font-size:17px}
+  .bt3-zoom button.small{font-size:10.5px}
+  .bt3-side{font-size:7.6px}
+  .bt3-lv{font-size:10px}
+  .bt3-cls{font-size:10px}
+  .bt3-gauge{font-size:9px}
+  .bt3-gauge .gl{width:24px;font-size:9px}
+  .bt3-gauge b{width:44px;font-size:9.5px}
+  .bt3-stats span{font-size:8.5px}
+  .bt3-stats b{font-size:12px}
+  .bt3-actions{bottom:calc(6px + env(safe-area-inset-bottom,0));gap:5px}
+  .bt3-actions .btn{font-size:12px;padding:8px 11px;min-height:42px}
+  .bt3-cancelwrap .cw-btn{font-size:13px;padding:8px 13px;min-height:42px}
+  .bt3-unfold-chip{min-height:32px;padding:5px 12px;font-size:11px}
+  .wait-sub{display:none}
+  .help-close{min-height:42px;padding:8px 12px}
+}
+/* v4.2 — 일기토 기마 방향: 위치(왼쪽/오른쪽) 기준으로 확정 — 왼쪽 기마는 오른쪽을, 오른쪽 기마는 왼쪽을 본다 */
+.duel-rider.left .duel-rider-img{transform:none}
+.duel-rider.right .duel-rider-img,.duel-rider.right .spr{transform:scaleX(-1)}
+.duel-rider.left .spr{transform:none}
+/* 공격 컷인: 왼쪽(공격측) 스프라이트는 정면(오른쪽), 오른쪽(방어측)은 반전(왼쪽)으로 마주 본다 */
+.cs-att .spr{transform:none}
+.cs-def .spr{transform:scaleX(-1)}

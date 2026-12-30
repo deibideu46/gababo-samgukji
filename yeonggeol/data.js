@@ -7,7 +7,7 @@
 (function (root) {
   'use strict';
   const YG = root.YG = root.YG || {};
-  YG.VERSION = 'v4.1';
+  YG.VERSION = 'v4.2';
   YG.GAME_TITLE = '가바보영걸삼국';
   YG.START = { year: 194, month: 1, gold: 1200 };
   YG.MAX_TURNS = 60;
@@ -130,7 +130,7 @@
     moveUp:    { id: 'moveUp',    name: '이동 강화',   mp: 7,  range: 1, target: 'ally',  tier: 1, base: 'moveUp',    desc: '아군 하나의 이동력 +1 (2턴)' },
     charge:    { id: 'charge',    name: '돌격 질주',   mp: 12, range: 0, target: 'self',  tier: 1, base: 'charge',    desc: '다음 공격 위력 +50% (이동 후 돌격)' },
     moveUp2:   { id: 'moveUp2',   name: '신속 기동',   mp: 14, range: 2, target: 'ally',  tier: 2, base: 'moveUp',    desc: '아군 하나의 이동력 +2, 사기 +10 (2턴)' },
-    charge2:   { id: 'charge2',   name: '폭풍 돌격',   mp: 24, range: 0, target: 'self',  tier: 3, base: 'charge',    desc: '다음 공격 위력 +90%, 회심 +20%' },
+    charge2:   { id: 'charge2',   name: '폭풍 돌격',   mp: 24, range: 0, target: 'self',  tier: 3, base: 'charge',    desc: '다음 공격 위력 +128%, 회심 +35%' },
     // --- 궁병 (화살·견제 책략 2~3칸)
     snipe:     { id: 'snipe',     name: '정밀 사격',   mp: 10, range: 3, target: 'enemy', tier: 1, base: 'snipe',     pow: 1.0,  desc: '사거리 3의 정밀 사격. 지형 방어 무시' },
     suppress:  { id: 'suppress',  name: '견제 사격',   mp: 10, range: 2, target: 'enemy', tier: 1, base: 'suppress',  pow: 0.55, desc: '사거리 2 견제 사격 — 적 하나의 사기 -25, 다음 턴 이동 -3' },
@@ -159,7 +159,7 @@
     // --- 무도가 (자가 강화 0칸)
     focus:     { id: 'focus',     name: '투기 집중', mp: 7,  range: 0, target: 'self',  tier: 1, base: 'focus',     desc: '자신의 회심(치명타) +35% (2턴)' },
     breathe:   { id: 'breathe',   name: '기합 회복', mp: 12, range: 0, target: 'self',  tier: 1, base: 'breathe',   desc: '자신의 병력 30% 회복, MP +20' },
-    focus2:    { id: 'focus2',    name: '금강 투기', mp: 18, range: 0, target: 'self',  tier: 2, base: 'focus',     desc: '회심 +60%, 공격 +20% (3턴), 병력 15% 회복' },
+    focus2:    { id: 'focus2',    name: '금강 투기', mp: 18, range: 0, target: 'self',  tier: 2, base: 'focus',     desc: '회심 +80%, 공격 +20% (3턴), 병력 15% 회복' },
     // --- 수송병 (아군 회복·사기 지원 1~2칸)
     resupply:  { id: 'resupply',  name: '보급 치유',   mp: 8,  range: 1, target: 'ally',  tier: 1, base: 'resupply',  pow: 0.25, desc: '사거리 1 — 아군 하나의 병력을 최대병력의 25% 회복' },
     moraleUp:  { id: 'moraleUp',  name: '사기 회복',   mp: 8,  range: 0, target: 'self',  tier: 1, base: 'moraleUp',  desc: '자신과 인접 아군의 사기 +30' },

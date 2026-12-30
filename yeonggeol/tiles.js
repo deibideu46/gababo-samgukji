@@ -830,27 +830,35 @@
     }
 
     function flag(px, py, w, h, colA, colB, glyph) {
-      ctx.fillStyle = 'rgba(15,12,8,0.42)'; ctx.fillRect(px + T * 0.035, py, T * 0.05, h);
-      ctx.fillStyle = '#6a4a26'; ctx.fillRect(px, py, T * 0.042, h);
-      ctx.fillStyle = '#c69b5c'; ctx.fillRect(px - T * 0.01, py - T * 0.04, T * 0.062, T * 0.055);
+      ctx.save();
+      // v4.2 — 성채 깃발 랜드마크 강화: 기둥·천을 더 크고 선명하게, 외곽선·발광 추가
+      ctx.fillStyle = 'rgba(15,12,8,0.5)'; ctx.fillRect(px + T * 0.04, py - T * 0.02, T * 0.07, h + T * 0.04);
+      ctx.fillStyle = '#6a4a26'; ctx.fillRect(px, py, T * 0.052, h);
+      ctx.fillStyle = '#d8b070'; ctx.fillRect(px + T * 0.012, py, T * 0.014, h);
+      ctx.fillStyle = '#c69b5c'; ctx.fillRect(px - T * 0.015, py - T * 0.05, T * 0.082, T * 0.07);
+      ctx.beginPath(); ctx.arc(px + T * 0.026, py - T * 0.06, T * 0.035, 0, 6.3); ctx.fillStyle = '#ffe29a'; ctx.fill();
       const g = ctx.createLinearGradient(px, py, px + w, py);
       g.addColorStop(0, colA); g.addColorStop(1, colB);
       ctx.fillStyle = g;
+      ctx.shadowColor = colA; ctx.shadowBlur = T * 0.14;
       ctx.beginPath();
-      ctx.moveTo(px + T * 0.04, py + T * 0.07);
-      ctx.quadraticCurveTo(px + w * 0.5, py - T * 0.02, px + w, py + T * 0.09);
-      ctx.quadraticCurveTo(px + w * 0.84, py + T * 0.21, px + w * 0.94, py + T * 0.36);
-      ctx.quadraticCurveTo(px + w * 0.5, py + T * 0.25, px + T * 0.04, py + T * 0.42);
+      ctx.moveTo(px + T * 0.05, py + T * 0.08);
+      ctx.quadraticCurveTo(px + w * 0.5, py - T * 0.04, px + w, py + T * 0.10);
+      ctx.quadraticCurveTo(px + w * 0.84, py + T * 0.24, px + w * 0.94, py + T * 0.42);
+      ctx.quadraticCurveTo(px + w * 0.5, py + T * 0.30, px + T * 0.05, py + T * 0.50);
       ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,220,140,0.8)'; ctx.lineWidth = T * 0.02; ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(255,228,150,0.95)'; ctx.lineWidth = T * 0.032; ctx.lineJoin = 'round'; ctx.stroke();
+      ctx.strokeStyle = 'rgba(20,12,4,0.55)'; ctx.lineWidth = T * 0.014; ctx.stroke();
       if (glyph) {
-        ctx.save();
-        ctx.fillStyle = 'rgba(255,248,225,0.96)';
-        ctx.font = '700 ' + Math.round(T * 0.2) + 'px "Noto Serif CJK KR", serif';
+        ctx.fillStyle = 'rgba(20,10,4,0.65)';
+        ctx.font = '900 ' + Math.round(T * 0.30) + 'px "Noto Serif CJK KR", serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(glyph, px + w * 0.44, py + T * 0.2);
-        ctx.restore();
+        ctx.fillText(glyph, px + w * 0.44 + T * 0.012, py + T * 0.24 + T * 0.014);
+        ctx.fillStyle = 'rgba(255,250,235,0.98)';
+        ctx.fillText(glyph, px + w * 0.44, py + T * 0.24);
       }
+      ctx.restore();
     }
 
     function paintAllyHQ(X, Y, rnd, x, y) {
@@ -865,7 +873,7 @@
       ctx.strokeStyle = 'rgba(96,176,255,0.75)'; ctx.lineWidth = T * 0.04;
       ctx.beginPath(); ctx.ellipse(X + T * 0.5, Y + T * 0.64, T * 0.32, T * 0.2, 0, 0, 6.3); ctx.stroke();
       ctx.fillStyle = 'rgba(80,160,255,0.16)'; ctx.beginPath(); ctx.ellipse(X + T * 0.5, Y + T * 0.64, T * 0.32, T * 0.2, 0, 0, 6.3); ctx.fill();
-      flag(X + T * 0.42, Y + T * 0.08, T * 0.54, T * 0.74, '#3f97f0', '#1c5cb0', glyphA);
+      flag(X + T * 0.33, Y + T * 0.05, T * 0.64, T * 0.88, '#3f97f0', '#1c5cb0', glyphA);
       ctx.save();
       ctx.fillStyle = 'rgba(232,244,255,0.98)';
       ctx.font = '700 ' + Math.round(T * 0.135) + 'px "Noto Sans CJK KR", sans-serif';
@@ -889,7 +897,7 @@
       ctx.fillStyle = cg; ctx.beginPath(); ctx.ellipse(X + T * 0.5, Y + T * 0.58, T * 0.37, T * 0.3, 0, 0, 6.3); ctx.fill();
       ctx.strokeStyle = 'rgba(244,212,128,0.9)'; ctx.lineWidth = T * 0.028;
       ctx.beginPath(); ctx.ellipse(X + T * 0.5, Y + T * 0.58, T * 0.32, T * 0.25, 0, 0, 6.3); ctx.stroke();
-      flag(X + T * 0.42, Y + T * 0.08, T * 0.54, T * 0.74, '#e3594a', '#8f2119', glyphE);
+      flag(X + T * 0.33, Y + T * 0.05, T * 0.64, T * 0.88, '#e3594a', '#8f2119', glyphE);
       ellipseStr(ctx, X + T * 0.18, Y + T * 0.845, T * 0.1, T * 0.1, 'rgba(20,10,4,0.45)');
       ellipseStr(ctx, X + T * 0.18, Y + T * 0.84, T * 0.1, T * 0.1, '#5a3418');
       ellipseStr(ctx, X + T * 0.18, Y + T * 0.82, T * 0.1, T * 0.09, '#b34432');
