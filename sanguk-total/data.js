@@ -1,10 +1,11 @@
 /* ============================================================
-   《삼국 패권전 : 천하의 서막》 v1.5 — 데이터
+   《삼국 패권전 : 천하의 서막》 v1.6 — 데이터
    - 장수 104명 · 유화 초상화 아틀라스(../yeonggeol/assets) 재활용
    - 거점 30곳(단일 연결 그래프) · 시나리오 2종 · 세력 12/8 · 사건 11종 · 장비 12종
    - v1.1: 거점 14→30 확장, 도시 간 장수 이동, 월간 행동력(AP)
    - v1.3: 194년 시나리오 손책 군주 교정 · 건물 4종(내정/건설) · 장비 상점 · 외교 선물
    - v1.5: 방어 성벽(WALL HP/방어 보너스/선제 화살) · 장수 생몰년(BIRTH) 표기
+   - v1.6: 천통 엔딩 · 포로 도주/퇴각 · 등용 확률 현실화(충신 CORE_LOYAL) · 궁병/성벽 밸런스
    ============================================================ */
 (function () {
   'use strict';
@@ -505,7 +506,7 @@
   const BUILDINGS = {
     farm:     { key:'farm',     name:'농지', icon:'🌾', max:3, gold:260, food:0,   desc:'거점의 군량 수입 +15% (단계마다) · 최대 Lv.3' },
     market:   { key:'market',   name:'시장', icon:'💰', max:3, gold:280, food:0,   desc:'거점의 금화 수입 +15% (단계마다) · 최대 Lv.3' },
-    wall:     { key:'wall',     name:'성벽', icon:'🧱', max:3, gold:320, food:100, desc:'AI 침공 방어 +15%p · 피해 감소 (단계마다) · 최대 Lv.3' },
+    wall:     { key:'wall',     name:'성벽', icon:'🧱', max:3, gold:320, food:100, desc:'방어 성벽 내구도·방어 보너스 상승 (단계마다 · Lv.3 최대) · v1.6 밸런스 조정' },
     barracks: { key:'barracks', name:'병영', icon:'⚔',  max:3, gold:300, food:140, desc:'병력 상한 +500 · 징병 시 +150명 (단계마다) · 최대 Lv.3' }
   };
 
@@ -535,10 +536,29 @@
   //  DEF: 자동 방어 시 방어측 유효 전력 배율 (1 + DEF[lv])
   //  VOLLEY: 자동 방어 시 선제 수비 화살로 공격군이 잃는 비율
   const WALL = {
-    HP:     [1000, 2000, 3200, 4600],
-    DEF:    [0.20, 0.40, 0.65, 0.95],
-    VOLLEY: [0.16, 0.24, 0.33, 0.44],
+    // v1.6 밸런스: v1.5 [1000/2000/3200/4600 · 0.20/0.40/0.65/0.95 · 0.16/0.24/0.33/0.44] → 하향
+    HP:     [550, 1100, 1750, 2500],
+    DEF:    [0.10, 0.22, 0.36, 0.52],
+    VOLLEY: [0.08, 0.13, 0.19, 0.25],
     NAME:   ['목책', '토성', '석성', '철옹성']
+  };
+
+  // ---- v1.6: 세력별 직계 충신·가족 (등용 확률 '충신' 근거) ----
+  //  같은 성씨(한자는 첫 글자 일치)는 별도로 '가족'으로 판정한다.
+  const CORE_LOYAL = {
+    caocao:   ['xiahoudun','xiahouyuan','caoren','caohong','caozhen','dianwei','xunyu','xunyou','guojia','yuejin','lidian','yujin','chengyu'],
+    liubei:   ['guanyu','zhangfei','zhaoyun','zhugeliang','pangtong','xushu','mizhu','jianyong','sunqian','guanxing','guanping','guansuo','masu','fazheng','wangping','jiangwei'],
+    sunquan:  ['zhouyu','chengpu','huanggai','handang','zhangzhao','zhanghong','zhugejin','zhoutai','taishici','lingtong','lvmeng','luxun','xusheng','ganning','panzhang','dingfeng','quancong','zhuran','lingcao'],
+    sunce:    ['zhouyu','taishici','huanggai','lingtong','zhoutai','chengpu','handang','panzhang','zhangzhao','zhugejin','zhanghong','lingcao'],
+    lvbu:     ['gaoshun','chenggong'],
+    yuanshao: ['yanliang','wenchou','shenpei','tianfeng','gaolan'],
+    liubiao:  ['kuailiang','kuaiyue','caimao','wenpin','huangzu'],
+    liuzhang: ['zhangren','yanan','lengbao','liyan'],
+    zhanglu:  ['yangren','yanpu'],
+    mateng:   ['machao','madai','pangde'],
+    yuanshu:  ['jiling','zhangxun'],
+    gongsun:  ['gongsunkang'],
+    shixie:   []
   };
 
   // ---- v1.5: 장수 생몰년(전승 기준, 미상은 '?') — 장수 상세 정보 모달 표기용 ----
@@ -561,7 +581,7 @@
   ];
 
   window.ST_DATA = {
-    VERSION: '1.5', BUILDING_COST_MUL, WALL, BIRTH,
+    VERSION: '1.6', BUILDING_COST_MUL, WALL, BIRTH, CORE_LOYAL,
     ATLAS, SINGLE, portraitHTML, portraitURL,
     TYPES, TRI, CMD_COUNTER, OFFICERS: O, CITIES, CITY_NEIGHBORS, FACTIONS, SCENARIOS,
     ITEMS, EVENTS, BGM, BOND_TIERS, BUILDINGS, SHOP,

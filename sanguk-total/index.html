@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0907">
 <title>삼국 패권전 : 천하의 서막</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=1.5">
+<link rel="stylesheet" href="style.css?v=1.6">
 </head>
 <body>
 <div id="app">
@@ -29,7 +29,7 @@
         <span>🗺 중원 전략</span><span>⚔ 실시간 진형 전투</span><span>🐉 일기토</span><span>🤝 의형제</span><span>🎵 5색 오케스트라</span>
       </div>
     </div>
-    <div class="title-corner">v1.5 · 주둔 장수 목록·상세 · 직접 방어 지휘 · 방어 성벽 공성</div>
+    <div class="title-corner">v1.6 · 천하통일 엔딩·롤링 크레딧 · 포로 도주/등용 · 궁병·성벽 밸런스</div>
     <button id="btn-sound-title" class="btn btn-dark btn-sm" style="position:absolute;right:14px;top:12px;z-index:6">♪ 터치하여 소리 켜기</button>
   </section>
 
@@ -173,6 +173,37 @@
     <div class="duel-flash"></div>
   </div>
 
+  <!-- ===================== ENDING (v1.6 천하통일) ===================== -->
+  <div id="ending-layer" class="ending-layer" hidden data-act="0">
+    <canvas id="ending-fx"></canvas>
+    <div class="ending-vignette"></div>
+    <div class="ending-stage">
+      <section class="end-act end-act1" data-eact="1">
+        <div class="ea-kicker">天下統一 · 大團圓</div>
+        <h2 class="ea-title">천하통일</h2>
+        <div class="ea-rune">天 下 歸 一</div>
+        <div class="ea-sub" id="end-a1-sub"></div>
+        <div class="ea-facts" id="end-a1-facts"></div>
+      </section>
+      <section class="end-act end-act2" data-eact="2">
+        <div class="ea-kicker">戰績 · 名譽의 殿堂</div>
+        <h3 class="ea-h">최종 전적</h3>
+        <div class="ea-stats" id="end-a2-stats"></div>
+        <h3 class="ea-h">명예의 전당 — 핵심 주역 장수</h3>
+        <div class="ea-hall" id="end-a2-hall"></div>
+      </section>
+      <section class="end-act end-act3" data-eact="3">
+        <div class="end-roll-clip"><div class="end-roll" id="end-roll"></div></div>
+      </section>
+    </div>
+    <div class="ending-ctrl">
+      <button class="btn btn-dark btn-sm" id="end-skip">스킵 ▸▸</button>
+      <button class="btn btn-dark btn-sm" id="end-replay">↻ 다시 보기</button>
+      <button class="btn btn-gold btn-sm" id="end-new">🎮 새 게임 시작</button>
+      <button class="btn btn-dark btn-sm" id="end-title">🏠 타이틀로</button>
+    </div>
+  </div>
+
   <!-- ===================== MODAL ===================== -->
   <div id="modal-layer">
     <div id="modal" class="modal">
@@ -186,10 +217,10 @@
   <div id="fade"></div>
 </div>
 
-<script src="data.js?v=1.5"></script>
-<script src="audio.js?v=1.5"></script>
-<script src="map.js?v=1.5"></script>
-<script src="battle.js?v=1.5"></script>
-<script src="game.js?v=1.5"></script>
+<script src="data.js?v=1.6"></script>
+<script src="audio.js?v=1.6"></script>
+<script src="map.js?v=1.6"></script>
+<script src="battle.js?v=1.6"></script>
+<script src="game.js?v=1.6"></script>
 </body>
 </html>

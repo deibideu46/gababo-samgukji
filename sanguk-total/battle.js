@@ -20,7 +20,7 @@ window.ST_BATTLE = (function () {
     squads: [], byId: {}, selected: null, hoverEnemy: null,
     projectiles: [], stuck: [], particles: [], rings: [], floats: [],
     terrainCv: null, zones: null, rnd: Math.random,
-    selectedFx: null, shake: 0, duelCd: 0,
+    selectedFx: null, shake: 0, duelCd: 0, volleyCd: 0, lastRes: null,
     cfg: null, onEnd: null, ended: false,
     logList: [], sfxT: 0, hudT: 0, cardRefs: {},
     mouse: { x: 0, y: 0 },
@@ -32,6 +32,14 @@ window.ST_BATTLE = (function () {
   const RADIUS = { I: 42, S: 42, C: 50, A: 34 };
   const SOLDIERS = { I: 8, S: 8, C: 4, A: 6 };
   const RANGE = { I: 999, S: 999, C: 999, A: 200 };
+  // v1.6 궁병 밸런스 — 기본 진형은 학익진, '일제사격'은 쿨다운 스킬(즉시 일제 사격 + 사격 대형 전환)
+  const ARCHER_BASE_CADENCE = 2.45;
+  const VOLLEY_CADENCE = 1.8;
+  const VOLLEY_RANGE_MULT = 1.25;
+  const VOLLEY_DMG_MULT = 1.15;
+  const VOLLEY_SKILL_CD = 10;      // 일제사격 스킬 재사용 대기(초)
+  const VOLLEY_SKILL_DMG = 1.3;  // 스킬 즉시 일제사격 피해 배율
+  const VOLLEY_STANCE_T = 5;      // 일제사격 사격 대형 유지 시간(초) — 끝나면 학익진으로 복귀
   // v1.4: 교전 이격 — 부대 진형 반폭을 고려해 접촉 거리를 넓히고(14 → 46) 부대 간 최소 이격을 강제
   const ENGAGE_PAD = 46;
   const SEP_SAME = 132;   // 같은 편 부대 간 최소 중심 거리 (기존 78)
@@ -41,9 +49,10 @@ window.ST_BATTLE = (function () {
   // v1.5: 방어 성벽 — 성벽 생존 중에는 방어측 활만 공격측에 유효하고, 공격측 타격은 성벽이 대신 받는다
   const WALL_X_RATIO = 0.46;   // 전장 장축 기준 성벽 위치 비율
   const WALL_STANDOFF = 74;    // 공격측이 성벽 앞에 멈춰 서는 거리 (베이스 좌표)
-  const WALL_MELEE_MULT = 0.45;// 근접 타격 → 성벽 피해 배율 (공성 타격 · 실측 밸런스: Lv.0 목책을 3~4부대가 15~25초에 붕괴)
-  const WALL_ARROW_MULT = 1.25;// 성벽 위 활 → 공격군 피해 배율 (방어측 유리)
+  const WALL_MELEE_MULT = 0.85;// v1.6: 근접 타격 → 성벽 피해 배율 (v1.5 0.45 → 공성측이 성벽을 제때 부순다)
+  const WALL_ARROW_MULT = 1.0; // v1.6: 성벽 위 활 → 공격군 피해 배율 (v1.5 1.25 → 1.0)
   const WALL_SHOT_RANGE = 520; // 성벽 위 활 사거리
+  const WALL_TYPE_K = 0.35;    // v1.6: 비궁병 수비 병종의 성벽 활 보너스 (v1.5 0.58 → 0.35)
 
   function mulberry(seed) { let a = seed >>> 0; return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
@@ -105,11 +114,11 @@ window.ST_BATTLE = (function () {
       officer: u, name: u.name, type, isCommander: !!u.isCommander,
       men, maxMen: men, morale: 100, maxMorale: 100,
       x: 0, y: 0, facing: side === 'ally' ? 0 : Math.PI,
-      formation: type === 'A' ? 'volley' : (type === 'C' ? 'bongsi' : 'hakik'),
+      formation: type === 'C' ? 'bongsi' : 'hakik',
       order: { type: 'auto' }, targetId: null, state: 'idle',
       routed: false, eliminated: false, killed: 0, speed: 0,
       meleeTimer: 0.4 + Math.random() * 0.3, volleyTimer: 1.2 + Math.random() * 0.8,
-      chargeCd: 0, hitFlash: 0, lastHurt: 0, volleyFlash: 0,
+      chargeCd: 0, hitFlash: 0, lastHurt: 0, volleyFlash: 0, volleyStanceT: 0,
       color, light, dark,
       soldiers: [], baseCount: n,
       bond: !!u.bonded, weaponAtk: u.weaponAtk || 0, chargeBonus: u.chargeBonus || 0,
@@ -261,7 +270,7 @@ window.ST_BATTLE = (function () {
     B.t = 0; B.timeLeft = config.timeLimit || 100; B.speed = 1; B.paused = false; B.auto = false;
     B.squads = []; B.byId = {}; B.selected = null; B.hoverEnemy = null;
     B.projectiles = []; B.stuck = []; B.particles = []; B.rings = []; B.floats = [];
-    B.shake = 0; B.duelCd = 4; B.logList = []; B.cardRefs = {};
+    B.shake = 0; B.duelCd = 4; B.volleyCd = 0; B.logList = []; B.cardRefs = {};
     // v1.5: 방어 성벽 상태 초기화 (방어전 config.mode === 'defense')
     B.mode = config.mode || 'assault';
     B.wall = null;
@@ -541,6 +550,7 @@ window.ST_BATTLE = (function () {
     if (B.ended || B.phase !== 'fight') return;
     B.t += dt; B.timeLeft -= dt;
     B.duelCd = Math.max(0, B.duelCd - dt);
+    B.volleyCd = Math.max(0, B.volleyCd - dt);
     // update squads
     for (const sq of B.squads) {
       if (sq.eliminated) { sq.soldiers.forEach((s) => { if (!s.alive && s.deadT > 0 && s.deadT < 6) s.deadT += dt; }); continue; }
@@ -574,7 +584,7 @@ window.ST_BATTLE = (function () {
         const isArcher = sq.type === 'A';
         const engage = RADIUS[sq.type] + RADIUS[tgt.type] + ENGAGE_PAD;
         let stopAt;
-        if (isArcher) stopAt = (sq.formation === 'volley' ? RANGE.A * 0.88 : RANGE.A * 0.78);
+        if (isArcher) stopAt = (sq.formation === 'volley' ? RANGE.A * 0.84 : RANGE.A * 0.78);
         else stopAt = engage - 4;
         if (d > stopAt + 4) {
           const dx = (tgt.x - sq.x) / d, dy = (tgt.y - sq.y) / d;
@@ -629,10 +639,17 @@ window.ST_BATTLE = (function () {
         const d = Math.hypot(tgt.x - sq.x, tgt.y - sq.y);
         const engage = RADIUS[sq.type] + RADIUS[tgt.type] + ENGAGE_PAD;
         if (sq.type === 'A') {
+          if (sq.volleyStanceT > 0) {
+            sq.volleyStanceT -= dt;
+            if (sq.volleyStanceT <= 0) {
+              sq.volleyStanceT = 0; applyFormation(sq, 'hakik', true);
+              if (sq.side === 'ally') pushLog(`${sq.name} 부대 — 사격 대형 종료 (학익진)`, '');
+            }
+          }
           sq.volleyTimer -= dt;
-          if (d <= RANGE.A * (sq.formation === 'volley' ? 1.25 : 1) && d > 56) {
+          if (d <= RANGE.A * (sq.formation === 'volley' ? VOLLEY_RANGE_MULT : 1) && d > 56) {
             sq.state = 'volley';
-            if (sq.volleyTimer <= 0) { fireVolley(sq, tgt); sq.volleyTimer = sq.formation === 'volley' ? 1.55 : 2.45; }
+            if (sq.volleyTimer <= 0) { fireVolley(sq, tgt); sq.volleyTimer = sq.formation === 'volley' ? VOLLEY_CADENCE : ARCHER_BASE_CADENCE; }
           }
           if (d <= engage) { sq.state = 'fight'; meleeTick(sq, tgt, dt); }
         } else if (d <= engage) {
@@ -767,7 +784,8 @@ window.ST_BATTLE = (function () {
     if (owner) owner.killed += d;
     // morale
     const resil = 1.15 - tgt.officer.tongsu / 320;
-    let ml = (d / tgt.maxMen) * 100 * 0.62 * resil + (opts.ranged ? 0.9 : 1.25);
+    // v1.6: 원거리 화살의 고정 사기 타격을 대폭 축소(0.9 → 0.35) — 다수 화살 한 방에 사기가 무너지던 문제
+    let ml = (d / tgt.maxMen) * 100 * 0.62 * resil + (opts.ranged ? 0.45 : 1.25);
     if (opts.flank) ml += 3.2;
     if (opts.charge) ml += 2.2;
     if (tgt.men < tgt.maxMen * 0.35) ml += 0.5;
@@ -776,9 +794,9 @@ window.ST_BATTLE = (function () {
     if (tgt.morale <= 0) routSquad(tgt);
     return d;
   }
-  function fireVolley(sq, tgt) {
+  function fireVolley(sq, tgt, mult) {
     const n = Math.min(10, Math.max(4, sq.soldiers.filter((s) => s.alive).length));
-    const vol = sq.formation === 'volley' ? 1.3 : 1.0;
+    const vol = (sq.formation === 'volley' ? VOLLEY_DMG_MULT : 1.0) * (mult || 1);
     const cMult = COUNTER.A[tgt.type];
     const statM = 0.62 + (officerAtk(sq) / 200) * 0.6;
     const hgt = inHill(sq.x, sq.y) && !inHill(tgt.x, tgt.y) ? 1.15 : 1.0;
@@ -790,7 +808,7 @@ window.ST_BATTLE = (function () {
       s.atk = 1;
     });
     sq.volleyFlash = 0.5;
-    tgt.morale = Math.max(0, tgt.morale - 2.0);
+    tgt.morale = Math.max(0, tgt.morale - 1.2);
     if (tgt.morale <= 0) routSquad(tgt);
     ST_AUDIO.sfx('arrow', sq.side === 'ally' ? 0.9 : 0.55);
     spawnDust(sq.x, sq.y, 2, '#e0d2a8');
@@ -835,12 +853,16 @@ window.ST_BATTLE = (function () {
     if (Math.abs(dx) > 3) { sq.x += clamp(dx, -1, 1) * Math.min(Math.abs(dx), BASE_SPEED[sq.type] * 0.7 * dt); sq.speed = 34; sq.state = 'move'; }
     else { sq.x = post; sq.speed = 0; sq.state = 'volley'; }
     sq.facing = angLerp(sq.facing, 0, dt * 6);
+    if (sq.volleyStanceT > 0) {
+      sq.volleyStanceT -= dt;
+      if (sq.volleyStanceT <= 0) { sq.volleyStanceT = 0; applyFormation(sq, 'hakik', true); }
+    }
     sq.volleyTimer -= dt;
     let tgt = null, bd = 1e9;
     for (const o of B.squads) { if (o.side !== 'enemy' || o.routed) continue; const d = Math.hypot(o.x - sq.x, o.y - sq.y); if (d < bd) { bd = d; tgt = o; } }
     if (tgt && sq.volleyTimer <= 0 && bd <= WALL_SHOT_RANGE) {
       fireWallVolley(sq, tgt);
-      sq.volleyTimer = sq.type === 'A' ? (sq.formation === 'volley' ? 1.55 : 2.1) : 2.3;
+      sq.volleyTimer = sq.type === 'A' ? (sq.formation === 'volley' ? VOLLEY_CADENCE : 2.1) : 2.4;
     }
     if (B.t - sq.lastHurt > 2.6) sq.morale = Math.min(sq.maxMorale, sq.morale + 1.2 * dt);
     syncSoldiers(sq, dt);
@@ -880,10 +902,10 @@ window.ST_BATTLE = (function () {
     const alive = sq.soldiers.filter((s) => s.alive);
     if (!alive.length) return;
     const n = Math.min(sq.type === 'A' ? 10 : 6, Math.max(3, alive.length));
-    const vol = (sq.type === 'A' && sq.formation === 'volley') ? 1.3 : 1.0;
+    const vol = (sq.type === 'A' && sq.formation === 'volley') ? VOLLEY_DMG_MULT : 1.0;
     const cMult = COUNTER.A[tgt.type];
     const statM = 0.62 + (officerAtk(sq) / 200) * 0.6;
-    const typeK = sq.type === 'A' ? 1.0 : 0.58;
+    const typeK = sq.type === 'A' ? 1.0 : WALL_TYPE_K;
     const dmgBase = 4.4 * statM * cMult * vol * typeK * WALL_ARROW_MULT;
     const shooters = alive.slice(0, n);
     shooters.forEach((s) => {
@@ -903,7 +925,7 @@ window.ST_BATTLE = (function () {
     if (!alive.length) return;
     const shooters = alive.slice(0, Math.min(9, alive.length));
     const statM = 0.62 + (officerAtk(sq) / 200) * 0.6;
-    const dmgBase = 3.9 * statM * (sq.formation === 'volley' ? 1.3 : 1.0);
+    const dmgBase = 4.6 * statM * (sq.formation === 'volley' ? VOLLEY_DMG_MULT : 1.0);
     shooters.forEach((s) => {
       const ty = clamp(sq.y + (B.rnd() - 0.5) * 130, 30, H - 30);
       B.projectiles.push({ x0: s.x, y0: s.y - 16, x1: w.x + 12, y1: ty, t: 0, dur: 0.42 + B.rnd() * 0.14, h: 34, dmg: dmgBase, owner: sq, wall: true, targetId: null, ang: Math.atan2(ty - s.y, w.x - s.x) });
@@ -1022,14 +1044,41 @@ window.ST_BATTLE = (function () {
   function setFormation(fm) {
     if (B.phase !== 'fight') return false;
     if (fm === 'volley') {
-      const sel = B.byId[B.selected];
-      if (sel && sel.type === 'A' && !sel.routed) { applyFormation(sel, 'volley'); sel.volleyTimer = 0; }
-      else {
-        // all archers → volley + immediate volley at nearest enemy of selected/nearest
-        let any = false;
-        for (const s of B.squads) if (s.side === 'ally' && s.type === 'A' && !s.routed) { applyFormation(s, 'volley'); s.volleyTimer = 0; any = true; }
-        if (any) pushLog('궁병대 일제사격 준비!', 'good');
+      // v1.6: 일제사격은 쿨다운 스킬 — 연타로 매 클릭 즉시 일제사격이 터지던 버그 수정
+      if ((B.volleyCd || 0) > 0) {
+        pushLog(`일제사격 재사용 대기 ${Math.ceil(B.volleyCd)}초`, 'bad');
+        ST_AUDIO.sfx('fail', 0.5);
+        return false;
       }
+      const sel = B.byId[B.selected];
+      const archers = (sel && sel.type === 'A' && !sel.routed) ? [sel] : B.squads.filter((s) => s.side === 'ally' && s.type === 'A' && !s.routed);
+      if (!archers.length) { pushLog('궁병 부대가 없다', 'bad'); return false; }
+      // 먼저 사거리 안에 적이 있는 궁병을 추린다 — 사거리 밖에서 허공에 스킬을 낭비하지 않는다
+      const ready = [];
+      archers.forEach((s) => {
+        let best = null, bd = 1e9;
+        for (const o of B.squads) {
+          if (o.side === s.side || o.routed) continue;
+          const dd = Math.hypot(o.x - s.x, o.y - s.y);
+          if (dd < bd) { bd = dd; best = o; }
+        }
+        if (best && bd <= RANGE.A * VOLLEY_RANGE_MULT) ready.push({ s, target: best });
+      });
+      if (!ready.length) {
+        pushLog('일제사격 — 사거리(250) 안에 적이 없다', 'bad');
+        ST_AUDIO.sfx('fail', 0.5);
+        return false;
+      }
+      ready.forEach(({ s, target }) => {
+        applyFormation(s, 'volley', true); s.volleyStanceT = VOLLEY_STANCE_T;
+        fireVolley(s, target, VOLLEY_SKILL_DMG); s.volleyTimer = VOLLEY_CADENCE;
+      });
+      B.volleyCd = VOLLEY_SKILL_CD;
+      pushLog(`궁병대 일제사격! (재사용 ${VOLLEY_SKILL_CD}초)`, 'good');
+      ST_AUDIO.sfx('arrow', 0.9);
+      ST_AUDIO.sfx('drum', 0.8);
+      refreshCards(); updateHUD();
+      return true;
     } else {
       const sel = B.byId[B.selected];
       if (sel && !sel.routed) { applyFormation(sel, fm); }
@@ -1219,6 +1268,7 @@ window.ST_BATTLE = (function () {
     };
     // 동결 스냅샷: 결과 모달이 떠 있는 동안 HUD·상태가 이 값에서 절대 변하지 않는다
     B.freeze = { allyMen: aLeft, enemyMen: eLeft, t: B.t, timeLeft: B.timeLeft, squads: B.squads.map((s) => ({ id: s.id, men: Math.round(s.men), morale: Math.round(s.morale), routed: s.routed })), wall: B.wall ? { hp: Math.max(0, Math.round(B.wall.hp)), maxHp: B.wall.maxHp, lv: B.wall.lv, broken: !!B.wall.broken } : null };
+    B.lastRes = res;
     if (winner === 'ally') { ST_AUDIO.playBgm('victory', { fade: 0.5 }); ST_AUDIO.sfx('victory'); ST_AUDIO.sfx('drum2'); }
     pushLog(winner === 'ally' ? `대승! ${reason}` : `패배... ${reason}`, winner === 'ally' ? 'good' : 'bad');
     updateHUD();
@@ -1335,8 +1385,16 @@ window.ST_BATTLE = (function () {
       const fm = b.dataset.fm; const sel = B.byId[B.selected];
       const active = sel ? sel.formation === fm : (fm === 'volley' ? B.squads.some((s) => s.side === 'ally' && s.type === 'A' && s.formation === 'volley') : false);
       b.classList.toggle('active', !!active && !!sel);
-      if (fm === 'volley') b.disabled = !B.squads.some((s) => s.side === 'ally' && s.type === 'A' && !s.routed);
-      else b.disabled = false;
+      if (fm === 'volley') {
+        const anyA = B.squads.some((s) => s.side === 'ally' && s.type === 'A' && !s.routed);
+        const cd = B.volleyCd || 0;
+        b.disabled = !anyA || cd > 0 || B.phase !== 'fight';
+        b.classList.toggle('cooling', cd > 0);
+        b.classList.toggle('ready', cd <= 0 && anyA && B.phase === 'fight');
+        const txt = cd > 0 ? `일제사격 ${Math.ceil(cd)}s` : '일제사격';
+        if (b.textContent !== txt) b.textContent = txt;
+        b.style.setProperty('--cdp', cd > 0 ? ((cd / VOLLEY_SKILL_CD) * 100).toFixed(0) + '%' : '0%');
+      } else b.disabled = false;
     });
     const dbtn = document.getElementById('b-duel');
     const dwhy = document.getElementById('b-duel-reason');
@@ -1869,10 +1927,43 @@ window.ST_BATTLE = (function () {
   }
 
   // ------------------------------------------------------------
+  // v1.6: 자동 시뮬레이션(밸런스 검증용 — 화면 렌더 없이 전투 규칙만 실행)
+  // ------------------------------------------------------------
+  function simulate(config, opts) {
+    opts = opts || {};
+    B.lastRes = null;
+    start(config, null);
+    B.phase = 'fight';
+    const dt = opts.dt || 0.033;
+    const maxT = (config.timeLimit || 100) + 2;
+    let nextClick = opts.spamEvery ? 0 : 1e9;
+    let wallBreakT = null;
+    let skillUses = 0;
+    while (!B.ended && B.t < maxT) {
+      if (B.phase === 'fight' && B.t >= nextClick) {
+        if (setFormation('volley') === true) skillUses++;
+        nextClick = B.t + (opts.spamEvery || 1e9);
+      }
+      stepSim(dt);
+      if (B.wall && B.wall.broken && wallBreakT == null) wallBreakT = B.t;
+    }
+    if (!B.ended) endBattle(allyMen() >= enemyMen() ? 'ally' : 'enemy', '시간 종료');
+    const r = B.lastRes ? Object.assign({}, B.lastRes) : null;
+    if (r) {
+      r.wallBreakT = wallBreakT != null ? Math.round(wallBreakT * 10) / 10 : null;
+      r.simDuration = Math.round(B.t * 10) / 10;
+      r.skillUses = skillUses;
+      r.volleyCdAfter = B.volleyCd != null ? Math.round(B.volleyCd * 10) / 10 : null;
+    }
+    B.phase = 'idle';
+    return r;
+  }
+
+  // ------------------------------------------------------------
   // public API
   // ------------------------------------------------------------
   return {
-    init, start, resize, squadClientPos,
+    init, start, resize, squadClientPos, simulate, stepSim,
     selectSquad, setFormation, orderAttack, orderMove, setSpeed, togglePause, toggleAuto, tryDuel,
     duelReady, duelStatus, B, W, H, FM_NAME, US, SEP_SAME, SEP_ENEMY, ENGAGE_PAD, get orient() { return ORIENT; }, get baseW() { return W; },
     getLayout() {
@@ -1895,7 +1986,7 @@ window.ST_BATTLE = (function () {
       const frz = B.ended && B.freeze ? B.freeze : null;
       return {
         phase: B.phase, ended: B.ended, frozen: !!frz, timeLeft: frz ? frz.timeLeft : B.timeLeft, speed: B.speed, paused: B.paused, auto: B.auto, selected: B.selected,
-        duelCd: B.duelCd, allyMen: frz ? frz.allyMen : Math.round(allyMen()), enemyMen: frz ? frz.enemyMen : Math.round(enemyMen()), orient: ORIENT, mode: B.mode,
+        duelCd: B.duelCd, volleyCd: B.volleyCd || 0, allyMen: frz ? frz.allyMen : Math.round(allyMen()), enemyMen: frz ? frz.enemyMen : Math.round(enemyMen()), orient: ORIENT, mode: B.mode,
         wall: B.wall ? { lv: B.wall.lv, hp: Math.round(B.wall.hp), maxHp: B.wall.maxHp, broken: !!B.wall.broken, dmgTaken: Math.round(B.wall.dmgTaken), hits: B.stats.wallHits, arrows: B.stats.wallArrows, x: B.wall.x } : null,
         wallStats: B.stats ? { wallHits: B.stats.wallHits, wallDmgAbsorbed: Math.round(B.stats.wallDmgAbsorbed), wallArrows: B.stats.wallArrows } : null,
         squads: B.squads.map((s) => ({ id: s.id, side: s.side, name: s.name, type: s.type, men: Math.round(s.men), maxMen: s.maxMen, morale: Math.round(s.morale), routed: s.routed, eliminated: s.eliminated, formation: s.formation, isCommander: s.isCommander, x: Math.round(s.x), y: Math.round(s.y), aliveSoldiers: s.soldiers.filter((x) => x.alive).length }))

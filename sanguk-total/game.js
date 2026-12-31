@@ -167,11 +167,13 @@
     nf.innerHTML = opt.foot || '';
     $('#modal-x').style.display = currentModalClosable ? '' : 'none';
     layer.classList.add('show');
+    document.body.classList.add('modal-open');
     busyModal = true;
     if (opt.onMount) opt.onMount($('#modal-body'), $('#modal-foot'));
   }
   function closeModal() {
     $('#modal-layer').classList.remove('show');
+    document.body.classList.remove('modal-open');
     busyModal = false;
   }
   function isModalOpen() { return $('#modal-layer').classList.contains('show'); }
@@ -238,6 +240,12 @@
     $('#b-auto').addEventListener('click', () => { BATTLE.toggleAuto(); sfx('click', 0.6); });
     $('#b-duel').addEventListener('click', () => { if (BATTLE.tryDuel()) sfx('gong', 0.8); });
     $$('.cmd-btn.fm').forEach((b) => b.addEventListener('click', () => { BATTLE.setFormation(b.dataset.fm); }));
+    // v1.6: 천하통일 엔딩 컨트롤 — 스킵 / 다시 보기 / 새 게임 시작 / 타이틀로
+    const eSkip = $('#end-skip'), eReplay = $('#end-replay'), eNew = $('#end-new'), eTitle = $('#end-title');
+    if (eSkip) eSkip.addEventListener('click', () => { sfx('click', 0.7); if (endingFinal) return; showEndingFinal(); });
+    if (eReplay) eReplay.addEventListener('click', () => { sfx('click', 0.7); endingFinal = false; playEndingAct(1); });
+    if (eNew) eNew.addEventListener('click', () => { sfx('select'); closeEndingCinematic(); openSetup(); AU.playBgm('title'); });
+    if (eTitle) eTitle.addEventListener('click', () => { sfx('click'); closeEndingCinematic(); showScreen('scr-title'); AU.playBgm('title'); updateContinueBtn(); });
     updateContinueBtn();
     renderSetup();
     updateSoundButtons();
@@ -305,10 +313,11 @@
       hero: { level: 1, exp: 0, items: (RULER_ITEMS[heroId] || ['shuanggu']).slice(), equip: {} },
       cities: {}, officers: {}, rel: {},
       favor: {}, pendingPrisoners: null, pendingDefenses: [], defenseReports: [],
+      merit: {}, unified: false, gameOver: false, unifiedInfo: null,
       selectedCity: finfo.cities[0], tab: 'city',
       flags: { eventQueue: ['petition'], usedEvents: [], lastEventId: null, eventLast: {}, eventLog: [], lvbuLooted: false, tutorialTurns: 0 },
       seed: scenarioId === 's194' ? 20261230 : 20261231, rngCount: 0,
-      stats: { battlesWon: 0, captured: 0, recruited: 0, prisoners: 0 },
+      stats: { battles: 0, battlesWon: 0, captured: 0, recruited: 0, prisoners: 0, defenseWins: 0 },
       history: []
     };
     // 도시
@@ -456,6 +465,14 @@
       apWrap.title = `월간 행동력(AP) — ${AP_FORMULA_TXT} · 눌러서 부여 공식 보기`;
     }
     const et = $('#btn-endturn');
+    // v1.6: 천하통일(게임 종료) 후에는 "다음 달" 진행을 완전히 막는다
+    const ended = !!(S.unified || S.gameOver);
+    if (ended) {
+      et.disabled = true; et.classList.add('ended'); et.classList.remove('ap-empty', 'ready', 'garrison-warn');
+      et.innerHTML = '👑 천하통일'; et.title = '천하통일 — 엔딩이 열려 있다';
+      return;
+    }
+    et.disabled = false; et.classList.remove('ended');
     et.classList.toggle('ap-empty', S.ap <= 0);
     et.classList.toggle('ready', S.turn <= 2 && S.ap > 0);
     // v1.4: 주둔 0명 거점이 있으면 다음 달 버튼에 경고 배지
@@ -507,7 +524,7 @@
       <div class="city-title"><div class="ct-name">${c.name} <span style="font-size:13px;color:var(--muted);font-family:var(--sans);font-weight:400">${c.hanzi}</span></div>
       <div class="ct-sub"><span class="chip owner" style="background:${fac.color}">${fac.name}</span><span>${c.terrain}</span>${cs.capital ? '<span class="chip" style="color:#ffe08a;border-color:#b98a32">수도</span>' : ''}${mine ? '' : '<span class="chip" style="color:#ff9c86;border-color:#8c3a2a">적 거점</span>'}</div></div>
     </div>`;
-    if (gov) h += `<div class="city-gov">${ptHTML(gov.p, '', gov.name)}<div class="cg-txt">성주 · <b>${gov.name}</b> <span style="color:var(--gold)">${gov.title}</span><br>무력 ${gov.s[0]} · 지력 ${gov.s[1]} · 통솔 ${gov.s[2]}</div></div>`;
+    if (gov) h += `<div class="city-gov">${ptHTML(gov.p, '', gov.name)}<div class="cg-txt">성주 · <b>${gov.name}</b> <span style="color:var(--gold)">${gov.title}</span><br>${statNums(govId)}</div></div>`;
     // v1.5: 거점 내 주둔 장수 전체 목록 (성주 배지·초상화·이름·무/지/통·병력·상태) — 카드 탭 → 장수 상세 정보 모달
     h += garrisonListHTML(cid, cs.owner, mine);
     h += `<div class="stat-row stat-a"><span class="st-lbl">🌾 농업</span><span class="st-bar"><i style="width:${cs.a}%"></i></span><span class="st-val">${cs.a}<small> /100</small></span></div>`;
@@ -533,8 +550,9 @@
       h += actBtn('build', '🏗', '건설·증축', `금화 ${fmt(bCost0.gold)}~ · 농지·시장·성벽·병영 · ⚡0`, S.gold < bCost0.gold, false);
       h += actBtn('recruit', '📜', `재야 등용 (${freeHere.length})`, freeHere.length ? '금화 80 · 인재를 부른다 · ⚡1' : '이 거점에 재야 없음', freeHere.length === 0 || S.gold < 80, apOut);
       h += actBtn('move', '⇄', '장수 이동', myCityCount < 2 ? '보유 거점 2곳 이상 필요' : (hereOffs ? `주둔 ${hereOffs}명 중 선택 이동 · ⚡1` : '이 거점에 주둔 장수 없음'), myCityCount < 2 || hereOffs === 0, apOut);
-      h += `<button class="act wide ${enemyAdj.length ? 'war' : ''}${apLockCls}" data-act="sortie" ${apOut ? 'data-ap-lock="1"' : ''} ${enemyAdj.length === 0 || cs.troops < 350 ? 'disabled' : ''}>
-        <div><div class="a-name">⚔ 출진</div><div class="a-cost">${enemyAdj.length ? '인접 적: ' + enemyAdj.map((n) => n.c.name).join(' · ') + ' · ⚡1' : (cs.troops < 350 ? '병력 부족' : '인접한 적 거점 없음')}</div></div><span class="a-ico">🚩</span></button>`;
+      const noGarrison = hereOffs === 0;
+      h += `<button class="act wide ${enemyAdj.length ? 'war' : ''}${apLockCls}" data-act="sortie" ${apOut ? 'data-ap-lock="1"' : ''} ${(enemyAdj.length === 0 || cs.troops < 350 || noGarrison) ? 'disabled' : ''}>
+        <div><div class="a-name">⚔ 출진</div><div class="a-cost">${noGarrison ? '주둔 장수 0명 — 출진 불가 (장수 배치 필요)' : (enemyAdj.length ? '인접 적: ' + enemyAdj.map((n) => n.c.name).join(' · ') + ' · ⚡1' : (cs.troops < 350 ? '병력 부족' : '인접한 적 거점 없음'))}</div></div><span class="a-ico">🚩</span></button>`;
       h += `</div>`;
       h += `<div class="city-foot">월 수입 예상 — 금화 +${fmt(calcIncome().gold)}, 군량 ${calcIncome().food >= 0 ? '+' : ''}${fmt(calcIncome().food)} · 월 행동력 <b>⚡${S.maxAp}</b>점 — 공식 <b>${AP_FORMULA_TXT}</b> (현재 거점 ${myCityCount}곳) · 개발·건설 <b>⚡0</b> · 징병·등용·이동·교유·외교·출진 <b>⚡1</b>.</div>`;
     } else {
@@ -579,7 +597,7 @@
         <span class="gar-pt">${ptHTML(d.p, '', d.name)}</span>
         <span class="gar-main">
           <span class="gar-top"><b>${d.name}</b>${isGov ? '<span class="gar-badge gov">성주</span>' : ''}${isRuler ? '<span class="gar-badge ruler">군주</span>' : ''}<span class="gar-type" style="color:${t.color};border-color:${t.color}">${t.icon}${t.name}</span>${o.bonded ? '<span class="gar-badge ally">🤝</span>' : ''}</span>
-          <span class="gar-stats"><span>무 <b>${stats.wuli}</b></span><span>지 <b>${stats.zhili}</b></span><span>통 <b>${stats.tongsu}</b></span></span>
+          <span class="gar-stats"><span>무 <b>${stats.wuli}</b>${stats.wuli !== d.s[0] ? `<small class="stat-b">(${d.s[0]}+${stats.wuli - d.s[0]})</small>` : ''}</span><span>지 <b>${stats.zhili}</b>${stats.zhili !== d.s[1] ? `<small class="stat-b">(${d.s[1]}+${stats.zhili - d.s[1]})</small>` : ''}</span><span>통 <b>${stats.tongsu}</b>${stats.tongsu !== d.s[2] ? `<small class="stat-b">(${d.s[2]}+${stats.tongsu - d.s[2]})</small>` : ''}</span></span>
           <span class="gar-duty">병력 <b>${fmt(men)}</b> · ${duty}</span>
         </span>
         <span class="gar-more">›</span></button>`;
@@ -593,6 +611,14 @@
     if (oid === S.heroId) return heroStats();
     const lv = (o.level || 1) - 1;
     return { wuli: d.s[0] + lv * 2, zhili: d.s[1] + lv, tongsu: d.s[2] + lv * 2, meili: d.s[3] };
+  }
+  // v1.6: 능력치 표기 통일 — 모든 화면이 officerStatsOf(레벨·장비 보너스 포함) 결과를 쓰고, 보너스가 있으면 (기본 N+보너스) 병기
+  function statNums(oid, withMeili) {
+    const b = (D.OFFICERS[oid] && D.OFFICERS[oid].s) || [0, 0, 0, 0];
+    const st = officerStatsOf(oid);
+    const arr = [['무', st.wuli, b[0]], ['지', st.zhili, b[1]], ['통', st.tongsu, b[2]]];
+    if (withMeili) arr.push(['매', st.meili, b[3]]);
+    return arr.map(([k, v, base]) => `${k} ${v}${v !== base ? `(기본 ${base}+${v - base})` : ''}`).join(' · ');
   }
   function officerEquipList(oid) {
     const o = S.officers[oid] || {}; const out = [];
@@ -622,7 +648,7 @@
     const birth = (D.BIRTH && D.BIRTH[oid]) || '미상';
     const tier = D.BOND_TIERS[bondTierOf(o.bond || 0)];
     const pct = (v) => clamp(Math.round(v), 0, 130) / 130 * 100;
-    const statRow = (lbl, val, cls) => `<div class="offm-stat"><span class="os-lbl">${lbl}</span><span class="os-bar"><i class="${cls}" style="width:${pct(val)}%"></i></span><span class="os-val">${val}</span></div>`;
+    const statRow = (lbl, val, cls, base) => `<div class="offm-stat"><span class="os-lbl">${lbl}</span><span class="os-bar"><i class="${cls}" style="width:${pct(val)}%"></i></span><span class="os-val">${val}${val !== base ? `<small>(${base}+${val - base})</small>` : ''}</span></div>`;
     const adjMine = city ? (D.CITY_NEIGHBORS[city.id] || []).filter((nid) => S.cities[nid].owner === S.faction && S.cities[nid].troops >= 350).sort((a, b) => S.cities[b].troops - S.cities[a].troops)[0] : null;
     const canAttackHere = !mine && !!adjMine && cs && cs.owner && cs.owner !== S.faction && (S.rel[S.faction][cs.owner] || 'neutral') !== 'ally';
     const traits = [];
@@ -643,7 +669,7 @@
           <div class="offm-desc">${d.title} · 생몰년 <b>${birth}</b><br>${facName} 소속 · ${city ? `<b>${city.name}</b> 주둔` : '거처 없음'} · Lv.${o.level || 1}${mine && !isRuler ? ` · 호감도 <b>${o.bond || 0}</b> (${tier.name})` : ''}</div>
         </div>
       </div>
-      <div class="offm-stats">${statRow('무력', st.wuli, 'wu')}${statRow('지력', st.zhili, 'ji')}${statRow('통솔', st.tongsu, 'tong')}${statRow('매력', st.meili, 'me')}</div>
+      <div class="offm-stats">${statRow('무력', st.wuli, 'wu', d.s[0])}${statRow('지력', st.zhili, 'ji', d.s[1])}${statRow('통솔', st.tongsu, 'tong', d.s[2])}${statRow('매력', st.meili, 'me', d.s[3])}</div>
       <div class="sec-h"><span>보유 장비 · 특성</span><small>${eq.length}종</small></div>
       <div class="offm-traits">${traits.length ? traits.map((x) => `<span class="equip-chip">${x}</span>`).join('') : '<span class="equip-chip">특성 없음 — 장비 없음</span>'}</div>
       ${city ? `<div class="offm-loc">현재 거점 — <b>${city.name}</b> <small>${city.hanzi || ''}</small> · ${cs && cs.owner && D.FACTIONS[cs.owner] ? D.FACTIONS[cs.owner].name : ''} · 병력 ${fmt(cs.troops)} · 성벽 Lv.${cityB(cs).wall || 0}</div>` : ''}
@@ -722,7 +748,7 @@
       h += `<div class="off-row">${ptHTML(d.p, '', d.name)}
         <div class="off-main">
           <div class="off-top"><b>${d.name}</b><span class="tbadge" style="color:${t.color};border-color:${t.color}">${t.icon} ${t.name}</span><span style="font-size:10px;color:var(--gold)">${d.title}</span><span class="lv">${S.cities[o.city] ? D.CITIES.find((c) => c.id === o.city).name : ''} · Lv.${o.level || 1}</span></div>
-          <div class="off-stats"><span>무<b>${d.s[0]}</b></span><span>지<b>${d.s[1]}</b></span><span>통<b>${d.s[2]}</b></span><span>매<b>${d.s[3]}</b></span></div>
+          <div class="off-stats"><span>${statNums(id, true)}</span></div>
           <div class="bond-line"><span class="bond-tier" style="color:${tierInfo.color}">${tierInfo.name}</span><span class="bond-bar"><i style="width:${clamp(o.bond, 0, 100)}%;background:${tierInfo.color}"></i></span><span style="color:var(--muted)">${o.bond}</span></div>
           ${bonded ? `<div class="bond-acts"><span class="bonded-tag">🤝 의형제 · 합동 전투 공격 +15% · 사기 회복</span></div>`
             : (canBond ? `<div class="bond-acts">
@@ -769,18 +795,31 @@
   // ============================================================
   // SIDEBAR ACTIONS
   // ============================================================
+  // v1.6: 천하통일(게임 종료) 상태 — 진행 액션을 모두 막고 엔딩으로 안내
+  function isGameEnded() { return !!(S && (S.unified || S.gameOver)); }
+  function blockEndedAction() {
+    if (!isGameEnded()) return false;
+    toast('천하통일 — 이미 천하를 얻었다. 엔딩을 다시 보거나 새 게임을 시작하세요.', 'gold');
+    sfx('fail', 0.6);
+    if (!document.getElementById('ending-layer') || document.getElementById('ending-layer').hidden) openEndingCinematic();
+    return true;
+  }
   function onSidebarClick(ev) {
     const offBtn = ev.target.closest('[data-officer]');
     if (offBtn) { sfx('click', 0.6); openOfficerModal(offBtn.dataset.officer); return; }
     const btn = ev.target.closest('[data-act]'); if (!btn) return;
     if (btn.disabled) return;
+    if (isGameEnded() && btn.dataset.act !== 'equip-open' && btn.dataset.act !== 'shop-open') { blockEndedAction(); return; }
     if (btn.dataset.apLock) { toast(AP_EMPTY_MSG, 'bad'); sfx('fail'); return; }
     const act = btn.dataset.act; const cid = S.selectedCity;
     if (act === 'agri' || act === 'comm' || act === 'order') doDevelop(act, cid);
     else if (act === 'draft') doDraft(cid);
     else if (act === 'recruit') openRecruitModal(cid);
     else if (act === 'move') openMoveModal(cid);
-    else if (act === 'sortie') openSortieModal(cid);
+    else if (act === 'sortie') {
+      if (officersAt(cid, S.faction).length === 0) { toast('주둔 장수가 없는 거점에서는 출진할 수 없다 — 장수를 먼저 배치하세요', 'bad'); sfx('fail'); return; }
+      openSortieModal(cid);
+    }
     else if (act === 'bond') doBond(btn.dataset.off, btn.dataset.kind);
     else if (act === 'equip-open') openEquipModal();
     else if (act === 'shop-open') openShopModal();
@@ -805,6 +844,7 @@
     while (o.exp >= 80) { o.exp -= 80; o.level = (o.level || 1) + 1; }
   }
   function doDevelop(kind, cid) {
+    if (isGameEnded()) { blockEndedAction(); return; }
     const cs = S.cities[cid], c = D.CITIES.find((x) => x.id === cid);
     if (cs.owner !== S.faction) return;
     // v1.4: 개발·치안은 행동력 ⚡0 — 금화를 대량 소모하는 내정 싱크 (AP 병목 해소)
@@ -818,6 +858,7 @@
     renderAll(); saveGame();
   }
   function doDraft(cid) {
+    if (isGameEnded()) { blockEndedAction(); return; }
     const cs = S.cities[cid], c = D.CITIES.find((x) => x.id === cid);
     if (cs.owner !== S.faction) return;
     const maxT = cityMaxT(cid);
@@ -830,6 +871,7 @@
     renderAll(); saveGame();
   }
   function doBond(oid, kind) {
+    if (isGameEnded()) { blockEndedAction(); return; }
     const o = S.officers[oid], d = D.OFFICERS[oid];
     if (!o || o.faction !== S.faction || o.bondMonth === S.turn) return;
     if (o.bonded) return;
@@ -938,6 +980,7 @@
 
   // v1.3: 건설·증축 — 거점 건물(농지·시장·성벽·병영) 업그레이드 (금화·군량 싱크 + 전략 선택)
   function openBuildModal(cid) {
+    if (isGameEnded()) { blockEndedAction(); return; }
     cid = cid || S.selectedCity;
     const cs = S.cities[cid];
     if (!cs || cs.owner !== S.faction) { toast('아군 거점에서만 건설할 수 있다', 'bad'); return; }
@@ -982,6 +1025,7 @@
   }
 
   function doDiplomacy(kind, fid) {
+    if (isGameEnded()) { blockEndedAction(); return; }
     const f = D.FACTIONS[fid];
     if (kind === 'gift') {
       if (S.gold < 200) { toast('금화가 부족하다', 'bad'); return; }
@@ -1039,6 +1083,7 @@
     return clamp(Math.round(base), 5, 92);
   }
   function openRecruitModal(cid) {
+    if (isGameEnded()) { blockEndedAction(); return; }
     const c = D.CITIES.find((x) => x.id === cid);
     const freeHere = Object.keys(S.officers).filter((id) => S.officers[id].faction === 'free' && S.officers[id].city === cid && S.officers[id].alive);
     if (!freeHere.length) { toast('이 거점에 재야 인재가 없다', 'bad'); return; }
@@ -1051,11 +1096,11 @@
         const lockLeft = recruitLockLeft(o);
         const apOut = S.ap < 1;
         if (ch <= 0) {
-          body += `<div class="recruit-row locked">${ptHTML(d.p, '', d.name)}<div class="recruit-main"><b>${d.name}</b> <span style="font-size:11px;color:${t.color}">${t.icon}${t.name}</span> <small>${d.title} · 무 ${d.s[0]} 지 ${d.s[1]} 통 ${d.s[2]} 매 ${d.s[3]}</small></div>
+          body += `<div class="recruit-row locked">${ptHTML(d.p, '', d.name)}<div class="recruit-main"><b>${d.name}</b> <span style="font-size:11px;color:${t.color}">${t.icon}${t.name}</span> <small>${d.title} · ${statNums(id, true)}</small></div>
             <span class="recruit-chance" style="color:#ffab95">등용 불가</span><button class="btn btn-dark btn-sm" disabled>석방 후 ${lockLeft}개월 남음</button></div>`;
           return;
         }
-        body += `<div class="recruit-row">${ptHTML(d.p, '', d.name)}<div class="recruit-main"><b>${d.name}</b> <span style="font-size:11px;color:${t.color}">${t.icon}${t.name}</span> <small>${d.title} · 무 ${d.s[0]} 지 ${d.s[1]} 통 ${d.s[2]} 매 ${d.s[3]}</small></div>
+        body += `<div class="recruit-row">${ptHTML(d.p, '', d.name)}<div class="recruit-main"><b>${d.name}</b> <span style="font-size:11px;color:${t.color}">${t.icon}${t.name}</span> <small>${d.title} · ${statNums(id, true)}</small></div>
           <span class="recruit-chance">${ch}%</span><button class="btn btn-gold btn-sm${apOut && S.gold >= 80 ? ' ap-locked' : ''}" data-recruit="${id}" ${S.gold < 80 ? 'disabled' : ''} ${apOut ? 'data-ap-lock="1"' : ''}>등용 ⚡1</button></div>`;
       });
       openModal({
@@ -1106,8 +1151,11 @@
   }
   function openSortieModal(cid) {
     cid = cid || S.selectedCity;
+    if (isGameEnded()) { blockEndedAction(); return; }
     const cs = S.cities[cid];
     if (cs.owner !== S.faction) { toast('적 거점에서는 출진할 수 없다', 'bad'); return; }
+    // v1.6: 주둔 장수 0명 거점은 출진 불가
+    if (officersAt(cid, S.faction).length === 0) { toast('주둔 장수가 없는 거점에서는 출진할 수 없다 — 장수를 먼저 배치하세요', 'bad'); sfx('fail'); return; }
     const srcCity = D.CITIES.find((c) => c.id === cid);
     const targets = D.CITY_NEIGHBORS[cid].map((nid) => ({ id: nid, c: D.CITIES.find((c) => c.id === nid), cs: S.cities[nid] }))
       .filter((t) => t.cs.owner !== S.faction && (S.rel[S.faction][t.cs.owner] || 'neutral') !== 'ally');
@@ -1170,7 +1218,8 @@
     return d.picked.map((id, i) => `<span class="pv-chip">${D.OFFICERS[id].name} <b>${fmt(alloc[i] || 0)}</b> ${D.TYPES[D.OFFICERS[id].t].icon}${d.picked[i] === d.picked[0] ? ' ★' : ''}</span>`).join('');
   }
   function sortieRuleHTML(d, a) {
-    return `<b>출전 규칙</b> 출전 총병력 = 거점 병력 × <span id="sortie-rule-pct">${d.pct}%</span> · 최대 <b>4부대</b>(장수 1명 = 1부대) · 부대별 병력 = 총병력 ÷ 부대 수(나머지는 앞 부대부터 +1명) · <b>아래 부대별 병력의 합계가 그대로 전투에 투입</b>됩니다 · 선택하지 않은 부대 몫은 거점에 남습니다 · 적 수비대도 최대 4부대, 군주·성주 부대는 1.55배로 분배됩니다.`;
+    // v1.6: 출전 규칙은 한 줄 요약(항상 온전히 보임) + 펼치면 전체 내용 — 모달 아래에서 문구가 잘리지 않는다
+    return `<details class="sortie-rule" id="sortie-rule"><summary><b>출전 규칙</b> — 총병력 = 거점 병력 × <span id="sortie-rule-pct">${d.pct}%</span> · 최대 4부대 · 부대별 균등 분배 · 군주·성주 부대 1.55배 <span class="sr-more">자세히 ▾</span></summary><div class="sr-body">출전 총병력 = 거점 병력 × <span class="sr-pct">${d.pct}%</span> · 최대 <b>4부대</b>(장수 1명 = 1부대) · 부대별 병력 = 총병력 ÷ 부대 수(나머지는 앞 부대부터 +1명) · <b>아래 부대별 병력의 합계가 그대로 전투에 투입</b>됩니다 · 선택하지 않은 부대 몫은 거점에 남습니다 · 적 수비대도 최대 4부대, 군주·성주 부대는 1.55배로 분배됩니다.</div></details>`;
   }
   function renderSortieModal() {
     const d = sortieDraft; if (!d) return;
@@ -1194,6 +1243,7 @@
       <span class="pv-chip" id="sortie-rest-chip">거점 잔류 <b>${fmt(al.rest)}</b></span>
       <span class="pv-chip">장수 ${offs.length}명 중 <b>${d.picked.length}</b>명</span>
     </div>`;
+    body += `<div class="sortie-rules-top">${sortieRuleHTML(d, al)}</div>`;
     body += `<div class="sortie-sec" style="margin-top:10px"><h4>공격 목표</h4><div class="target-grid">`;
     targets.forEach((t) => {
       const tf = D.FACTIONS[t.cs.owner]; const gov = t.cs.governor && S.officers[t.cs.governor] ? D.OFFICERS[t.cs.governor] : null;
@@ -1213,15 +1263,14 @@
       body += `<button class="squad-pick ${sel ? 'sel' : ''}" data-squad="${id}">
         <div class="pt">${ptHTML(dd.p, '', dd.name)}</div>
         <div><div class="sp-name">${dd.name} <span style="font-size:10px;color:${t.color}">${t.icon}${t.name}</span>${bonded ? ' <span style="font-size:9px;color:#ffd97a">🤝</span>' : ''}</div>
-        <div class="sp-sub">무 ${dd.s[0]} 지 ${dd.s[1]} 통 ${dd.s[2]}${id === S.heroId ? ' · 군주' : ''}</div></div>
+        <div class="sp-sub">${statNums(id)}${id === S.heroId ? ' · 군주' : ''}</div></div>
         <span class="sp-chk">${sel ? '✓' : ''}</span></button>`;
     });
     body += `</div></div>`;
     body += `<div class="sortie-sec"><h4>출전 병력 비율 <b id="sortie-commit-lbl">${d.pct}% · ${fmt(commit)}명</b></h4>
       <div class="troop-slider"><span>30%</span><input type="range" min="30" max="100" step="5" value="${d.pct}" id="sortie-pct"><span>100%</span></div>
       <div class="sortie-preview" id="sortie-per-chips" style="margin-top:6px">${sortiePerChipsHTML(d, alloc)}</div>
-      <div class="sortie-rule" id="sortie-rule">${sortieRuleHTML(d, al)}</div>
-      <div class="guide-box" style="margin-top:8px">상성: <b>창병 > 기병 > 궁병 > 창병</b> · 고지대 공격 <b>+15%</b> · 숲 방어 <b>+</b> · 측면 기습 시 사기 급락 → <b>패주</b>(패주한 부대 병력은 전장 이탈) · 전투 중 부대를 골라 진형(학익·방원·봉시)을 바꾸고 <b>일기토</b>를 걸 수 있습니다.</div>
+      <div class="guide-box" style="margin-top:8px">상성: <b>창병 > 기병 > 궁병 > 창병</b> · 고지대 공격 <b>+15%</b> · 숲 방어 <b>+</b> · 측면 기습 시 사기 급락 → <b>패주</b>(패주한 부대 병력은 전장 이탈) · 전투 중 부대를 골라 진형(학익·방원·봉시)을 바꾸고 <b>일기토</b>를 걸 수 있습니다. · 궁병의 <b>일제사적</b>은 쿨다운 스킬입니다.</div>
     </div>`;
     openModal({
       title: `출진 — ${srcCity.name} → ${tgt.c.name}`, tag: `${tgtFac.name} 공격`, body, closable: true,
@@ -1244,6 +1293,7 @@
           const rchip = $('#sortie-rest-chip'); if (rchip) rchip.innerHTML = `거점 잔류 <b>${fmt(a.rest)}</b>`;
           const per = $('#sortie-per-chips'); if (per) per.innerHTML = sortiePerChipsHTML(d, a.alloc);
           const rp = $('#sortie-rule-pct'); if (rp) rp.textContent = `${d.pct}%`;
+          document.querySelectorAll('.sr-pct').forEach((el) => { el.textContent = `${d.pct}%`; });
         });
         $('#btn-sortie-cancel').addEventListener('click', () => { sfx('click'); closeModal(); sortieDraft = null; });
         $('#btn-sortie-go').addEventListener('click', () => {
@@ -1256,6 +1306,7 @@
   }
   function confirmSortie() {
     const d = sortieDraft; if (!d) return;
+    if (isGameEnded()) { blockEndedAction(); return; }
     if ((S.rel[S.faction][S.cities[d.target].owner] || 'neutral') === 'ally') { toast('동맹 세력은 공격할 수 없다', 'bad'); return; }
     if (!spendAP(1)) return;
     const srcCs = S.cities[d.src], tgtCs = S.cities[d.target];
@@ -1290,6 +1341,7 @@
   }
   function openMoveModal(cid) {
     cid = cid || S.selectedCity;
+    if (isGameEnded()) { blockEndedAction(); return; }
     const cs = S.cities[cid];
     if (cs.owner !== S.faction) { toast('아군 거점에서만 장수를 이동할 수 있다', 'bad'); return; }
     const mine = myCities().filter((x) => x !== cid);
@@ -1322,7 +1374,7 @@
     fromOffs.forEach((id) => {
       const dd = D.OFFICERS[id], o = S.officers[id], t = D.TYPES[dd.t];
       const sel = d.picked.includes(id);
-      body += `<label class="mv-off ${sel ? 'sel' : ''}" data-mv-off="${id}"><input type="checkbox" data-mv-chk="${id}" ${sel ? 'checked' : ''}><span class="mv-chk">${sel ? '✓' : ''}</span>${ptHTML(dd.p, '', dd.name)}<span><span class="mo-name">${dd.name} <span style="font-size:10px;color:${t.color}">${t.icon}${t.name}</span>${id === S.heroId ? ' <span style="font-size:9px;color:#ffd97a">군주</span>' : ''}${id === fcs.governor ? ' <span style="font-size:9px;color:#ffd97a">성주</span>' : ''}</span><span class="mo-sub">무 ${dd.s[0]} 지 ${dd.s[1]} 통 ${dd.s[2]} · Lv.${o.level || 1}</span></span></label>`;
+          body += `<label class="mv-off ${sel ? 'sel' : ''}" data-mv-off="${id}"><input type="checkbox" data-mv-chk="${id}" ${sel ? 'checked' : ''}><span class="mv-chk">${sel ? '✓' : ''}</span>${ptHTML(dd.p, '', dd.name)}<span><span class="mo-name">${dd.name} <span style="font-size:10px;color:${t.color}">${t.icon}${t.name}</span>${id === S.heroId ? ' <span style="font-size:9px;color:#ffd97a">군주</span>' : ''}${id === fcs.governor ? ' <span style="font-size:9px;color:#ffd97a">성주</span>' : ''}</span><span class="mo-sub">${statNums(id)} · Lv.${o.level || 1}</span></span></label>`;
     });
     body += `</div>`;
     const allSel = fromOffs.length > 0 && d.picked.length === fromOffs.length;
@@ -1350,6 +1402,7 @@
   }
   function confirmMove() {
     const d = moveDraft; if (!d) return;
+    if (isGameEnded()) { blockEndedAction(); return; }
     const ids = (d.picked || []).filter((id) => S.officers[id] && S.officers[id].alive && S.officers[id].faction === S.faction && S.officers[id].city === d.from);
     if (!ids.length) { toast('이동할 장수를 선택하시오', 'bad'); return; }
     if (!S.cities[d.to] || S.cities[d.to].owner !== S.faction) { toast('도착 거점이 아군 거점이 아니다', 'bad'); return; }
@@ -1403,6 +1456,7 @@
     return { id: 'gen_' + faction + '_' + i, name: dd.name, title: dd.title, portrait: dd.p, type: dd.type, wuli: 64, zhili: 46, tongsu: 56, meili: 50, level: 1, bonded: false, weaponAtk: 0, chargeBonus: 0, isCommander: false };
   }
   function startBattle(srcId, targetId, picked, commit, allyAlloc) {
+    if (isGameEnded()) { blockEndedAction(); return; }
     const tgtCs = S.cities[targetId], tgtCity = D.CITIES.find((c) => c.id === targetId), srcCity = D.CITIES.find((c) => c.id === srcId);
     const enemyFacId = tgtCs.owner;
     const enemyFac = D.FACTIONS[enemyFacId], allyFac = D.FACTIONS[S.faction];
@@ -1453,18 +1507,41 @@
       // v1.4: 출진 장수의 점령지 이동은 "점령 후 거처" 선택(기본: 최소 1명 본거지 자동 잔류)으로 결정한다.
       //   → pendingPrisoners에 picked/srcId를 보관하고 아래 applyPostCaptureGarrison로 배치
       fixGovernor(pb.srcId); fixGovernor(pb.targetId);
-      // 패배 세력 장수 처리
+      // 패배 세력 장수 처리 — v1.6: 생포 / 후퇴·도주(인접 또는 최단 아군 거점) / 탈출(재야 전환) 확률 분기
       const prevOfficers = officersAt(pb.targetId, prevOwner);
       const restCities = citiesOf(prevOwner).filter((x) => x !== pb.targetId);
-      const prisoners = [];
+      const prisoners = [], retreated = [], escaped = [];
+      const euRes = {}; (res.enemyUnits || []).forEach((u) => { euRes[u.id] = u; });
       prevOfficers.forEach((id) => {
-        if (restCities.length && srnd() < 0.32 && id !== D.FACTIONS[prevOwner].ruler) {
-          S.officers[id].city = restCities[Math.floor(srnd() * restCities.length)];
-          S.officers[id].governorFix = true;
+        const d = D.OFFICERS[id], of = S.officers[id];
+        const isRuler = !!(D.FACTIONS[prevOwner] && D.FACTIONS[prevOwner].ruler === id);
+        const ur = euRes[id];
+        // 기본 생포율: 일반 25~45% · 군주 15~25%
+        let cap = isRuler ? (0.15 + srnd() * 0.10) : (0.25 + srnd() * 0.20);
+        if (ur) {
+          const frac = ur.men / Math.max(1, ur.maxMen);
+          if (ur.routed || ur.eliminated) cap += 0.12;   // 부대 패주·전멸
+          if (frac < 0.30) cap += 0.08;                   // 병력 소진
+        }
+        if (restCities.length === 0) cap += 0.08;         // 최후 거점 — 도망칠 곳이 없다
+        if (d.s[0] >= 90) cap -= 0.05;                    // 민첩한 무장은 도주에 유리
+        cap = clamp(cap, isRuler ? 0.15 : 0.22, 0.72);
+        if (srnd() < cap) { prisoners.push(id); return; }
+        if (restCities.length) {
+          const to = nearestRetreatCity(pb.targetId, restCities);
+          of.city = to; of.governorFix = true;
+          retreated.push({ id, toId: to, toName: D.CITIES.find((c) => c.id === to).name });
         } else {
-          prisoners.push(id);
+          // 세력 멸망 — 일부는 빠져나가 재야로 은둔한다 (등용 가능한 재야 인재)
+          of.faction = 'free'; of.city = pb.targetId; of.bond = 0; of.bonded = false; of.bondMonth = -1;
+          escaped.push({ id, cityId: pb.targetId, cityName: tgtCity.name });
         }
       });
+      S.stats.battles = (S.stats.battles || 0) + 1;
+      S.stats.prisoners = (S.stats.prisoners || 0) + prisoners.length;
+      // v1.6: 공훈 기록 — 부대별 격파 수 + 출전 보너스
+      (res.allyUnits || []).forEach((u) => addMerit(u.id, Math.round(u.killed || 0) + 20));
+      addMerit(S.heroId, 25);
       // 재야로 이미 죽은 경우 제외
       let lootNote = '';
       if (pb.enemyUnits.some((u) => u.id === 'lvbu') && !S.flags.lvbuLooted) {
@@ -1483,6 +1560,7 @@
       const srcCityObj = D.CITIES.find((c) => c.id === pb.srcId);
       S.pendingPrisoners = {
         targetId: pb.targetId, prevOwner, ids: prisoners.slice(), srcId: pb.srcId, done: {},
+        retreated: retreated.slice(), escaped: escaped.slice(),
         allyMenLeft: res.allyMenLeft, allyCommitted: res.allyCommitted, enemyLost: res.enemyLost,
         lootGold, lootFood, lootNote,
         picked: pb.picked.slice(), stayMode: 'auto', stayIds: [], srcName: srcCityObj ? srcCityObj.name : '',
@@ -1495,26 +1573,111 @@
       // 패배: 적 잔존 병력 반영
       tgtCs.troops = Math.max(100, res.enemyMenLeft);
       S.fame = Math.max(0, S.fame - 4);
+      S.stats.battles = (S.stats.battles || 0) + 1;
+      (res.allyUnits || []).forEach((u) => addMerit(u.id, Math.round(u.killed || 0) + 8));
       pendingBattle = null;
       openDefeatModal({ res, pb, tgtCity });
       renderAll(); saveGame();
     }
   }
-  // v1.3: 등용 확률 — 석방 후폭풍 반영 (석방 직후 6개월은 등용 불가, 이후에도 거절 확률 대폭 상향)
-  function prisonerChance(oid) {
-    const d = D.OFFICERS[oid], heroM = heroStats().meili;
-    let base = 46 + heroM * 0.35 + S.fame * 0.22 - (d.s[0] + d.s[1]) * 0.12;
-    const of = S.officers[oid];
-    if (of) {
-      if (of.noRecruitUntilTurn != null && S.turn < of.noRecruitUntilTurn) return 0;
-      if (of.freedTurn != null) {
-        const since = S.turn - of.freedTurn;
-        base -= since < 6 ? 40 : 18;
-      }
-      if (of.noRecruitUntilTurn != null && S.turn >= of.noRecruitUntilTurn) base -= 15;
-    }
-    return clamp(Math.round(base), 5, 92);
+  // v1.6: 공훈 — 전투에서 격파한 적·출전 보너스 누적 (명예의 전당 정렬근거)
+  function addMerit(oid, n) {
+    if (!oid || !S.officers[oid]) return;
+    if (!S.merit || typeof S.merit !== 'object') S.merit = {};
+    S.merit[oid] = (S.merit[oid] || 0) + Math.max(0, Math.round(n || 0));
   }
+  function meritOf(oid) {
+    const o = S.officers[oid];
+    const m = (S.merit && S.merit[oid]) || 0;
+    if (m > 0) return m;
+    // 구세이브 호환 — 공훈 기록이 없으면 레벨·경험으로 대체
+    return o ? Math.round((o.level || 1) * 12 + (o.exp || 0) * 0.1) : 0;
+  }
+  // v1.6: 후퇴 목적지 — 인접한 아군 거점 우선, 없으면 최단 거리 아군 거점
+  function nearestRetreatCity(fromId, restCities) {
+    if (!restCities || !restCities.length) return null;
+    const adj = (D.CITY_NEIGHBORS[fromId] || []).filter((n) => restCities.includes(n));
+    if (adj.length) return adj[Math.floor(srnd() * adj.length)];
+    const fc = D.CITIES.find((c) => c.id === fromId);
+    return restCities.slice().sort((a, b) => {
+      const ca = D.CITIES.find((c) => c.id === a), cb = D.CITIES.find((c) => c.id === b);
+      return Math.hypot(ca.x - fc.x, ca.y - fc.y) - Math.hypot(cb.x - fc.x, cb.y - fc.y);
+    })[0];
+  }
+  // v1.6: 충성 성향 — 같은 성씨(한자 첫 글자)는 '가족', 세력별 직계 충신은 '충신'
+  function loyaltyOf(oid, facId) {
+    const d = D.OFFICERS[oid], fac = facId && D.FACTIONS[facId] ? D.FACTIONS[facId] : null;
+    if (!fac || !d) return { core: false, label: '일반' };
+    const rd = D.OFFICERS[fac.ruler];
+    if (rd && d.hanzi && rd.hanzi && d.hanzi[0] === rd.hanzi[0]) return { core: true, label: '가족' };
+    const list = (D.CORE_LOYAL && D.CORE_LOYAL[facId]) || [];
+    if (list.indexOf(oid) >= 0) return { core: true, label: '충신' };
+    return { core: false, label: '일반' };
+  }
+  // v1.6: 포로 등용 확률 — 영지 잔존 여부 · 군주 거부 · 충신/가족 · 매력·명성·호감 반영
+  //  · 군주 + 영지 잔존 → 0% (절대 거부: "아직 남은 영지가 있다")
+  //  · 영지 잔존 + 핵심 충신/가족 → 5~18% · 일반 → 15~38%
+  //  · 세력 멸망(영지 0) → 45~85% · 군주 35~55%
+  function prisonerRecruitInfo(oid, pp) {
+    const d = D.OFFICERS[oid], of = S.officers[oid];
+    pp = pp || S.pendingPrisoners || null;
+    const prevOwner = (pp && pp.prevOwner) || (of && of.faction) || null;
+    const fac = prevOwner && D.FACTIONS[prevOwner] ? D.FACTIONS[prevOwner] : null;
+    const isRuler = !!(fac && fac.ruler === oid);
+    const restCities = (prevOwner && prevOwner !== 'free') ? citiesOf(prevOwner) : [];
+    const restN = restCities.length;
+    const aliveFaction = restN > 0;
+    const loy = loyaltyOf(oid, prevOwner);
+    const reasons = [];
+    const heroM = heroStats().meili;
+    const fame = S.fame || 0;
+    const charmN = clamp((heroM - 50) / 50, 0, 1);
+    const fameN = clamp((fame - 30) / 150, 0, 1);
+    const bond = (of && of.bond) || 0;
+    const bonded = !!(of && of.bonded);
+    const talent = clamp((d.s[0] + d.s[1]) / 200, 0, 1);
+    if (of && of.noRecruitUntilTurn != null && S.turn < of.noRecruitUntilTurn) {
+      reasons.push({ text: `석방 후 ${of.noRecruitUntilTurn - S.turn}개월 등용 불가`, cls: 'bad' });
+      reasons.push(aliveFaction ? { text: '세력 잔존', cls: 'warn' } : { text: '세력 멸망', cls: 'good' });
+      return { chance: 0, refuse: false, locked: true, restN, isRuler, loy, reasons };
+    }
+    if (isRuler && aliveFaction) {
+      reasons.push({ text: '세력 잔존', cls: 'warn' }, { text: '군주 거부 0%', cls: 'bad' }, { text: `잔존 거점 ${restN}곳`, cls: '' });
+      return { chance: 0, refuse: true, locked: false, restN, isRuler, loy, reasons };
+    }
+    let chance;
+    if (aliveFaction) {
+      if (loy.core) {
+        // 핵심 충신·가족 — 영지가 남아 있는 동안 잘 꺾이지 않는다
+        chance = 5 + charmN * 4 + fameN * 3 + bond / 40 + (bonded ? 2 : 0) - Math.min(5, restN * 1.2) - talent * 2;
+        chance = clamp(chance, 5, 18);
+      } else {
+        chance = 16 + charmN * 8 + fameN * 6 + bond / 20 + (bonded ? 4 : 0) + (1 - talent) * 4 - Math.min(6, restN * 1.5);
+        chance = clamp(chance, 15, 38);
+      }
+      reasons.push({ text: '세력 잔존', cls: 'warn' });
+      reasons.push({ text: loy.core ? (loy.label === '가족' ? '가족·충신' : '충신') : '일반', cls: loy.core ? 'bad' : '' });
+      reasons.push({ text: `잔존 거점 ${restN}곳`, cls: '' });
+    } else if (isRuler) {
+      // 멸망한 군주 — 보수적이지만 등용 가능
+      chance = 32 + charmN * 10 + fameN * 8 + bond / 25 + (bonded ? 4 : 0) - talent * 4;
+      chance = clamp(chance, 35, 55);
+      reasons.push({ text: '세력 멸망', cls: 'good' }, { text: '군주', cls: 'gold' });
+    } else {
+      chance = 50 + charmN * 12 + fameN * 10 + bond / 12 + (bonded ? 6 : 0) - talent * 8 - (loy.core ? 14 : 0);
+      chance = clamp(chance, 45, 85);
+      reasons.push({ text: '세력 멸망', cls: 'good' });
+      if (loy.core) reasons.push({ text: loy.label, cls: 'bad' });
+    }
+    if (bonded) reasons.push({ text: '의형제', cls: 'gold' });
+    if (of && of.freedTurn != null) {
+      const since = S.turn - of.freedTurn;
+      if (since < 6) chance -= 25; else if (since < 12) chance -= 10;
+    }
+    chance = Math.round(clamp(chance, 0, 100));
+    return { chance, refuse: false, locked: false, restN, isRuler, loy, reasons };
+  }
+  function prisonerChance(oid, pp) { return prisonerRecruitInfo(oid, pp).chance; }
   function recruitLockLeft(o) {
     if (!o || o.noRecruitUntilTurn == null) return 0;
     return Math.max(0, o.noRecruitUntilTurn - S.turn);
@@ -1578,7 +1741,7 @@
   function openVictoryModal(pp) {
     const tgtCity = D.CITIES.find((c) => c.id === pp.targetId);
     const prevFac = D.FACTIONS[pp.prevOwner];
-    const list = (pp.ids || []).filter((id) => S.officers[id] && S.officers[id].alive).sort((a, b) => prisonerChance(b) - prisonerChance(a));
+    const list = (pp.ids || []).filter((id) => S.officers[id] && S.officers[id].alive).sort((a, b) => prisonerChance(b, pp) - prisonerChance(a, pp));
     // 이미 처리한 포로 상태는 저장된 done에서 복원 (선택 전 종료 후 불러오기 → 처리한 것은 그대로 유지)
     const prState = Object.assign({}, pp.done || {});
     const markDone = (id, st) => { prState[id] = st; pp.done = pp.done || {}; pp.done[id] = st; };
@@ -1597,6 +1760,7 @@
       </div>
       <div class="result-note">🏯 <b>${tgtCity.name}</b>이(가) ${D.FACTIONS[S.faction].name}의 영토가 되었다! · 명성 +14 · ${heroData.name} 경험 +110 · 잔존 병력 ${fmt(pp.allyMenLeft)}명이 이 거점에 주둔한다${pp.lootNote ? '<br>' + pp.lootNote : ''}</div>
       <div id="stay-sec"></div>
+      <div id="retreat-sec"></div>
       <div class="sec-h" style="margin:8px 2px 6px"><span>포로 처우 (${list.length}명)</span><small>등용 · 석방 · 처형</small></div>
       <div id="prisoner-list"></div>
     </div>`;
@@ -1634,17 +1798,41 @@
       wrap.innerHTML = list.map((id) => {
         const d = D.OFFICERS[id], t = D.TYPES[d.t];
         const st = prState[id] || null;
-        const chance = prisonerChance(id);
-        return `<div class="prisoner-row" data-pr="${id}">${ptHTML(d.p, '', d.name)}
+        const info = prisonerRecruitInfo(id, pp);
+        const chips = info.reasons.map((r) => `<span class="pr-chip ${r.cls || ''}">${r.text}</span>`).join('');
+        return `<div class="prisoner-row${info.refuse ? ' refuse' : ''}" data-pr="${id}">${ptHTML(d.p, '', d.name)}
           <div class="pr-main"><b>${d.name}</b> <span style="font-size:10px;color:${t.color}">${t.icon}${t.name}</span>
-            <small>${d.title} · 무 ${d.s[0]} 지 ${d.s[1]} 통 ${d.s[2]} · 등용 확률 ${chance}%</small></div>
+            <div class="pr-chips">${chips}</div>
+            <small>${d.title} · ${statNums(id)} · 등용 확률 <b class="pr-ch">${info.chance}%</b></small></div>
           <div class="pr-btns">
             ${st ? `<span class="pr-state ${st.cls}">${st.label}</span>` : `
-              <button class="btn btn-gold btn-sm" data-pr-act="join" data-id="${id}">등용 (${chance}%)</button>
+              <button class="btn btn-gold btn-sm" data-pr-act="join" data-id="${id}" ${info.refuse || info.locked ? 'disabled' : ''}>${info.refuse ? '등용 거부 (0%)' : (info.locked ? '등용 불가' : `등용 (${info.chance}%)`)}</button>
               <button class="btn btn-dark btn-sm" data-pr-act="free" data-id="${id}">석방</button>
               <button class="btn btn-red btn-sm" data-pr-act="kill" data-id="${id}">처형</button>`}
-          </div></div>`;
+          </div></div>${info.refuse && !st ? `<div class="pr-refuse-note">👑 <b>${d.name}</b>은(는) 군주라 아직 남은 영지가 있다(${info.restN}곳) — "두 주인을 섬기지 않겠소." 등용을 거부한다 · 석방·처형만 가능.</div>` : ''}`;
       }).join('');
+    };
+    // v1.6: 후퇴·도주한 장수 / 탈출(재야 전환) 장수 — 포로 처우와 구분해 따로 보여 준다
+    const renderRetreat = () => {
+      const wrap = $('#retreat-sec'); if (!wrap) return;
+      const ret = pp.retreated || [], esc = pp.escaped || [];
+      if (!ret.length && !esc.length) { wrap.innerHTML = ''; return; }
+      let h = '';
+      if (ret.length) {
+        h += `<div class="sec-h" style="margin:8px 2px 6px"><span>🏃 후퇴·도주한 장수 (${ret.length}명)</span><small>남은 거점으로 퇴각</small></div><div class="retreat-list">` +
+          ret.map((r) => {
+            const d = D.OFFICERS[r.id], t = D.TYPES[d.t];
+            return `<div class="retreat-row" data-retreat="${r.id}">${ptHTML(d.p, '', d.name)}<div class="rt-main"><b>${d.name}</b> <span style="font-size:10px;color:${t.color}">${t.icon}${t.name}</span><small>${d.title} · ${statNums(r.id)}</small></div><div class="rt-to">🏯 <b>${r.toName}</b>으로 퇴각</div></div>`;
+          }).join('') + '</div>';
+      }
+      if (esc.length) {
+        h += `<div class="sec-h" style="margin:8px 2px 6px"><span>🌾 탈출 — 재야로 전환 (${esc.length}명)</span><small>세력 멸망 · 재야 은둔</small></div><div class="retreat-list">` +
+          esc.map((r) => {
+            const d = D.OFFICERS[r.id], t = D.TYPES[d.t];
+            return `<div class="retreat-row escape" data-escape="${r.id}">${ptHTML(d.p, '', d.name)}<div class="rt-main"><b>${d.name}</b> <span style="font-size:10px;color:${t.color}">${t.icon}${t.name}</span><small>${d.title} · ${statNums(r.id)}</small></div><div class="rt-to">재야 · ${r.cityName} 은둔</div></div>`;
+          }).join('') + '</div>';
+      }
+      wrap.innerHTML = `<div class="retreat-box">${h}</div>`;
     };
     const resolveRest = () => {
       // 미처리 포로는 석방 — 석방 후폭풍 동일 적용
@@ -1666,6 +1854,8 @@
       onMount: (b) => {
         renderPrisoners();
         renderStay();
+        renderRetreat();
+        let okArmed = false;   // v1.6: 미결정 포로가 있으면 한 번 더 확인
         // v1.4: 점령 후 거처 — 모드 선택 / 장수별 잔류·이동 토글
         b.addEventListener('click', (ev) => {
           const modeBtn = ev.target.closest('[data-stay-mode]');
@@ -1697,7 +1887,10 @@
           const d = D.OFFICERS[id];
           if (act === 'join' && prState[id]) return;
           if (act === 'join') {
-            const ch = prisonerChance(id);
+            const info = prisonerRecruitInfo(id, pp);
+            if (info.locked) { toast(`${d.name}은(는) 아직 등용할 수 없다 (석방 후 등용 제한)`, 'bad'); sfx('fail'); return; }
+            if (info.refuse) { toast(`${d.name}, "아직 남은 영지가 있다." — 등용 거부 (0%)`, 'bad'); sfx('fail'); return; }
+            const ch = info.chance;
             if (srnd() * 100 < ch) {
               S.officers[id].faction = S.faction; S.officers[id].city = pp.targetId; S.officers[id].bond = initBond(S.heroId, id); S.officers[id].bondMonth = -1; S.officers[id].bonded = false;
               markDone(id, { cls: 'joined', label: '등용 성공!' });
@@ -1721,8 +1914,28 @@
             S.fame = Math.max(0, S.fame - 5); toast(`${d.name}을(를) 처형했다 — 명성 -5`, 'bad'); sfx('drum', 0.7);
           }
           renderPrisoners(); renderAll(); saveGame();
+          // v1.6: 포로를 처리하면 미결정 확인 상태를 초기화
+          okArmed = false;
+          const okb = $('#btn-victory-ok'); if (okb) okb.textContent = '전장을 거두고 돌아간다';
+          const w = $('#pr-warn'); if (w) w.remove();
         });
         $('#btn-victory-ok').addEventListener('click', () => {
+          // v1.6: 처우를 정하지 않은 포로가 있으면 확인 경고 — 두 번째 클릭에 자동 석방하고 넘어간다
+          const undecided = list.filter((id) => !prState[id]);
+          if (undecided.length && !okArmed) {
+            okArmed = true;
+            const okBtn = $('#btn-victory-ok');
+            if (okBtn) okBtn.textContent = `⚠ 미결정 ${undecided.length}명 자동 석방하고 계속`;
+            let warn = $('#pr-warn');
+            if (!warn) {
+              warn = document.createElement('div'); warn.id = 'pr-warn'; warn.className = 'pr-warn';
+              const pl = $('#prisoner-list'); if (pl && pl.parentNode) pl.parentNode.insertBefore(warn, pl);
+            }
+            warn.innerHTML = `⚠ 아직 처우를 정하지 않은 포로 <b>${undecided.length}명</b>(${undecided.map((id) => D.OFFICERS[id].name).join(' · ')})이 있다. 이대로 나가면 모두 <b>석방</b>된다. 계속하려면 버튼을 한 번 더 누르세요.`;
+            toast(`미결정 포로 ${undecided.length}명 — 한 번 더 누르면 자동 석방된다`, 'bad');
+            sfx('fail', 0.6);
+            return;
+          }
           applyPostCaptureGarrison(pp);
           resolveRest();
           S.pendingPrisoners = null;
@@ -1789,6 +2002,7 @@
   }
   function endTurn(force) {
     if (!S || S.busy) return;
+    if (isGameEnded()) { blockEndedAction(); return; }   // v1.6: 천하통일 후 진행 차단
     if (S.pendingDefenses && S.pendingDefenses.length) { processDefenseQueue(); return; }
     // v1.4: 주둔 0명 거점이 있으면 다음 달 전에 경고 확인 (force=true면 통과)
     if (!force) {
@@ -2028,7 +2242,9 @@
       const before = cs.troops;
       cs.troops = Math.max(0, Math.round(o.allyLeft));
       S.fame += 8; addHeroExp(60);
-      (d.defOfficerIds || []).slice(0, 4).forEach((id) => { if (S.officers[id] && S.officers[id].faction === S.faction) addOffExp(id, 30); });
+      (d.defOfficerIds || []).slice(0, 4).forEach((id) => { if (S.officers[id] && S.officers[id].faction === S.faction) { addOffExp(id, 30); addMerit(id, 40); } });
+      addMerit(S.heroId, 20);
+      S.stats.battles = (S.stats.battles || 0) + 1;
       S.stats.defenseWins = (S.stats.defenseWins || 0) + 1;
       report = Object.assign({}, repBase, {
         type: 'defended', mode: o.mode, wallBroken: !!o.wallBroken, wallHpLeft: Math.max(0, o.wallHpLeft | 0),
@@ -2036,6 +2252,7 @@
         officerCount: (d.defOfficerIds || []).length
       });
     } else {
+      S.stats.battles = (S.stats.battles || 0) + 1;
       cs.owner = d.fid; cs.troops = Math.max(100, Math.round(o.enemyLeft)); cs.capital = false;
       const rest = myCities();
       const defOffIds = officersAt(d.nid, S.faction).slice();
@@ -2335,15 +2552,59 @@
           }
         }
       }
+      // v1.6: 플레이어와 교전 중이면 전선 거점에 병력을 증강 — 수개월 안에 실제 침공 압박이 온다
+      if (S.turn >= 2) {
+        const frontVsPlayer = my.filter((c) => D.CITY_NEIGHBORS[c].some((n) => S.cities[n].owner === S.faction));
+        if (frontVsPlayer.length && relOf(fid, S.faction) === 'war') {
+          const fcity = frontVsPlayer[Math.floor(srnd() * frontVsPlayer.length)];
+          const fcs2 = S.cities[fcity];
+          if (fcs2 && fcs2.troops < 4000) fcs2.troops += 220 + Math.floor(srnd() * 200);
+        }
+      }
+      // v1.6: AI 선전포고 — 인접한 플레이어 거점이 무방비이거나 병력 열세면 교전 상태가 아니어도 수개월 안에 선전포고
+      if (S.turn >= 2 && citiesOf(S.faction).length) {
+        const adjPlayer = [];
+        for (const cc of my) for (const nn of D.CITY_NEIGHBORS[cc]) if (S.cities[nn].owner === S.faction && !adjPlayer.includes(nn)) adjPlayer.push(nn);
+        if (adjPlayer.length && relOf(fid, S.faction) === 'neutral') {
+          let wNid = adjPlayer[0], wScore = 1e9, wUndef = false;
+          adjPlayer.forEach((nid) => {
+            const cs2 = S.cities[nid], undef = officersAt(nid, S.faction).length === 0;
+            const score = cs2.troops / (undef ? 2.5 : 1);
+            if (score < wScore) { wScore = score; wNid = nid; wUndef = undef; }
+          });
+          const atkPower = my.reduce((a, c2) => a + S.cities[c2].troops, 0);
+          const defPower = S.cities[wNid].troops;
+          const weak = wUndef || atkPower > defPower * 1.15;
+          const chance = wUndef ? 0.5 : (weak ? 0.2 : (S.turn >= 6 ? 0.08 : 0.04));
+          if (srnd() < chance) {
+            setRel(fid, S.faction, 'war');
+            logs.push({ text: `⚔ ${D.FACTIONS[fid].name}가 ${D.FACTIONS[S.faction].name}에 선전포고했다${wUndef ? ` — 무방비 거점 ${D.CITIES.find((x) => x.id === wNid).name}을(를) 노린다` : ''}`, cls: 'bad' });
+          }
+        }
+      }
       // 전쟁 수행 (개전 첫 달은 정비 — 3턴부터 본격 공세)
       for (const fromId of (S.turn >= 3 ? my : [])) {
         const fcs = S.cities[fromId];
-        if (fcs.troops < 1400) continue;
-        for (const nid of D.CITY_NEIGHBORS[fromId]) {
+        if (fcs.troops < 900) continue;
+        // v1.6: 공격 후보 정렬 — 플레이어의 무방비·병력 열세 거점을 최우선으로 노린다
+        const nbs = D.CITY_NEIGHBORS[fromId].slice().sort((a, b) => {
+          const sa = S.cities[a], sb = S.cities[b];
+          const pa = sa.owner === S.faction ? 0 : 1, pb = sb.owner === S.faction ? 0 : 1;
+          if (pa !== pb) return pa - pb;
+          const ua = sa.owner === S.faction && officersAt(a, S.faction).length === 0 ? 0 : 1;
+          const ub = sb.owner === S.faction && officersAt(b, S.faction).length === 0 ? 0 : 1;
+          if (ua !== ub) return ua - ub;
+          return sa.troops - sb.troops;
+        });
+        for (const nid of nbs) {
           const toCs = S.cities[nid];
           if (toCs.owner === fid) continue;
           if (relOf(fid, toCs.owner) !== 'war') continue;
-          if (fcs.troops > toCs.troops * 1.5 + 250) {
+          const isPlayerTgt = toCs.owner === S.faction;
+          const undefTgt = isPlayerTgt && officersAt(nid, S.faction).length === 0;
+          // v1.6: 플레이어 거점은 더 낮은 문턱에서도 침공 (무방비 900 · 열세 1.2×+200 · AI끼리는 기존 1.5×+250)
+          const need = isPlayerTgt ? (undefTgt ? 900 : toCs.troops * 1.2 + 200) : (toCs.troops * 1.5 + 250);
+          if (fcs.troops > need) {
             const commit = Math.round(fcs.troops * 0.72);
             if (toCs.owner === S.faction) {
               // v1.5: 플레이어 거점 침공 — 주둔 장수가 있으면 즉시 결산하지 않고 방어 선택 큐(pendingDefenses)에 넣는다.
@@ -2433,17 +2694,162 @@
     if (!S) return;
     const mine = myCities().length;
     if (mine >= D.CITIES.length) {
-      const body = `<div class="result-wrap">
-        <div class="result-title">천하통일</div>
-        <div class="result-sub">${D.OFFICERS[S.heroId].name} · ${S.year}년 — 天下를 얻다</div>
-        <div class="result-stats"><div>치른 달<b>${S.turn}</b></div><div>출전 승리<b>${S.stats.battlesWon}</b></div><div>등용한 인재<b>${S.stats.recruited}</b></div><div>명성<b>${S.fame}</b></div></div>
-        <div class="result-note">모든 거점이 ${D.FACTIONS[S.faction].name}의 깃발 아래 섰다. 새로운 천하의 역사가 시작된다.</div></div>`;
-      openModal({ title: '🏯 천하통일', tag: '대단원', body, closable: true, foot: `<button class="btn btn-gold" id="btn-end-ok">천하를 굽어본다</button>`, onMount: () => { $('#btn-end-ok').addEventListener('click', () => closeModal()); } });
+      // v1.6: 천하통일 — 진행을 즉시 고정(S.unified / S.gameOver)하고 엔딩 시네마틱을 연다
+      if (!S.unified) { S.unified = true; S.unifiedInfo = buildUnifiedInfo(); }
+      S.gameOver = true;
+      saveGame();
+      renderTopbar();
+      openEndingCinematic();
       sfx('gong', 0.9); sfx('victory');
-    } else if (mine === 0) {
+      return;
+    }
+    if (mine === 0) {
       const body = `<div class="result-wrap"><div class="result-title defeat">천하를 잃다</div><div class="result-sub">${D.FACTIONS[S.faction].name}의 마지막 깃발이 쓰러졌다</div><div class="result-note">타이틀로 돌아가 새로운 천하에 도전하라.</div></div>`;
       openModal({ title: '패망', tag: '끝', body, closable: true, foot: `<button class="btn btn-gold" id="btn-end-ok">타이틀로</button>`, onMount: () => { $('#btn-end-ok').addEventListener('click', () => { closeModal(); showScreen('scr-title'); AU.playBgm('title'); }); } });
     }
+  }
+
+  // ============================================================
+  // v1.6: 천하통일 엔딩 시네마틱 — 1막 천하통일 → 2막 전적·명예의 전당 → 3막 롤링 크레딧
+  // ============================================================
+  let endingTimers = [];
+  let endingFxRaf = 0;
+  let endingAct = 0;
+  let endingFinal = false;
+  function buildUnifiedInfo() {
+    const fac = D.FACTIONS[S.faction], heroData = D.OFFICERS[S.heroId];
+    const st = S.stats || {};
+    const pool = Object.keys(S.officers).filter((id) => S.officers[id] && S.officers[id].alive && S.officers[id].faction === S.faction);
+    const hall = pool.slice().sort((a, b) => (meritOf(b) - meritOf(a)) || ((D.OFFICERS[b].s[0] + D.OFFICERS[b].s[2]) - (D.OFFICERS[a].s[0] + D.OFFICERS[a].s[2]))).slice(0, 8);
+    return {
+      year: S.year, month: S.month, turn: S.turn, heroId: S.heroId, heroName: heroData.name,
+      factionId: S.faction, factionName: fac.name, factionEmblem: fac.emblem, factionColor: fac.color,
+      stats: {
+        battles: st.battles || st.battlesWon || 0, battlesWon: st.battlesWon || 0,
+        prisoners: st.prisoners != null ? st.prisoners : (st.captured || 0), recruited: st.recruited || 0,
+        defenseWins: st.defenseWins || 0, fame: S.fame || 0
+      },
+      topMerit: hall.length ? { id: hall[0], name: D.OFFICERS[hall[0]].name, merit: meritOf(hall[0]) } : null,
+      hall
+    };
+  }
+  function endingCreditsHTML(info) {
+    const facs = Object.keys(D.FACTIONS).map((fid) => D.FACTIONS[fid].name).join(' · ');
+    const offIds = Object.keys(D.OFFICERS);
+    const offs = offIds.map((id) => D.OFFICERS[id].name).join(' · ');
+    return `<div class="er-block er-hero">
+        <div class="er-kicker">三國 霸權傳</div>
+        <h3>삼국 패권전 : 천하의 서막</h3>
+        <div class="er-sub">— 天下의 서막 —</div>
+      </div>
+      <div class="er-block"><small>제작</small><b>데이비드</b></div>
+      <div class="er-block"><small>개발 · 기획 · 아트 디렉션</small><b>가바보 게임즈</b></div>
+      <div class="er-block"><small>전투 시스템</small><span>실시간 진형 전장 · 일기토 · 성벽 공방</span></div>
+      <div class="er-block"><small>음악</small><span>5색 오케스트라 — title · map · battle · duel · victory</span></div>
+      <div class="er-block"><small>등장 세력</small><span>${facs}</span></div>
+      <div class="er-block"><small>등장 장수 (${offIds.length}명)</small><span>${offs}</span></div>
+      <div class="er-block er-final"><small>천하통일을 이룬 이</small><b>${info.heroName} · ${info.factionName}</b><span>${info.year}년 ${info.month}월 · ${info.turn}개월의 대장정</span></div>
+      <div class="er-block er-thanks"><b>플레이해 주셔서 감사합니다</b></div>`;
+  }
+  function fillEndingContent(info) {
+    const a1sub = $('#end-a1-sub'), facts = $('#end-a1-facts'), stats = $('#end-a2-stats'), hall = $('#end-a2-hall'), roll = $('#end-roll');
+    if (a1sub) a1sub.innerHTML = `${info.year}년 ${info.month}월 — <b>${info.heroName}</b> · <b>${info.factionName}</b>`;
+    if (facts) facts.innerHTML = [
+      ['통일 연도', `${info.year}년`], ['군주', info.heroName], ['세력', info.factionName], ['소요 개월', `${info.turn}개월`]
+    ].map(([k, v]) => `<div class="ea-fact"><small>${k}</small><b>${v}</b></div>`).join('');
+    if (stats) {
+      const s = info.stats;
+      const top = info.topMerit ? `${info.topMerit.name} <small>공훈 ${fmt(info.topMerit.merit)}</small>` : '-';
+      stats.innerHTML = [
+        ['총 전투', fmt(s.battles)], ['출전 승리', fmt(s.battlesWon)], ['생포한 포로', fmt(s.prisoners)], ['등용한 인재', fmt(s.recruited)],
+        ['성벽 방어 승리', fmt(s.defenseWins)], ['점령 거점', `${D.CITIES.length} / ${D.CITIES.length}`],
+        ['최고 공훈 장수', top], ['명성', fmt(s.fame)]
+      ].map(([k, v]) => `<div class="ea-stat"><small>${k}</small><b>${v}</b></div>`).join('');
+    }
+    if (hall) {
+      hall.innerHTML = info.hall.map((id, i) => {
+        const d = D.OFFICERS[id], t = D.TYPES[d.t], o = S.officers[id];
+        return `<div class="ea-hall-card${i === 0 ? ' first' : ''}">${ptHTML(d.p, '', d.name)}<div class="eh-rank">${i === 0 ? '👑 ' : ''}${i + 1}</div><b>${d.name}</b><small>${t.icon}${t.name} · Lv.${(o && o.level) || 1}</small><small class="eh-merit">공훈 ${fmt(meritOf(id))}</small></div>`;
+      }).join('');
+    }
+    if (roll) roll.innerHTML = endingCreditsHTML(info);
+  }
+  function startEndingFx() {
+    if (endingFxRaf) return;
+    const cv = $('#ending-fx'); if (!cv) return;
+    const ctx = cv.getContext('2d'); if (!ctx) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const r = cv.getBoundingClientRect();
+    const W0 = cv.width = Math.max(1, Math.round((r.width || window.innerWidth) * dpr));
+    const H0 = cv.height = Math.max(1, Math.round((r.height || window.innerHeight) * dpr));
+    const k = Math.min(W0, H0) / 160;
+    const parts = [];
+    const rnd = () => Math.random();
+    const burst = (x, y, n) => {
+      for (let i = 0; i < n; i++) {
+        const a = rnd() * 6.283, sp = (0.5 + rnd() * 2.6) * k;
+        parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.5 * k, life: 0.8 + rnd() * 0.9, max: 1.7, r: (1 + rnd() * 2.2) * dpr, col: rnd() < 0.45 ? '#ffe08a' : (rnd() < 0.5 ? '#ffb347' : '#fff3c4') });
+      }
+      if (parts.length > 520) parts.splice(0, parts.length - 520);
+    };
+    let last = performance.now(), acc = 1;
+    function tick(now) {
+      const layer = document.getElementById('ending-layer');
+      if (!layer || layer.hidden) { endingFxRaf = 0; return; }
+      const dt = Math.min(0.05, (now - last) / 1000); last = now; acc += dt;
+      if (endingAct === 1 && acc > 0.42) { acc = 0; burst(W0 * (0.12 + rnd() * 0.76), H0 * (0.1 + rnd() * 0.45), 44); }
+      else if (endingAct === 2 && rnd() < dt * 4.5) burst(W0 * (0.08 + rnd() * 0.84), H0 * (0.08 + rnd() * 0.45), 16);
+      else if (endingAct === 3 && rnd() < dt * 3) burst(W0 * rnd(), H0 * (0.15 + rnd() * 0.4), 8);
+      ctx.clearRect(0, 0, W0, H0);
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i]; p.life -= dt; if (p.life <= 0) { parts.splice(i, 1); continue; }
+        p.x += p.vx * dt * 60; p.y += p.vy * dt * 60; p.vy += 0.032 * k * dt * 60; p.vx *= 0.992; p.vy *= 0.992;
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.life / p.max));
+        ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      endingFxRaf = requestAnimationFrame(tick);
+    }
+    endingFxRaf = requestAnimationFrame(tick);
+  }
+  function stopEndingFx() { if (endingFxRaf) cancelAnimationFrame(endingFxRaf); endingFxRaf = 0; }
+  function clearEndingTimers() { endingTimers.forEach((t) => clearTimeout(t)); endingTimers = []; }
+  function showEndingAct(n) {
+    endingAct = n;
+    const layer = $('#ending-layer'); if (!layer) return;
+    layer.dataset.act = String(n);
+    layer.querySelectorAll('.end-act').forEach((el) => el.classList.toggle('show', +el.dataset.eact === n));
+    const roll = $('#end-roll');
+    if (n === 3 && roll) { roll.classList.remove('rolling'); void roll.offsetWidth; roll.classList.add('rolling'); }
+    if (n === 1) { const t = layer.querySelector('.end-act1 .ea-title'); if (t) { t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); } }
+    const skip = $('#end-skip'); if (skip) skip.disabled = !!endingFinal;
+  }
+  function playEndingAct(n) {
+    clearEndingTimers();
+    showEndingAct(n);
+    if (n === 1) endingTimers.push(setTimeout(() => playEndingAct(2), 5200));
+    else if (n === 2) endingTimers.push(setTimeout(() => playEndingAct(3), 7000));
+    else if (n === 3) endingTimers.push(setTimeout(() => showEndingFinal(), 22000));
+  }
+  function showEndingFinal() {
+    clearEndingTimers(); endingFinal = true;
+    showEndingAct(2);
+  }
+  function openEndingCinematic() {
+    const layer = $('#ending-layer'); if (!layer) return;
+    const info = S.unified ? (S.unifiedInfo || (S.unifiedInfo = buildUnifiedInfo())) : buildUnifiedInfo();
+    fillEndingContent(info);
+    endingFinal = false;
+    layer.hidden = false;
+    document.body.classList.add('ending-open');
+    AU.playBgm('victory', { fade: 0.35 });
+    startEndingFx();
+    playEndingAct(1);
+  }
+  function closeEndingCinematic() {
+    clearEndingTimers(); stopEndingFx(); endingFinal = false; endingAct = 0;
+    const layer = $('#ending-layer'); if (layer) layer.hidden = true;
+    document.body.classList.remove('ending-open');
   }
 
   // ============================================================
@@ -2453,7 +2859,9 @@
   function saveGame() {
     if (!S) return false;
     try {
-      localStorage.setItem(LS_KEY, JSON.stringify(S));
+      // v1.6: 진행 중 임시 플래그(busy)는 저장하지 않는다 — 불러오기 후 "다음 달"이 잠기는 일 방지
+      const snap = (S.busy === true) ? Object.assign({}, S, { busy: false }) : S;
+      localStorage.setItem(LS_KEY, JSON.stringify(snap));
       updateContinueBtn();
       S._saveErr = null;
       return true;
@@ -2491,7 +2899,17 @@
   }
   function manualSave() {
     if (!S) return false;
-    if (saveGame()) { toast('천하를 기록했다 (저장 완료)', 'gold'); sfx('select'); return true; }
+    if (saveGame()) {
+      toast('천하를 기록했다 (저장 완료)', 'gold'); sfx('select');
+      // v1.6: 저장 버튼에 성공 표시 — 모바일에서도 저장된 것을 바로 확인할 수 있게
+      const b = $('#btn-save');
+      if (b) {
+        b.textContent = '✓ 저장됨'; b.classList.add('saved');
+        clearTimeout(manualSave._t);
+        manualSave._t = setTimeout(() => { b.textContent = '저장'; b.classList.remove('saved'); }, 1500);
+      }
+      return true;
+    }
     openSaveFailModal();
     return false;
   }
@@ -2515,6 +2933,17 @@
     // v1.5: 침공 방어 큐·보고서 배열
     if (!Array.isArray(st.pendingDefenses)) { st.pendingDefenses = []; changed = true; }
     if (!Array.isArray(st.defenseReports)) { st.defenseReports = []; changed = true; }
+    // v1.6: 천통 엔딩·공훈·저장 안정화 필드
+    if (!st.merit || typeof st.merit !== 'object') { st.merit = {}; changed = true; }
+    if (st.unified == null) { st.unified = false; changed = true; }
+    if (st.gameOver == null) { st.gameOver = false; changed = true; }
+    if (st.unifiedInfo === undefined) st.unifiedInfo = null;
+    if (!st.stats || typeof st.stats !== 'object') st.stats = { battles: 0, battlesWon: 0, captured: 0, recruited: 0, prisoners: 0, defenseWins: 0 };
+    if (st.stats.battles == null) st.stats.battles = st.stats.battlesWon || 0;
+    if (st.stats.prisoners == null) st.stats.prisoners = 0;
+    if (st.stats.defenseWins == null) st.stats.defenseWins = 0;
+    // v1.6: 진행 중 임시 플래그(S.busy)가 저장본에 남아 "다음 달"이 잠기는 문제 방지
+    if (st.busy) { st.busy = false; changed = true; }
     // v1.4: 구버전 pendingPrisoners에 picked/stayMode 보충 (v1.3 이전에는 전원 이동으로 이미 배치됨)
     if (st.pendingPrisoners && typeof st.pendingPrisoners === 'object') {
       const pp = st.pendingPrisoners;
@@ -2525,6 +2954,8 @@
       }
       if (pp.stayMode == null) pp.stayMode = 'auto';
       if (!Array.isArray(pp.stayIds)) pp.stayIds = [];
+      if (!Array.isArray(pp.retreated)) pp.retreated = [];
+      if (!Array.isArray(pp.escaped)) pp.escaped = [];
     }
     // 1) 새로 늘어난 거점: 가장 가까운 기존 소유 거점의 세력을 그대로 물려받아 채운다
     D.CITIES.forEach((c) => {
@@ -2587,14 +3018,22 @@
       if (!st || !st.cities || !st.officers) { toast('저장 파일이 손상되었다', 'bad'); return; }
       const migrated = migrateSave(st);
       S = st;
+      S.busy = false;   // v1.6: 저장본에 남은 임시 진행 플래그 해제 (불러오기 후 "다음 달" 잠김 방지)
       if (!S.tab) S.tab = 'city';
       // v1.2: 불러오기 직후 AP 최대치를 조용히 재계산 (성장 토스트 없음)
       S.maxAp = calcMaxAp();
       if (S.ap == null || S.ap > S.maxAp) S.ap = S.maxAp;
       ensureAp();
       enterGame(false);
-      toast(`기록을 불러왔다 — ${S.year}년 ${S.month}월` + (migrated ? ' (구버전 → v1.5 자동 이전)' : ''), 'gold');
+      toast(`기록을 불러왔다 — ${S.year}년 ${S.month}월` + (migrated ? ' (구버전 → v1.6 자동 이전)' : ''), 'gold');
       if (migrated) setTimeout(() => toast('새 거점은 가장 가까운 세력에 편입 · 건물/외교 필드 보충 완료', 'good'), 600);
+      if (S.unified || S.gameOver) {
+        // v1.6: 천하통일 저장본 — 새로고침 후에도 엔딩이 다시 열리고 진행이 차단된다
+        toast('👑 천하통일 — 저장된 천하를 이어서 엽니다', 'gold');
+        setTimeout(() => { if (!isModalOpen()) openEndingCinematic(); }, 450);
+        sfx('select');
+        return;
+      }
       if (S.pendingPrisoners) {
         toast('⚠ 미처리 포로 처우가 남아 있었다 — 이어서 처리하세요', 'bad');
         setTimeout(() => resumePendingPrisoners(), 450);
@@ -2606,7 +3045,10 @@
         setTimeout(() => openInvasionReportModal(S.defenseReports.slice()), 450);
       }
       sfx('select');
-    } catch (e) { toast('불러오기에 실패했다', 'bad'); }
+    } catch (e) {
+      try { console.warn('[load] 실패', e && e.name, e && e.message); } catch (e2) {}
+      toast('불러오기에 실패했다 — ' + ((e && e.message) || '저장 파일 오류'), 'bad');
+    }
   }
   function openMenuModal() {
     const body = `<div class="guide-box" style="margin-top:0">${S.year}년 ${S.month}월 — ${D.FACTIONS[S.faction].name} · 거점 ${myCities().length}곳 · 명성 ${S.fame}</div>
@@ -2664,6 +3106,10 @@
     get sortieDraft() { return sortieDraft; },
     get moveDraft() { return moveDraft; },
     get modalTitle() { return $('#modal-title') ? $('#modal-title').textContent : ''; },
+    // v1.6: 엔딩·포로·공훈 검증용 훅
+    isGameEnded, blockEndedAction, openEndingCinematic, closeEndingCinematic, playEndingAct, showEndingAct, showEndingFinal, buildUnifiedInfo,
+    get endingAct() { return endingAct; }, get endingFinal() { return endingFinal; }, get endingOpen() { const l = $('#ending-layer'); return !!l && !l.hidden; },
+    prisonerRecruitInfo, loyaltyOf, meritOf, addMerit, nearestRetreatCity,
     _finishTurn: finishTurn, applyFx, AP_EMPTY_MSG
   };
 
