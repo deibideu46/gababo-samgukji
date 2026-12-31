@@ -4862,6 +4862,13 @@
     // v4.10 — 자동 템포 검증용 훅
     autoGapNow: autoGapMs, autoTurnGapNow: autoTurnGapMs, autoSlowMul: function () { return AUTO_SLOW_MUL; },
     autoPending: function () { return !!autoTimer; },
+    // v4.11 — 페이즈 배너를 중간 프레임(0.3s)에서 정지해 화면 검증·스크린샷을 찍을 수 있는 훅 (실제 동작은 0.92s 페이드)
+    pauseBanner: function (on) {
+      const b = el('bt-phasebanner'); if (!b) return null;
+      if (on) { if (phaseBannerTimer) { clearTimeout(phaseBannerTimer); phaseBannerTimer = null; } b.classList.add('on'); b.style.animationDelay = '-0.30s'; b.style.animationPlayState = 'paused'; }
+      else { b.style.animationDelay = ''; b.style.animationPlayState = ''; b.classList.remove('on'); }
+      return b.textContent;
+    },
     autoTurnGapBase: function (ms) { if (ms != null) AUTO_TURN_GAP_MS = Math.max(0, Number(ms) || 0); return AUTO_TURN_GAP_MS; },
     autoOnAllyTurnStart: autoOnAllyTurnStart, resumeAuto: resumeAuto, holdAuto: holdAuto, autoCrisisReason: autoCrisisReason, autoHoldText: autoHoldText,
     fitWholeField: fitWholeField,
