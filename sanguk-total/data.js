@@ -1,11 +1,13 @@
 /* ============================================================
-   《삼국 패권전 : 천하의 서막》 v1.6 — 데이터
-   - 장수 104명 · 유화 초상화 아틀라스(../yeonggeol/assets) 재활용
-   - 거점 30곳(단일 연결 그래프) · 시나리오 2종 · 세력 12/8 · 사건 11종 · 장비 12종
+   《삼국 패권전 : 천하의 서막》 v1.7 — 데이터
+   - 장수 162명 · 유화 초상화 아틀라스(../yeonggeol/assets) 재활용 + 신규 초상 2종
+   - 거점 30곳(단일 연결 그래프) · 시나리오 7종(184·190·194·200·208·219·227) · 세력 20 · 사건 11종 · 장비 12종
    - v1.1: 거점 14→30 확장, 도시 간 장수 이동, 월간 행동력(AP)
    - v1.3: 194년 시나리오 손책 군주 교정 · 건물 4종(내정/건설) · 장비 상점 · 외교 선물
    - v1.5: 방어 성벽(WALL HP/방어 보너스/선제 화살) · 장수 생몰년(BIRTH) 표기
    - v1.6: 천통 엔딩 · 포로 도주/퇴각 · 등용 확률 현실화(충신 CORE_LOYAL) · 궁병/성벽 밸런스
+   - v1.7: 시나리오 2종→7종 확장(184 황건의 난 · 190 반동탁 연합 · 194 군웅할거 · 200 관도대전 · 208 적벽대전 · 219 한중 쟁탈전 · 227 제갈량 북벌)
+           장수 102→162명(신규 60명) · 생몰년 LIFE 수치화(자동 검증) · 기존 2종 장수 배치 생몰년 교정
    ============================================================ */
 (function () {
   'use strict';
@@ -37,13 +39,46 @@
     chengyu:[6,0,3], dengai:[6,1,3], dianwei:[6,2,3], mateng:[6,3,3], pangde:[6,4,3],
     yuanshu:[7,0,0], jiling:[7,1,0], zhangxun:[7,2,0], shixie:[7,3,0], huatuo:[7,4,0],
     weixu:[7,0,1], yangsong:[7,1,1], duyu:[7,2,1], sunshao:[7,3,1], lingcao:[7,4,1],
-    yuejin2:[1,2,1]
+    yuejin2:[1,2,1],
+    // v1.7: 신규 장수 — 아틀라스 미사용 타일 재사용
+    luzhi:[3,4,3], caiyong:[5,1,1], caorui:[6,4,0], guohuai:[7,2,1], zhugeke:[7,3,1], wangyun:[2,0,0], huangfusong:[2,1,0], zhujun:[2,2,0], liuyu:[2,2,3], zhuzhi:[3,0,3], zhangliang:[3,2,3], chenqun:[4,2,2], zhangmancheng:[4,4,0], dingyuan:[3,3,3]
   };
   const SINGLE = {
     liubei: '../yeonggeol/assets/p-liubei.jpg',
     zhangfei: '../yeonggeol/assets/p-zhangfei.jpg',
     huaxiong: '../yeonggeol/assets/p-huaxiong.jpg',
-    duogan: '../yeonggeol/assets/p-duogan.jpg'
+    duogan: '../yeonggeol/assets/p-duogan.jpg',
+    // v1.7: 신규 장수 초상(생성 2종 + 공용 fallback)
+        hejin: 'assets/portraits/hejin.jpg',
+        hemao: 'assets/portraits/hemao.jpg',
+        zhongyao: '../yeonggeol/assets/portraits/generic_strategist.webp',
+        yangbiao: '../yeonggeol/assets/portraits/generic_strategist.webp',
+        kongrong: '../yeonggeol/assets/portraits/generic_strategist.webp',
+        zhangjue: '../yeonggeol/assets/portraits/generic_strategist.webp',
+        bocai: '../yeonggeol/assets/portraits/generic_bandit.webp',
+        taogian: '../yeonggeol/assets/portraits/generic_commander.webp',
+        liuyan: '../yeonggeol/assets/portraits/generic_strategist.webp',
+        shiyi: '../yeonggeol/assets/portraits/generic_spear.webp',
+        liushan: '../yeonggeol/assets/portraits/generic_strategist.webp',
+        caoxiu: '../yeonggeol/assets/portraits/generic_cavalry.webp',
+        xiahoumao: '../yeonggeol/assets/portraits/generic_cavalry.webp',
+        tianyu: '../yeonggeol/assets/portraits/generic_spear.webp',
+        qianzhao: '../yeonggeol/assets/portraits/generic_cavalry.webp',
+        liuye: '../yeonggeol/assets/portraits/generic_strategist.webp',
+        wanglang: '../yeonggeol/assets/portraits/generic_strategist.webp',
+        huaxin: '../yeonggeol/assets/portraits/generic_strategist.webp',
+        jiakui: '../yeonggeol/assets/portraits/generic_spear.webp',
+        xiahouba: '../yeonggeol/assets/portraits/generic_cavalry.webp',
+        wangling: '../yeonggeol/assets/portraits/generic_commander.webp',
+        xumiao: '../yeonggeol/assets/portraits/generic_strategist.webp',
+        jiangji: '../yeonggeol/assets/portraits/generic_strategist.webp',
+        lvdai: '../yeonggeol/assets/portraits/generic_spear.webp',
+        guyong: '../yeonggeol/assets/portraits/generic_strategist.webp',
+        heqi: '../yeonggeol/assets/portraits/generic_infantry.webp',
+        lvfan: '../yeonggeol/assets/portraits/generic_spear.webp',
+        zhangwen: '../yeonggeol/assets/portraits/generic_archer.webp',
+    gyue: '../yeonggeol/assets/portraits/generic_cavalry.webp',
+    ygang: '../yeonggeol/assets/portraits/generic_spear.webp'
   };
   const ATLAS_URL = (n) => `../yeonggeol/assets/portraits-atlas-${n}.jpg`;
 
@@ -212,7 +247,69 @@
 
     // 재야
     gongsunzan:{ name:'공손찬', hanzi:'公孫瓚', title:'백마 의종', s:[84,60,84,70], t:'C', p:'gongsunzan' },
-    huaxiong:  { name:'화웅', hanzi:'華雄', title:'관서의 호걸', s:[92,30,78,40], t:'S', p:'huaxiong' }
+    huaxiong:  { name:'화웅', hanzi:'華雄', title:'관서의 호걸', s:[92,30,78,40], t:'S', p:'huaxiong' },
+
+    // ---- v1.7 신규 장수 60명 (184~227) ----
+    hejin: { name:'하진', hanzi:'何進', title:'대장군', s:[72, 54, 78, 66], t:'I', p:'hejin' },
+    hemao: { name:'하묘', hanzi:'何苗', title:'하진의 동생', s:[60, 46, 70, 66], t:'I', p:'hemao' },
+    luzhi: { name:'노식', hanzi:'盧植', title:'북해의 대유', s:[58, 90, 84, 82], t:'I', p:'luzhi' },
+    huangfusong: { name:'황보숭', hanzi:'皇甫嵩', title:'한실의 명장', s:[86, 82, 92, 78], t:'I', p:'huangfusong' },
+    zhujun: { name:'주준', hanzi:'朱儁', title:'의병의 명장', s:[80, 74, 86, 72], t:'S', p:'zhujun' },
+    wangyun: { name:'왕윤', hanzi:'王允', title:'사도', s:[46, 88, 76, 86], t:'A', p:'wangyun' },
+    dingyuan: { name:'정원', hanzi:'丁原', title:'병주자사', s:[74, 52, 80, 70], t:'C', p:'dingyuan' },
+    caiyong: { name:'채옹', hanzi:'蔡邕', title:'문장의 종사', s:[20, 90, 44, 86], t:'A', p:'caiyong' },
+    zhongyao: { name:'종요', hanzi:'鍾繇', title:'위의 태부', s:[44, 86, 80, 84], t:'A', p:'zhongyao' },
+    liuyu: { name:'유우', hanzi:'劉虞', title:'한실의 종친', s:[54, 74, 78, 86], t:'I', p:'liuyu' },
+    yangbiao: { name:'양표', hanzi:'楊彪', title:'한실의 원로', s:[40, 80, 72, 82], t:'A', p:'yangbiao' },
+    kongrong: { name:'공융', hanzi:'孔融', title:'북해상', s:[26, 86, 62, 88], t:'A', p:'kongrong' },
+    zhangjue: { name:'장각', hanzi:'張角', title:'대현량사', s:[36, 94, 84, 98], t:'A', p:'zhangjue' },
+    zhangbao: { name:'장보', hanzi:'張寶', title:'인공장군', s:[78, 58, 80, 70], t:'I', p:'zhangbao' },
+    zhangliang: { name:'장량', hanzi:'張梁', title:'인지장군', s:[82, 50, 78, 64], t:'I', p:'zhangliang' },
+    zhangmancheng: { name:'장만성', hanzi:'張曼成', title:'남양의 황건', s:[80, 44, 76, 56], t:'I', p:'zhangmancheng' },
+    bocai: { name:'파재', hanzi:'波才', title:'영천의 황건', s:[78, 48, 78, 60], t:'I', p:'bocai' },
+    dongzhuo: { name:'동탁', hanzi:'董卓', title:'서량의 폭군', s:[88, 60, 90, 38], t:'C', p:'dongzhuo' },
+    lijue: { name:'이각', hanzi:'李傕', title:'서량의 교장', s:[86, 46, 80, 48], t:'C', p:'lijue' },
+    guosi: { name:'곽사', hanzi:'郭汜', title:'서량의 교장', s:[82, 44, 78, 46], t:'S', p:'guosi' },
+    gongsunyue: { name:'공손월', hanzi:'公孫越', title:'공손찬의 동생', s:[74, 50, 76, 58], t:'C', p:'gyue' },
+    yangang: { name:'엄강', hanzi:'嚴綱', title:'백마의 장수', s:[78, 48, 78, 56], t:'C', p:'ygang' },
+    taogian: { name:'도겸', hanzi:'陶謙', title:'서주의 원로', s:[52, 64, 70, 78], t:'I', p:'taogian' },
+    liuyan: { name:'유언', hanzi:'劉焉', title:'익주의 목', s:[44, 72, 74, 76], t:'I', p:'liuyan' },
+    shiyi: { name:'사일', hanzi:'士壹', title:'교지의 태수', s:[60, 60, 68, 66], t:'S', p:'shiyi' },
+    zhuzhi: { name:'주치', hanzi:'朱治', title:'손견의 노장', s:[74, 60, 80, 70], t:'S', p:'zhuzhi' },
+    caopi: { name:'조비', hanzi:'曹丕', title:'위의 문제', s:[70, 84, 82, 86], t:'I', p:'caopi' },
+    caozhang: { name:'조창', hanzi:'曹彰', title:'황수호', s:[92, 48, 84, 64], t:'C', p:'caozhang' },
+    caorui: { name:'조예', hanzi:'曹叡', title:'위의 명제', s:[58, 86, 84, 80], t:'I', p:'caorui' },
+    liushan: { name:'유선', hanzi:'劉禪', title:'촉의 후주', s:[20, 52, 46, 70], t:'I', p:'liushan' },
+    haozhao: { name:'학소', hanzi:'郝昭', title:'진창의 수호자', s:[84, 80, 86, 64], t:'S', p:'haozhao' },
+    liaohua: { name:'요화', hanzi:'廖化', title:'촉의 노장', s:[76, 64, 80, 68], t:'S', p:'liaohua' },
+    zhuhuan: { name:'주환', hanzi:'朱桓', title:'오의 명장', s:[86, 68, 86, 72], t:'S', p:'zhuheng' },
+    buzhi: { name:'보즐', hanzi:'步騭', title:'오의 중신', s:[62, 82, 80, 74], t:'I', p:'buzhi' },
+    yangsong: { name:'양송', hanzi:'楊松', title:'한중의 참신', s:[24, 70, 50, 40], t:'A', p:'yangsong' },
+    feiyi: { name:'비의', hanzi:'費禕', title:'촉의 재상', s:[46, 88, 82, 86], t:'A', p:'feiyi' },
+    dongyun: { name:'동윤', hanzi:'董允', title:'촉의 양실', s:[38, 84, 76, 80], t:'A', p:'dongyun' },
+    jiangwan: { name:'장완', hanzi:'蔣琬', title:'촉의 승상', s:[40, 88, 82, 84], t:'A', p:'zhangwan' },
+    guohuai: { name:'곽회', hanzi:'郭淮', title:'위의 변방 명장', s:[80, 80, 86, 66], t:'C', p:'guohuai' },
+    zhugeke: { name:'제갈각', hanzi:'諸葛恪', title:'오의 총명한 후계', s:[72, 86, 84, 72], t:'A', p:'zhugeke' },
+    menghuo: { name:'맹획', hanzi:'孟獲', title:'남중의 왕', s:[86, 50, 80, 76], t:'I', p:'menghuo' },
+    caoxiu: { name:'조휴', hanzi:'曹休', title:'위의 종실 대장', s:[82, 66, 88, 70], t:'C', p:'caoxiu' },
+    xiahoumao: { name:'하후무', hanzi:'夏侯楙', title:'안서장군', s:[56, 50, 66, 60], t:'C', p:'xiahoumao' },
+    chenqun: { name:'진군', hanzi:'陳群', title:'위의 상서', s:[40, 88, 82, 84], t:'A', p:'chenqun' },
+    tianyu: { name:'전예', hanzi:'田豫', title:'북강의 수호자', s:[80, 78, 86, 70], t:'S', p:'tianyu' },
+    qianzhao: { name:'견초', hanzi:'牽招', title:'병주의 수호자', s:[78, 72, 84, 68], t:'C', p:'qianzhao' },
+    liuye: { name:'유엽', hanzi:'劉曄', title:'위의 책사', s:[36, 88, 76, 74], t:'A', p:'liuye' },
+    wanglang: { name:'왕랑', hanzi:'王朗', title:'위의 사도', s:[24, 84, 70, 84], t:'A', p:'wanglang' },
+    huaxin: { name:'화흠', hanzi:'華歆', title:'위의 태위', s:[30, 82, 74, 84], t:'A', p:'huaxin' },
+    jiakui: { name:'가규', hanzi:'賈逵', title:'예주의 명신', s:[56, 84, 82, 78], t:'I', p:'jiakui' },
+    xiahouba: { name:'하후패', hanzi:'夏侯霸', title:'하후연의 아들', s:[86, 62, 84, 68], t:'C', p:'xiahouba' },
+    wangling: { name:'왕릉', hanzi:'王凌', title:'위의 태위', s:[74, 78, 84, 70], t:'I', p:'wangling' },
+    xumiao: { name:'서막', hanzi:'徐邈', title:'양주의 태수', s:[56, 80, 76, 74], t:'I', p:'xumiao' },
+    jiangji: { name:'장제', hanzi:'蔣濟', title:'위의 태위', s:[46, 84, 78, 76], t:'A', p:'jiangji' },
+    lvdai: { name:'여대', hanzi:'呂岱', title:'교주의 정무', s:[78, 78, 86, 72], t:'S', p:'lvdai' },
+    guyong: { name:'고옹', hanzi:'顧雍', title:'오의 승상', s:[30, 86, 76, 84], t:'A', p:'guyong' },
+    heqi: { name:'하제', hanzi:'賀齊', title:'산월의 토벌자', s:[80, 70, 84, 68], t:'S', p:'heqi' },
+    lvfan: { name:'여범', hanzi:'呂範', title:'오의 대사마', s:[74, 72, 82, 74], t:'S', p:'lvfan' },
+    zhangwen: { name:'장온', hanzi:'張溫', title:'오의 명사', s:[44, 84, 70, 84], t:'A', p:'zhangwen' },
+    dengai: { name:'등애', hanzi:'鄧艾', title:'태산의 명장', s:[88, 90, 94, 70], t:'C', p:'dengai' }
   };
 
   // ---- 거점 30 (v1.1) ----
@@ -296,87 +393,340 @@
     mateng:   { name:'마등군', short:'마', ruler:'mateng', color:'#b0652a', light:'#ffb27a', dark:'#45250d', emblem:'馬' },
     gongsun:  { name:'공손군', short:'공', ruler:'gongsundu', color:'#5b7f8c', light:'#a8d4e0', dark:'#1d3238', emblem:'公' },
     yuanshu:  { name:'원술군', short:'술', ruler:'yuanshu', color:'#8a9a2e', light:'#d4e07a', dark:'#333a0e', emblem:'術' },
-    shixie:   { name:'사섭군', short:'사', ruler:'shixie', color:'#7d8f6a', light:'#cfe0b8', dark:'#2c3824', emblem:'士' }
+    shixie:   { name:'사섭군', short:'사', ruler:'shixie', color:'#7d8f6a', light:'#cfe0b8', dark:'#2c3824', emblem:'士' },
+    // v1.7: 신규 세력(184·190·227)
+    han: { name:'한실', short:'한', ruler:'hejin', color:'#b8862b', light:'#ffe08a', dark:'#4a3a10', emblem:'漢' },
+    yellowturban: { name:'황건적', short:'황', ruler:'zhangjue', color:'#e2cf46', light:'#fff7a8', dark:'#5c5410', emblem:'黃' },
+    dongzhuo: { name:'동탁군', short:'동', ruler:'dongzhuo', color:'#7a3f8f', light:'#d0a0ff', dark:'#2e1638', emblem:'董' },
+    gongsunzan: { name:'공손찬군', short:'찬', ruler:'gongsunzan', color:'#5b7f8c', light:'#a8d4e0', dark:'#1d3238', emblem:'瓚' },
+    taogian: { name:'도겸군', short:'겸', ruler:'taogian', color:'#c08a3e', light:'#ffd8a0', dark:'#4a3010', emblem:'謙' },
+    liuyan: { name:'유언군', short:'언', ruler:'liuyan', color:'#8a5a3a', light:'#e8b890', dark:'#38200e', emblem:'焉' },
+    sunjian: { name:'손견군', short:'견', ruler:'sunjian', color:'#d0452f', light:'#ff8a66', dark:'#5a1710', emblem:'孫' },
+    wei: { name:'위', short:'위', ruler:'caorui', color:'#2e6fd0', light:'#7ab8ff', dark:'#16335f', emblem:'魏' },
+    shu: { name:'촉한', short:'촉', ruler:'liushan', color:'#2f9e6b', light:'#7fe0b0', dark:'#123c2a', emblem:'蜀' }
   };
 
-  // ---- 시나리오 (v1.1: 30거점 전부에 세력 배정 · 장수 주둔(garrison) 명시) ----
+  // ---- 시나리오 7종 (v1.7: 184·190·194·200·208·219·227) ----
+  //  · factions: 첫 거점이 수도 · officers[0]이 군주 · garrison(명시 주둔) → 나머지는 빈 거점에 자동 분배
+  //  · free: 재야 장수 {id, city} · wars/allies: 시작 외교 상태
   const SCENARIOS = {
-    s194: {
-      id:'s194', name:'194년 · 군웅할거', short:'군웅할거', year:194, month:1,
-      desc:'동탁이 죽고 천하는 길 잡이 없다. 조조·원소·여포·원술·유비·손책이 각자의 야망을 불태우는 난세의 서막.',
+    s184: {
+      id:'s184', name:'184년 2월 · 황건의 난', short:'황건의 난', year:184, month:2,
+      desc:'창천에 반기를 든 황건의 물결. 대장군 하진의 한실과 대현량사 장각의 황건적이 맞선다.',
       factions: {
-        caocao:   { cities:['xuchang','chenliu','luoyang'], gold:1100, food:4200,
+        han: { cities:['luoyang','jinyang','chenliu','changAn','hanzhong','xiangyang','jiangling','jiangxia','wuling','changsha','chengdu','jiangzhou','jianning','nanhai','jiaozhi'], gold:1800, food:8000,
+          officers:['hejin','hemao','wangyun','caiyong','yangbiao','kongrong','yuanshao','yuanshu','luzhi','huangfusong','zhujun','dingyuan','liubiao','liuyan','taogian','zhongyao','liuyu','shixie'],
+          garrison:{luoyang:['hejin','hemao','wangyun','caiyong'], jinyang:['dingyuan'], chenliu:['yuanshao'], changAn:['zhongyao'], hanzhong:['liuyan'], xiangyang:['liubiao'], jiangling:['huangfusong'], jiangxia:['zhujun'], wuling:['luzhi'], changsha:['taogian'], chengdu:['liuyu'], jiangzhou:['kongrong'], jianning:['yangbiao'], nanhai:['yuanshu'], jiaozhi:['shixie']} },
+        yellowturban: { cities:['ye','nanpi','fuyang','wan'], gold:1000, food:6000,
+          officers:['zhangjue','zhangbao','zhangliang','zhangmancheng','bocai'],
+          garrison:{ye:['zhangjue','zhangliang'], nanpi:['zhangbao'], fuyang:['bocai'], wan:['zhangmancheng']} },
+        caocao: { cities:['xuchang'], gold:500, food:2200,
+          officers:['caocao','xiahoudun','caoren','caohong','xiahouyuan'],
+          garrison:{xuchang:['caocao','xiahoudun','caoren','caohong','xiahouyuan']} },
+        liubei: { cities:['ji'], gold:500, food:2200,
+          officers:['liubei','guanyu','zhangfei','jianyong'],
+          garrison:{ji:['liubei','guanyu','zhangfei','jianyong']} },
+        sunjian: { cities:['wu','jianye','kuaiji','xuzhou','shouchun'], gold:900, food:3600,
+          officers:['sunjian','chengpu','huanggai','handang','zhuzhi'],
+          garrison:{wu:['sunjian'], jianye:['chengpu'], kuaiji:['huanggai'], xuzhou:['handang'], shouchun:['zhuzhi']} },
+        gongsunzan: { cities:['yangping','beiping'], gold:700, food:2800,
+          officers:['gongsunzan','gongsunyue','yangang'],
+          garrison:{yangping:['gongsunzan'], beiping:['gongsunyue','yangang']} },
+        dongzhuo: { cities:['tianshui'], gold:600, food:2600,
+          officers:['dongzhuo','lijue','guosi','huaxiong'],
+          garrison:{tianshui:['dongzhuo','lijue','guosi','huaxiong']} },
+        mateng: { cities:['xiliang'], gold:500, food:2200,
+          officers:['mateng','pangde'],
+          garrison:{xiliang:['mateng','pangde']} },
+      },
+      cityTune: {
+        yangping:{t:2800}, beiping:{t:3000}, ji:{t:2200}, nanpi:{t:3400}, ye:{t:5000}, jinyang:{t:3000},
+        fuyang:{t:3200}, chenliu:{t:3200}, luoyang:{t:5600}, changAn:{t:4200}, tianshui:{t:2800}, xiliang:{t:2600},
+        hanzhong:{t:2600}, xuchang:{t:2600}, wan:{t:3000}, xuzhou:{t:3000}, shouchun:{t:2800}, xiangyang:{t:3400},
+        jiangling:{t:3000}, jiangxia:{t:2800}, wuling:{t:2200}, changsha:{t:2600}, chengdu:{t:3600}, jiangzhou:{t:2400},
+        jianning:{t:2000}, jianye:{t:2800}, wu:{t:3000}, kuaiji:{t:2600}, nanhai:{t:2000}, jiaozhi:{t:2000}
+      },
+      wars: [['han','yellowturban'], ['yellowturban','caocao'], ['yellowturban','liubei'], ['yellowturban','sunjian'], ['yellowturban','gongsunzan']],
+      allies: [],
+      free: [
+        { id:'huatuo', city:'xuzhou' }, { id:'zhaoyun', city:'jinyang' }, { id:'zhangliao', city:'jinyang' },
+        { id:'taishici', city:'fuyang' }, { id:'huangzhong', city:'xiangyang' }, { id:'zhanghe', city:'ye' },
+        { id:'yuejin', city:'chenliu' }, { id:'yujin', city:'chenliu' }, { id:'dianwei', city:'chenliu' },
+        { id:'chengyu', city:'chenliu' }, { id:'xunyu', city:'xuchang' }, { id:'xunyou', city:'xuchang' },
+        { id:'jiaxu', city:'tianshui' }, { id:'mizhu', city:'xuzhou' }, { id:'sunqian', city:'fuyang' }
+      ],
+      playable: ['han','yellowturban','caocao','liubei','sunjian','gongsunzan','dongzhuo','mateng']
+    },
+    s190: {
+      id:'s190', name:'190년 1월 · 반동탁 연합', short:'반동탁 연합', year:190, month:1,
+      desc:'동탁이 낙양을 장악했다. 원소·조조·손견 등 열두 제후가 반동탁의 깃발을 든다.',
+      factions: {
+        dongzhuo: { cities:['luoyang','changAn','jinyang'], gold:1800, food:7000,
+          officers:['dongzhuo','lvbu','zhangliao','gaoshun','huaxiong','lijue','guosi','wangyun'],
+          garrison:{luoyang:['dongzhuo','lvbu','huaxiong','zhangliao'], changAn:['wangyun','gaoshun'], jinyang:['lijue','guosi']} },
+        yuanshao: { cities:['ye','nanpi'], gold:1200, food:4600,
+          officers:['yuanshao','yanliang','wenchou','tianfeng','shenpei','guotu','gaolan','zhanghe'],
+          garrison:{ye:['yuanshao','tianfeng','shenpei','guotu'], nanpi:['yanliang','wenchou','gaolan','zhanghe']} },
+        caocao: { cities:['chenliu'], gold:800, food:3000,
+          officers:['caocao','xiahoudun','caoren','caohong','xiahouyuan'],
+          garrison:{chenliu:['caocao','xiahoudun','caoren','caohong','xiahouyuan']} },
+        liubei: { cities:['fuyang'], gold:700, food:2800,
+          officers:['liubei','guanyu','zhangfei','jianyong'],
+          garrison:{fuyang:['liubei','guanyu','zhangfei','jianyong']} },
+        sunjian: { cities:['changsha','jianye','wu','kuaiji'], gold:1000, food:4000,
+          officers:['sunjian','sunce','zhouyu','chengpu','huanggai','handang','zhuzhi'],
+          garrison:{changsha:['sunjian','zhuzhi'], jianye:['chengpu'], wu:['sunce','zhouyu'], kuaiji:['huanggai','handang']} },
+        yuanshu: { cities:['wan','xuchang','shouchun'], gold:1100, food:4200,
+          officers:['yuanshu','jiling','zhangxun'],
+          garrison:{wan:['yuanshu'], xuchang:['jiling'], shouchun:['zhangxun']} },
+        liubiao: { cities:['xiangyang','jiangling','jiangxia','wuling'], gold:1100, food:4400,
+          officers:['liubiao','caimao','kuailiang','kuaiyue','wenpin','huangzu','huangzhong','weiyan'],
+          garrison:{xiangyang:['liubiao','kuailiang','kuaiyue'], jiangling:['caimao','wenpin'], jiangxia:['huangzu'], wuling:['huangzhong','weiyan']} },
+        taogian: { cities:['xuzhou'], gold:800, food:3200,
+          officers:['taogian','mizhu'],
+          garrison:{xuzhou:['taogian','mizhu']} },
+        gongsunzan: { cities:['beiping','yangping','ji'], gold:900, food:3600,
+          officers:['gongsunzan','gongsunyue','yangang'],
+          garrison:{beiping:['gongsunzan'], yangping:['gongsunyue'], ji:['yangang']} },
+        mateng: { cities:['xiliang','tianshui'], gold:600, food:2600,
+          officers:['mateng','pangde','madai'],
+          garrison:{xiliang:['mateng','madai'], tianshui:['pangde']} },
+        liuyan: { cities:['chengdu','jiangzhou','jianning','hanzhong'], gold:1000, food:4400,
+          officers:['liuyan','zhanglu','zhangwei','yangren','yanpu','zhangren','yanan','lengbao','liyan'],
+          garrison:{chengdu:['liuyan','liyan','zhangren'], jiangzhou:['yanan'], jianning:['lengbao'], hanzhong:['zhanglu','zhangwei','yangren','yanpu']} },
+        shixie: { cities:['jiaozhi','nanhai'], gold:500, food:2400,
+          officers:['shixie','shiyi'],
+          garrison:{jiaozhi:['shixie'], nanhai:['shiyi']} },
+      },
+      cityTune: {
+        yangping:{t:2600}, beiping:{t:3200}, ji:{t:2800}, nanpi:{t:3600}, ye:{t:4200}, jinyang:{t:3200},
+        fuyang:{t:2800}, chenliu:{t:3000}, luoyang:{t:5200}, changAn:{t:4600}, tianshui:{t:2400}, xiliang:{t:2400},
+        hanzhong:{t:2600}, xuchang:{t:2800}, wan:{t:3600}, xuzhou:{t:3000}, shouchun:{t:2800}, xiangyang:{t:3600},
+        jiangling:{t:2800}, jiangxia:{t:2800}, wuling:{t:2000}, changsha:{t:3400}, chengdu:{t:3400}, jiangzhou:{t:2200},
+        jianning:{t:1800}, jianye:{t:2800}, wu:{t:3000}, kuaiji:{t:2600}, nanhai:{t:1800}, jiaozhi:{t:2000}
+      },
+      wars: [['dongzhuo','yuanshao'], ['dongzhuo','caocao'], ['dongzhuo','sunjian'], ['dongzhuo','yuanshu'], ['dongzhuo','gongsunzan'], ['dongzhuo','liubei']],
+      allies: [],
+      free: [
+        { id:'zhaoyun', city:'jinyang' }, { id:'taishici', city:'fuyang' }, { id:'yuejin', city:'chenliu' },
+        { id:'yujin', city:'chenliu' }, { id:'dianwei', city:'chenliu' }, { id:'chengyu', city:'chenliu' },
+        { id:'chenggong', city:'chenliu' }, { id:'xunyu', city:'xuchang' }, { id:'xunyou', city:'xuchang' },
+        { id:'guojia', city:'xuchang' }, { id:'xushu', city:'xuchang' }, { id:'jiaxu', city:'changAn' },
+        { id:'huangfusong', city:'changAn' }, { id:'zhongyao', city:'changAn' }, { id:'yangbiao', city:'changAn' },
+        { id:'caiyong', city:'luoyang' }, { id:'zhujun', city:'luoyang' }, { id:'sunqian', city:'fuyang' },
+        { id:'kongrong', city:'fuyang' }, { id:'huatuo', city:'xuzhou' }, { id:'ganning', city:'jiangzhou' },
+        { id:'liuyu', city:'ji' }, { id:'luzhi', city:'beiping' }
+      ],
+      playable: ['dongzhuo','yuanshao','caocao','liubei','sunjian','yuanshu','liubiao','taogian','gongsunzan','mateng','liuyan','shixie']
+    },
+    s194: {
+      id:'s194', name:'194년 1월 · 군웅할거', short:'군웅할거', year:194, month:1,
+      desc:'동탁이 죽고 천하는 길 잡이 없다. 조조·원소·여포·유비·손책이 야망을 불태운다.',
+      factions: {
+        caocao: { cities:['xuchang','chenliu','luoyang'], gold:1100, food:4200,
           officers:['caocao','xiahoudun','xiahouyuan','xuzhu','guojia','yuejin','yujin','xunyu','xunyou','caoren','caohong','dianwei'],
-          garrison:{ xuchang:['caocao','xunyu','xunyou','xuzhu'], chenliu:['xiahoudun','caoren','yuejin','dianwei'], luoyang:['xiahouyuan','caohong','yujin','guojia'] } },
+          garrison:{xuchang:['caocao','xunyu','xunyou','xuzhu'], chenliu:['xiahoudun','caoren','yuejin','dianwei'], luoyang:['xiahouyuan','caohong','yujin','guojia']} },
+        liubei: { cities:['xuzhou'], gold:900, food:3600,
+          officers:['liubei','guanyu','zhangfei','zhaoyun','mizhu','jianyong','sunqian'],
+          garrison:{xuzhou:['liubei','guanyu','zhangfei','zhaoyun','mizhu','jianyong','sunqian']} },
+        sunce: { cities:['jianye','wu','kuaiji'], gold:1000, food:4000,
+          officers:['sunce','zhouyu','taishici','huanggai','zhoutai','chengpu','handang','panzhang','zhangzhao','zhugejin','zhanghong','lingcao'],
+          garrison:{jianye:['sunce','zhouyu','zhangzhao','zhoutai','chengpu'], wu:['taishici','huanggai','lingcao','panzhang'], kuaiji:['handang','zhugejin','zhanghong']} },
+        lvbu: { cities:['fuyang'], gold:700, food:2900,
+          officers:['lvbu','chenggong','gaoshun','zhangliao','houjin','weixu'],
+          garrison:{fuyang:['lvbu','chenggong','gaoshun','zhangliao','houjin','weixu']} },
         yuanshao: { cities:['ye','nanpi','ji','beiping','jinyang'], gold:1400, food:5400,
           officers:['yuanshao','yanliang','wenchou','shenpei','tianfeng','zhanghe','gaolan','guotu'],
-          garrison:{ ye:['yuanshao','tianfeng','shenpei','guotu'], nanpi:['yanliang'], ji:['wenchou'], beiping:['gaolan'], jinyang:['zhanghe'] } },
-        gongsun:  { cities:['yangping'], gold:600, food:2600, officers:['gongsundu','gongsunkang'], garrison:{ yangping:['gongsundu','gongsunkang'] } },
-        lvbu:     { cities:['fuyang'], gold:700, food:2900, officers:['lvbu','chenggong','gaoshun','zhangliao','houjin','weixu'], garrison:{ fuyang:['lvbu','chenggong','gaoshun','zhangliao','houjin','weixu'] } },
-        yuanshu:  { cities:['shouchun'], gold:800, food:3200, officers:['yuanshu','jiling','zhangxun'], garrison:{ shouchun:['yuanshu','jiling','zhangxun'] } },
-        liubei:   { cities:['xuzhou'], gold:900, food:3600, officers:['liubei','guanyu','zhangfei','zhaoyun','mizhu','jianyong','sunqian'], garrison:{ xuzhou:['liubei','guanyu','zhangfei','zhaoyun','mizhu','jianyong','sunqian'] } },
-        // v1.3: 194년 시점에 맞게 손책을 군주로 (손권은 아직 형 휘하의 장수). 실제 역사에서는 손책이 원술 휘하였으나 게임에서는 독립 세력으로 단순화.
-        sunce:    { cities:['jianye','wu','kuaiji'], gold:1000, food:4000,
-          officers:['sunce','sunquan','zhouyu','taishici','huanggai','lingtong','zhoutai','chengpu','handang','panzhang','zhangzhao','zhugejin','zhanghong','lingcao'],
-          garrison:{ jianye:['sunce','sunquan','zhouyu','zhangzhao','zhoutai','chengpu'], wu:['taishici','huanggai','lingcao','panzhang'], kuaiji:['lingtong','handang','zhugejin','zhanghong'] } },
-        liubiao:  { cities:['xiangyang','wan','jiangling','jiangxia','changsha','wuling'], gold:1300, food:5600,
+          garrison:{ye:['yuanshao','tianfeng','shenpei','guotu'], nanpi:['yanliang'], ji:['wenchou'], beiping:['gaolan'], jinyang:['zhanghe']} },
+        yuanshu: { cities:['shouchun'], gold:800, food:3200,
+          officers:['yuanshu','jiling','zhangxun'],
+          garrison:{shouchun:['yuanshu','jiling','zhangxun']} },
+        liubiao: { cities:['xiangyang','wan','jiangling','jiangxia','changsha','wuling'], gold:1300, food:5600,
           officers:['liubiao','caimao','kuailiang','kuaiyue','wenpin','huangzu','ganning','huangzhong','weiyan'],
-          garrison:{ xiangyang:['liubiao','kuailiang'], wan:['wenpin'], jiangling:['caimao','kuaiyue'], jiangxia:['huangzu','ganning'], changsha:['huangzhong'], wuling:['weiyan'] } },
-        liuzhang: { cities:['chengdu','jiangzhou','jianning'], gold:900, food:4300, officers:['liuzhang','zhangren','yanan','lengbao','liyan'], garrison:{ chengdu:['liuzhang','liyan'], jiangzhou:['yanan','lengbao'], jianning:['zhangren'] } },
-        zhanglu:  { cities:['hanzhong'], gold:700, food:3000, officers:['zhanglu','yangren','yanpu','zhangwei'], garrison:{ hanzhong:['zhanglu','yangren','yanpu','zhangwei'] } },
-        mateng:   { cities:['xiliang','tianshui','changAn'], gold:600, food:2400, officers:['mateng','machao','pangde','madai'], garrison:{ xiliang:['mateng'], tianshui:['machao','madai'], changAn:['pangde'] } },
-        shixie:   { cities:['jiaozhi','nanhai'], gold:500, food:2400, officers:['shixie'], garrison:{ jiaozhi:['shixie'] } }
+          garrison:{xiangyang:['liubiao','kuailiang'], wan:['wenpin'], jiangling:['caimao','kuaiyue'], jiangxia:['huangzu','ganning'], changsha:['huangzhong'], wuling:['weiyan']} },
+        gongsun: { cities:['yangping'], gold:600, food:2600,
+          officers:['gongsundu','gongsunkang'],
+          garrison:{yangping:['gongsundu','gongsunkang']} },
+        liuzhang: { cities:['chengdu','jiangzhou','jianning'], gold:900, food:4300,
+          officers:['liuzhang','zhangren','yanan','lengbao','liyan'],
+          garrison:{chengdu:['liuzhang','liyan'], jiangzhou:['yanan','lengbao'], jianning:['zhangren']} },
+        zhanglu: { cities:['hanzhong'], gold:700, food:3000,
+          officers:['zhanglu','yangren','yanpu','zhangwei'],
+          garrison:{hanzhong:['zhanglu','yangren','yanpu','zhangwei']} },
+        mateng: { cities:['xiliang','tianshui','changAn'], gold:600, food:2400,
+          officers:['mateng','machao','pangde','madai'],
+          garrison:{xiliang:['mateng'], tianshui:['machao','madai'], changAn:['pangde']} },
+        shixie: { cities:['jiaozhi','nanhai'], gold:500, food:2400,
+          officers:['shixie','shiyi'],
+          garrison:{jiaozhi:['shixie'], nanhai:['shiyi']} },
       },
       cityTune: {
-        xuchang:{t:4600}, chenliu:{t:3200}, luoyang:{t:2800},
-        ye:{t:5200}, nanpi:{t:3200}, ji:{t:2600}, beiping:{t:2600}, jinyang:{t:2800},
-        yangping:{t:2400}, fuyang:{t:3000}, shouchun:{t:2700}, xuzhou:{t:4400},
-        jianye:{t:3600}, wu:{t:2800}, kuaiji:{t:2600},
-        xiangyang:{t:3600}, wan:{t:2800}, jiangling:{t:2600}, jiangxia:{t:2400}, changsha:{t:2200}, wuling:{t:2000},
-        chengdu:{t:3400}, jiangzhou:{t:2200}, jianning:{t:1800}, hanzhong:{t:2400},
-        xiliang:{t:2200}, tianshui:{t:2000}, changAn:{t:3000}, jiaozhi:{t:2000}, nanhai:{t:1600}
+        yangping:{t:2400}, beiping:{t:2600}, ji:{t:2600}, nanpi:{t:3200}, ye:{t:5200}, jinyang:{t:2800},
+        fuyang:{t:3000}, chenliu:{t:3200}, luoyang:{t:2800}, changAn:{t:3000}, tianshui:{t:2000}, xiliang:{t:2200},
+        hanzhong:{t:2400}, xuchang:{t:4600}, wan:{t:2800}, xuzhou:{t:4400}, shouchun:{t:2700}, xiangyang:{t:3600},
+        jiangling:{t:2600}, jiangxia:{t:2400}, wuling:{t:2000}, changsha:{t:2200}, chengdu:{t:3400}, jiangzhou:{t:2200},
+        jianning:{t:1800}, jianye:{t:3600}, wu:{t:2800}, kuaiji:{t:2600}, nanhai:{t:1600}, jiaozhi:{t:2000}
       },
-      wars: [['caocao','lvbu'],['yuanshu','liubei'],['yuanshao','gongsun'],['liubiao','yuanshu'],['caocao','liubiao'],['liuzhang','zhanglu'],['liuzhang','liubiao'],['mateng','zhanglu'],['sunce','yuanshu']],
+      wars: [['caocao','lvbu'], ['yuanshu','liubei'], ['yuanshao','gongsun'], ['liubiao','yuanshu'], ['caocao','liubiao'], ['liuzhang','zhanglu'], ['liuzhang','liubiao'], ['mateng','zhanglu'], ['sunce','yuanshu']],
+      allies: [],
       free: [
-        { id:'zhugeliang', city:'xiangyang' }, { id:'pangtong', city:'xiangyang' }, { id:'xushu', city:'xiangyang' }, { id:'masu', city:'xiangyang' },
-        { id:'jiangwei', city:'tianshui' }, { id:'wangping', city:'hanzhong' }, { id:'fazheng', city:'chengdu' },
-        { id:'gongsunzan', city:'ji' }, { id:'huaxiong', city:'changAn' },
-        { id:'lvmeng', city:'jianye' }, { id:'luxun', city:'wu' }, { id:'xusheng', city:'kuaiji' }, { id:'dingfeng', city:'kuaiji' }, { id:'huatuo', city:'xuzhou' }
+        { id:'pangtong', city:'xiangyang' }, { id:'xushu', city:'xiangyang' }, { id:'simayi', city:'luoyang' },
+        { id:'fazheng', city:'chengdu' }, { id:'gongsunzan', city:'ji' }, { id:'lvmeng', city:'jianye' },
+        { id:'xusheng', city:'kuaiji' }, { id:'huatuo', city:'xuzhou' }
       ],
-      playable: ['caocao','liubei','sunce','lvbu','yuanshao']
+      playable: ['caocao','liubei','sunce','lvbu','yuanshao','yuanshu','liubiao','gongsun','liuzhang','zhanglu','mateng','shixie']
+    },
+    s200: {
+      id:'s200', name:'200년 1월 · 관도대전', short:'관도대전', year:200, month:1,
+      desc:'원소와 조조가 황하를 사이에 두고 맞선다. 살아 있는 손책, 서주에서 봉기한 유비.',
+      factions: {
+        caocao: { cities:['xuchang','chenliu','luoyang','changAn','fuyang','wan','shouchun'], gold:1500, food:6200,
+          officers:['caocao','xiahoudun','xiahouyuan','caoren','caohong','xuzhu','yuejin','lidian','yujin','xunyu','xunyou','jiaxu','chengyu','guojia','zhangliao','xuhuang','caozhen','manchong'],
+          garrison:{xuchang:['caocao','xunyu','xunyou','guojia','jiaxu'], chenliu:['caoren','yuejin'], luoyang:['chengyu'], changAn:['xiahouyuan'], fuyang:['xiahoudun','lidian'], wan:['caohong','xuzhu','caozhen'], shouchun:['yujin','zhangliao','xuhuang','manchong']} },
+        yuanshao: { cities:['ye','nanpi','ji','beiping','jinyang'], gold:1500, food:5600,
+          officers:['yuanshao','yanliang','wenchou','tianfeng','shenpei','guotu','gaolan','zhanghe'],
+          garrison:{ye:['yuanshao','tianfeng','shenpei','guotu'], nanpi:['yanliang'], ji:['wenchou'], beiping:['gaolan'], jinyang:['zhanghe']} },
+        sunce: { cities:['jianye','wu','kuaiji'], gold:1000, food:4200,
+          officers:['sunce','sunquan','zhouyu','taishici','huanggai','lvmeng','luxun','xusheng','chengpu','zhoutai','zhangzhao','handang','panzhang','zhugejin','zhanghong','lingcao','zhuran'],
+          garrison:{jianye:['sunce','sunquan','zhouyu','zhangzhao','chengpu','zhoutai'], wu:['taishici','huanggai','lingcao','panzhang'], kuaiji:['lvmeng','luxun','xusheng','handang','zhugejin','zhanghong','zhuran']} },
+        liubei: { cities:['xuzhou'], gold:800, food:3200,
+          officers:['liubei','guanyu','zhangfei','zhaoyun','mizhu','jianyong','sunqian'],
+          garrison:{xuzhou:['liubei','guanyu','zhangfei','zhaoyun','mizhu','jianyong','sunqian']} },
+        liubiao: { cities:['xiangyang','jiangling','jiangxia','wuling','changsha'], gold:1100, food:4800,
+          officers:['liubiao','caimao','kuailiang','kuaiyue','wenpin','huangzu','huangzhong','ganning','weiyan'],
+          garrison:{xiangyang:['liubiao','kuailiang','kuaiyue'], jiangling:['caimao','wenpin'], jiangxia:['huangzu','ganning'], wuling:['huangzhong'], changsha:['weiyan']} },
+        liuzhang: { cities:['chengdu','jiangzhou','jianning'], gold:900, food:4000,
+          officers:['liuzhang','zhangren','yanan','lengbao','liyan'],
+          garrison:{chengdu:['liuzhang','liyan'], jiangzhou:['yanan'], jianning:['zhangren','lengbao']} },
+        zhanglu: { cities:['hanzhong'], gold:700, food:3000,
+          officers:['zhanglu','yangren','yanpu','zhangwei','yangsong'],
+          garrison:{hanzhong:['zhanglu','yangren','yanpu','zhangwei','yangsong']} },
+        mateng: { cities:['xiliang','tianshui'], gold:600, food:2600,
+          officers:['mateng','pangde','madai'],
+          garrison:{xiliang:['mateng','madai'], tianshui:['pangde']} },
+        gongsun: { cities:['yangping'], gold:600, food:2600,
+          officers:['gongsundu','gongsunkang'],
+          garrison:{yangping:['gongsundu','gongsunkang']} },
+        shixie: { cities:['jiaozhi','nanhai'], gold:500, food:2400,
+          officers:['shixie','shiyi'],
+          garrison:{jiaozhi:['shixie'], nanhai:['shiyi']} },
+      },
+      cityTune: {
+        yangping:{t:2600}, beiping:{t:3000}, ji:{t:3200}, nanpi:{t:3400}, ye:{t:5600}, jinyang:{t:2800},
+        fuyang:{t:3600}, chenliu:{t:3400}, luoyang:{t:3600}, changAn:{t:3600}, tianshui:{t:2400}, xiliang:{t:2400},
+        hanzhong:{t:2800}, xuchang:{t:5000}, wan:{t:3200}, xuzhou:{t:3000}, shouchun:{t:3400}, xiangyang:{t:4000},
+        jiangling:{t:2800}, jiangxia:{t:2600}, wuling:{t:2000}, changsha:{t:2200}, chengdu:{t:3600}, jiangzhou:{t:2400},
+        jianning:{t:2000}, jianye:{t:4000}, wu:{t:3000}, kuaiji:{t:2800}, nanhai:{t:1800}, jiaozhi:{t:2000}
+      },
+      wars: [['caocao','yuanshao'], ['caocao','liubei'], ['yuanshao','liubei'], ['sunce','liubiao'], ['caocao','liubiao']],
+      allies: [],
+      free: [
+        { id:'zhugeliang', city:'xiangyang' }, { id:'pangtong', city:'xiangyang' }, { id:'xushu', city:'xiangyang' },
+        { id:'liaohua', city:'xiangyang' }, { id:'simayi', city:'luoyang' }, { id:'fazheng', city:'chengdu' },
+        { id:'huatuo', city:'xuzhou' }
+      ],
+      playable: ['caocao','yuanshao','sunce','liubei','liubiao','liuzhang','zhanglu','mateng','gongsun','shixie']
     },
     s208: {
-      id:'s208', name:'208년 · 적벽대전', short:'적벽대전', year:208, month:9,
-      desc:'조조가 하북과 형주를 삼키고 장강으로 내려온다. 유비와 손권, 두 영웅이 남쪽 하늘에서 운명을 건 불길을 맞는다.',
+      id:'s208', name:'208년 9월 · 적벽대전', short:'적벽대전', year:208, month:9,
+      desc:'조조가 장강으로 내려온다. 유비와 손권, 두 영웅이 적벽에서 운명을 건 불길을 맞는다.',
       factions: {
-        caocao:   { cities:['ye','nanpi','ji','beiping','yangping','jinyang','xuchang','luoyang','chenliu','fuyang','xuzhou','shouchun','changAn','tianshui','wan','xiangyang'], gold:2600, food:11000,
-          officers:['caocao','xiahoudun','xiahouyuan','xuzhu','guojia','yuejin','yujin','xunyu','xunyou','jiaxu','chengyu','caoren','caohong','dianwei','zhangliao','xuhuang','simayi','lidian','caozhen','manchong','zhanghe'],
-          garrison:{ ye:['caocao','xunyu','xunyou'], xuchang:['caohong','manchong','dianwei'], xiangyang:['caoren','simayi'], luoyang:['jiaxu'], chenliu:['yujin'], fuyang:['lidian'], xuzhou:['caozhen'], shouchun:['xiahoudun'], jinyang:['chengyu'], changAn:['xiahouyuan'], tianshui:['xuzhu'], wan:['yuejin'], nanpi:['zhanghe'], ji:['zhangliao'], beiping:['guojia'], yangping:['xuhuang'] } },
-        liubei:   { cities:['jiangxia'], gold:800, food:3200, officers:['liubei','guanyu','zhangfei','zhaoyun','zhugeliang','xushu','mizhu','guanxing','guanping','jianyong','sunqian'], garrison:{ jiangxia:['liubei','guanyu','zhangfei','zhaoyun','zhugeliang','xushu','mizhu','guanxing','guanping','jianyong','sunqian'] } },
-        sunquan:  { cities:['jianye','wu','kuaiji'], gold:1600, food:5600,
-          officers:['sunquan','zhouyu','taishici','huanggai','ganning','lvmeng','luxun','lingtong','xusheng','chengpu','zhoutai','zhangzhao','handang','panzhang','zhugejin','dingfeng','quancong','zhuran'],
-          garrison:{ jianye:['sunquan','zhouyu','zhangzhao','zhoutai','chengpu','quancong'], wu:['taishici','huanggai','ganning','lingtong','panzhang','zhuran'], kuaiji:['lvmeng','luxun','xusheng','handang','zhugejin','dingfeng'] } },
-        liubiao:  { cities:['jiangling','changsha','wuling'], gold:900, food:3800, officers:['liubiao','caimao','kuailiang','kuaiyue','wenpin','huangzu','huangzhong'], garrison:{ jiangling:['liubiao','caimao','wenpin'], changsha:['huangzhong','kuaiyue'], wuling:['kuailiang','huangzu'] } },
-        liuzhang: { cities:['chengdu','jiangzhou','jianning'], gold:900, food:4000, officers:['liuzhang','zhangren','yanan','lengbao','liyan'], garrison:{ chengdu:['liuzhang','liyan'], jiangzhou:['yanan'], jianning:['zhangren','lengbao'] } },
-        zhanglu:  { cities:['hanzhong'], gold:700, food:3000, officers:['zhanglu','yangren','yanpu','zhangwei'], garrison:{ hanzhong:['zhanglu','yangren','yanpu','zhangwei'] } },
-        mateng:   { cities:['xiliang'], gold:600, food:2600, officers:['mateng','machao','pangde','madai'], garrison:{ xiliang:['mateng','machao','pangde','madai'] } },
-        shixie:   { cities:['jiaozhi','nanhai'], gold:500, food:2400, officers:['shixie'], garrison:{ jiaozhi:['shixie'] } }
+        caocao: { cities:['ye','nanpi','ji','beiping','yangping','jinyang','xuchang','luoyang','chenliu','fuyang','xuzhou','shouchun','changAn','tianshui','wan','xiangyang'], gold:2600, food:11000,
+          officers:['caocao','xiahoudun','xiahouyuan','xuzhu','yuejin','yujin','xunyu','xunyou','jiaxu','chengyu','caoren','caohong','zhangliao','xuhuang','simayi','lidian','caozhen','manchong','zhanghe','caopi','caozhang'],
+          garrison:{ye:['caocao','xunyu','xunyou'], nanpi:['zhanghe'], ji:['zhangliao'], beiping:['caozhang'], yangping:['xuhuang'], jinyang:['chengyu'], xuchang:['caohong','manchong','caopi'], luoyang:['jiaxu'], chenliu:['yujin'], fuyang:['lidian'], xuzhou:['caozhen'], shouchun:['xiahoudun'], changAn:['xiahouyuan'], tianshui:['xuzhu'], wan:['yuejin'], xiangyang:['caoren','simayi']} },
+        liubei: { cities:['jiangxia'], gold:800, food:3200,
+          officers:['liubei','guanyu','zhangfei','zhaoyun','zhugeliang','xushu','mizhu','guanxing','guanping','jianyong','sunqian'],
+          garrison:{jiangxia:['liubei','guanyu','zhangfei','zhaoyun','zhugeliang','xushu','mizhu','guanxing','guanping','jianyong','sunqian']} },
+        sunquan: { cities:['jianye','wu','kuaiji'], gold:1600, food:5600,
+          officers:['sunquan','zhouyu','huanggai','ganning','lvmeng','luxun','lingtong','xusheng','chengpu','zhoutai','zhangzhao','handang','panzhang','zhugejin','dingfeng','zhuran'],
+          garrison:{jianye:['sunquan','zhouyu','zhangzhao','zhoutai','chengpu'], wu:['huanggai','ganning','lingtong','xusheng','panzhang','zhuran'], kuaiji:['lvmeng','luxun','handang','zhugejin','dingfeng']} },
+        liubiao: { cities:['jiangling','changsha','wuling'], gold:900, food:3800,
+          officers:['liubiao','caimao','kuailiang','kuaiyue','wenpin','huangzu','huangzhong'],
+          garrison:{jiangling:['liubiao','caimao','wenpin'], changsha:['huangzhong','kuaiyue'], wuling:['kuailiang','huangzu']} },
+        liuzhang: { cities:['chengdu','jiangzhou','jianning'], gold:900, food:4000,
+          officers:['liuzhang','zhangren','yanan','lengbao','liyan'],
+          garrison:{chengdu:['liuzhang','liyan'], jiangzhou:['yanan'], jianning:['zhangren','lengbao']} },
+        zhanglu: { cities:['hanzhong'], gold:700, food:3000,
+          officers:['zhanglu','yangren','yanpu','zhangwei','yangsong'],
+          garrison:{hanzhong:['zhanglu','yangren','yanpu','zhangwei','yangsong']} },
+        mateng: { cities:['xiliang'], gold:600, food:2600,
+          officers:['mateng','machao','pangde','madai'],
+          garrison:{xiliang:['mateng','machao','pangde','madai']} },
+        shixie: { cities:['jiaozhi','nanhai'], gold:500, food:2400,
+          officers:['shixie','shiyi'],
+          garrison:{jiaozhi:['shixie'], nanhai:['shiyi']} },
       },
       cityTune: {
-        ye:{t:5200}, xuchang:{t:5200}, luoyang:{t:4200}, chenliu:{t:3800}, fuyang:{t:4000}, xuzhou:{t:3600}, shouchun:{t:4200},
-        jinyang:{t:3400}, changAn:{t:3800}, tianshui:{t:3000}, wan:{t:3200}, xiangyang:{t:4200},
-        nanpi:{t:3600}, ji:{t:3400}, beiping:{t:3200}, yangping:{t:3000},
-        jiangxia:{t:3800}, jianye:{t:4800}, wu:{t:3600}, kuaiji:{t:3200},
-        jiangling:{t:3800}, changsha:{t:2400}, wuling:{t:2000},
-        chengdu:{t:3600}, jiangzhou:{t:3000}, jianning:{t:2400}, hanzhong:{t:3000}, xiliang:{t:2600}, jiaozhi:{t:2400}, nanhai:{t:2000}
+        yangping:{t:3000}, beiping:{t:3200}, ji:{t:3400}, nanpi:{t:3600}, ye:{t:5200}, jinyang:{t:3400},
+        fuyang:{t:4000}, chenliu:{t:3800}, luoyang:{t:4200}, changAn:{t:3800}, tianshui:{t:3000}, xiliang:{t:2600},
+        hanzhong:{t:3000}, xuchang:{t:5200}, wan:{t:3200}, xuzhou:{t:3600}, shouchun:{t:4200}, xiangyang:{t:4200},
+        jiangling:{t:3800}, jiangxia:{t:3800}, wuling:{t:2000}, changsha:{t:2400}, chengdu:{t:3600}, jiangzhou:{t:3000},
+        jianning:{t:2400}, jianye:{t:4800}, wu:{t:3600}, kuaiji:{t:3200}, nanhai:{t:2000}, jiaozhi:{t:2400}
       },
-      wars: [['caocao','liubei'],['caocao','sunquan'],['caocao','liubiao'],['caocao','zhanglu'],['liuzhang','zhanglu'],['liubiao','shixie'],['liuzhang','shixie']],
+      wars: [['caocao','liubei'], ['caocao','sunquan'], ['caocao','liubiao'], ['caocao','zhanglu'], ['liuzhang','zhanglu'], ['liubiao','shixie'], ['liuzhang','shixie']],
+      allies: [],
       free: [
         { id:'pangtong', city:'xiangyang' }, { id:'masu', city:'xiangyang' }, { id:'weiyan', city:'jiangling' },
-        { id:'fazheng', city:'chengdu' }, { id:'jiangwei', city:'tianshui' }, { id:'wangping', city:'hanzhong' },
-        { id:'gongsunzan', city:'beiping' }, { id:'huaxiong', city:'changAn' }, { id:'huatuo', city:'xuzhou' }
+        { id:'fazheng', city:'chengdu' }, { id:'wangping', city:'hanzhong' }, { id:'huatuo', city:'xuzhou' },
+        { id:'liaohua', city:'xiangyang' }
+      ],
+      playable: ['caocao','liubei','sunquan','liubiao','liuzhang','zhanglu','mateng','shixie']
+    },
+    s219: {
+      id:'s219', name:'219년 7월 · 한중 쟁탈전', short:'한중 쟁탈전', year:219, month:7,
+      desc:'유비가 한중을 삼키고 한중왕에 오른다. 관우가 북으로 진군하고 삼국이 피로 그어진다.',
+      factions: {
+        caocao: { cities:['ye','nanpi','ji','beiping','yangping','jinyang','fuyang','chenliu','luoyang','changAn','tianshui','xiliang','xuchang','wan','xiangyang','shouchun','xuzhou'], gold:3000, food:13000,
+          officers:['caocao','caopi','caozhang','xiahoudun','caoren','caohong','xuzhu','yujin','jiaxu','chengyu','zhangliao','xuhuang','simayi','zhanghe','caozhen','manchong','haozhao','guohuai','wenpin','pangde','qianzhao'],
+          garrison:{ye:['caocao','caopi'], nanpi:['xuzhu'], ji:['caohong'], beiping:['caozhen'], yangping:['caozhang'], jinyang:['qianzhao'], fuyang:['jiaxu'], chenliu:['simayi'], luoyang:['manchong'], changAn:['zhanghe'], tianshui:['haozhao'], xiliang:['guohuai'], xuchang:['xiahoudun'], wan:['xuhuang'], xiangyang:['caoren','yujin','pangde','wenpin'], shouchun:['zhangliao'], xuzhou:['chengyu']} },
+        liubei: { cities:['chengdu','hanzhong','jiangzhou','jianning','jiangling','changsha','wuling'], gold:1400, food:7000,
+          officers:['liubei','guanyu','zhangfei','zhaoyun','machao','huangzhong','zhugeliang','fazheng','weiyan','wangping','masu','liyan','yanan','madai','guanping','guanxing','liaohua','mizhu','jianyong','jiangwan','feiyi','dongyun'],
+          garrison:{chengdu:['liubei','zhugeliang','fazheng','mizhu','jianyong','feiyi','dongyun'], hanzhong:['weiyan','wangping','huangzhong','masu','machao'], jiangzhou:['zhangfei','liyan','yanan'], jianning:['madai','jiangwan'], jiangling:['guanyu','guanping','liaohua'], changsha:['guanxing'], wuling:['zhaoyun']} },
+        sunquan: { cities:['jianye','wu','kuaiji','jiangxia','nanhai','jiaozhi'], gold:1400, food:6000,
+          officers:['sunquan','lvmeng','luxun','zhugejin','zhangzhao','zhoutai','handang','panzhang','dingfeng','xusheng','zhuran','quancong','ganning','zhuhuan','buzhi'],
+          garrison:{jianye:['sunquan','zhugejin','zhangzhao','zhoutai'], wu:['zhuran','quancong'], kuaiji:['panzhang','dingfeng'], jiangxia:['lvmeng','luxun','ganning','zhuhuan'], nanhai:['xusheng'], jiaozhi:['buzhi','handang']} },
+      },
+      cityTune: {
+        yangping:{t:3000}, beiping:{t:3200}, ji:{t:3400}, nanpi:{t:3600}, ye:{t:5600}, jinyang:{t:3200},
+        fuyang:{t:3600}, chenliu:{t:3600}, luoyang:{t:4400}, changAn:{t:4400}, tianshui:{t:3200}, xiliang:{t:3000},
+        hanzhong:{t:4600}, xuchang:{t:5000}, wan:{t:3600}, xuzhou:{t:3800}, shouchun:{t:4200}, xiangyang:{t:5200},
+        jiangling:{t:4200}, jiangxia:{t:3800}, wuling:{t:2200}, changsha:{t:2800}, chengdu:{t:4200}, jiangzhou:{t:3000},
+        jianning:{t:2400}, jianye:{t:5000}, wu:{t:3600}, kuaiji:{t:3200}, nanhai:{t:2400}, jiaozhi:{t:2400}
+      },
+      wars: [['caocao','liubei'], ['caocao','sunquan'], ['liubei','sunquan']],
+      allies: [],
+      free: [
+        { id:'jiangwei', city:'tianshui' }, { id:'menghuo', city:'jianning' }
       ],
       playable: ['caocao','liubei','sunquan']
+    },
+    s227: {
+      id:'s227', name:'227년 3월 · 제갈량 북벌', short:'북벌 · 출사표', year:227, month:3,
+      desc:'조예가 위의 천자가 됐다. 제갈량이 출사표를 올리고 오와 손잡아 북벌의 깃발을 든다.',
+      factions: {
+        wei: { cities:['luoyang','xuchang','ye','nanpi','ji','beiping','yangping','jinyang','fuyang','chenliu','changAn','tianshui','xiliang','wan','xiangyang','shouchun','xuzhou'], gold:2800, food:12000,
+          officers:['caorui','simayi','caozhen','caoxiu','zhanghe','xuhuang','caohong','xuzhu','manchong','guohuai','haozhao','qianzhao','tianyu','chenqun','zhongyao','xiahoumao','liuye','wanglang','huaxin','jiakui','xiahouba','wangling','xumiao','jiangji'],
+          garrison:{luoyang:['caorui','chenqun','wanglang','zhongyao','huaxin'], xuchang:['caohong','jiakui'], ye:['caozhen'], nanpi:['jiangji'], ji:['xiahouba'], beiping:['qianzhao'], yangping:['tianyu'], jinyang:['wangling'], fuyang:['xuhuang'], chenliu:['xuzhu'], changAn:['xiahoumao','guohuai'], tianshui:['haozhao'], xiliang:['xumiao'], wan:['simayi'], xiangyang:['zhanghe'], shouchun:['caoxiu','manchong'], xuzhou:['liuye']} },
+        shu: { cities:['chengdu','hanzhong','jiangzhou','jianning'], gold:1200, food:6000,
+          officers:['liushan','zhugeliang','zhaoyun','weiyan','wangping','liyan','jiangwan','feiyi','dongyun','liaohua','madai','masu','menghuo','guanxing'],
+          garrison:{chengdu:['liushan','zhugeliang','liyan','jiangwan','feiyi','dongyun','guanxing'], hanzhong:['zhaoyun','weiyan','wangping','masu','liaohua'], jiangzhou:['madai'], jianning:['menghuo']} },
+        sunquan: { cities:['jianye','wu','kuaiji','jiangling','jiangxia','changsha','wuling','nanhai','jiaozhi'], gold:1800, food:8000,
+          officers:['sunquan','luxun','zhugejin','zhangzhao','guyong','quancong','zhuran','zhugeke','xusheng','heqi','zhuhuan','panzhang','buzhi','dingfeng','lvdai','lvfan','zhangwen'],
+          garrison:{jianye:['sunquan','zhugejin','zhangzhao','guyong','lvfan'], wu:['quancong','zhuran','zhugeke'], kuaiji:['xusheng','heqi'], jiangling:['luxun'], jiangxia:['zhuhuan','panzhang'], changsha:['buzhi'], wuling:['dingfeng'], nanhai:['zhangwen'], jiaozhi:['lvdai']} },
+      },
+      cityTune: {
+        yangping:{t:3000}, beiping:{t:3200}, ji:{t:3400}, nanpi:{t:3600}, ye:{t:5200}, jinyang:{t:3200},
+        fuyang:{t:3600}, chenliu:{t:3600}, luoyang:{t:5400}, changAn:{t:4800}, tianshui:{t:3400}, xiliang:{t:3000},
+        hanzhong:{t:4800}, xuchang:{t:5000}, wan:{t:4000}, xuzhou:{t:3800}, shouchun:{t:4200}, xiangyang:{t:4600},
+        jiangling:{t:4000}, jiangxia:{t:3800}, wuling:{t:2400}, changsha:{t:3000}, chengdu:{t:4200}, jiangzhou:{t:3000},
+        jianning:{t:2400}, jianye:{t:5000}, wu:{t:3600}, kuaiji:{t:3200}, nanhai:{t:2400}, jiaozhi:{t:2400}
+      },
+      wars: [['wei','shu'], ['wei','sunquan']],
+      allies: [['shu','sunquan']],
+      free: [
+        { id:'jiangwei', city:'tianshui' }, { id:'dengai', city:'xuchang' }
+      ],
+      playable: ['wei','shu','sunquan']
     }
   };
 
@@ -546,32 +896,80 @@
   // ---- v1.6: 세력별 직계 충신·가족 (등용 확률 '충신' 근거) ----
   //  같은 성씨(한자는 첫 글자 일치)는 별도로 '가족'으로 판정한다.
   const CORE_LOYAL = {
-    caocao:   ['xiahoudun','xiahouyuan','caoren','caohong','caozhen','dianwei','xunyu','xunyou','guojia','yuejin','lidian','yujin','chengyu'],
-    liubei:   ['guanyu','zhangfei','zhaoyun','zhugeliang','pangtong','xushu','mizhu','jianyong','sunqian','guanxing','guanping','guansuo','masu','fazheng','wangping','jiangwei'],
-    sunquan:  ['zhouyu','chengpu','huanggai','handang','zhangzhao','zhanghong','zhugejin','zhoutai','taishici','lingtong','lvmeng','luxun','xusheng','ganning','panzhang','dingfeng','quancong','zhuran','lingcao'],
-    sunce:    ['zhouyu','taishici','huanggai','lingtong','zhoutai','chengpu','handang','panzhang','zhangzhao','zhugejin','zhanghong','lingcao'],
-    lvbu:     ['gaoshun','chenggong'],
-    yuanshao: ['yanliang','wenchou','shenpei','tianfeng','gaolan'],
-    liubiao:  ['kuailiang','kuaiyue','caimao','wenpin','huangzu'],
-    liuzhang: ['zhangren','yanan','lengbao','liyan'],
-    zhanglu:  ['yangren','yanpu'],
-    mateng:   ['machao','madai','pangde'],
-    yuanshu:  ['jiling','zhangxun'],
+    // v1.7: 신규 세력·신규 장수 반영
+    caocao:  ['xiahoudun', 'xiahouyuan', 'caoren', 'caohong', 'caozhen', 'dianwei', 'xunyu', 'xunyou', 'guojia', 'yuejin', 'lidian', 'yujin', 'chengyu', 'caopi', 'caozhang', 'manchong', 'haozhao', 'guohuai', 'zhanghe'],
+    liubei:  ['guanyu', 'zhangfei', 'zhaoyun', 'zhugeliang', 'pangtong', 'xushu', 'mizhu', 'jianyong', 'sunqian', 'guanxing', 'guanping', 'guansuo', 'masu', 'fazheng', 'wangping', 'jiangwei', 'liyan', 'jiangwan', 'feiyi', 'dongyun', 'liaohua', 'menghuo'],
+    sunquan:  ['zhouyu', 'chengpu', 'huanggai', 'handang', 'zhangzhao', 'zhanghong', 'zhugejin', 'zhoutai', 'taishici', 'lingtong', 'lvmeng', 'luxun', 'xusheng', 'ganning', 'panzhang', 'dingfeng', 'quancong', 'zhuran', 'lingcao', 'zhuhuan', 'buzhi', 'zhugeke', 'lvdai', 'guyong', 'heqi', 'lvfan', 'zhangwen'],
+    sunce:  ['zhouyu', 'taishici', 'huanggai', 'lingtong', 'zhoutai', 'chengpu', 'handang', 'panzhang', 'zhangzhao', 'zhugejin', 'zhanghong', 'lingcao'],
+    lvbu:  ['gaoshun', 'chenggong'],
+    yuanshao:  ['yanliang', 'wenchou', 'shenpei', 'tianfeng', 'gaolan'],
+    liubiao:  ['kuailiang', 'kuaiyue', 'caimao', 'wenpin', 'huangzu'],
+    liuzhang:  ['zhangren', 'yanan', 'lengbao', 'liyan'],
+    zhanglu:  ['yangren', 'yanpu'],
+    mateng:  ['machao', 'madai', 'pangde'],
+    yuanshu:  ['jiling', 'zhangxun'],
     gongsun:  ['gongsunkang'],
-    shixie:   []
+    shixie:  [],
+    han:  ['hemao', 'luzhi', 'huangfusong', 'zhujun', 'wangyun', 'dingyuan', 'zhongyao', 'liuyu', 'yangbiao', 'kongrong'],
+    yellowturban:  ['zhangbao', 'zhangliang', 'zhangmancheng', 'bocai'],
+    dongzhuo:  ['lvbu', 'zhangliao', 'gaoshun', 'huaxiong', 'lijue', 'guosi'],
+    gongsunzan:  ['gongsunyue', 'yangang'],
+    taogian:  ['mizhu'],
+    liuyan:  ['zhanglu', 'zhangwei', 'yangren', 'yanpu', 'zhangren', 'yanan', 'lengbao', 'liyan'],
+    sunjian:  ['sunce', 'chengpu', 'huanggai', 'handang', 'zhuzhi'],
+    wei:  ['simayi', 'caozhen', 'caoxiu', 'zhanghe', 'xuhuang', 'caohong', 'xuzhu', 'manchong', 'guohuai', 'haozhao', 'qianzhao', 'tianyu', 'chenqun', 'zhongyao', 'xiahoumao', 'liuye', 'wanglang', 'huaxin', 'jiakui', 'xiahouba', 'wangling', 'xumiao', 'jiangji'],
+    shu:  ['zhugeliang', 'zhaoyun', 'weiyan', 'wangping', 'liyan', 'jiangwan', 'feiyi', 'dongyun', 'liaohua', 'madai', 'masu', 'menghuo', 'guanxing']
   };
 
-  // ---- v1.5: 장수 생몰년(전승 기준, 미상은 '?') — 장수 상세 정보 모달 표기용 ----
-  const BIRTH = {
-    liubei:'161–223', guanyu:'160–220', zhangfei:'?–221', zhaoyun:'?–229', zhugeliang:'181–234', pangtong:'179–214', xushu:'?–234',
-    caocao:'155–220', xiahoudun:'?–220', xiahouyuan:'?–219', xuzhu:'?–230', guojia:'170–207', xunyu:'163–212', xunyou:'157–214', jiaxu:'147–223',
-    simayi:'179–251', dianwei:'?–197', zhangliao:'169–222', xuhuang:'?–227', caoren:'168–223', yujin:'?–221', caohong:'?–232',
-    sunquan:'182–252', zhouyu:'175–210', taishici:'166–206', huanggai:'?–215', ganning:'?–220', lvmeng:'178–220', luxun:'183–245',
-    sunjian:'155–191', sunce:'175–200', zhoutai:'?–223', zhangzhao:'156–236',
-    lvbu:'?–199', chenggong:'?–199', gaoshun:'?–199', yuanshao:'?–202', yanliang:'?–200', wenchou:'?–200', tianfeng:'?–200', zhanghe:'?–231',
-    liubiao:'142–208', huangzhong:'?–220', machao:'176–222', pangde:'?–219', mateng:'?–212',
-    liuzhang:'162–219', zhanglu:'?–216', yuanshu:'?–199', huatuo:'145–208', jiangwei:'202–264'
+  // ---- v1.5/v1.7: 장수 생몰년 — LIFE [출생, 사망, 출생미상(1), 사망미상(1)] (미상 연도는 추정치, 표기엔 '?')
+  //  시나리오 배치 자동 검증: 모든 배치 장수가 born <= year <= died (＋활동 연령 15세 이상)
+  const LIFE = {
+    caocao:[155,220,0,0], xiahoudun:[157,220,1,0], xiahouyuan:[160,219,1,0], xuzhu:[170,230,1,0],
+    guojia:[170,207,0,0], yuejin:[160,218,1,0], lidian:[180,215,1,0], yujin:[159,221,1,0],
+    xunyu:[163,212,0,0], xunyou:[157,214,0,0], jiaxu:[147,223,0,0], chengyu:[141,220,0,0],
+    caoren:[168,223,0,0], caohong:[165,232,1,0], dianwei:[160,197,1,0], zhangliao:[169,222,0,0],
+    xuhuang:[170,227,1,0], simayi:[179,251,0,0], liubei:[161,223,0,0], guanyu:[160,220,0,0],
+    zhangfei:[166,221,1,0], zhaoyun:[168,229,1,0], zhugeliang:[181,234,0,0], pangtong:[179,214,0,0],
+    xushu:[170,234,1,0], weiyan:[175,234,1,0], jiangwei:[202,264,0,0], machao:[176,222,0,0],
+    huangzhong:[148,220,1,0], madai:[175,240,1,1], guanxing:[193,235,1,1], guanping:[180,220,1,0],
+    guansuo:[195,230,1,1], mizhu:[166,221,1,0], masu:[190,228,0,0], fazheng:[176,220,0,0],
+    wangping:[185,248,1,0], sunquan:[182,252,0,0], zhouyu:[175,210,0,0], taishici:[166,206,0,0],
+    huanggai:[150,215,1,0], lingtong:[189,217,0,0], ganning:[175,220,1,0], xusheng:[177,228,1,0],
+    lvmeng:[178,220,0,0], luxun:[183,245,0,0], sunjian:[155,191,0,0], sunce:[175,200,0,0],
+    zhoutai:[170,223,1,0], handang:[160,226,1,0], panzhang:[178,234,1,0], chengpu:[140,215,1,0],
+    zhangzhao:[156,236,0,0], zhugejin:[174,241,0,0], dingfeng:[190,271,0,0], lvbu:[161,199,1,0],
+    chenggong:[160,199,1,0], gaoshun:[160,199,1,0], houjin:[160,205,1,1], weixu:[160,215,1,1],
+    yuanshao:[154,202,1,0], yanliang:[160,200,1,0], wenchou:[160,200,1,0], shenpei:[160,204,1,0],
+    tianfeng:[150,200,1,0], zhanghe:[167,231,1,0], gaolan:[165,200,1,0], guotu:[150,205,1,0],
+    liubiao:[142,208,0,0], caimao:[150,212,1,1], kuailiang:[150,212,1,1], kuaiyue:[150,214,1,0],
+    wenpin:[170,226,1,0], huangzu:[148,208,1,0], liuzhang:[162,219,0,0], zhangren:[165,214,1,0],
+    yanan:[145,220,1,0], lengbao:[165,213,1,0], liyan:[150,234,1,0], zhanglu:[155,216,1,0],
+    yangren:[165,215,1,0], yanpu:[160,230,1,1], zhangwei:[165,215,1,0], mateng:[150,212,1,0],
+    pangde:[168,219,1,0], yuanshu:[155,199,1,0], jiling:[160,199,1,0], zhangxun:[160,208,1,1],
+    gongsundu:[150,204,0,0], gongsunkang:[160,221,1,1], shixie:[137,226,0,0], zhanghong:[152,212,0,0],
+    quancong:[198,249,0,0], zhuran:[182,249,0,0], lingcao:[170,203,1,0], caozhen:[175,231,1,0],
+    manchong:[168,242,0,0], jianyong:[160,221,1,0], sunqian:[160,215,1,0], huatuo:[145,208,0,0],
+    gongsunzan:[160,199,1,0], huaxiong:[160,191,1,0],
+    // v1.7 신규 장수 60명
+    hejin:[135,189,0,0], hemao:[150,189,1,0], luzhi:[139,192,0,0], huangfusong:[140,195,1,0],
+    zhujun:[150,195,1,0], wangyun:[137,192,0,0], dingyuan:[145,189,1,0], caiyong:[132,192,0,0],
+    zhongyao:[151,230,0,0], liuyu:[143,193,1,0], yangbiao:[142,225,0,0], kongrong:[153,208,0,0],
+    zhangjue:[130,184,1,0], zhangbao:[150,184,1,0], zhangliang:[155,184,1,0], zhangmancheng:[160,184,1,0],
+    bocai:[160,184,1,0], dongzhuo:[139,192,1,0], lijue:[160,198,1,0], guosi:[160,197,1,0],
+    gongsunyue:[160,192,1,0], yangang:[165,192,1,0], taogian:[132,194,0,0], liuyan:[140,194,1,0],
+    shiyi:[160,226,1,0], zhuzhi:[156,224,0,0], caopi:[187,226,0,0], caozhang:[189,223,1,0],
+    caorui:[204,239,0,0], liushan:[207,271,0,0], haozhao:[170,229,1,0], liaohua:[180,264,1,0],
+    zhuhuan:[177,238,0,0], buzhi:[180,247,1,0], yangsong:[165,215,1,1], feiyi:[190,253,1,0],
+    dongyun:[192,246,1,0], jiangwan:[188,246,1,0], guohuai:[190,255,1,0], zhugeke:[203,253,0,0],
+    menghuo:[185,240,1,1], caoxiu:[170,228,1,0], xiahoumao:[180,240,1,1], chenqun:[163,237,0,0],
+    tianyu:[171,252,1,0], qianzhao:[185,235,1,1], liuye:[170,234,1,0], wanglang:[155,228,0,0],
+    huaxin:[157,232,0,0], jiakui:[174,228,0,0], xiahouba:[195,255,1,1], wangling:[172,251,0,0],
+    xumiao:[172,249,0,0], jiangji:[188,249,0,0], lvdai:[161,256,0,0], guyong:[168,243,0,0],
+    heqi:[170,227,1,0], lvfan:[165,228,1,0], zhangwen:[193,230,0,0], dengai:[197,264,0,0]
   };
+  // 표기용 생몰년 문자열(예: '161–223', '?–220') — LIFE에서 생성
+  const BIRTH = {};
+  Object.keys(LIFE).forEach((k) => { const a = LIFE[k]; BIRTH[k] = (a[2] ? '?' : a[0]) + '–' + (a[3] ? '?' : a[1]); });
 
   const BOND_TIERS = [
     { min:0,  name:'초면', color:'#8b8b8b' },
@@ -581,7 +979,7 @@
   ];
 
   window.ST_DATA = {
-    VERSION: '1.6', BUILDING_COST_MUL, WALL, BIRTH, CORE_LOYAL,
+    VERSION: '1.7', BUILDING_COST_MUL, WALL, BIRTH, LIFE, CORE_LOYAL,
     ATLAS, SINGLE, portraitHTML, portraitURL,
     TYPES, TRI, CMD_COUNTER, OFFICERS: O, CITIES, CITY_NEIGHBORS, FACTIONS, SCENARIOS,
     ITEMS, EVENTS, BGM, BOND_TIERS, BUILDINGS, SHOP,

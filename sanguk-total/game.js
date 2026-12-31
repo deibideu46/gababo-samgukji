@@ -23,6 +23,17 @@
     sunce: { sunquan: 84, zhouyu: 80, taishici: 56, huanggai: 66, lingtong: 62, zhoutai: 64, chengpu: 60, handang: 56, panzhang: 52, zhangzhao: 62, zhugejin: 58, sunjian: 86 },
     lvbu: { chenggong: 52, gaoshun: 62, zhangliao: 42, houjin: 48, weixu: 46 },
     yuanshao: { yanliang: 64, wenchou: 62, shenpei: 60, tianfeng: 44, zhanghe: 46, gaolan: 52, guotu: 54 },
+    // v1.7: 시나리오 7종 확장 — 신규 군주 인연
+    hejin: { hemao: 60, huangfusong: 56, zhujun: 54, luzhi: 52, wangyun: 50, yuanshao: 48, yuanshu: 44 },
+    zhangjue: { zhangbao: 82, zhangliang: 82, zhangmancheng: 50, bocai: 50 },
+    dongzhuo: { lvbu: 60, lijue: 56, guosi: 54, huaxiong: 58, zhangliao: 44, gaoshun: 46, wangyun: 20 },
+    gongsunzan: { gongsunyue: 80, yangang: 64 },
+    taogian: { mizhu: 56 },
+    liuyan: { zhanglu: 50, zhangren: 56, yanan: 50, lengbao: 48, liyan: 52, zhangwei: 46, yangren: 48, yanpu: 50 },
+    sunjian: { sunce: 86, zhouyu: 50, chengpu: 70, huanggai: 68, handang: 64, zhuzhi: 66 },
+    mateng: { machao: 80, pangde: 66, madai: 68 },
+    caorui: { simayi: 50, caozhen: 66, caoxiu: 58, chenqun: 58, zhongyao: 56, wanglang: 52, huaxin: 50 },
+    liushan: { zhugeliang: 86, jiangwan: 60, feiyi: 58, dongyun: 58, zhaoyun: 66, weiyan: 50, wangping: 48, liyan: 46 },
     default: {}
   };
   function initBond(heroId, oid) {
@@ -37,7 +48,15 @@
     sunquan: ['cixiong', 'dawang'],
     sunce: ['cixiong', 'dawang'],
     lvbu: ['fangtian', 'chitu'],
-    yuanshao: ['cixiong', 'dawang']
+    yuanshao: ['cixiong', 'dawang'],
+    // v1.7
+    hejin: ['yitian', 'dawang'],
+    zhangjue: ['taiping', 'dunjia'],
+    dongzhuo: ['cixiong', 'dawang'],
+    gongsunzan: ['jueding', 'dawang'],
+    sunjian: ['cixiong', 'dawang'],
+    caorui: ['yitian', 'dilu'],
+    liushan: ['shuanggu', 'dilu']
   };
   const TITLE_LINE = {
     liubei: '인덕으로 천하를 얻는다. 관우·장비와 의형제의 맹세를 맺어라.',
@@ -45,7 +64,25 @@
     sunquan: '장강의 영주. 주유와 함께 남방을 지키고 천하로 뻗어 나가라.',
     sunce: '강동의 소패왕. 아버지 손견의 유지를 이어 장강을 넘어 천하로 뻗어 나가라.',
     lvbu: '천하무쌍의 무장. 힘으로 모든 것을 짓밟아라.',
-    yuanshao: '사세삼공의 명문. 하북의 병력을 이끌고 천하를 호령하라.'
+    yuanshao: '사세삼공의 명문. 하북의 병력을 이끌고 천하를 호령하라.',
+    // v1.7: 시나리오 7종 신규 군주
+    hejin: '대장군의 인수. 쇠락하는 한실을 다시 세우고 황건을 꺾어라.',
+    zhangjue: '대현량사. 창천을 향해 황건의 깃발을 높이 들어라.',
+    dongzhuo: '서량의 폭군. 힘으로 조정을 쥐고 천하를 흔들어라.',
+    gongsunzan: '백마의 의종. 유주에서 출발해 하북을 제패하라.',
+    taogian: '서주의 원로. 중원의 요충을 지켜내라.',
+    liuyan: '익주의 목. 천부의 땅에서 한실의 후예를 도모하라.',
+    sunjian: '강동의 호랑이. 의병을 일으켜 황건을 토벌하고 천하로 나아가라.',
+    mateng: '서량의 호랑이. 관중과 서북의 기병을 이끌고 천하를 노려라.',
+    caorui: '위의 천자. 대장군 사마의와 함께 촉의 북벌을 막아내라.',
+    liushan: '촉의 후주. 상국 제갈량에게 천하의 뜻을 맡겨라.'
+  };
+  // v1.7: 시나리오 카드 난이도 별 (신규 세력 포함)
+  const DIFF_STARS = {
+    caocao: '★☆☆', liubei: '★★☆', sunquan: '★★☆', sunce: '★★☆', lvbu: '★★★', yuanshao: '★★☆',
+    sunjian: '★★☆', gongsunzan: '★★☆', mateng: '★★★', dongzhuo: '★★☆', yuanshu: '★★☆', liubiao: '★★☆',
+    taogian: '★★☆', liuyan: '★☆☆', gongsun: '★★★', liuzhang: '★★★', zhanglu: '★★★', shixie: '★★★',
+    han: '★★☆', yellowturban: '★★★', wei: '★☆☆', shu: '★★★'
   };
 
   let S = null; // 게임 상태
@@ -184,7 +221,9 @@
     const txt = st.status === 'on' ? '♪ 소리 켜짐' : (st.status === 'locked' ? '♪ 터치하여 소리 켜기' : '🔇 소리 꺼짐');
     const gb = $('#btn-sound'); if (gb) gb.textContent = st.status === 'on' ? '♪ 켜짐' : (st.status === 'locked' ? '♪ 대기' : '🔇 꺼짐');
     const tb = $('#btn-sound-title'); if (tb) tb.textContent = txt;
-    const sb = $('#btn-sound-setup'); if (sb) sb.textContent = txt;
+    // v1.7: 설정 화면 헤더 버튼은 짧은 문구(모바일 헤더 한 줄 유지)
+    const stxt = st.status === 'on' ? '♪ 켜짐' : (st.status === 'locked' ? '♪ 소리' : '🔇 꺼짐');
+    const sb = $('#btn-sound-setup'); if (sb) sb.textContent = stxt;
   }
   function toggleSound() { AU.toggleSound(); AU.unlock(); updateSoundButtons(); }
 
@@ -206,6 +245,7 @@
     $('#btn-continue').addEventListener('click', () => { sfx('click'); AU.unlock(); loadGame(); });
     $('#btn-setup-back').addEventListener('click', () => { sfx('click'); showScreen('scr-title'); AU.playBgm('title'); });
     $('#btn-start-game').addEventListener('click', () => { sfx('drum'); startNewGame(setupSel.scenario, setupSel.ruler); });
+    const sbb = $('#btn-step-back'); if (sbb) sbb.addEventListener('click', () => { sfx('click', 0.7); showSetupStep(1); });
     const tb = $('#btn-sound-title'); if (tb) tb.addEventListener('click', (e) => { e.stopPropagation(); toggleSound(); });
     const sb = $('#btn-sound-setup'); if (sb) sb.addEventListener('click', (e) => { e.stopPropagation(); toggleSound(); });
     // topbar
@@ -256,32 +296,74 @@
     const btn = $('#btn-continue'); if (btn) btn.hidden = !has;
   }
 
+  // v1.7: 2단계 선택 — 1단계 시대(시나리오 7종) → 2단계 군주(해당 시대의 모든 세력)
+  let setupStep = 1;
+  function scenarioStats(s) {
+    const fids = Object.keys(s.factions);
+    const officers = fids.reduce((n, fid) => n + s.factions[fid].officers.length, 0);
+    const free = (s.free || []).length;
+    const playable = (s.playable && s.playable.length) ? s.playable : fids;
+    const rulers = playable.map((fid) => D.OFFICERS[D.FACTIONS[fid].ruler].name);
+    return { fids, officers, free, playable, rulers };
+  }
   function openSetup() {
+    setupStep = 1;
     renderSetup();
     showScreen('scr-setup');
     AU.playBgm('title');
   }
+  function showSetupStep(step) {
+    setupStep = step;
+    renderSetup();
+  }
+  function pickValidRuler(sc) {
+    const st = scenarioStats(sc);
+    if (!st.playable.includes(setupSel.ruler)) setupSel.ruler = st.playable.includes('liubei') ? 'liubei' : st.playable[0];
+  }
   function renderSetup() {
-    const sc = setupSel.scenario;
+    const ids = Object.keys(D.SCENARIOS);
+    if (!D.SCENARIOS[setupSel.scenario]) setupSel.scenario = ids[0];
+    const sc = D.SCENARIOS[setupSel.scenario];
+    const stt = scenarioStats(sc);
+    pickValidRuler(sc);
+    const scr = $('#scr-setup');
+    scr.dataset.step = String(setupStep);
+    const tt = $('#setup-title');
+    if (tt) tt.innerHTML = setupStep === 1
+      ? `천하의 서막 — <b>시대 선택</b> <small>${ids.length}개 시대</small>`
+      : `군주 선택 — <b>${sc.short}</b> <small>${sc.year}년 ${sc.month}월</small>`;
+    // ---------- 1단계: 시대 카드 7종 ----------
     const scList = $('#scenario-list');
-    scList.innerHTML = Object.values(D.SCENARIOS).map((s) =>
-      `<button class="sc-card ${s.id === sc ? 'sel' : ''}" data-sc="${s.id}">
+    scList.innerHTML = ids.map((id) => {
+      const s = D.SCENARIOS[id];
+      const st = scenarioStats(s);
+      const mini = st.rulers.length > 6 ? st.rulers.slice(0, 6).join(' · ') + ' 외 ' + (st.rulers.length - 6) + '명' : st.rulers.join(' · ');
+      return `<button class="sc-card ${s.id === sc.id ? 'sel' : ''}" data-sc="${s.id}">
         <span class="sc-icon">${s.year}</span>
-        <div class="sc-name">${s.name}</div>
-        <div class="sc-desc">${s.desc}</div>
-      </button>`).join('');
-    const scenario = D.SCENARIOS[sc];
-    const playable = scenario.playable;
-    if (!playable.includes(setupSel.ruler)) setupSel.ruler = playable.includes('liubei') ? 'liubei' : playable[0];
-    const diff = { liubei: '★★☆', caocao: '★☆☆', sunquan: '★★☆', sunce: '★★☆', lvbu: '★★★', yuanshao: '★★☆' };
+        <span class="sc-main">
+          <span class="sc-name">${s.name}</span>
+          <span class="sc-desc">${s.desc}</span>
+          <span class="sc-meta"><b>세력 ${st.fids.length}</b> · 거점 30 · 장수 ${st.officers}명${st.free ? ` <em>+ 재야 ${st.free}</em>` : ''}</span>
+          <span class="sc-rulers"><span class="rw-full">군주 ${st.rulers.join(' · ')}</span><span class="rw-mini">군주 ${mini}</span></span>
+        </span>
+      </button>`;
+    }).join('');
+    scList.querySelectorAll('.sc-card').forEach((b) => b.addEventListener('click', () => {
+      sfx('click', 0.7);
+      setupSel.scenario = b.dataset.sc;
+      pickValidRuler(D.SCENARIOS[setupSel.scenario]);
+      setupStep = 2;
+      renderSetup();
+    }));
+    // ---------- 2단계: 군주 카드 ----------
     const rl = $('#ruler-list');
-    rl.innerHTML = playable.map((fid) => {
+    rl.innerHTML = stt.playable.map((fid) => {
       const f = D.FACTIONS[fid], r = D.OFFICERS[f.ruler];
-      const finfo = scenario.factions[fid];
+      const finfo = sc.factions[fid];
       const cityNames = finfo.cities.map((cid) => D.CITIES.find((c) => c.id === cid).name).join(' · ');
       const offCount = finfo.officers.length;
       return `<button class="ruler-card ${fid === setupSel.ruler ? 'sel' : ''}" data-ruler="${fid}">
-        <div class="rc-pt">${ptHTML(r.p, '', r.name)}<span class="rc-fac" style="background:${f.color}">${f.short}</span><span class="rc-diff">${diff[fid] || '★☆☆'}</span></div>
+        <div class="rc-pt">${ptHTML(r.p, '', r.name)}<span class="rc-fac" style="background:${f.color}">${f.short}</span><span class="rc-diff">${DIFF_STARS[fid] || '★☆☆'}</span></div>
         <div class="rc-info">
           <div class="rc-name">${r.name}</div>
           <div class="rc-title">${r.title}</div>
@@ -290,13 +372,16 @@
         </div>
       </button>`;
     }).join('');
-    scList.querySelectorAll('.sc-card').forEach((b) => b.addEventListener('click', () => { sfx('click', 0.7); setupSel.scenario = b.dataset.sc; renderSetup(); }));
     rl.querySelectorAll('.ruler-card').forEach((b) => b.addEventListener('click', () => { sfx('select', 0.7); setupSel.ruler = b.dataset.ruler; renderSetup(); }));
+    const rsec = $('#ruler-sec-label');
+    if (rsec) rsec.innerHTML = `2 · 군주 <small>${sc.name} · 세력 ${stt.fids.length} · 거점 30 · 장수 ${stt.officers}명${stt.free ? ` (+재야 ${stt.free})` : ''} · ${stt.playable.length}개 세력 중 선택</small>`;
     const r = D.OFFICERS[D.FACTIONS[setupSel.ruler].ruler];
     const f = D.FACTIONS[setupSel.ruler];
-    const finfo = scenario.factions[setupSel.ruler];
-    $('#setup-summary').innerHTML = `<b>${scenario.name}</b> — 군주 <b style="color:${f.light}">${r.name} (${f.name})</b> · ${TITLE_LINE[setupSel.ruler] || ''}<br>` +
-      `시작 거점 ${finfo.cities.map((cid) => D.CITIES.find((c) => c.id === cid).name).join(', ')} · 장수 ${finfo.officers.length}명 · 금화 ${fmt(finfo.gold)} · 군량 ${fmt(finfo.food)}`;
+    const finfo = sc.factions[setupSel.ruler];
+    $('#setup-summary').innerHTML = setupStep === 1
+      ? `<span class="sf-hint">시대를 누르면 <b>군주 선택</b>으로 넘어갑니다 · 7개 시대 (184 ~ 227)</span>`
+      : `<b>${sc.name}</b> — 군주 <b style="color:${f.light}">${r.name} (${f.name})</b> · ${TITLE_LINE[setupSel.ruler] || r.title}<br>` +
+        `시작 거점 ${finfo.cities.map((cid) => D.CITIES.find((c) => c.id === cid).name).join(', ')} · 장수 ${finfo.officers.length}명 · 금화 ${fmt(finfo.gold)} · 군량 ${fmt(finfo.food)}`;
   }
 
   // ============================================================
@@ -316,7 +401,7 @@
       merit: {}, unified: false, gameOver: false, unifiedInfo: null,
       selectedCity: finfo.cities[0], tab: 'city',
       flags: { eventQueue: ['petition'], usedEvents: [], lastEventId: null, eventLast: {}, eventLog: [], lvbuLooted: false, tutorialTurns: 0 },
-      seed: scenarioId === 's194' ? 20261230 : 20261231, rngCount: 0,
+      seed: scenarioId === 's194' ? 20261230 : (scenarioId === 's208' ? 20261231 : 20260000 + (parseInt(String(scenarioId).replace(/\D/g, ''), 10) || 1)), rngCount: 0,
       stats: { battles: 0, battlesWon: 0, captured: 0, recruited: 0, prisoners: 0, defenseWins: 0 },
       history: []
     };
@@ -382,6 +467,8 @@
     if (sc.wars) (sc.wars || []).forEach(([a, b]) => setWar(a, b));
     else if (scenarioId === 's194') { setWar('caocao', 'lvbu'); setWar('liubiao', 'sunquan'); }
     else { setWar('caocao', 'liubei'); setWar('caocao', 'sunquan'); setWar('caocao', 'liubiao'); setWar('caocao', 'zhanglu'); }
+    // v1.7: 시나리오 시작 동맹 (예: 227년 촉한↔오)
+    if (sc.allies) (sc.allies || []).forEach(([a, b]) => { if (st.rel[a] && st.rel[a][b] != null && a !== b) { st.rel[a][b] = 'ally'; st.rel[b][a] = 'ally'; } });
     // 영웅 장비
     const items = st.hero.items;
     if (items.includes('shuanggu')) st.hero.equip.weapon = 'shuanggu';
@@ -3084,7 +3171,8 @@
   window.ST = {
     get state() { return S; }, set state(v) { S = v; },
     Data: D, Battle: BATTLE, Audio: AU, Map: MAP,
-    startNewGame, enterGame, renderAll, saveGame, manualSave, loadGame, migrateSave,
+    startNewGame, enterGame, renderAll, saveGame, manualSave, loadGame, migrateSave, openSetup, showSetupStep, renderSetup,
+    get setupSel() { return setupSel; }, get setupStep() { return setupStep; }, scenarioStats,
     openSortieModal, openRecruitModal, openEquipModal, openShopModal, openBuildModal, openMoveModal, confirmMove,
     doDevelop, doDraft, doBond, doDiplomacy, endTurn, checkEnding, aiPhase, assignAiGovernor, fixGovernor,
     calcIncome, calcMaxAp, spendAP, myCities, officersAt, officersOf, bondTierOf, prisonerChance, recruitChance,

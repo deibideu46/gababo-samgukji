@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0907">
 <title>삼국 패권전 : 천하의 서막</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=1.6">
+<link rel="stylesheet" href="style.css?v=1.7">
 </head>
 <body>
 <div id="app">
@@ -29,30 +29,33 @@
         <span>🗺 중원 전략</span><span>⚔ 실시간 진형 전투</span><span>🐉 일기토</span><span>🤝 의형제</span><span>🎵 5색 오케스트라</span>
       </div>
     </div>
-    <div class="title-corner">v1.6 · 천하통일 엔딩·롤링 크레딧 · 포로 도주/등용 · 궁병·성벽 밸런스</div>
+    <div class="title-corner">v1.7 · 시나리오 7시대(184~227) · 장수 162명 고증 배치 · 2단계 시대/군주 선택</div>
     <button id="btn-sound-title" class="btn btn-dark btn-sm" style="position:absolute;right:14px;top:12px;z-index:6">♪ 터치하여 소리 켜기</button>
   </section>
 
   <!-- ===================== SETUP ===================== -->
-  <section id="scr-setup" class="screen">
+  <section id="scr-setup" class="screen" data-step="1">
     <header class="setup-head">
       <button id="btn-setup-back" class="btn btn-ghost btn-sm">← 타이틀</button>
-      <div class="setup-title">천하의 서막 — 시나리오와 군주를 고르시오</div>
-      <button id="btn-sound-setup" class="btn btn-ghost btn-sm" style="margin-left:auto">♪ 터치하여 소리 켜기</button>
+      <div class="setup-title" id="setup-title">천하의 서막 — 시대 선택</div>
+      <button id="btn-sound-setup" class="btn btn-ghost btn-sm" style="margin-left:auto">♪ 소리 켜기</button>
     </header>
-    <div class="setup-body">
-      <div class="setup-sec">
-        <div class="sec-label">1 · 시나리오</div>
+    <div class="setup-body" id="setup-body">
+      <div class="setup-sec" id="sec-scenario">
+        <div class="sec-label">1 · 시나리오 <small>7개의 시대 — 카드를 누르면 군주 선택으로 넘어갑니다</small></div>
         <div id="scenario-list" class="scenario-list"></div>
       </div>
-      <div class="setup-sec">
-        <div class="sec-label">2 · 군주</div>
+      <div class="setup-sec" id="sec-ruler">
+        <div class="sec-label" id="ruler-sec-label">2 · 군주</div>
         <div id="ruler-list" class="ruler-list"></div>
       </div>
     </div>
     <footer class="setup-foot">
       <div id="setup-summary" class="setup-summary"></div>
-      <button id="btn-start-game" class="btn btn-gold btn-xl">천하에 나아가다 ⚔</button>
+      <div class="setup-foot-btns">
+        <button id="btn-step-back" class="btn btn-dark btn-sm">← 시대 다시 고르기</button>
+        <button id="btn-start-game" class="btn btn-gold btn-xl">천하에 나아가다 ⚔</button>
+      </div>
     </footer>
   </section>
 
@@ -217,10 +220,10 @@
   <div id="fade"></div>
 </div>
 
-<script src="data.js?v=1.6"></script>
-<script src="audio.js?v=1.6"></script>
-<script src="map.js?v=1.6"></script>
-<script src="battle.js?v=1.6"></script>
-<script src="game.js?v=1.6"></script>
+<script src="data.js?v=1.7"></script>
+<script src="audio.js?v=1.7"></script>
+<script src="map.js?v=1.7"></script>
+<script src="battle.js?v=1.7"></script>
+<script src="game.js?v=1.7"></script>
 </body>
 </html>
