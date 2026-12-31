@@ -752,7 +752,7 @@ function load(k){
   scene=SC[k];
   scene[2].split(';').forEach(t=>{const[f,cs,gs]=t.split('='),ids=cs.split(',').map(n=>n-1);F[f]=[f,COL[f]];ids.forEach(i=>own[i]=f);const tb=Math.min(6,Math.max(0,ids.length-1));gs.split(',').forEach((n,j)=>{const m=M[n],base=Math.max(2,Math.round(m/12)),startT=base+tb;G.push({n,m,c:ids[j%ids.length],f,t:startT,max:base,lord:j===0})});if(ids.length>1){const ci=(CAP[scene[0]]&&CAP[scene[0]][f])?CAP[scene[0]][f]-1:null;const ld=G.find(g=>g.f===f&&g.lord);if(ld){if(ci!==null&&own[ci]===f)ld.c=ci;else{const rc=safeRearCity(f,null);if(rc!==null)ld.c=rc;}}}});
   // 475년 오국쟁패(v4-11): 5세기 당대 인물로 고증 교정(장수왕·문자명왕·개로왕·문주왕·곤지·자비마립간·질지왕·담왕 등). 약소국(가야·탐라)의 초기 병력도 낮춰 역사적 세력 차이를 반영
-  if(scene[0]==='오국쟁패'){G.filter(g=>g.f==='가야').forEach(g=>{g.t=Math.min(g.t,5)});G.filter(g=>g.f==='탐라').forEach(g=>{g.t=Math.min(g.t,6)});}
+  if(scene[0]==='오국쟁패'){G.filter(g=>g.f==='가야').forEach(g=>{g.t=Math.min(g.t,7)});G.filter(g=>g.f==='탐라').forEach(g=>{g.t=Math.min(g.t,10)});} // v4-11: 고증 교정으로 장수 수가 줄어든 만큼 초기 병력 상한을 완화(가야 5→7, 탐라 6→10)
   facPage=0;draw();setScreen('factions');renderFactions();
 }
 function renderFactions(){
