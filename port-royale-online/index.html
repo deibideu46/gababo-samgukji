@@ -22,7 +22,8 @@ button{font-family:inherit; cursor:pointer;}
 /* ---------- top bar ---------- */
 #topbar{position:fixed; left:0; right:0; top:0; height:46px; z-index:30; display:flex; align-items:center; gap:8px; padding:0 10px;
   background:linear-gradient(180deg, rgba(5,16,24,.94), rgba(5,16,24,.62) 78%, rgba(5,16,24,0)); pointer-events:none;}
-#topbar>*{pointer-events:auto;}
+/* v1.5: 상단바는 버튼만 클릭을 받고 나머지 영역은 지도 클릭을 통과시킨다(항구 이름표가 상단바 밑에 있을 때 무반응 방지) */
+.tb-btns button{pointer-events:auto;}
 .tb-brand{font-family:var(--fserif); font-weight:700; font-size:16px; color:var(--gold2); letter-spacing:.5px; text-shadow:0 2px 6px rgba(0,0,0,.7); white-space:nowrap; display:flex; align-items:center; gap:4px;}
 .tb-stats{display:flex; align-items:center; gap:10px; margin-left:4px; font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden;}
 #tb-gold{color:#ffe08a; text-shadow:0 1px 3px rgba(0,0,0,.8);}
@@ -39,13 +40,13 @@ button{font-family:inherit; cursor:pointer;}
 
 /* ---------- compass (N 고정) + wind badge (별도) ---------- */
 /* v1.3: 나침반 바늘은 항상 북(N) 고정. 바람 방향·풍속은 별도 바람 배지(#windBadge)로 분리해 혼동을 없앤다. */
-#compass{position:fixed; top:52px; left:50%; transform:translateX(-50%); z-index:25; width:52px; height:52px; border-radius:50%;
+#compass{pointer-events:none; position:fixed; top:52px; left:50%; transform:translateX(-50%); z-index:25; width:52px; height:52px; border-radius:50%;
   background:radial-gradient(circle at 50% 40%, rgba(20,48,62,.9), rgba(6,18,26,.86)); border:1px solid var(--line); display:flex; align-items:center; justify-content:center;
   box-shadow:0 4px 14px rgba(0,0,0,.45); transition:left .25s;}
 #compass svg{width:46px; height:46px; display:block;}
 #compass .cn{font-size:9px; font-weight:800; fill:#ffe6a8;}
 #compass .cs{font-size:6.5px; font-weight:700; fill:#9fb4be;}
-#windBadge{position:fixed; top:108px; left:50%; transform:translateX(-50%); z-index:25; display:flex; align-items:center; gap:5px;
+#windBadge{pointer-events:none; position:fixed; top:108px; left:50%; transform:translateX(-50%); z-index:25; display:flex; align-items:center; gap:5px;
   background:rgba(6,18,26,.72); border:1px solid rgba(120,200,220,.28); padding:2px 9px 2px 4px; border-radius:14px; transition:left .25s; max-width:calc(100vw - 24px);}
 #windArrow{width:20px; height:20px; display:flex; align-items:center; justify-content:center; transition:transform .9s linear; flex:none;}
 #windArrow svg{width:19px; height:19px; filter:drop-shadow(0 1px 2px rgba(0,0,0,.7));}
@@ -136,6 +137,27 @@ button{font-family:inherit; cursor:pointer;}
 .grow.has{background:rgba(242,201,107,.07); border-radius:6px;}
 .grow.boom{background:linear-gradient(90deg, rgba(224,104,79,.16), rgba(224,104,79,.03)); border-radius:6px;}
 .grow.lossrow{background:linear-gradient(90deg, rgba(224,104,79,.13), rgba(224,104,79,.02)); border-radius:6px;}
+/* v1.5: 추천 교역 카드 + 추천 행 강조 */
+.rec-card{background:linear-gradient(180deg, rgba(242,201,107,.15), rgba(43,181,168,.08)); border:1px solid rgba(242,201,107,.5); border-radius:12px; padding:8px 10px 9px; margin-bottom:8px; box-shadow:0 4px 16px rgba(0,0,0,.28);}
+.rec-kicker{font-size:11px; font-weight:800; color:#ffe08a; letter-spacing:.3px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
+.rec-kicker small{color:#9fd8cc; font-weight:700; font-size:10.5px;}
+.rec-main{font-size:15px; font-weight:800; color:#fff6e0; margin-top:3px; display:flex; align-items:center; gap:5px; flex-wrap:wrap;}
+.rec-main .ri{font-size:19px; line-height:1;}
+.rec-main .arrow{color:var(--gold);}
+.rec-profit{font-size:12.5px; font-weight:800; color:#8ff0c0; margin-top:3px;}
+.rec-profit b{font-size:15.5px;}
+.rec-profit .pct{display:inline-block; margin-left:5px; padding:1px 6px; border-radius:8px; background:rgba(87,199,138,.2); border:1px solid rgba(87,199,138,.55); color:#a9f5cc;}
+.rec-profit small{color:#cfe3ea; font-weight:700; margin-left:6px; font-size:10.5px;}
+.rec-meta{font-size:11px; color:#cfe3ea; margin-top:3px; line-height:1.45;}
+.rec-actions{display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;}
+.rec-actions button{flex:1 1 44%; border:0; border-radius:9px; padding:7px 6px; font-size:12px; font-weight:800; white-space:nowrap;}
+.rec-actions .rec-buy{background:#1f8a7f; color:#fff;}
+.rec-actions .rec-go{background:linear-gradient(180deg,#f0c569,#c9983f); color:#221605;}
+.rec-actions button:disabled{opacity:.4;}
+.rec-more{font-size:10.5px; color:#b9cbd3; margin-top:6px; line-height:1.5; border-top:1px dashed rgba(242,201,107,.28); padding-top:5px;}
+.rec-more b{color:#ffe08a;}
+.grow.recrow{background:linear-gradient(90deg, rgba(242,201,107,.17), rgba(43,181,168,.05)); border-radius:8px; box-shadow:inset 2px 0 0 #f2c96b;}
+.tagnum{display:inline-block; font-size:9.5px; font-weight:800; padding:1px 5px; border-radius:5px; background:rgba(242,201,107,.24); color:#ffe6a8;}
 .gi{grid-area:ic; font-size:20px; text-align:center; line-height:1;}
 .gname{grid-area:nm; font-size:13px; font-weight:700; display:flex; align-items:center; gap:5px; flex-wrap:wrap; min-width:0;}
 .gname .tag{font-size:9.5px; padding:1px 4px; border-radius:4px; font-weight:700;}
@@ -518,7 +540,7 @@ button{font-family:inherit; cursor:pointer;}
       <button id="btn-continue" class="ts-btn primary">⚓ 항해 시작</button>
       <button id="btn-newgame" class="ts-btn ghost hidden">새 항해 시작</button>
     </div>
-    <div class="ts-foot">v1.4 · BGM 5곡 · 자동 저장 · 40개 항구 · 교역품 20종 · 발견물 16종</div>
+    <div class="ts-foot">v1.5 · BGM 5곡 · 자동 저장 · 40개 항구 · 교역품 20종 · 발견물 16종</div>
   </div>
 </div>
 
@@ -698,6 +720,7 @@ const RT = {
   draft:null, battle:null, sheetOpen:false, tab:'market',
   followCam:false, lastDayInt:1, hudT:0, wakeAcc:0, encAcc:0,
   manualPause:false, sheetPause:false, dockRun:false, overview:false,
+  portHits:[],   // v1.5: 항구 클릭 히트박스(마커 + 이름표) — render()가 매 프레임 갱신
 };
 let S = null;
 let pathCache = new Map();
@@ -1355,12 +1378,22 @@ function windLabel(){
   return `🌬 측풍 ${c>=0?'+':'-'}${pct}%`;
 }
 function depart(pi){
-  if(RT.screen!=='game' || RT.modal || RT.battle || !RT.maskReady) return;
-  if(RT.ship.docked && RT.ship.port === pi){ openSheet(pi); return; }
-  if(RT.ship.moving && RT.ship.dest === pi) return;
+  // v1.5: 출항 불가 사유를 절대 조용히 넘기지 않는다(무반응 0건 — 모든 분기에 토스트 안내)
+  if(RT.screen!=='game' || !S) return false;
+  if(!RT.maskReady){ toast('⚠ 지도 준비 중입니다 — 잠시 후 다시 눌러 주세요', 'bad'); return false; }
+  if(RT.battle) return false;
+  if(RT.modal){ toast('⚠ 열린 창을 먼저 닫고 항구를 눌러 주세요', 'bad'); return false; }
+  if(RT.ship.docked && RT.ship.port === pi){ openSheet(pi); return true; }
+  if(RT.ship.moving && RT.ship.dest === pi){
+    const remain = Math.max(0, RT.ship.total - RT.ship.km);
+    const eta0 = remain / Math.max(1, shipBaseSpeed()*sailFactor());
+    toast(`⛵ 이미 ${PORTS[pi].name}로 항해 중 · 남은 해상 ${fmt(remain)}km (${eta0<1 ? (eta0*24).toFixed(0)+'시간' : eta0.toFixed(1)+'일'})`, 'gold');
+    return false;
+  }
   const from = RT.ship.docked ? RT.anchors[RT.ship.port] : [RT.ship.u, RT.ship.v];
   const path = findPath(from, RT.anchors[pi]);
-  if(!path){ toast('⚠ 항로를 찾을 수 없습니다', 'bad'); return; }
+  if(!path){ toast(`⚠ ${PORTS[pi].name}로 가는 해상 항로를 찾지 못했습니다 — 다른 항구를 눌러 주세요`, 'bad'); return false; }
+  const wasMoving = RT.ship.moving && RT.ship.dest !== pi;
   const cum = pathKm(path);
   RT.ship.docked = false; RT.ship.dest = pi; RT.ship.path = path; RT.ship.cum = cum;
   RT.ship.total = cum[cum.length-1]; RT.ship.km = 0; RT.ship.moving = true;
@@ -1369,9 +1402,12 @@ function depart(pi){
   RT.follow = true;
   closeSheet(); setBgm('sea'); AudioMgr.sfx('wave');
   { const eta = RT.ship.total / Math.max(1, shipBaseSpeed()*sailFactor());
-    toast(`⛵ ${PORTS[pi].name}로 출항! · 해상 ${fmt(RT.ship.total)}km · 예상 ${eta<1 ? (eta*24).toFixed(0)+'시간' : eta.toFixed(1)+'일'}`); }
+    const etaTxt = eta<1 ? (eta*24).toFixed(0)+'시간' : eta.toFixed(1)+'일';
+    if(wasMoving) toast(`🧭 항로 변경 → ${PORTS[pi].name} · 해상 ${fmt(RT.ship.total)}km · 예상 ${etaTxt}`, 'gold');
+    else toast(`⛵ ${PORTS[pi].name}로 출항! · 해상 ${fmt(RT.ship.total)}km · 예상 ${etaTxt}`); }
   RT.encAcc = 0;
   saveSoon();
+  return true;
 }
 function arrive(){
   const pi = RT.ship.dest;
@@ -1842,7 +1878,7 @@ function updatePauseBtn(){
       else { cls = 'st-sail'; txt = '⛵ 항해 중'; tip = '항해 중 — 시간이 흐릅니다'; }
     } else if(RT.dockRun && !RT.manualPause){
       cls = 'st-dockrun'; txt = '⚓ 정박·시간 진행';
-      tip = biz ? '정박 중에도 호송대·사업장 수익이 흐릅니다 — 눌러서 자동 진행 끄기' : '정박 중에도 날짜가 흐릅니다 — 눌러서 자동 진행 끄기';
+      tip = biz ? '정박 중에도 날짜가 흐르며 호송대·사업장 수익과 시세·사건이 함께 움직입니다 — 눌러서 자동 진행 끄기' : '정박 중에도 날짜가 흐릅니다 — 눌러서 자동 진행 끄기';
     } else {
       cls = 'st-dock'; txt = (biz && dockAutoPref()) ? '⚓ 정박·일시정지 · 눌러 자동 진행' : '⚓ 정박·일시정지';
       tip = biz ? (dockAutoPref() ? '정박 시 자동 시간 진행 ON — 눌러서 끄기' : '정박 시 자동 시간 진행 OFF — 눌러서 켜기') : '호송대·사업장이 없어 정박 중에는 시간이 멈춥니다';
@@ -1876,7 +1912,7 @@ function toggleDockAuto(){
   if(turnOn){
     S.dockAuto = true;
     if(RT.ship.docked){ RT.manualPause = false; RT.dockRun = true; }
-    toast(hasBusiness() ? '⚓ 정박 중 자동 시간 진행 ON — 호송대·사업장 수익이 계속 흐릅니다' : '⚓ 정박 중 자동 시간 진행 ON — 날짜가 흐릅니다');
+    toast(hasBusiness() ? '⚓ 정박 중 자동 시간 진행 ON — 호송대·사업장 수익과 시세·사건이 함께 흐릅니다' : '⚓ 정박 중 자동 시간 진행 ON — 날짜가 흐릅니다');
   } else {
     S.dockAuto = false;
     if(RT.ship.docked) RT.dockRun = false;
@@ -1964,7 +2000,7 @@ function impactHTML(pi, gi, imp){
   let ten = '';
   if(imp.qty > 10){
     const t = tradeImpact(pi, gi, 10);
-    if(t){ const tn = Math.round(t.net); ten = ` · <span class="gsmall">10개 ${tn>=0?'+':''}${fmt(tn)}G</span>`; }
+    if(t){ const tn = Math.round(t.net); ten = ` · <span class="gsmall">10개(${PORTS[t.dest].name}) ${tn>=0?'+':''}${fmt(tn)}G</span>`; }
   }
   return `<div class="gimp${loss?' loss':''}">${badge}최대 ${imp.qty}개 평균 <b>${Math.round(imp.buyAvg)}G</b>·총 <b>${fmt(imp.cost)}G</b> → ${PORTS[imp.dest].name} ${Math.round(imp.sellAvg)}G · 순 <b>${net>=0?'+':''}${fmt(net)}G</b>${ten}</div>`;
 }
@@ -2024,9 +2060,80 @@ function confirmBuy(){
   if(r.bought > 0) toast(`🛒 ${GOODS[gi].name} ×${r.bought} 최대 매입 확정 (-${fmt(r.cost)}G)`, 'gold');
   updateTopbar(); renderSheet(true); saveSoon();
 }
+// ---------- v1.5: 추천 교역 — 실제 동적 가격(재고 연동)으로 '10개 매입 → 최적 항구 매도'의 순이익·수익률을 계산 ----------
+//  · '추천 자격' = 순이익 +100G 이상 그리고 수익률 +10% 이상(둘 다). 소액 거래(예: +10G)는 추천하지 않는다.
+//  · 자격 후보 중에서는 하루당 순이익(순이익 ÷ 항해일수)이 큰 순 → 특산품·수요 항구 가산 → 인접 항구가 자연스럽게 위로 온다.
+const RECO_QTY = 10, RECO_MIN_NET = 100, RECO_MIN_PCT = 0.10;
+function pathKmBetween(pi, q){
+  if(RT.maskReady && RT.anchors && RT.anchors[pi] && RT.anchors[q]){
+    const path = findPath(RT.anchors[pi], RT.anchors[q]);
+    if(path){ const cum = pathKm(path); return cum[cum.length-1]; }
+  }
+  return haversineKm([PORTS[pi].lon, PORTS[pi].lat], [PORTS[q].lon, PORTS[q].lat]) * 1.25;
+}
+function bestSaleDest(pi, gi, qty){
+  if(qty <= 0) return null;
+  let bestQ = -1, bestRev = -1, bestAvg = 0;
+  for(let q=0; q<PORTS.length; q++){
+    if(q === pi) continue;
+    const s = simSellRev(q, gi, qty);
+    if(s.rev > bestRev){ bestRev = s.rev; bestAvg = s.avg; bestQ = q; }
+  }
+  if(bestQ < 0) return null;
+  return {dest:bestQ, rev:bestRev, sellAvg:bestAvg};
+}
+function recommendTrades(pi){
+  const spd = Math.max(1, shipBaseSpeed() * sailFactor());
+  const cand = [];
+  for(let gi=0; gi<GOODS.length; gi++){
+    const st = Math.floor(S.portState[pi].stock[gi]);
+    const qty = Math.min(RECO_QTY, st, maxAffordable(pi, gi, cargoCap() - holdUsed()));
+    if(qty < 1) continue;
+    const b = simBuyCost(pi, gi, qty); if(b.qty < 1) continue;
+    const s = bestSaleDest(pi, gi, b.qty); if(!s) continue;
+    const net = s.rev - b.cost; if(net <= 0) continue;
+    const pct = net / b.cost;
+    const km = pathKmBetween(pi, s.dest); const days = km / spd;
+    const role = roleOf(pi, gi), dRole = roleOf(s.dest, gi);
+    const qualified = (net >= RECO_MIN_NET && pct >= RECO_MIN_PCT);
+    let score = net / Math.max(0.5, days);
+    if(role === 0) score *= 1.25;   // 이 항구 특산품 우선
+    if(dRole === 1) score *= 1.25;  // 도착지 수요품 우선
+    cand.push({gi, qty:b.qty, cost:b.cost, dest:s.dest, rev:s.rev, sellAvg:s.avg, net, pct, km, days, role, dRole, qualified, score});
+  }
+  cand.sort((a,b)=> (b.qualified?1:0) - (a.qualified?1:0) || b.score - a.score);
+  const ok = cand.filter(c=>c.qualified);
+  return (ok.length ? ok : cand).slice(0, 3);
+}
+function recCardHTML(pi, recs){
+  if(!recs.length){
+    const why = holdUsed() >= cargoCap() ? '선창이 가득 찼습니다 — 도착지 항구에서 화물을 매도하세요.'
+      : (S.gold < 1 ? '자금이 부족합니다.' : '지금 이 항구에서는 수익이 나는 추천 교역이 없습니다. 🧭 항로 탭의 시세 급등 소식을 확인하세요.');
+    return `<div class="rec-card" id="recCard"><div class="rec-kicker">🎯 추천 교역</div><div class="rec-meta">${why}</div></div>`;
+  }
+  const r = recs[0]; const g = GOODS[r.gi]; const D = PORTS[r.dest];
+  const first = !(S.stats && S.stats.tradeProfit > 0) && holdUsed() === 0;
+  const pct = Math.round(r.pct * 100);
+  const roleTxt = (r.role===0?'특산':r.role===1?'수요':'일반') + ' → ' + (r.dRole===1?'수요 항구':r.dRole===0?'산지 항구':'중립 항구');
+  const more = recs.slice(1).map((c,i)=>`${i+2}위 ${GOODS[c.gi].icon}${GOODS[c.gi].name} ×${c.qty} → ${PORTS[c.dest].name} <b>+${fmt(c.net)}G</b> (${Math.round(c.pct*100)}%)`).join(' · ');
+  return `<div class="rec-card" id="recCard">
+    <div class="rec-kicker">🎯 ${first?'첫 추천 교역':'추천 교역'} 1순위 <small>${roleTxt} · ${r.qty}개 기준</small></div>
+    <div class="rec-main"><span class="ri">${g.icon}</span>${g.name} <b>×${r.qty}</b> <span class="arrow">→</span> ${D.name}</div>
+    <div class="rec-profit">순이익 <b>+${fmt(r.net)}G</b><span class="pct">+${pct}%</span><small>보급비 0 G · 실시간 시세 반영</small></div>
+    <div class="rec-meta">매입 ${fmt(r.cost)}G → 매도 ${fmt(r.rev)}G · 해상 ${fmt(r.km)}km · 예상 ${r.days<1?(r.days*24).toFixed(0)+'시간':r.days.toFixed(1)+'일'}</div>
+    <div class="rec-actions">
+      <button class="rec-buy" data-act="buy" data-gi="${r.gi}" data-n="${r.qty}">🛒 ${r.qty}개 매입 · ${fmt(r.cost)}G</button>
+      <button class="rec-go" data-act="recdest" data-port="${r.dest}">🧭 ${D.name} 출항</button>
+    </div>
+    ${more ? `<div class="rec-more">${more}</div>` : ''}
+  </div>`;
+}
 function marketHTML(pi){
   const P = PORTS[pi];
+  const recs = recommendTrades(pi);
+  const recGi = recs.length ? recs[0].gi : -1;
   const order = GOODS.map((g,gi)=>gi).sort((a,b)=>{
+    if(a === recGi) return -1; if(b === recGi) return 1;
     const sa = (evOf(pi,a)?-3:0) + (S.hold[a]>0?-2:0) + roleOf(pi,a);
     const sb = (evOf(pi,b)?-3:0) + (S.hold[b]>0?-2:0) + roleOf(pi,b);
     return sa - sb || GOODS[a].base - GOODS[b].base;
@@ -2035,16 +2142,18 @@ function marketHTML(pi){
   for(const gi of order){
     const g = GOODS[gi]; const r = roleOf(pi, gi); const st = Math.floor(S.portState[pi].stock[gi]);
     const bp = Math.round(curBuy(pi, gi)); const ev = evOf(pi, gi); const hold = S.hold[gi];
-    const bd = bestDest(pi, gi);
     // v1.2: '최대' 버튼과 같은 수량(현재 자금·선창에서 매입 가능한 최대)으로 가격충격을 실제 시뮬레이션
     const maxN = (hold>=cargoCap() || st<1) ? 0 : maxAffordable(pi, gi, cargoCap()-holdUsed());
     const imp = maxN > 0 ? tradeImpact(pi, gi, maxN) : null;
-    let hint;
-    if(imp){ const pct = Math.round(imp.net/Math.max(1, imp.cost)*100); hint = `📈 ${PORTS[imp.dest].name} ${Math.round(imp.sellAvg)}G (${pct>=0?'+':''}${pct}%)`; }
-    else { const gainPct = Math.round((bd.price - bp)/Math.max(1,bp)*100); hint = gainPct > 12 ? `📈 ${PORTS[bd.port].name} ${Math.round(bd.price)}G (+${gainPct}%)` : `—`; }
-    rows += `<div class="grow${hold>0?' has':''}${ev&&ev.type==='boom'?' boom':''}${imp&&imp.net<0?' lossrow':''}">
+    // v1.5: 행 안내도 '10개 기준 실제 순이익'으로 통일 — 최적 도착지·개당 매도가·순이익·수익률
+    let hint = '—';
+    { const q10 = Math.min(RECO_QTY, st);
+      if(q10 > 0){ const b10 = simBuyCost(pi, gi, q10); const s10 = b10.qty > 0 ? bestSaleDest(pi, gi, b10.qty) : null;
+        if(s10){ const net10 = s10.rev - b10.cost; const pct10 = Math.round(net10 / Math.max(1, b10.cost) * 100);
+          hint = net10 > 0 ? `📈 ${PORTS[s10.dest].name} ${Math.round(s10.sellAvg)}G · ${b10.qty}개 +${fmt(net10)}G (${pct10>=0?'+':''}${pct10}%)` : '— 10개 기준 수익 항구 없음'; } } }
+    rows += `<div class="grow${hold>0?' has':''}${ev&&ev.type==='boom'?' boom':''}${imp&&imp.net<0?' lossrow':''}${gi===recGi?' recrow':''}">
       <span class="gi">${g.icon}</span>
-      <div class="gname">${g.name} <span class="tag ${r===0?'prod':r===1?'dem':'neu'}">${roleName(r)}</span></div>
+      <div class="gname">${g.name} <span class="tag ${r===0?'prod':r===1?'dem':'neu'}">${roleName(r)}</span>${gi===recGi?'<span class="tagnum">🎯 추천</span>':''}</div>
       <div class="gprice">${bp}G <small>재고 ${st}</small>${ev?`<em class="${ev.type==='boom'?'bo':'cr'}">${ev.type==='boom'?'🔥':'❄️'} ${ev.type==='boom'?'+':'-'}${ev.pct}%</em>`:''}</div>
       <div class="ghint"><span class="hold">${hold>0?`선내 ${hold}개`:''}</span>${hint}</div>
       <div class="gbtns">
@@ -2059,6 +2168,7 @@ function marketHTML(pi){
       <div class="chips">선내 <b>${holdUsed()}/${cargoCap()}</b></div>
       <button id="btn-sellall" data-act="sellall" ${holdUsed()<1?'disabled':''}>⚡ 전량 매도</button>
     </div>
+    ${recCardHTML(pi, recs)}
     <div class="mkt-note">💹 매입 시세 충격 반영 — 최대 매입 평균 단가·총액과 도착지 매도 평균가·예상 순손익을 실제 동적 가격(재고 연동)으로 미리 계산합니다.</div>${rows}`;
 }
 function yardHTML(pi){
@@ -2159,6 +2269,7 @@ function onSheetClick(e){
   else if(d.act==='waresell'){ sellWare(pi, +d.gi); acted = true; }
   else if(d.act==='waresellall'){ sellAllWare(pi); acted = true; }
   else if(d.act==='dest'){ AudioMgr.sfx('click'); depart(+d.port); return; }
+  else if(d.act==='recdest'){ AudioMgr.sfx('click'); depart(+d.port); return; }
   if(acted){ AudioMgr.sfx('click'); renderSheet(); saveSoon(); }
 }
 function onTabClick(e){
@@ -2483,6 +2594,9 @@ function render(){
   const drawList = PORTS.map(p=>({p, sx:X(p.u), sy:Y(p.v)})).filter(o=> o.sx > -40 && o.sx < W+40 && o.sy > -30 && o.sy < H+40);
   const prio = o => (o.p.i===S.dockedPort && sh.docked ? 100 : 0) + (sh.moving && o.p.i===sh.dest ? 90 : 0) + (eventsByPort[o.p.i] ? 50 : 0) + (o.p.i===0 ? 10 : 0);
   const withLabels = drawList.filter(o=> cam.s >= 9 || prio(o) > 0).sort((a,b)=> prio(b)-prio(a));
+  // v1.5: 항구 클릭 히트박스 — 원형 마커와 이름표 텍스트 박스를 한 영역으로 통합한다
+  RT.portHits = drawList.map(o=>({i:o.p.i, sx:o.sx, sy:o.sy, label:null}));
+  const hitOf = {}; for(const h of RT.portHits) hitOf[h.i] = h;
   for(const o of drawList){
     const {p, sx, sy} = o; const evs = eventsByPort[p.i];
     const cur = sh.docked && p.i===S.dockedPort;
@@ -2503,6 +2617,8 @@ function render(){
     const w = ctx.measureText(txt).width; const rect = [sx - w/2 - 3, sy + 6, w + 6, 15];
     for(const r of placed){ if(rect[0] < r[0]+r[2] && rect[0]+rect[2] > r[0] && rect[1] < r[1]+r[3] && rect[1]+rect[3] > r[1]) return; }
     placed.push(rect);
+    // v1.5: 실제로 그린 이름표의 텍스트 박스를 클릭 히트 영역으로 기록
+    if(hitOf[p.i]) hitOf[p.i].label = rect;
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     ctx.lineWidth = 3.4; ctx.strokeStyle = 'rgba(24,14,6,.92)'; ctx.strokeText(txt, sx, sy + 7);
     ctx.fillStyle = cur ? '#ffe6a8' : '#fdf6e4'; ctx.fillText(txt, sx, sy + 7);
@@ -2783,10 +2899,11 @@ function update(dt){
 // ---------- 입력: 지도 ----------
 const ptrs = new Map(); let dragInfo = null; let pinchInfo = null;
 function onPointerDown(e){
-  RT.cvs.setPointerCapture && RT.cvs.setPointerCapture(e.pointerId);
+  try{ RT.cvs.setPointerCapture && RT.cvs.setPointerCapture(e.pointerId); }catch(_e){}
   ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
   if(ptrs.size === 1){
-    dragInfo = {x:e.clientX, y:e.clientY, cu:RT.cam.tu, cv:RT.cam.tv, moved:false, id:e.pointerId};
+    // v1.5: 손가락 터치의 미세한 흔들림(10px 안팎)은 탭으로 인정하고, 취소(pointercancel)는 클릭으로 처리하지 않는다
+    dragInfo = {x:e.clientX, y:e.clientY, cu:RT.cam.tu, cv:RT.cam.tv, moved:false, id:e.pointerId, touch:(e.pointerType === 'touch')};
   } else if(ptrs.size === 2){
     dragInfo = null;
     const arr = [...ptrs.values()];
@@ -2805,7 +2922,7 @@ function onPointerMove(e){
   }
   if(dragInfo && e.pointerId === dragInfo.id){
     const dx = e.clientX - dragInfo.x, dy = e.clientY - dragInfo.y;
-    if(Math.abs(dx) + Math.abs(dy) > 6) dragInfo.moved = true;
+    if(Math.abs(dx) + Math.abs(dy) > (dragInfo.touch ? 14 : 8)) dragInfo.moved = true;
     if(dragInfo.moved){
       RT.cam.tu = dragInfo.cu - dx / RT.cam.ts; RT.cam.tv = dragInfo.cv - dy / RT.cam.ts;
       RT.cam.u = RT.cam.tu; RT.cam.v = RT.cam.tv;
@@ -2821,6 +2938,12 @@ function onPointerUp(e){
     if(!moved) handleMapClick(e.clientX, e.clientY);
   }
 }
+function onPointerCancel(e){
+  // v1.5: 브라우저가 제스처를 취소한 경우(스크롤·시스템 제스처 등)는 클릭이 아니다
+  ptrs.delete(e.pointerId);
+  if(ptrs.size < 2) pinchInfo = null;
+  dragInfo = null;
+}
 function onWheel(e){
   e.preventDefault();
   const f = e.deltaY < 0 ? 1.14 : 1/1.14;
@@ -2832,18 +2955,42 @@ function onWheel(e){
   RT.cam.u = RT.cam.tu; RT.cam.v = RT.cam.tv;
   RT.follow = false; clampCam();
 }
-function handleMapClick(cx, cy){
-  if(RT.screen !== 'game' || RT.modal || RT.battle || !S) return;
+// v1.5: 항구 클릭 판정 — ① 이름표 텍스트 박스(여유 패딩 포함) ② 원형 마커 반경 24px ③ 화면 밖/라벨 숨김 항구도 근접 판정
+function portHitAt(cx, cy){
+  const hits = (RT.portHits && RT.portHits.length) ? RT.portHits : null;
+  let hit = -1, best = Infinity;
+  if(hits){
+    for(const h of hits){
+      if(!h.label) continue;
+      const [x, y, w, hh] = h.label;
+      const padX = 8, padY = 6;
+      if(cx >= x - padX && cx <= x + w + padX && cy >= y - padY && cy <= y + hh + padY){
+        const d = (h.sx - cx)**2 + (h.sy - cy)**2;
+        if(d < best){ best = d; hit = h.i; }
+      }
+    }
+    if(hit >= 0) return hit;
+    best = 24*24;
+    for(const h of hits){ const d = (h.sx - cx)**2 + (h.sy - cy)**2; if(d < best){ best = d; hit = h.i; } }
+    if(hit >= 0) return hit;
+  }
   const cam = RT.cam;
-  let hit = -1, best = 24*24;
+  best = 24*24;
   for(const p of PORTS){
     const sx = (p.u - cam.u)*cam.s + RT.cw/2, sy = (p.v - cam.v)*cam.s + RT.ch/2;
     const d = (sx-cx)**2 + (sy-cy)**2;
     if(d < best){ best = d; hit = p.i; }
   }
+  return hit;
+}
+function handleMapClick(cx, cy){
+  if(RT.screen !== 'game' || !S) return;
+  if(RT.battle) return;
+  if(RT.modal){ toast('⚠ 열린 창을 먼저 닫고 항구를 눌러 주세요', 'bad'); return; }
+  const hit = portHitAt(cx, cy);
   if(hit >= 0){
-    if(RT.ship.docked && hit === RT.ship.port) openSheet(hit);
-    else depart(hit);
+    if(RT.ship.docked && hit === RT.ship.port){ openSheet(hit); }
+    else { AudioMgr.sfx('click'); depart(hit); }
   } else {
     if(RT.sheetOpen) closeSheet();
   }
@@ -2892,7 +3039,13 @@ function startGame(continueSave){
   RT.follow = true;
   setBgm('port');
   updateTopbar();
-  if(!sv) toast('⚓ 리스본에 입항했습니다. 지도의 항구를 눌러 출항하세요!', 'gold');
+  if(!sv){
+    toast('⚓ 리스본에 입항했습니다. 지도의 항구를 눌러 출항하세요!', 'gold');
+    // v1.5: 첫 추천 교역을 바로 알려 준다(실제 동적 가격 기준 순이익 100G 이상·수익률 10% 이상 후보)
+    try{ const r0 = recommendTrades(clamp(S.dockedPort||0, 0, PORTS.length-1))[0];
+      if(r0) setTimeout(()=>toast(`🎯 추천 교역: ${GOODS[r0.gi].icon} ${GOODS[r0.gi].name} ×${r0.qty} → ${PORTS[r0.dest].name} · 순이익 +${fmt(r0.net)}G (+${Math.round(r0.pct*100)}%)`, 'gold'), 900);
+    }catch(e){}
+  }
   save();
   // v1.4: 확인 전에 새로고침해 대기 중이던 승급이 세이브에 남아 있으면 이어서 보여 준다
   if(RT.promoQueue.length) setTimeout(()=>{ if(!RT.modal && !RT.battle) showPromo(); }, 500);
@@ -2937,7 +3090,7 @@ function bindUI(){
   cvs.addEventListener('pointerdown', onPointerDown);
   cvs.addEventListener('pointermove', onPointerMove);
   cvs.addEventListener('pointerup', onPointerUp);
-  cvs.addEventListener('pointercancel', onPointerUp);
+  cvs.addEventListener('pointercancel', onPointerCancel);
   cvs.addEventListener('wheel', onWheel, {passive:false});
   window.addEventListener('resize', ()=>{ onResize(); if(RT.battle) resizeBattleCanvas(); });
   window.addEventListener('pointerdown', ()=>AudioMgr.unlock(), {capture:true});
@@ -2986,6 +3139,7 @@ window.PR = {
   get S(){ return S; }, get RT(){ return RT; }, PORTS, GOODS, SHIPS, CAPTAINS, TITLES, DISCOVERIES, ZONES, SHIP_IMGS,
   anchors: ()=>RT.anchors, docked: ()=>RT.ship.docked ? RT.ship.port : -1, ship: ()=>RT.ship,
   price: curBuy, sellPrice: curSell, depart, openSheet, closeSheet, renderSheet, arrive,
+  recommendTrades, bestSaleDest, portHitAt, RECO: {qty:RECO_QTY, minNet:RECO_MIN_NET, minPct:RECO_MIN_PCT},
   buyPriceFn: buyPrice, sellPriceFn: sellPrice, priceRaw, tradeImpact, simBuyCost, simSellRev, impactHTML, shipTilt, shipPose,
   buy: buyFromMarket, sell: sellToMarket, maxAffordable, startGame, openConvoy, closeConvoy, openAdmiral, closeAdmiral,
   buyConfirm: { open: openBuyConfirm, confirm: confirmBuy, cancel: closeBuyConfirm },
