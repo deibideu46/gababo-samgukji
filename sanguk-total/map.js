@@ -47,6 +47,8 @@ window.ST_MAP = (function () {
     }
     function draw(now) {
       const t = (now - t0) / 1000;
+      // v1.3: 고밀도(dpr>1) 기기에서 캔버스가 좌상단 1/4만 그려지던 문제 수정 — CSS 크기 좌표로 전체를 그린다
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const g = ctx.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, '#0d0806'); g.addColorStop(0.42, '#2a160c'); g.addColorStop(0.62, '#5a2a12'); g.addColorStop(0.72, '#1a0e08'); g.addColorStop(1, '#070504');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -544,7 +546,7 @@ window.ST_MAP = (function () {
   }
   function labelDigest(st, domObs) {
     let k = view.cw + '|' + Math.round(view.ch) + '|' + view.zoom.toFixed(3) + '|' + view.ox.toFixed(1) + '|' + view.oy.toFixed(1) + '|' + (st.selectedCity || '') + '|' + (hoverId || '') + '|';
-    for (const c of D.CITIES) { const cs = st.cities[c.id]; k += cs ? (cs.owner + ',' + Math.round(cs.troops / 100) + ',') : 'x,'; }
+    for (const c of D.CITIES) { const cs = st.cities[c.id]; k += cs ? (cs.owner + ',' + Math.round(cs.troops) + ',') : 'x,'; }
     for (const o of domObs) k += Math.round(o.x) + ',' + Math.round(o.y) + ',' + Math.round(o.w) + ',' + Math.round(o.h) + ';';
     return k;
   }
@@ -592,7 +594,7 @@ window.ST_MAP = (function () {
       // 1) 기본 판(이름 + 병력 배지)
       ctx.font = FONT_NAME;
       const nw = ctx.measureText(it.c.name).width;
-      const tr = Math.round(it.cs.troops / 100) * 100;
+      const tr = Math.round(it.cs.troops);
       const trTxt = '⚔ ' + tr.toLocaleString();
       ctx.font = FONT_TROOP;
       const tw = ctx.measureText(trTxt).width;
@@ -876,7 +878,7 @@ window.ST_MAP = (function () {
     setStateGetter(fn) { getState = fn; },
     refresh() { try { resize(); } catch (e) {} },
     getLabelRects() {
-      return { view: lastLayout, rects: lastLabels.map((L) => ({ id: L.id, drawn: !!L.drawn, compact: !!L.compact, x: L.x, y: L.y, w: L.w, h: L.h, sx: L.sx, sy: L.sy, rs: L.rs })) };
+      return { view: lastLayout, rects: lastLabels.map((L) => ({ id: L.id, drawn: !!L.drawn, compact: !!L.compact, x: L.x, y: L.y, w: L.w, h: L.h, sx: L.sx, sy: L.sy, rs: L.rs, tr: L.tr, trTxt: L.trTxt })) };
     },
     hexA, roundRect, CITY, LW, LH, getView: () => view
   };

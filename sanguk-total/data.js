@@ -1,8 +1,9 @@
 /* ============================================================
-   《삼국 패권전 : 천하의 서막》 v1.1 — 데이터
+   《삼국 패권전 : 천하의 서막》 v1.3 — 데이터
    - 장수 104명 · 유화 초상화 아틀라스(../yeonggeol/assets) 재활용
-   - 거점 30곳(단일 연결 그래프) · 시나리오 2종 · 세력 12/8 · 사건 8종 · 장비 12종
+   - 거점 30곳(단일 연결 그래프) · 시나리오 2종 · 세력 12/8 · 사건 11종 · 장비 12종
    - v1.1: 거점 14→30 확장, 도시 간 장수 이동, 월간 행동력(AP)
+   - v1.3: 194년 시나리오 손책 군주 교정 · 건물 4종(내정/건설) · 장비 상점 · 외교 선물
    ============================================================ */
 (function () {
   'use strict';
@@ -284,6 +285,7 @@
     caocao:   { name:'조조군', short:'위', ruler:'caocao', color:'#2e6fd0', light:'#7ab8ff', dark:'#16335f', emblem:'魏' },
     liubei:   { name:'유비군', short:'촉', ruler:'liubei', color:'#2f9e6b', light:'#7fe0b0', dark:'#123c2a', emblem:'蜀' },
     sunquan:  { name:'손권군', short:'오', ruler:'sunquan', color:'#d0452f', light:'#ff8a66', dark:'#5a1710', emblem:'吳' },
+    sunce:    { name:'손책군', short:'오', ruler:'sunce', color:'#d0452f', light:'#ff8a66', dark:'#5a1710', emblem:'吳' },
     lvbu:     { name:'여포군', short:'여', ruler:'lvbu', color:'#a02a8a', light:'#ff7ad9', dark:'#3d0c34', emblem:'呂' },
     yuanshao: { name:'원소군', short:'원', ruler:'yuanshao', color:'#d4a017', light:'#ffe08a', dark:'#54400a', emblem:'袁' },
     liubiao:  { name:'유표군', short:'표', ruler:'liubiao', color:'#3f8f9c', light:'#9fe0e8', dark:'#10353a', emblem:'表' },
@@ -311,9 +313,10 @@
         lvbu:     { cities:['fuyang'], gold:700, food:2900, officers:['lvbu','chenggong','gaoshun','zhangliao','houjin','weixu'], garrison:{ fuyang:['lvbu','chenggong','gaoshun','zhangliao','houjin','weixu'] } },
         yuanshu:  { cities:['shouchun'], gold:800, food:3200, officers:['yuanshu','jiling','zhangxun'], garrison:{ shouchun:['yuanshu','jiling','zhangxun'] } },
         liubei:   { cities:['xuzhou'], gold:900, food:3600, officers:['liubei','guanyu','zhangfei','zhaoyun','mizhu','jianyong','sunqian'], garrison:{ xuzhou:['liubei','guanyu','zhangfei','zhaoyun','mizhu','jianyong','sunqian'] } },
-        sunquan:  { cities:['jianye','wu','kuaiji'], gold:1000, food:4000,
-          officers:['sunquan','sunce','zhouyu','taishici','huanggai','lingtong','zhoutai','chengpu','handang','panzhang','zhangzhao','zhugejin','zhanghong','lingcao'],
-          garrison:{ jianye:['sunquan','zhouyu','zhangzhao','zhoutai','chengpu'], wu:['sunce','taishici','huanggai','lingcao','panzhang'], kuaiji:['lingtong','handang','zhugejin','zhanghong'] } },
+        // v1.3: 194년 시점에 맞게 손책을 군주로 (손권은 아직 형 휘하의 장수). 실제 역사에서는 손책이 원술 휘하였으나 게임에서는 독립 세력으로 단순화.
+        sunce:    { cities:['jianye','wu','kuaiji'], gold:1000, food:4000,
+          officers:['sunce','sunquan','zhouyu','taishici','huanggai','lingtong','zhoutai','chengpu','handang','panzhang','zhangzhao','zhugejin','zhanghong','lingcao'],
+          garrison:{ jianye:['sunce','sunquan','zhouyu','zhangzhao','zhoutai','chengpu'], wu:['taishici','huanggai','lingcao','panzhang'], kuaiji:['lingtong','handang','zhugejin','zhanghong'] } },
         liubiao:  { cities:['xiangyang','wan','jiangling','jiangxia','changsha','wuling'], gold:1300, food:5600,
           officers:['liubiao','caimao','kuailiang','kuaiyue','wenpin','huangzu','ganning','huangzhong','weiyan'],
           garrison:{ xiangyang:['liubiao','kuailiang'], wan:['wenpin'], jiangling:['caimao','kuaiyue'], jiangxia:['huangzu','ganning'], changsha:['huangzhong'], wuling:['weiyan'] } },
@@ -331,14 +334,14 @@
         chengdu:{t:3400}, jiangzhou:{t:2200}, jianning:{t:1800}, hanzhong:{t:2400},
         xiliang:{t:2200}, tianshui:{t:2000}, changAn:{t:3000}, jiaozhi:{t:2000}, nanhai:{t:1600}
       },
-      wars: [['caocao','lvbu'],['yuanshu','liubei'],['yuanshao','gongsun'],['liubiao','yuanshu'],['caocao','liubiao'],['liuzhang','zhanglu'],['liuzhang','liubiao'],['mateng','zhanglu'],['sunquan','yuanshu']],
+      wars: [['caocao','lvbu'],['yuanshu','liubei'],['yuanshao','gongsun'],['liubiao','yuanshu'],['caocao','liubiao'],['liuzhang','zhanglu'],['liuzhang','liubiao'],['mateng','zhanglu'],['sunce','yuanshu']],
       free: [
         { id:'zhugeliang', city:'xiangyang' }, { id:'pangtong', city:'xiangyang' }, { id:'xushu', city:'xiangyang' }, { id:'masu', city:'xiangyang' },
         { id:'jiangwei', city:'tianshui' }, { id:'wangping', city:'hanzhong' }, { id:'fazheng', city:'chengdu' },
         { id:'gongsunzan', city:'ji' }, { id:'huaxiong', city:'changAn' },
         { id:'lvmeng', city:'jianye' }, { id:'luxun', city:'wu' }, { id:'xusheng', city:'kuaiji' }, { id:'dingfeng', city:'kuaiji' }, { id:'huatuo', city:'xuzhou' }
       ],
-      playable: ['caocao','liubei','sunquan','lvbu','yuanshao']
+      playable: ['caocao','liubei','sunce','lvbu','yuanshao']
     },
     s208: {
       id:'s208', name:'208년 · 적벽대전', short:'적벽대전', year:208, month:9,
@@ -494,6 +497,27 @@
     }
   ];
 
+  // ---- v1.3: 건물(내정·건설) 4종 ----
+  // cost: [Lv1, Lv2, Lv3] · 금화/군량 소비로 영구 효과. 거점별 S.cities[cid].b 에 단계 저장
+  const BUILDINGS = {
+    farm:     { key:'farm',     name:'농지', icon:'🌾', max:3, gold:200, food:0,   desc:'거점의 군량 수입 +10% (단계마다) · 최대 Lv.3' },
+    market:   { key:'market',   name:'시장', icon:'💰', max:3, gold:220, food:0,   desc:'거점의 금화 수입 +10% (단계마다) · 최대 Lv.3' },
+    wall:     { key:'wall',     name:'성벽', icon:'🧱', max:3, gold:240, food:80,  desc:'AI 침공 방어 +12%p · 피해 감소 (단계마다) · 최대 Lv.3' },
+    barracks: { key:'barracks', name:'병영', icon:'⚔',  max:3, gold:220, food:120, desc:'병력 상한 +400 · 징병 시 +150명 (단계마다) · 최대 Lv.3' }
+  };
+
+  // ---- v1.3: 장비 상점 (금화 싱크) ----
+  const SHOP = [
+    { id:'shuanggu', price:340 },
+    { id:'cixiong',  price:480 },
+    { id:'yitian',   price:720 },
+    { id:'dilu',     price:260 },
+    { id:'dawang',   price:420 },
+    { id:'jueding',  price:520 },
+    { id:'taiping',  price:500 },
+    { id:'dunjia',   price:460 }
+  ];
+
   // BGM 목록 (상황별)
   const BGM = {
     title: 'assets/bgm/title.mp3',
@@ -511,10 +535,10 @@
   ];
 
   window.ST_DATA = {
-    VERSION: '1.2',
+    VERSION: '1.3',
     ATLAS, SINGLE, portraitHTML, portraitURL,
     TYPES, TRI, CMD_COUNTER, OFFICERS: O, CITIES, CITY_NEIGHBORS, FACTIONS, SCENARIOS,
-    ITEMS, EVENTS, BGM, BOND_TIERS,
+    ITEMS, EVENTS, BGM, BOND_TIERS, BUILDINGS, SHOP,
     SEASONS: [
       { name:'봄', icon:'🌸', from:1, to:3, tint:'#a8c98a', particle:'petal' },
       { name:'여름', icon:'🌿', from:4, to:6, tint:'#7fae5a', particle:'firefly' },
