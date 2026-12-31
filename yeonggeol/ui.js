@@ -45,11 +45,32 @@
     UI._toastCtx = null;
   };
   UI.toastQueue = function () { return toastQueue.slice(); };
+  // v4.10 — 세로 타이틀에서 뜨는 토스트(방향 전환 직후 '⤢ 세로 화면' 등)가 버전 문구(.title-ver)를 가리지 않게 안전 여백으로 배치
+  //   기본: 하단 안전 영역(bottom 8px + safe-area) → 버전 문구와 겹치면 바로 위 → 자리조차 없으면 화면 맨 위
+  function placeToast(t) {
+    t.style.top = ''; t.style.bottom = '';
+    if (curScreen !== 'title') return;
+    if (document.documentElement.getAttribute('data-orient') !== 'portrait') return;
+    const ver = document.querySelector('#screen-title .title-ver'); if (!ver) return;
+    const H = root.innerHeight || document.documentElement.clientHeight || 0;
+    const h = t.offsetHeight || 36;
+    const vr = ver.getBoundingClientRect();
+    const cs = root.getComputedStyle ? root.getComputedStyle(t) : null;
+    const bottomPx = cs ? (parseFloat(cs.bottom) || 0) : 8;
+    const finalTop = H - bottomPx - h, finalBottom = H - bottomPx;
+    const overlaps = finalTop < vr.bottom - 0.5 && finalBottom > vr.top + 0.5;
+    if (!overlaps) return;                 // 하단 안전 영역(버전 문구 아래)에 그대로
+    const aboveTop = Math.round(vr.top - 8 - h);
+    t.style.bottom = 'auto';
+    t.style.top = (aboveTop >= 4 ? aboveTop : 4) + 'px';
+  }
+  UI.placeToast = placeToast;
   UI.toast = function (msg) {
     const t = $('#toast'); if (!t) return;
     t.innerHTML = C.josaFix(msg); t.classList.add('on');
     // v4.8 — 토스트가 어느 전투 상태(턴·페이즈·자동전투)에서 떴는지 기록 — 상태가 바뀌면 자동으로 숨긴다
     UI._toastCtx = (typeof YG.Battle !== 'undefined' && YG.Battle.toastCtx) ? YG.Battle.toastCtx() : null;
+    try { placeToast(t); } catch (e) { }
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2600);
   };
@@ -1586,7 +1607,7 @@
           '<b>' + o.name + '</b><small>Lv' + rt.lv + ' ' + st.cls.name + '</small><small class="dp-other">' + loc + '</small></button>';
       }
       return '<button class="dp-card' + (on ? ' on' : '') + (isCmd ? ' cmd' : '') + '" data-pick="' + rt.id + '">' +
-        '<span class="dp-check">' + (on ? (isCmd ? '★' : '✔') : '') + '</span>' +
+        '<span class="dp-check">' + (on ? '✔' : '') + '</span>' +   /* v4.10 — 대장 ★는 이름 옆 '★ 대장' 배지 1곳에만 */
         '<span class="dp-port">' + YGArt.portraitSVG(rt.id, o) + '</span>' +
         '<span class="dp-namerow"><b>' + o.name + '</b>' + (isCmd ? '<i class="dp-cmd">★ 대장</i>' : '') + '</span>' +
         '<small>Lv' + rt.lv + ' ' + st.cls.name + '</small><small class="dp-stats">지' + st.int + '·MP' + st.maxMp + '·병' + st.maxHp + '</small>' +
@@ -1605,7 +1626,7 @@
     const head = '<h2 class="m-title">' + (deploySel.kind === 'defense' ? '🛡 수비 출진' : '⚔ 출진 장수') + (srcName ? ' — ' + srcName : '') + ' <small class="dp-max">최대 ' + max + '명</small></h2>' + deployEnemyInfo(selForPower.length) + powerBox +
       '<div class="dp-scope">주둔 장수만 출전 (' + eligible.length + '명)' + (eligible.length ? ': ' + eligible.map(function (id) { return OFF[id].name; }).join(' · ') : '') + '</div>' +
       (eligible.length ? '' : '<div class="dp-warn">' + (deploySel.kind === 'defense' ? '주둔 장수가 없습니다 — 이 성을 빼앗깁니다.' : '주둔 장수가 없습니다. 「🔀 장수 이동」으로 배치하거나 다른 인접 성에서 출진하세요.') + '</div>') +
-      '<div class="dp-cmd-bar">' + (cmdOff ? '대장: <b>★ ' + cmdOff.name + '</b>' : '장수를 고르면 첫 번째가 대장') + ' · <small>누르면 체크 · 카드의 ☆ 대장 지정으로 대장 변경</small></div>';
+      '<div class="dp-cmd-bar">' + (cmdOff ? '대장: <b>' + cmdOff.name + '</b>' : '장수를 고르면 첫 번째가 대장') + ' · <small>누르면 체크 · 카드의 ☆ 대장 지정으로 대장 변경</small></div>';
     const foot = '<span class="dp-count">출진 ' + sel.length + ' / ' + max + '</span>' +
       '<button class="btn gold big" id="btn-sortie"' + (sel.length ? '' : ' disabled') + '>' + (deploySel.kind === 'defense' ? '수비 개시 🛡' : '전투 개시 ⚔') + '</button>' +
       (deploySel.kind === 'defense' ? '<button class="btn" data-def-back="1">취소</button>' : '<button class="btn" data-close="1">취소</button>');

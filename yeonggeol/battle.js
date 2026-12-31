@@ -425,6 +425,8 @@
       stratId: null, hover: null, hoverTarget: null, pathPreview: null, hoverRangeTiles: null, targetTiles: null,
       capturedOfficers: [], freedAllies: [], result: null, retreat: false,
       weather: V3.weatherOfTurn(1), fx: fx0, dangerOn: false, auto: false, dangerSet: {}, enemyActiveId: null, aiLog: [], _allyThreat: null, _threatSig: '',
+      // v4.10 — 자동 전투 템포: 턴 시작 일시정지(기본 ON) · 위기 일시정지 · 감속 옵션
+      autoHold: false, autoHoldWhy: null, autoHoldMsg: '', autoSlow: C.settings().autoSlow === true, autoPauseTurn: C.settings().autoPause !== false, _autoCrisisTurn: 0,
       floats: [], particles: [], rings: [], slashes: [], shake: null,
       anims: null, id: battleSeq, fieldSeq: (++battleSeq), ready: false, terrainCanvas: null, waterTiles: [],
       cam: { cx: W * TILE / 2, cy: H * TILE / 2, zoom: 1, fit: 1, minZoom: 1, maxZoom: 1 },
@@ -2609,7 +2611,14 @@
     } else if (B.phase === 'enemy') {
       html = '<span class="bt3-hint">적군 페이즈</span>';
     } else if (!sel) {
-      html = (isMobileLayout() ? '<span class="bt3-hint">' + C.esc(hintText()) + '</span>' : '') + '<button class="btn gold" data-act="endturn">턴 종료 ▶</button>';
+      if (B.auto && B.autoHold) {
+        // v4.10 — 자동 전투 일시정지(새 아군 턴 시작 · 위기): 하단에서 바로 이어 가거나 직접 지휘로 전환
+        html = '<span class="bt3-hint bt3-hold-hint">' + C.esc(autoHoldText()) + '</span>' +
+          '<button class="btn auto-continue" data-act="auto-continue" title="이 턴부터 자동 전투를 이어서 진행합니다">▶ 자동 계속</button>' +
+          '<button class="btn" data-act="auto-manual" title="자동 전투를 끄고 직접 지휘합니다 (맵에서 아군을 눌러도 바로 수동 복귀)">✋ 직접 지휘</button>';
+      } else {
+        html = (isMobileLayout() ? '<span class="bt3-hint">' + C.esc(hintText()) + '</span>' : '') + '<button class="btn gold" data-act="endturn">턴 종료 ▶</button>';
+      }
     } else if (B.mode === 'select') {
       const hasStrat = sel.skills && sel.skills.some(function (sid) { return sel.mp >= YG.STRATEGIES[sid].mp; });
       html = '<span class="bt3-hint">이동(파랑)·공격(빨강)·책략(보라)</span>' +
@@ -2647,7 +2656,8 @@
     }
     // v4.8 — 자동 전투 토글 버튼 (모든 아군 페이즈 모드에서 항상 노출 · 다시 누르면 즉시 수동 복귀)
     // v4.9 — 표기를 상단 고정 버튼과 통일: ⏩ 자동 ON / ⏸ 자동 OFF
-    const autoBtn = (!B.ended && B.phase === 'ally') ? '<button class="btn bt3-auto' + (B.auto ? ' on' : '') + '" data-act="auto" aria-pressed="' + (B.auto ? 'true' : 'false') + '" title="아군 남은 부대가 스마트 AI로 자동 이동·공격·책략 (다시 누르면 즉시 수동 복귀)">' + (B.auto ? '⏸ 자동 OFF' : '⏩ 자동 ON') + '</button>' : '';
+    // v4.10 — 일시정지 중에는 하단에 ✋ 직접 지휘가 있으니 중복 버튼은 숨긴다(상단 고정 ⏸ 자동 OFF는 그대로)
+    const autoBtn = (!B.ended && B.phase === 'ally' && !(B.auto && B.autoHold)) ? '<button class="btn bt3-auto' + (B.auto ? ' on' : '') + '" data-act="auto" aria-pressed="' + (B.auto ? 'true' : 'false') + '" title="아군 남은 부대가 스마트 AI로 자동 이동·공격·책략 (다시 누르면 즉시 수동 복귀)">' + (B.auto ? '⏸ 자동 OFF' : '⏩ 자동 ON') + '</button>' : '';
     box.innerHTML = html + autoBtn + ((html || autoBtn) ? '<button class="bt3-btn bt3-fold" data-act="fold-bottom" title="하단 바 접기 (B)">▼ 접기</button>' : '');
     renderCancelWrap();
     positionCancelWrap();
@@ -2811,6 +2821,7 @@
     zoomEl.style.bottom = bottom + 'px';
   }
   // v4.9 — 상단 고정 자동 전투 버튼(#bt-auto-fixed): 아군·적군 페이즈 모두, 상단 바를 접어도 항상 보인다
+  // v4.10 — 일시정지(턴 시작·위기) 중에도 버튼 문구는 '⏸ 자동 OFF' 그대로(누르면 수동 복귀), 테두리만 점멸해 멈춤 상태를 알린다
   function renderAutoFixed() {
     const btn = el('bt-auto-fixed'); if (!btn) return;
     const show = !!(B && !B.ended);
@@ -2819,8 +2830,12 @@
     const txt = on ? '⏸ 자동 OFF' : '⏩ 자동 ON';
     if (btn.textContent !== txt) btn.textContent = txt;
     btn.classList.toggle('on', on);
+    btn.classList.toggle('held', !!(on && B.autoHold));
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    btn.title = on ? '자동 전투를 끄고 즉시 수동 조작으로 복귀' : '아군 남은 부대가 스마트 AI로 자동 이동·공격·책략 (행동 사이 0.65초 간격)';
+    btn.title = on ? (B.autoHold ? '자동 전투 일시정지 중 — 누르면 수동 조작으로 복귀 (이어서 하려면 하단 ▶ 자동 계속)' : '자동 전투를 끄고 즉시 수동 조작으로 복귀') : '아군 남은 부대가 스마트 AI로 자동 이동·공격·책략 (행동 사이 0.65초 · 새 턴 시작 시 일시정지)';
+    // v4.10 — 세로 안내(hint) 유동 폭: 자동 버튼 왼쪽 가장자리까지 비워 두는 거리(--af-r)를 실제 버튼 위치로 계산
+    const st = el('bt-stage');
+    if (st) { const r = btn.getBoundingClientRect(); if (r.width) { const vw = root.innerWidth || document.documentElement.clientWidth || 0; if (vw) st.style.setProperty('--af-r', Math.round(vw - r.left + 4) + 'px'); } }
   }
   function renderBattle() {
     if (!B) return;
@@ -2841,6 +2856,8 @@
     if (q('bt-ally-count')) q('bt-ally-count').textContent = String(alive('ally').length);
     if (q('bt-enemy-count')) q('bt-enemy-count').textContent = String(alive('enemy').length);
     const db = q('bt-danger'); if (db) db.setAttribute('aria-pressed', B.dangerOn ? 'true' : 'false');
+    const apb = q('bt-autopause'); if (apb) apb.setAttribute('aria-pressed', B.autoPauseTurn !== false ? 'true' : 'false');
+    const asb = q('bt-autoslow'); if (asb) asb.setAttribute('aria-pressed', B.autoSlow ? 'true' : 'false');
     const fxSeg = q('bt-fx-seg');
     if (fxSeg) Array.prototype.forEach.call(fxSeg.children, function (b) { b.classList.toggle('active', Number(b.dataset.fx) === B.fx); });
     let cu = null;
@@ -3003,8 +3020,8 @@
   Battle.undoMove = undoMove;
   function handleClickTile(x, y) {
     if (!B || B.ended || B.phase !== 'ally') return;
-    // v4.9 — 자동 전투 중에는 화면을 누르면(애니메이션 중이라도) 즉시 해제하고 수동 복귀
-    if (B.auto) { B.auto = false; clearAutoTimer(); toast('⏸ 자동 전투 OFF — 수동 조작'); renderBattle(); }
+    // v4.10 — 자동 전투 중에는 화면을 누르면(애니메이션 중이라도 · 일시정지 중에도) 즉시 해제하고 수동 복귀
+    if (B.auto) autoOffByTouch();
     if (B.busy) return;
     if (!inBounds(x, y)) { return; }
     const u = unitAt(x, y);
@@ -3206,6 +3223,9 @@
         if (b.dataset.act === 'fold-bottom') { setBarCollapsed('bottom', true); return; }
         // v4.8 — 자동 전투 토글은 진행 중(busy)에도 항상 눌러 즉시 수동 복귀할 수 있다
         if (b.dataset.act === 'auto') { if (B && !B.ended) toggleAuto(); return; }
+        // v4.10 — 자동 일시정지에서 바로 이어 가기 / 직접 지휘 전환
+        if (b.dataset.act === 'auto-continue') { if (B && !B.ended) resumeAuto(); return; }
+        if (b.dataset.act === 'auto-manual') { if (B && !B.ended) toggleAuto(false); return; }
         if (!B || B.busy || B.ended) return;
         const sel = selUnit();
         if (b.dataset.act) {
@@ -3243,6 +3263,20 @@
     }
     const bind = function (id, fn) { const e = el(id); if (e && !e._bound) { e._bound = true; e.addEventListener('click', fn); } };
     bind('bt-danger', function () { if (!B) return; B.dangerOn = !B.dangerOn; refreshDanger(); renderBattle(); });
+    // v4.10 — 자동 전투 일시정지(턴 시작) · 감속 옵션 토글
+    bind('bt-autopause', function () {
+      if (!B) return; B.autoPauseTurn = !B.autoPauseTurn; C.settings().autoPause = B.autoPauseTurn;
+      try { localStorage.setItem('yg_settings_v3', JSON.stringify(C.settings())); } catch (e) { }
+      toast(B.autoPauseTurn ? '⏸ 자동 전투: 새 아군 턴 시작마다 일시정지' : '▶ 자동 전투: 턴 시작 일시정지 OFF — 끊김 없이 진행');
+      renderBattle();
+    });
+    bind('bt-autoslow', function () {
+      if (!B) return; B.autoSlow = !B.autoSlow; C.settings().autoSlow = B.autoSlow;
+      try { localStorage.setItem('yg_settings_v3', JSON.stringify(C.settings())); } catch (e) { }
+      toast(B.autoSlow ? '🐢 자동 감속 ON — 행동 간격 ×' + AUTO_SLOW_MUL + ' (' + autoGapMs() + 'ms)' : '🐇 자동 보통 속도 — 행동 간격 ' + autoGapMs() + 'ms');
+      renderBattle();
+      if (B.auto && !B.autoHold && B.phase === 'ally' && !B.ended) scheduleAuto(autoGapMs());
+    });
     const cw = el('bt-cancel-wrap');
     if (cw && !cw._bound) {
       cw._bound = true;
@@ -3374,7 +3408,7 @@
     resizeStage(); resetCamera(); refreshDanger(); renderBattle();
     loadTerrainFor(B).then(function () { if (B) { B.ready = true; renderBattle(); } });
     if (YG.BGM) YG.BGM.play('battle');
-    if (B.auto) scheduleAuto(AUTO_GAP_MS);   // v4.8 — 자동 전투 중 공성전 진입도 이어서 (v4.9 간격)
+    if (B.auto) scheduleAuto(autoGapMs());   // v4.8 — 자동 전투 중 공성전 진입도 이어서 (v4.10 간격)
   }
   Battle.beginSiegeStage = beginSiegeStage;
   Battle.captureHQ = function (side) {
@@ -3416,8 +3450,8 @@
     const list = alive('enemy').slice();
     for (let i = 0; i < list.length; i++) {
       if (!B || B.ended) return;
-      // v4.9 — 자동 전투 중에는 적 행동 사이에도 0.65초 간격(탭해 OFF할 창). UI는 막지 않고 그대로 진행
-      if (B.auto) { await wait(AUTO_GAP_MS); if (!B || B.ended) return; }
+      // v4.9 — 자동 전투 중에는 적 행동 사이에도 간격(기본 0.65초 · 감속 시 1.8배) — 탭해 OFF할 창. UI는 막지 않고 그대로 진행
+      if (B.auto) { await wait(autoGapMs()); if (!B || B.ended) return; }
       const eu = list[i]; if (!eu.alive) continue;
       B.enemyActiveId = eu.uid; panToUnit(eu);
       if (eu.confuse > 0) { eu.confuse--; blog(eu.name + '은(는) 혼란에 빠져 움직이지 못했다.'); renderBattle(); if (B.fx >= 1) await wait(240); continue; }
@@ -3442,7 +3476,8 @@
     refreshDanger();
     renderBattle();
     if (alive('ally').every(function (x) { return x.acted; })) { if (B.fx >= 1) await wait(320); if (B && B.phase === 'ally' && !B.busy && !B.ended) endAllyPhase(); return; }
-    if (B.auto) scheduleAuto(AUTO_GAP_MS);   // v4.9 — 자동 전투 중이면 새 아군 턴도 간격 뒤에 자동으로
+    // v4.10 — 자동 전투 중 새 아군 턴: 위기·턴 시작이면 일시정지, 아니면 1.5초 여유 뒤 재개
+    if (B.auto) autoOnAllyTurnStart();
   }
 
   function findStratSpot(u, reach, target, range) {
@@ -3717,13 +3752,61 @@
   let autoTimer = null;
   // v4.9 — 자동 행동 사이 최소 간격(0.5~0.8초): 그 사이 상단 고정 '⏸ 자동 OFF'를 누르면 즉시 수동 복귀
   let AUTO_GAP_MS = 650;
+  // v4.10 — 자동 전투 템포: 감속 배율 · 새 아군 턴 시작 전 여유 · 턴 시작/위기 일시정지
+  let AUTO_SLOW_MUL = 1.8;
+  let AUTO_TURN_GAP_MS = 1500;
+  function autoSlowOn() { return !!(B && B.autoSlow); }
+  function autoGapMs() { return Math.round(AUTO_GAP_MS * (autoSlowOn() ? AUTO_SLOW_MUL : 1)); }
+  function autoTurnGapMs() { return Math.round(AUTO_TURN_GAP_MS * (autoSlowOn() ? AUTO_SLOW_MUL : 1)); }
   function clearAutoTimer() { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } }
-  function autoCtxKey() { return B ? (B.id + '|' + B.turn + '|' + B.phase + '|' + (B.auto ? 'auto' : 'man') + '|' + (B.stage || '')) : ''; }
+  function autoCtxKey() { return B ? (B.id + '|' + B.turn + '|' + B.phase + '|' + (B.auto ? 'auto' : 'man') + '|' + (B.stage || '') + '|' + (B.autoHold ? 'hold' : 'go')) : ''; }
   Battle.toastCtx = autoCtxKey;
   function scheduleAuto(ms) {
     clearAutoTimer();
+    if (!B || !B.auto || B.ended || B.autoHold) return;
+    autoTimer = setTimeout(runAutoAlly, ms == null ? autoGapMs() : ms);
+  }
+  // v4.10 — 자동 일시정지 문구(하단 바·상단 안내 공용)
+  function autoHoldText() {
+    if (!B) return '';
+    if (B.autoHoldWhy === 'crisis') return '⏸ ⚠ ' + (B.autoHoldMsg || '위기') + ' — 자동 일시정지 · 직접 지휘하거나 ▶ 계속';
+    return '⏸ 자동 일시정지 — 제 ' + B.turn + '턴 시작 · 직접 지휘하거나 ▶ 계속';
+  }
+  // 위기 판정: 대장 병력 35% 이하 · 아군 병력 25% 이하 · 아군 1명이 적 2명 이상과 맞섬
+  function autoCrisisReason() {
+    if (!B || B.ended) return null;
+    const al = alive('ally'), en = alive('enemy');
+    if (!al.length) return null;
+    const cmd = commander('ally');
+    if (cmd && cmd.alive && cmd.maxHp > 0 && cmd.hp / cmd.maxHp <= 0.35) return '대장 ' + cmd.name + ' 병력 ' + Math.max(1, Math.round(cmd.hp / cmd.maxHp * 100)) + '%';
+    const low = al.filter(function (u) { return u.maxHp > 0 && u.hp / u.maxHp <= 0.25; }).sort(function (a, b) { return a.hp / a.maxHp - b.hp / b.maxHp; })[0];
+    if (low) return low.name + ' 병력 ' + Math.max(1, Math.round(low.hp / low.maxHp * 100)) + '%';
+    if (al.length <= 1 && en.length >= 2) return '아군 1명 · 적 ' + en.length + '명';
+    return null;
+  }
+  function holdAuto(why, msg) {
+    if (!B) return;
+    clearAutoTimer();
+    B.autoHold = true; B.autoHoldWhy = why; B.autoHoldMsg = msg || '';
+    if (why === 'crisis') B._autoCrisisTurn = B.turn;
+    blog('⏸ 자동 일시정지 — ' + (why === 'crisis' ? '⚠ ' + B.autoHoldMsg : '제 ' + B.turn + '턴 시작') + ' (▶ 자동 계속 또는 직접 지휘)');
+    renderBattle();
+  }
+  function resumeAuto() {
+    if (!B || B.ended || !B.auto) return false;
+    B.autoHold = false; B.autoHoldWhy = null; B.autoHoldMsg = '';
+    clearAutoTimer();
+    renderBattle();
+    scheduleAuto(autoGapMs());
+    return true;
+  }
+  // 새 아군 턴 시작: 위기면 멈추고, 턴 시작 일시정지 옵션(기본 ON)이면 턴 2부터 멈춘다
+  function autoOnAllyTurnStart() {
     if (!B || !B.auto || B.ended) return;
-    autoTimer = setTimeout(runAutoAlly, ms == null ? AUTO_GAP_MS : ms);
+    const crisis = autoCrisisReason();
+    if (crisis) { holdAuto('crisis', crisis); return; }
+    if (B.turn >= 2 && B.autoPauseTurn !== false) { holdAuto('turn', ''); return; }
+    scheduleAuto(autoTurnGapMs());
   }
   // 아군이 적을 칠 때의 점수 (격파각 → 약한 적 → 상성 우위 → 반격 위험 → 대장)
   function allyTargetScore(att, t, tx, ty) {
@@ -3784,12 +3867,21 @@
     if (!B || B.ended) return false;
     const on = (force == null) ? !B.auto : !!force;
     B.auto = on;
+    B.autoHold = false; B.autoHoldWhy = null; B.autoHoldMsg = '';
     clearAutoTimer();
     if (B.auto && B.mode !== 'idle' && B.mode !== 'busy') clearSel();
-    toast(B.auto ? '⏩ 자동 전투 ON — 남은 아군이 스스로 싸웁니다 (⏸ 자동 OFF로 즉시 해제)' : '⏸ 자동 전투 OFF — 수동 조작');
+    toast(B.auto ? '⏩ 자동 전투 ON — 남은 아군이 스스로 싸웁니다 (⏸ 자동 OFF로 즉시 해제 · 새 턴 시작 시 일시정지)' : '⏸ 자동 전투 OFF — 수동 조작');
     renderBattle();
-    if (B.auto) scheduleAuto(AUTO_GAP_MS);
+    if (B.auto) scheduleAuto(autoGapMs());
     return B.auto;
+  }
+  // v4.10 — 맵을 누르면(애니메이션 중이라도) 즉시 자동 해제 + 일시정지 해제
+  function autoOffByTouch() {
+    if (!B || !B.auto) return;
+    B.auto = false; B.autoHold = false; B.autoHoldWhy = null; B.autoHoldMsg = '';
+    clearAutoTimer();
+    toast('⏸ 자동 전투 OFF — 수동 조작');
+    renderBattle();
   }
   Battle.toggleAuto = toggleAuto;
   Battle.setAuto = function (on) { return toggleAuto(!!on); };
@@ -3887,7 +3979,7 @@
     if (!B || !B.auto || B.ended) return;
     if (YG.UI.currentScreen && YG.UI.currentScreen() !== 'battle') return;
     if (B.phase !== 'ally') return;
-    if (B.busy) { scheduleAuto(AUTO_GAP_MS); return; }
+    if (B.busy) { scheduleAuto(autoGapMs()); return; }
     const unacted = alive('ally').filter(function (x) { return !x.acted && !(x.confuse > 0); });
     // v4.9 — 대장은 마지막에 행동(다른 장수가 먼저 길을 열고 적을 묶은 뒤 안전하게 접근)
     const u = unacted.filter(function (x) { return !x.commander; })[0] || unacted[0];
@@ -3899,7 +3991,16 @@
     try { await allyAutoAct(u); } catch (e) { u.acted = true; }
     if (!B || B.ended) return;
     if (B.busy && B.phase === 'ally') B.busy = false;
-    if (B.auto && B.phase === 'ally' && !B.ended) scheduleAuto(AUTO_GAP_MS);
+    if (B.auto && B.phase === 'ally' && !B.ended && !B.autoHold) {
+      // v4.10 — 아직 행동할 아군이 남아 있을 때만 위기(대장·아군 병력 급감, 아군 1명 남음) 체크 후 그 턴 한 번 멈춘다
+      //   (마지막 아군이 행동한 뒤에는 턴 종료→적 페이즈→새 턴 시작(autoOnAllyTurnStart)에서 위기를 판정한다)
+      const unactedLeft = alive('ally').filter(function (x) { return !x.acted && !(x.confuse > 0); }).length;
+      if (unactedLeft && B._autoCrisisTurn !== B.turn) {
+        const cr = autoCrisisReason();
+        if (cr) { holdAuto('crisis', cr); return; }
+      }
+      scheduleAuto(autoGapMs());
+    }
   }
   Battle.runAutoAlly = runAutoAlly;
   async function enemyAct(eu) {
@@ -4105,7 +4206,7 @@
   }
   async function finishBattle(result, reason) {
     if (!B || B.ended) return;
-    clearAutoTimer(); B.auto = false;
+    clearAutoTimer(); B.auto = false; B.autoHold = false; B.autoHoldWhy = null; B.autoHoldMsg = '';
     // v4.9 — 전투 종료 시 자동 ON/OFF 등 전투 토스트를 즉시 초기화(지도·다음 전투로 남지 않게)
     if (YG.UI && YG.UI.hideToast) YG.UI.hideToast();
     B.ended = true; B.busy = true; clearSel(); renderBattle();
@@ -4414,6 +4515,10 @@
   Battle.debug = {
     setAutoGap: function (ms) { AUTO_GAP_MS = Math.max(0, Number(ms) || 0); return AUTO_GAP_MS; },
     autoGap: function () { return AUTO_GAP_MS; },
+    // v4.10 — 자동 템포 검증용 훅
+    autoGapNow: autoGapMs, autoTurnGapNow: autoTurnGapMs, autoSlowMul: function () { return AUTO_SLOW_MUL; },
+    autoTurnGapBase: function (ms) { if (ms != null) AUTO_TURN_GAP_MS = Math.max(0, Number(ms) || 0); return AUTO_TURN_GAP_MS; },
+    autoOnAllyTurnStart: autoOnAllyTurnStart, resumeAuto: resumeAuto, holdAuto: holdAuto, autoCrisisReason: autoCrisisReason, autoHoldText: autoHoldText,
     fitWholeField: fitWholeField,
     autoWin: function () {
       if (!B) return 'no battle';

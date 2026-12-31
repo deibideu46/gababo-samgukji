@@ -891,6 +891,10 @@
   //  · 무명 수비대 레벨 상한: 소도시 1 · 중소도시 2 · 중도시 3 · 대도시 4 (기본 2·4·6·8의 절반 이하)
   Core.earlyDefenseCap = function (attackerCount) { return Math.max(2, Math.min(5, attackerCount || 1)); };
   Core.earlyDefenseLvCap = { '소도시': 1, '중소도시': 2, '중도시': 3, '대도시': 4 };
+  // v4.10 — 플레이어의 첫 전투(총 전투 0회): 수비 인원 상한 = 출진 인원(최소 1명) · 무명 수비대 Lv1
+  //   (184년 유비 관우 1명 → 북해: v4.9 649 vs 1,007=64% 열세 → 문추 단독 649 vs 591=110% 약간 우세)
+  Core.isFirstBattle = function () { return !!(S && !(((S.stats && S.stats.battles) || 0) > 0)); };
+  Core.firstDefenseCap = function (attackerCount) { return Math.max(1, Math.min(5, attackerCount || 1)); };
   // v4.9 — 성 공략전 수비군 편성안(전투 시작·출진 화면·selfTest 공용)
   //   officers: 대장 우선 → 전력 높은 순, 초반이면 무명 수비대부터 덜어내고 인원 상한까지 약한 장수부터 제외
   Core.castleDefensePlan = function (castleId, attackerCount) {
@@ -903,14 +907,15 @@
       return (Core.officerPower(S.officers[b]) - Core.officerPower(S.officers[a])) || (YG.OFFICER_IDS.indexOf(a) - YG.OFFICER_IDS.indexOf(b));
     });
     const early = Core.isEarlyGame();
-    const lvCap = early ? (Core.earlyDefenseLvCap[cd.size] || 3) : 99;
+    const first = Core.isFirstBattle();
+    const lvCap = first ? 1 : (early ? (Core.earlyDefenseLvCap[cd.size] || 3) : 99);
     const gensAll = Core.castleGenericDefenders(castleId, garrAll.length).map(function (sp) {
       return { name: sp.name, line: sp.line, lv: Math.max(1, Math.min(sp.lv, lvCap)), typeKey: sp.typeKey, origLv: sp.lv };
     });
     let officers = garrAll.slice(), gens = gensAll.slice();
     const fullTotal = officers.length + gens.length;
     const atk = (attackerCount == null) ? 3 : Math.max(1, attackerCount);
-    const cap = early ? Core.earlyDefenseCap(atk) : 99;
+    const cap = early ? (first ? Core.firstDefenseCap(atk) : Core.earlyDefenseCap(atk)) : 99;
     let trimmed = 0;
     if (early) {
       while (officers.length + gens.length > cap && gens.length) { gens.pop(); trimmed++; }
@@ -919,7 +924,7 @@
     let power = 0;
     officers.forEach(function (id) { power += Core.officerPower(S.officers[id]); });
     gens.forEach(function (sp) { power += Core.unitPower(Core.genericUnitStats(sp)); });
-    return { castleId: castleId, early: early, lvCap: lvCap, cap: cap, fullTotal: fullTotal, trimmed: trimmed,
+    return { castleId: castleId, early: early, first: first, lvCap: lvCap, cap: cap, fullTotal: fullTotal, trimmed: trimmed,
       officers: officers, generics: gens, total: officers.length + gens.length, power: Math.round(power) };
   };
   // v4.9 — 권장 전력 판정 (비율 = 아군 전력 ÷ 적 전력)
@@ -2656,7 +2661,7 @@
       ok(detourMaps.length >= 3, 'v3.5 굽이진 우회로: 대각선 최단경로보다 더 돌아가는 전장 ' + detourMaps.length + '곳 (' + detourMaps.join(',') + ')');
       const midBad = diag.filter(function (k) { const a = V3.audit(k); return a.mid_obs < 4; });
       ok(midBad.length === 0, 'v3.5 대각선 20개 전장 모두 중앙(열 8~15·행 5~9)에 장애물 4칸 이상 (우회 강제)');
-      ok(V3.version === '4.9' && YG.VERSION === 'v4.9', 'v4.9 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
+      ok(V3.version === '4.10' && YG.VERSION === 'v4.10', 'v4.10 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
     }
     {
       const added = YG.V35_ADDED || [];
@@ -3996,6 +4001,7 @@
       // ② 초반 수비군 완화 — 인원 상한 max(2, 출진 인원)·무명 레벨 상한, 후반에는 원래 편성 유지
       Core.newGame('194', 'liubei');
       const S9 = Core.state();
+      S9.stats.battles = 1;   // v4.10 — v4.9 초반 완화는 '첫 전투 이후~초반' 구간 (총 전투 0회는 v4.10 첫 전투 완화가 따로)
       const p1 = Core.castleDefensePlan('xuchang', 1), p2 = Core.castleDefensePlan('xuchang', 2), p3 = Core.castleDefensePlan('xuchang', 3);
       ok(p1.early && p1.total <= 2 && p2.total <= 2 && p3.total <= 3 && p3.fullTotal > p3.total, 'v4.9 ② 초반 수비 인원 상한 — 출진 1명 ' + p1.total + '명 · 2명 ' + p2.total + '명 · 3명 ' + p3.total + '명 (원래 ' + p3.fullTotal + '명)');
       ok(p1.generics.every(function (g) { return g.lv <= p1.lvCap; }) && p1.lvCap === 4, 'v4.9 ② 초반 무명 수비대 Lv 상한 — 대도시 Lv' + p1.lvCap + ' 이하 (' + p1.generics.map(function (g) { return g.name + ' Lv' + g.lv; }).join(' · ') + ')');
@@ -4008,6 +4014,7 @@
       Core.newGame('194', 'liubei');
       const g9b = Core.playerGarrison('xuzhou').slice();
       const est3 = Core.estimateBattlePower({ kind: 'castle', castleId: 'xuchang', fromCity: 'xuzhou', allyIds: g9b });
+      Core.state().stats.battles = 1;   // v4.10 — 첫 전투 완화가 아닌 '초반 1명 출진'의 열세 판정을 검증
       const est1 = Core.estimateBattlePower({ kind: 'castle', castleId: 'xuchang', fromCity: 'xuzhou', allyIds: [g9b[1]] });
       ok(est3.allyPower > 0 && est3.enemyPower > 0 && est3.allyN === 3 && est3.enemyN === 3 && est3.pct === Math.round(est3.allyPower / est3.enemyPower * 100), 'v4.9 ③ 권장 전력 — 아군 ' + est3.allyPower + ' (3명) vs 적 ' + est3.enemyPower + ' (3명) = ' + est3.pct + '%');
       ok(est3.ratio > est1.ratio && est1.verdict === 'danger' && est1.pct < 85, 'v4.9 ③ 인원이 적으면 열세 판정 — 1명 출진 ' + est1.pct + '% 「' + est1.label + '」');
@@ -4054,6 +4061,91 @@
         for (let i = 0; i < allLb.length; i++) for (let j = i + 1; j < allLb.length; j++) { const p = allLb[i], q = allLb[j]; if (p.left < q.right - 0.5 && p.right > q.left + 0.5 && p.top < q.bottom - 0.5 && p.bottom > q.top + 0.5) ovl++; }
         ok(ovl === 0, 'v4.9 ⑤ 전체 보기 도시 라벨 겹침 ' + ovl + '건 (42성)');
       } catch (e) { ok(false, 'v4.9 ⑤ 월드맵 전체 검증 예외 — ' + String(e)); }
+    }
+    // ================= v4.10: 첫 전투 완화 · 자동 전투 일시정지/감속 · ★ 대장 표시 1곳 · 세로 타이틀 토스트 안전 여백 =================
+    {
+      const B10 = YG.Battle;
+      const prevScr10 = YG.UI.currentScreen();
+      // ① 첫 전투 완화 — 184년 유비 하비→북해 관우 1명
+      Core.newGame('184', 'liubei');
+      const S10 = Core.state();
+      const pf = Core.castleDefensePlan('beihai', 1);
+      const ef = Core.estimateBattlePower({ kind: 'castle', castleId: 'beihai', fromCity: 'xiabi', allyIds: ['guanyu'] });
+      ok(!!pf && pf.first && pf.total === 1 && pf.officers.length === 1 && pf.officers[0] === 'wenchou' && pf.generics.length === 0 && pf.lvCap === 1,
+        'v4.10 ① 첫 전투(북해) 완화 — 수비 ' + pf.total + '명(' + pf.officers.map(function (id) { return YG.OFF[id].name + ' Lv' + S10.officers[id].lv; }).join(' · ') + ') · 무명 수비대 0 · Lv상한 1');
+      ok(!!ef && ef.allyPower === 649 && ef.enemyPower === pf.power && ef.pct >= 85 && ef.pct <= 150,
+        'v4.10 ① 첫 전투 전력 — 관우 ' + ef.allyPower + ' vs 북해 ' + ef.enemyPower + ' = ' + ef.pct + '% 「' + ef.label + '」 (v4.9 649 vs 1,007 = 64% 열세)');
+      ok(ef.verdict === 'good' || ef.verdict === 'even' || ef.verdict === 'easy', 'v4.10 ① 첫 전투 판정 ' + ef.verdict + ' — 열세·매우 불리 아님(추가 확인 경고 없이 출전)');
+      S10.stats.battles = 1;
+      const pf2 = Core.castleDefensePlan('beihai', 1);
+      ok(!!pf2 && !pf2.first && pf2.early && pf2.total === 2, 'v4.10 ① 두 번째 전투부터 v4.9 초반 완화 유지 — 북해 ' + pf2.total + '명 (출진 1명 → 상한 max(2,1)=2)');
+      // ② 자동 전투 템포 — 턴 시작 일시정지(기본 ON) + 위기 일시정지 + 감속 배율
+      const st10 = Core.settings(); const prevP10 = st10.autoPause, prevS10 = st10.autoSlow;
+      delete st10.autoPause; delete st10.autoSlow;   // 저장된 설정과 무관하게 '기본값'을 검증
+      Core.newGame('194', 'liubei');
+      const gs10 = Core.playerGarrison('xuzhou').slice();
+      YG.Battle.start({ kind: 'castle', castleId: 'xuchang', fromCity: 'xuzhou', allyIds: gs10, commanderId: gs10[0] });
+      const b10 = B10.debug.state();
+      ok(!!b10 && b10.autoPauseTurn === true && b10.autoSlow === false && b10.autoHold === false, 'v4.10 ② 자동 전투 기본값 — 턴 시작 일시정지 ON · 감속 OFF · 일시정지 아님');
+      ok(B10.debug.autoGapNow() === 650 && B10.debug.autoTurnGapNow() === 1500, 'v4.10 ② 자동 템포 — 행동 사이 ' + B10.debug.autoGapNow() + 'ms · 새 턴 시작 여유 ' + B10.debug.autoTurnGapNow() + 'ms');
+      b10.autoSlow = true;
+      ok(B10.debug.autoGapNow() === 1170 && B10.debug.autoTurnGapNow() === 2700, 'v4.10 ② 🐢 감속(×' + B10.debug.autoSlowMul() + ') — 행동 ' + B10.debug.autoGapNow() + 'ms · 새 턴 ' + B10.debug.autoTurnGapNow() + 'ms');
+      b10.autoSlow = false;
+      B10.setAuto(true);
+      b10.turn = 2; b10.phase = 'ally'; b10.busy = false; b10.autoHold = false;
+      B10.debug.autoOnAllyTurnStart();
+      const holdBar10 = document.querySelector('#bt-actions [data-act="auto-continue"]');
+      const holdMan10 = document.querySelector('#bt-actions [data-act="auto-manual"]');
+      const afx10 = document.getElementById('bt-auto-fixed');
+      ok(b10.autoHold === true && b10.autoHoldWhy === 'turn' && !!holdBar10 && !!holdMan10 && afx10.textContent.indexOf('자동 OFF') >= 0 && afx10.classList.contains('held'),
+        'v4.10 ② 새 아군 턴(제 2턴) 시작 → 자동 일시정지 · 하단 ▶ 자동 계속 / ✋ 직접 지휘 · 상단 버튼은 ⏸ 자동 OFF 유지(점멸)');
+      holdBar10.click();
+      ok(b10.autoHold === false && b10.auto === true && !document.querySelector('#bt-actions [data-act="auto-continue"]'), 'v4.10 ② ▶ 자동 계속 → 일시정지 해제 · 다음 행동 예약');
+      const cmd10 = b10.units.filter(function (u) { return u.side === 'ally' && u.commander; })[0];
+      cmd10.hp = Math.max(1, Math.floor(cmd10.maxHp * 0.3));
+      b10._autoCrisisTurn = 0;
+      B10.debug.autoOnAllyTurnStart();
+      const holdTxt10 = B10.debug.autoHoldText();
+      ok(b10.autoHold === true && b10.autoHoldWhy === 'crisis' && holdTxt10.indexOf('대장') >= 0 && holdTxt10.indexOf('%') >= 0,
+        'v4.10 ② 위기 시 일시정지 — 「' + holdTxt10 + '」');
+      const manBtn10 = document.querySelector('#bt-actions [data-act="auto-manual"]');
+      if (manBtn10) manBtn10.click();
+      ok(b10.auto === false && b10.autoHold === false && document.getElementById('bt-auto-fixed').textContent.indexOf('자동 ON') >= 0, 'v4.10 ② ✋ 직접 지휘 → 자동 OFF · 일시정지 해제 · 상단 버튼 ⏩ 자동 ON');
+      if (prevP10 === undefined) delete st10.autoPause; else st10.autoPause = prevP10;
+      if (prevS10 === undefined) delete st10.autoSlow; else st10.autoSlow = prevS10;
+      B10.cleanup();
+      // ③ ★ 대장 표시 1곳 — 출진 카드 체크 ✔ · 이름 옆 '★ 대장' 배지 1개 · 헤더 대장 이름에 ★ 없음
+      try {
+        YG.UI.showScreen('map');
+        YG.UI.openDeploy({ kind: 'castle', castleId: 'xuchang', fromCity: 'xuzhou' });
+        for (let k10 = 0; k10 < 2; k10++) { const c10 = document.querySelectorAll('#modal-body .dp-card[data-pick]')[k10]; if (c10) c10.click(); }
+        const chk10 = Array.prototype.slice.call(document.querySelectorAll('#modal-body .dp-check')).map(function (e) { return e.textContent.trim(); });
+        const badge10 = Array.prototype.slice.call(document.querySelectorAll('#modal-body .dp-cmd')).map(function (e) { return e.textContent.trim(); });
+        const bar10 = document.querySelector('#modal-body .dp-cmd-bar');
+        const barTxt10 = bar10 ? bar10.textContent : '';
+        ok(chk10.filter(function (t) { return t === '★'; }).length === 0 && chk10.filter(function (t) { return t === '✔'; }).length === 2 && badge10.length === 1 && badge10[0] === '★ 대장' && barTxt10.indexOf('★') < 0 && barTxt10.indexOf('대장:') >= 0,
+          'v4.10 ③ ★ 대장 표시 1곳 — 이름 배지 ' + badge10.length + '개 「' + badge10.join(',') + '」 · 체크 ✔ ' + chk10.filter(function (t) { return t === '✔'; }).length + '개(★ 0) · 헤더 「' + barTxt10.split('·')[0].trim() + '」');
+        YG.UI.closeModal();
+      } catch (e) { ok(false, 'v4.10 ③ 출진 화면 검증 예외 — ' + String(e)); }
+      // ④ 세로 타이틀 토스트 — 버전 문구(.title-ver)와 겹치지 않고 화면 안에
+      try {
+        const prevO10 = document.documentElement.getAttribute('data-orient');
+        document.documentElement.setAttribute('data-orient', 'portrait');
+        YG.UI.showScreen('title');
+        const tt10 = document.getElementById('toast'), vv10 = document.querySelector('#screen-title .title-ver');
+        const prevTr10 = tt10.style.transition;
+        tt10.style.transition = 'none';   // 전환 중 transform(+20px)을 빼고 최종 위치로 측정
+        YG.UI.toast('⤢ 세로 화면');
+        const tr10 = tt10.getBoundingClientRect(), vr10 = vv10.getBoundingClientRect();
+        tt10.style.transition = prevTr10;
+        const inter10 = !(tr10.right <= vr10.left || tr10.left >= vr10.right || tr10.bottom <= vr10.top || tr10.top >= vr10.bottom);
+        const inView10 = tr10.top >= -0.5 && tr10.bottom <= (window.innerHeight + 0.5);
+        ok(!inter10 && inView10 && tt10.classList.contains('on'), 'v4.10 ④ 세로 타이틀 토스트가 버전 문구를 가리지 않음 — 토스트 ' + Math.round(tr10.top) + '~' + Math.round(tr10.bottom) + ' / 버전 문구 ' + Math.round(vr10.top) + '~' + Math.round(vr10.bottom) + ' (' + window.innerWidth + '×' + window.innerHeight + ')');
+        YG.UI.hideToast();
+        document.documentElement.setAttribute('data-orient', prevO10 || 'landscape');
+        YG.UI.showScreen(prevScr10 === 'title' ? 'title' : 'map');
+        if (prevScr10 !== 'title') { try { YG.UI.renderMap(); } catch (e) { } }
+      } catch (e) { ok(false, 'v4.10 ④ 타이틀 토스트 검증 예외 — ' + String(e)); }
     }
     if (backup) {
       (S && S.genericIds ? S.genericIds : []).forEach(function (gid) { if (backupGen.indexOf(gid) < 0) delete OFF[gid]; });

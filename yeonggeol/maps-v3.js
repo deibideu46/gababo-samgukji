@@ -369,7 +369,7 @@
   }
 
   YG.V3 = {
-    version: '4.9', cols: COLS, rows: ROWS, tile: 64, tsTerr: 128,
+    version: '4.10', cols: COLS, rows: ROWS, tile: 64, tsTerr: 128,
     terrain: TERRAIN, maps: MAPS, mapOrder: Object.keys(MAPS),
     deployFrac: DEPLOY_FRAC,
     deploySpots: function (mapId, side) { const m = MAPS[mapId]; if (!m) return []; return (side === 'def' ? m.def : m.atk) || []; },
