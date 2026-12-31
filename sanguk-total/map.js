@@ -364,6 +364,62 @@ window.ST_MAP = (function () {
   // ------------------------------------------------------------
   // MAP RUNTIME
   // ------------------------------------------------------------
+  // ------------------------------------------------------------
+  // v1.4: 가장자리 마커 안전 클램프 · 표지 마진 · 균일 터치 타깃
+  // ------------------------------------------------------------
+  const EDGE = 8;          // 표지(라벨)가 캔버스 가장자리에서 잘리지 않도록 두는 최소 여백(css px)
+  const HIT_R_CSS = 24;    // 도시 마커·표지 공통 히트 반지름(css px) — 지름 48px ≥ 모바일 44px
+  // 도시 마커의 화면 좌표 — 뷰포트 가장자리에서 아이콘(깃발·왕관 포함)이 잘리지 않게 안쪽으로 클램프
+  function markerScreen(c, cs) {
+    const rawX = view.ox + c.x * view.scale, rawY = view.oy + c.y * view.scale;
+    const rs = Math.max(7, (cs.capital ? 22 : 18) * view.scale);
+    const inside = rawX >= -rs && rawX <= view.cw + rs && rawY >= -rs && rawY <= view.ch + rs;
+    const M = rs + Math.max(8, 16 * view.scale);
+    const sx = inside ? clamp(rawX, M, Math.max(M, view.cw - M)) : rawX;
+    const sy = inside ? clamp(rawY, M, Math.max(M, view.ch - M)) : rawY;
+    return { sx, sy, rawX, rawY, rs, inside, clamped: inside && (sx !== rawX || sy !== rawY) };
+  }
+  function garrisonCount(st, cid) {
+    if (!st || !st.officers) return -1;
+    const own = st.cities[cid] ? st.cities[cid].owner : null;
+    let n = 0;
+    for (const id in st.officers) { const o = st.officers[id]; if (o && o.alive && o.faction === own && o.city === cid) n++; }
+    return n;
+  }
+  // 마커·표지 통합 히트 테스트 — ① 표지 핵심 사각형 → ② 도시 마커(반지름 24px, 지름 48px) → ③ 표지 확장 터치 밴드(높이 44px)
+  function hitCityCss(cssX, cssY) {
+    const st = getState(); if (!st) return null;
+    const labels = (labelCache && labelCache.out) || [];
+    let best = null, bd = 1e9;
+    for (const L of labels) {
+      if (!L.drawn) continue;
+      const cx = L.x + L.w / 2, cy = L.y + L.h / 2;
+      if (Math.abs(cssX - cx) <= L.w / 2 + 2 && Math.abs(cssY - cy) <= L.h / 2 + 2) {
+        const d = Math.abs(cssX - cx) + Math.abs(cssY - cy) * 0.4;
+        if (d < bd) { bd = d; best = L.id; }
+      }
+    }
+    if (best) return best;
+    for (const c of D.CITIES) {
+      const cs = st.cities[c.id]; if (!cs) continue;
+      const mk = markerScreen(c, cs); if (!mk.inside) continue;
+      const d = Math.hypot(cssX - mk.sx, cssY - mk.sy);
+      if (d <= HIT_R_CSS && d < bd) { bd = d; best = c.id; }
+    }
+    if (best) return best;
+    bd = 1e9;
+    for (const L of labels) {
+      if (!L.drawn) continue;
+      const cx = L.x + L.w / 2, cy = L.y + L.h / 2;
+      const dx = Math.abs(cssX - cx), dy = Math.abs(cssY - cy);
+      if (dx <= L.w / 2 + 2 && dy <= Math.max(L.h / 2, 22)) {
+        const d = dx + dy * 0.4;
+        if (d < bd) { bd = d; best = L.id; }
+      }
+    }
+    return best;
+  }
+
   function initMap(cv, callbacks) {
     canvas = cv; ctx = cv.getContext('2d');
     if (callbacks) { onSelect = callbacks.onSelect || onSelect; }
@@ -371,19 +427,7 @@ window.ST_MAP = (function () {
     resize();
     window.addEventListener('resize', resize);
     const local = (ev) => { const r = canvas.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; };
-    const toLogical = (ev) => { const p = local(ev); return { x: (p.x - view.ox) / view.scale, y: (p.y - view.oy) / view.scale }; };
-    const hitAt = (lx, ly) => {
-      let best = null, bd = 1e9;
-      const st = getState(); if (!st) return null;
-      D.CITIES.forEach((c) => {
-        if (!st.cities[c.id]) return;
-        const d = Math.hypot(lx - c.x, ly - c.y);
-        const rr = Math.max(24, 30 / view.scale);
-        if (d < rr && d < bd) { bd = d; best = c.id; }
-      });
-      return best;
-    };
-    const hit = (ev) => { const p = toLogical(ev); return hitAt(p.x, p.y); };
+    const hit = (ev) => { const p = local(ev); return hitCityCss(p.x, p.y); };
 
     const pointers = new Map();
     let drag = null, pinch = null;
@@ -493,14 +537,13 @@ window.ST_MAP = (function () {
   function cityAtClient(cx, cy) {
     if (!canvas) return null;
     const r = canvas.getBoundingClientRect();
-    const lx = (cx - r.left - view.ox) / view.scale, ly = (cy - r.top - view.oy) / view.scale;
-    let best = null, bd = 1e9;
-    D.CITIES.forEach((c) => { const d = Math.hypot(lx - c.x, ly - c.y); if (d < 42 && d < bd) { bd = d; best = c.id; } });
-    return best;
+    return hitCityCss(cx - r.left, cy - r.top);
   }
   function cityClientPos(id) {
-    const c = CITY[id]; const r = canvas.getBoundingClientRect();
-    return { x: r.left + view.ox + c.x * view.scale, y: r.top + view.oy + c.y * view.scale };
+    const c = CITY[id]; const st = getState(); const cs = st && st.cities ? st.cities[id] : null;
+    const r = canvas.getBoundingClientRect();
+    const mk = cs ? markerScreen(c, cs) : { sx: view.ox + c.x * view.scale, sy: view.oy + c.y * view.scale };
+    return { x: r.left + mk.sx, y: r.top + mk.sy };
   }
   function cityScreenPos(id) {
     const c = CITY[id]; if (!c) return null;
@@ -546,7 +589,7 @@ window.ST_MAP = (function () {
   }
   function labelDigest(st, domObs) {
     let k = view.cw + '|' + Math.round(view.ch) + '|' + view.zoom.toFixed(3) + '|' + view.ox.toFixed(1) + '|' + view.oy.toFixed(1) + '|' + (st.selectedCity || '') + '|' + (hoverId || '') + '|';
-    for (const c of D.CITIES) { const cs = st.cities[c.id]; k += cs ? (cs.owner + ',' + Math.round(cs.troops) + ',') : 'x,'; }
+    for (const c of D.CITIES) { const cs = st.cities[c.id]; k += cs ? (cs.owner + ',' + Math.round(cs.troops) + ',' + (cs.owner === st.faction ? (garrisonCount(st, c.id) === 0 ? 'E' : 'g') : '') + ',') : 'x,'; }
     for (const o of domObs) k += Math.round(o.x) + ',' + Math.round(o.y) + ',' + Math.round(o.w) + ',' + Math.round(o.h) + ';';
     return k;
   }
@@ -556,10 +599,11 @@ window.ST_MAP = (function () {
     const items = [];
     D.CITIES.forEach((c) => {
       const cs = st.cities[c.id]; if (!cs) return;
-      const sx = view.ox + c.x * sc, sy = view.oy + c.y * sc;
-      const rs = Math.max(7, (cs.capital ? 22 : 18) * sc);
+      const mk = markerScreen(c, cs);
+      if (!mk.inside) return;
+      const sx = mk.sx, sy = mk.sy, rs = mk.rs;
       if (sx < -rs - 16 || sx > cw + rs + 16 || sy < -rs - 16 || sy > ch + rs + 16) return;
-      items.push({ c, cs, sx, sy, rs });
+      items.push({ c, cs, sx, sy, rs, clamped: mk.clamped, empty: cs.owner === st.faction && garrisonCount(st, c.id) === 0 });
     });
     const pri = (it) => (it.c.id === st.selectedCity ? 0 : (it.c.id === hoverId ? 1 : (it.cs.owner === st.faction ? 2 : (it.cs.capital ? 3 : 4))));
     const order = items.slice().sort((a, b) => (pri(a) - pri(b)) || (a.sy - b.sy) || (a.sx - b.sx));
@@ -567,7 +611,7 @@ window.ST_MAP = (function () {
     const placed = [];
     const out = [];
     const fits = (r, it) => {
-      if (r.x < 2 || r.y < 2 || r.x + r.w > cw - 2 || r.y + r.h > ch - 2) return false;
+      if (r.x < EDGE || r.y < EDGE || r.x + r.w > cw - EDGE || r.y + r.h > ch - EDGE) return false;
       if (placed.some((p) => rectHit(p, r))) return false;
       if (obstacles.some((o) => rectHit(o, r))) return false;
       if (domObs.some((o) => rectHit(o, r))) return false;
@@ -613,11 +657,11 @@ window.ST_MAP = (function () {
           if (fits(r, it)) { rect = r; compact = true; break; }
         }
       }
-      // 3) 최후 폴백: 화면 전체에서 가장 가까운 빈 자리 (격자 탐색)
+      // 3) 최후 폴백: 화면 전체에서 가장 가까운 빈 자리 (격자 탐색) — 가장자리 여백 EDGE 유지
       if (!rect) {
         let best = null, bd = 1e9;
-        for (let yy = 2; yy <= ch - PILL_H - 2; yy += 3) {
-          for (let xx = 2; xx <= cw - pillW - 2; xx += 3) {
+        for (let yy = EDGE; yy <= ch - PILL_H - EDGE; yy += 3) {
+          for (let xx = EDGE; xx <= cw - pillW - EDGE; xx += 3) {
             const d = Math.hypot(xx + pillW / 2 - it.sx, yy + PILL_H / 2 - it.sy);
             if (d >= bd) continue;
             const r = { x: xx, y: yy, w: pillW, h: PILL_H };
@@ -626,9 +670,9 @@ window.ST_MAP = (function () {
         }
         if (best) { rect = best; compact = true; }
       }
-      if (!rect) { out.push({ id: it.c.id, drawn: false, compact: false, sx: it.sx, sy: it.sy, rs: it.rs, x: 0, y: 0, w: 0, h: 0, tr: tr, trTxt: trTxt, it }); continue; }
+      if (!rect) { out.push({ id: it.c.id, drawn: false, compact: false, sx: it.sx, sy: it.sy, rs: it.rs, x: 0, y: 0, w: 0, h: 0, tr: tr, trTxt: trTxt, empty: it.empty, clamped: it.clamped, it }); continue; }
       placed.push(rect);
-      out.push({ id: it.c.id, drawn: true, compact, x: rect.x, y: rect.y, w: rect.w, h: rect.h, sx: it.sx, sy: it.sy, rs: it.rs, tr: tr, trTxt: trTxt, it });
+      out.push({ id: it.c.id, drawn: true, compact, x: rect.x, y: rect.y, w: rect.w, h: rect.h, sx: it.sx, sy: it.sy, rs: it.rs, tr: tr, trTxt: trTxt, empty: it.empty, clamped: it.clamped, it });
     }
     lastLabels = out;
     lastLayout = { cw, ch, zoom: view.zoom, scale: view.scale, ox: view.ox, oy: view.oy };
@@ -654,8 +698,28 @@ window.ST_MAP = (function () {
     }
     for (const L of labels) {
       if (!L.drawn) continue;
+      // v1.4: 주둔 0명 경고 — 거점 맥동 붉은 테 (마커 쪽)
+      if (L.empty) {
+        const pu = 0.5 + 0.5 * Math.sin(t * 5);
+        ctx.save();
+        ctx.strokeStyle = `rgba(255,96,72,${0.5 + 0.4 * pu})`; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(L.sx, L.sy, L.rs + 5 + pu * 2.5, 0, 6.283); ctx.stroke();
+        ctx.restore();
+      }
+    }
+    for (const L of labels) {
+      if (!L.drawn) continue;
       const cs = L.it.cs, fac = D.FACTIONS[cs.owner];
       const isSel = st.selectedCity === L.id, isMine = cs.owner === st.faction;
+      if (L.empty) {
+        // v1.4: 주둔 0명 경고 배지 (! 배지)
+        ctx.save();
+        ctx.fillStyle = '#b3311f'; ctx.strokeStyle = 'rgba(255,190,170,0.95)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(L.x + L.w - 2, L.y + 2, 6.5, 0, 6.283); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff2e6'; ctx.font = '900 9px "Noto Sans KR",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('!', L.x + L.w - 2, L.y + 2.6);
+        ctx.restore();
+      }
       if (L.compact) {
         ctx.save();
         ctx.fillStyle = 'rgba(10,7,4,0.9)';
@@ -789,15 +853,17 @@ window.ST_MAP = (function () {
       ctx.restore();
     }
 
-    // cities (world space: icons only — labels drawn in screen space below)
+    // cities (v1.4: 마커 좌표를 화면 기준으로 안쪽 클램프 → 가장자리에서도 아이콘이 잘리지 않는다)
     const selected = st.selectedCity;
     D.CITIES.forEach((c) => {
       const cs = st.cities[c.id]; if (!cs) return;
       const fac = D.FACTIONS[cs.owner]; if (!fac) return;
+      const mk = markerScreen(c, cs); if (!mk.inside) return;
       const isSel = selected === c.id, isHov = hoverId === c.id;
       const r = cs.capital ? 22 : 18;
       ctx.save();
-      ctx.translate(c.x, c.y + (isHov ? -2 : 0));
+      ctx.setTransform(k, 0, 0, k, view.dpr * mk.sx, view.dpr * mk.sy);
+      ctx.translate(0, isHov ? -2 : 0);
       if (isSel) {
         const pr = r + 12 + Math.sin(t * 3.2) * 3;
         ctx.strokeStyle = 'rgba(255,225,150,0.9)'; ctx.lineWidth = 2.5;
@@ -878,8 +944,9 @@ window.ST_MAP = (function () {
     setStateGetter(fn) { getState = fn; },
     refresh() { try { resize(); } catch (e) {} },
     getLabelRects() {
-      return { view: lastLayout, rects: lastLabels.map((L) => ({ id: L.id, drawn: !!L.drawn, compact: !!L.compact, x: L.x, y: L.y, w: L.w, h: L.h, sx: L.sx, sy: L.sy, rs: L.rs, tr: L.tr, trTxt: L.trTxt })) };
+      return { view: lastLayout, hitRadius: HIT_R_CSS, edge: EDGE, rects: lastLabels.map((L) => ({ id: L.id, drawn: !!L.drawn, compact: !!L.compact, empty: !!L.empty, clamped: !!L.clamped, x: L.x, y: L.y, w: L.w, h: L.h, sx: L.sx, sy: L.sy, rs: L.rs, tr: L.tr, trTxt: L.trTxt })) };
     },
+    hitCityCss, cityAtClient, markerScreen: (id) => { const st = getState(); const cs = st && st.cities ? st.cities[id] : null; return cs ? markerScreen(CITY[id], cs) : null; },
     hexA, roundRect, CITY, LW, LH, getView: () => view
   };
 })();

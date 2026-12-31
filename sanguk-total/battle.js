@@ -31,6 +31,10 @@ window.ST_BATTLE = (function () {
   const RADIUS = { I: 42, S: 42, C: 50, A: 34 };
   const SOLDIERS = { I: 8, S: 8, C: 4, A: 6 };
   const RANGE = { I: 999, S: 999, C: 999, A: 200 };
+  // v1.4: 교전 이격 — 부대 진형 반폭을 고려해 접촉 거리를 넓히고(14 → 46) 부대 간 최소 이격을 강제
+  const ENGAGE_PAD = 46;
+  const SEP_SAME = 132;   // 같은 편 부대 간 최소 중심 거리 (기존 78)
+  const SEP_ENEMY = 112;  // 교전 중인 적 부대와도 유지하는 최소 중심 거리
   const DUEL_RANGE = 480;      // v1.3 일기토 가능 거리 (기존 340 → 480, 이유를 버튼 옆에 표시)
   const FM_NAME = { hakik: '학익진', bangwon: '방원진', bongsi: '봉시진', volley: '일제사격' };
 
@@ -540,7 +544,7 @@ window.ST_BATTLE = (function () {
       } else {
         const d = Math.hypot(tgt.x - sq.x, tgt.y - sq.y);
         const isArcher = sq.type === 'A';
-        const engage = RADIUS[sq.type] + RADIUS[tgt.type] + 12;
+        const engage = RADIUS[sq.type] + RADIUS[tgt.type] + ENGAGE_PAD;
         let stopAt;
         if (isArcher) stopAt = (sq.formation === 'volley' ? RANGE.A * 0.88 : RANGE.A * 0.78);
         else stopAt = engage - 4;
@@ -575,16 +579,27 @@ window.ST_BATTLE = (function () {
       // keep inside field
       sq.x = clamp(sq.x, 44, W - 44); sq.y = clamp(sq.y, 46, H - 46);
       sq.facing = angLerp(sq.facing, wantFace, dt * 6);
-      // separation from other same-side squads
-      for (const o of B.squads) {
-        if (o === sq || o.side !== sq.side || o.routed) continue;
-        const dx = sq.x - o.x, dy = sq.y - o.y; const d = Math.hypot(dx, dy);
-        if (d > 0 && d < 78) { const push = (78 - d) * 0.5 * dt * 6; sq.x += dx / d * push; sq.y += dy / d * push; }
+      // v1.4: separation — 같은 편은 넓게(SEP_SAME), 맞붙은 적과도 최소 이격(SEP_ENEMY)으로 진형 겹침 완화
+      for (let pass = 0; pass < 2; pass++) {
+        for (const o of B.squads) {
+          if (o === sq || o.routed) continue;
+          const same = o.side === sq.side;
+          const sep = same ? SEP_SAME : SEP_ENEMY;
+          let dx = sq.x - o.x, dy = sq.y - o.y; let d = Math.hypot(dx, dy);
+          if (d < 0.001) { dx = (sq.idx % 2 ? 1 : -1) * 0.7; dy = (o.idx % 2 ? -1 : 1) * 0.7; d = 1; }
+          if (d < sep) {
+            const gap = sep - d;
+            const push = Math.min(gap * 0.5, gap * (same ? 4.0 : 2.5) * dt);
+            sq.x += dx / d * push; sq.y += dy / d * push;
+            if (same) { o.x = clamp(o.x - dx / d * push * 0.35, 44, W - 44); o.y = clamp(o.y - dy / d * push * 0.35, 46, H - 46); }
+          }
+        }
       }
+      sq.x = clamp(sq.x, 44, W - 44); sq.y = clamp(sq.y, 46, H - 46);
       // combat
       if (tgt && sq.order.type !== 'move') {
         const d = Math.hypot(tgt.x - sq.x, tgt.y - sq.y);
-        const engage = RADIUS[sq.type] + RADIUS[tgt.type] + 14;
+        const engage = RADIUS[sq.type] + RADIUS[tgt.type] + ENGAGE_PAD;
         if (sq.type === 'A') {
           sq.volleyTimer -= dt;
           if (d <= RANGE.A * (sq.formation === 'volley' ? 1.25 : 1) && d > 56) {
@@ -1338,14 +1353,30 @@ window.ST_BATTLE = (function () {
     if (!bot) bot = ORIENT === 'portrait' ? 132 : 76;
     return { top, bot };
   }
+  // v1.4: 부대 라벨 — 모바일(390×844) 기준 콤팩트 1줄(병종 배지 + 장수명 + 병력 숫자).
+  //   높이 20/22px · 폭은 이름 길이에 비례(전장 폭의 ~15~19%) → 유닛을 가리지 않는다.
+  function labelMetrics(cw) {
+    const small = cw < 560;
+    return {
+      small,
+      nameFont: small ? '800 10.5px "Noto Serif KR","Noto Serif CJK KR",serif' : '800 12px "Noto Serif KR","Noto Serif CJK KR",serif',
+      troopFont: small ? '700 8.5px "Noto Sans KR","Noto Sans CJK KR",sans-serif' : '700 9.5px "Noto Sans KR","Noto Sans CJK KR",sans-serif',
+      badgeFont: small ? '800 8px "Noto Sans KR","Noto Sans CJK KR",sans-serif' : '800 9px "Noto Sans KR","Noto Sans CJK KR",sans-serif',
+      starFont: small ? '700 7px "Noto Sans KR",sans-serif' : '700 8px "Noto Sans KR",sans-serif',
+      starW: small ? 6 : 7,
+      h: small ? 20 : 22, badge: small ? 11 : 13, padL: small ? 3 : 4, gap: small ? 3 : 4, padR: small ? 4 : 5
+    };
+  }
+  function fmtMen(n) { return Math.round(n).toLocaleString('ko-KR'); }
   function layoutSquadLabels() {
     const v = B.view, cw = v.cw, ch = v.ch, ctx = B.ctx;
+    const M = labelMetrics(cw);
     const ins = uiInsets();
     const minY = ins.top + 4, maxYEdge = ch - ins.bot - 4;
     const items = B.squads.filter((s) => !s.routed).map((sq) => ({ sq, p: baseToScreen(sq.x, sq.y) }));
     const pri = (it) => (it.sq.id === B.selected ? 0 : (it.sq.isCommander ? 1 : 2));
     items.sort((a, b) => (pri(a) - pri(b)) || (a.p.y - b.p.y));
-    const unitCircles = items.map((it) => ({ id: it.sq.id, x: it.p.x, y: it.p.y, r: Math.max(20, 24 * US * v.scale) }));
+    const unitCircles = items.map((it) => ({ id: it.sq.id, x: it.p.x, y: it.p.y, r: Math.max(14, 11 * US * v.scale) }));
     const placed = [];
     const rectHit = (a, b) => a.x < b.x + b.w + 3 && a.x + a.w + 3 > b.x && a.y < b.y + b.h + 3 && a.y + a.h + 3 > b.y;
     const coversUnit = (r, selfId) => unitCircles.some((u) => u.id !== selfId && u.x > r.x - 3 && u.x < r.x + r.w + 3 && u.y > r.y - 3 && u.y < r.y + r.h + 3);
@@ -1359,16 +1390,18 @@ window.ST_BATTLE = (function () {
     const out = [];
     for (const it of items) {
       const sq = it.sq, p = it.p, selfId = sq.id;
-      const label = sq.name + (sq.isCommander ? ' ★' : '');
-      ctx.font = '800 15px "Noto Serif KR","Noto Serif CJK KR",serif';
-      const tw = ctx.measureText(label).width;
-      const fullW = Math.max(72, Math.ceil(tw + 50)), fullH = 32;
-      const compW = Math.ceil(tw * 0.86 + 36), compH = 24;
+      const label = sq.name;
+      const starW = sq.isCommander ? M.starW : 0;
+      const trTxt = fmtMen(sq.men);
+      ctx.font = M.nameFont; const tw = ctx.measureText(label).width;
+      ctx.font = M.troopFont; const trw = ctx.measureText(trTxt).width;
+      const fullW = Math.ceil(M.padL + M.badge + M.gap + tw + starW + 3 + trw + M.padR), fullH = M.h;
+      const compW = Math.ceil(M.padL + M.badge + M.gap + tw + starW + M.padR), compH = M.h;
       const cands = (w, h) => {
-        const g = 24, c = [];
+        const g = M.small ? 15 : 20, c = [];
         c.push([p.x - w / 2, p.y - g - h], [p.x - w / 2, p.y + g], [p.x + g, p.y - h / 2], [p.x - g - w, p.y - h / 2]);
         c.push([p.x + g * 0.5, p.y - g * 0.5 - h], [p.x - w - g * 0.5, p.y - g * 0.5 - h], [p.x + g * 0.5, p.y + g * 0.5], [p.x - w - g * 0.5, p.y + g * 0.5]);
-        for (let R = 58; R <= 158; R += 22) {
+        for (let R = (M.small ? 40 : 58); R <= (M.small ? 128 : 158); R += (M.small ? 18 : 22)) {
           for (let k = 0; k < 12; k++) {
             const a = (k / 12) * 6.283 + R * 0.03;
             c.push([p.x + Math.cos(a) * R - w / 2, p.y + Math.sin(a) * R * 0.8 - h / 2]);
@@ -1390,52 +1423,63 @@ window.ST_BATTLE = (function () {
       if (!chosen) {
         // 최후 폴백: 화면 전체에서 가장 가까운 빈 자리 (격자 탐색)
         let best = null, bd = 1e9;
-        for (let yy = minY; yy <= maxYEdge - compH; yy += 6) {
-          for (let xx = 3; xx <= cw - compW - 3; xx += 6) {
+        for (let yy = minY; yy <= maxYEdge - compH; yy += 5) {
+          for (let xx = 3; xx <= cw - compW - 3; xx += 5) {
             const d = Math.hypot(xx + compW / 2 - p.x, yy + compH / 2 - p.y);
             if (d >= bd) continue;
             if (placed.some((pl) => rectHit(pl, { x: xx, y: yy, w: compW, h: compH }))) continue;
             bd = d; best = { x: xx, y: yy, w: compW, h: compH, compact: true };
           }
         }
-        chosen = best || { x: clamp(Math.round(p.x - fullW / 2), 3, Math.max(3, cw - fullW - 3)), y: clamp(Math.round(p.y - 16 - fullH), minY, Math.max(minY, maxYEdge - fullH)), w: fullW, h: fullH, compact: false };
+        chosen = best || { x: clamp(Math.round(p.x - fullW / 2), 3, Math.max(3, cw - fullW - 3)), y: clamp(Math.round(p.y - 10 - fullH), minY, Math.max(minY, maxYEdge - fullH)), w: fullW, h: fullH, compact: false };
       }
       placed.push({ x: chosen.x, y: chosen.y, w: chosen.w, h: chosen.h });
-      out.push(Object.assign({ sq, p, label }, chosen));
+      out.push(Object.assign({ sq, p, label, trTxt }, chosen));
     }
+    B.lastLabels = out;
     return out;
   }
   function paintSquadLabel(c, sq, L) {
     const p = L.p, x = L.x, y = L.y, w = L.w, h = L.h;
+    const M = labelMetrics(B.view.cw);
     c.save();
     // 지시선: 라벨이 부대에서 멀어졌으면 가는 선으로 연결
     const nx = clamp(p.x, x, x + w), ny = clamp(p.y, y, y + h);
     const dd = Math.hypot(nx - p.x, ny - p.y);
-    if (dd > 30) {
+    if (dd > 24) {
       c.strokeStyle = sq.side === 'ally' ? 'rgba(150,240,190,0.55)' : 'rgba(255,150,120,0.55)';
-      c.lineWidth = 1.4; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(nx, ny); c.stroke();
+      c.lineWidth = 1.2; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(nx, ny); c.stroke();
     }
     const isSel = B.selected === sq.id;
-    if (L.compact) {
-      c.fillStyle = 'rgba(10,8,5,0.88)'; SK_MAP_RR(c, x, y, w, h, 6); c.fill();
-      c.strokeStyle = isSel ? '#ffe6a8' : (sq.side === 'ally' ? hexA(sq.light, 0.9) : hexA(sq.light, 0.8)); c.lineWidth = 1.4; SK_MAP_RR(c, x, y, w, h, 6); c.stroke();
-      c.fillStyle = sq.color; c.beginPath(); c.arc(x + 12, y + h / 2, 9, 0, 6.283); c.fill();
-      c.fillStyle = '#fff'; c.font = '700 10px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(TYPES[sq.type].short, x + 12, y + h / 2 + 0.5);
-      c.fillStyle = '#f6ead0'; c.font = '800 13px "Noto Serif KR","Noto Serif CJK KR",serif'; c.fillText(L.label, x + w / 2 + 8, y + h / 2 + 1);
-      c.restore(); return;
+    c.fillStyle = 'rgba(10,8,5,0.88)'; SK_MAP_RR(c, x, y, w, h, 6); c.fill();
+    c.strokeStyle = isSel ? '#ffe6a8' : (sq.side === 'ally' ? hexA(sq.light, 0.9) : hexA(sq.light, 0.8));
+    c.lineWidth = isSel ? 1.8 : 1.15; SK_MAP_RR(c, x, y, w, h, 6); c.stroke();
+    // 병종 배지 (왼쪽 작은 사각형)
+    const bx = x + M.padL, bs = M.badge, by = y + (h - bs) / 2;
+    c.fillStyle = sq.color; SK_MAP_RR(c, bx, by, bs, bs, 3); c.fill();
+    c.fillStyle = '#fff'; c.font = M.badgeFont; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(TYPES[sq.type].short, bx + bs / 2, by + bs / 2 + 0.5);
+    // 장수명 + (지휘관 별)
+    const nx0 = bx + bs + M.gap;
+    c.font = M.nameFont; c.textAlign = 'left'; c.textBaseline = 'middle';
+    c.fillStyle = isSel ? '#fff2cf' : '#f6ead0';
+    c.fillText(L.label, nx0, y + h / 2 + (L.compact ? 0.5 : -0.5));
+    if (sq.isCommander) {
+      const nw = c.measureText(L.label).width;
+      c.font = M.starFont; c.fillStyle = '#ffd97a';
+      c.fillText('★', nx0 + nw + 1, y + h / 2 - (L.compact ? 0.5 : 1.5));
     }
-    c.fillStyle = 'rgba(10,8,5,0.86)'; SK_MAP_RR(c, x, y, w, h, 7); c.fill();
-    c.strokeStyle = isSel ? '#ffe6a8' : (sq.side === 'ally' ? hexA(sq.light, 0.9) : hexA(sq.light, 0.8)); c.lineWidth = 1.7; SK_MAP_RR(c, x, y, w, h, 7); c.stroke();
-    // type icon circle (라벨 안쪽 왼편 — 화면 밖으로 잘리지 않는다)
-    c.fillStyle = sq.color; c.beginPath(); c.arc(x + 16, y + h / 2, 12, 0, 6.283); c.fill();
-    c.strokeStyle = 'rgba(255,240,210,0.75)'; c.lineWidth = 1.3; c.stroke();
-    c.fillStyle = '#fff'; c.font = '700 12px "Noto Sans KR",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(TYPES[sq.type].short, x + 16, y + h / 2 + 1);
-    // name
-    c.fillStyle = '#f6ead0'; c.font = '800 15px "Noto Serif KR","Noto Serif CJK KR",serif'; c.fillText(L.label, x + w / 2 + 11, y + 12);
-    // morale mini bar (아이콘 오른쪽부터)
-    c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(x + 31, y + 24, w - 40, 4);
-    c.fillStyle = sq.morale < 35 ? '#e0654c' : (sq.side === 'ally' ? '#8ee6bc' : '#f0b060');
-    c.fillRect(x + 31, y + 24, (w - 40) * clamp(sq.morale / 100, 0, 1), 4);
+    if (!L.compact) {
+      // 병력 숫자 (오른쪽)
+      c.font = M.troopFont; c.textAlign = 'right';
+      c.fillStyle = sq.side === 'ally' ? '#9fe6c4' : '#f3c9b8';
+      c.fillText(L.trTxt, x + w - M.padR, y + h / 2 - 0.5);
+      // 사기 미니 바 (하단 얇게)
+      const bw = w - M.padL - M.padR - 2;
+      c.fillStyle = 'rgba(255,255,255,0.14)'; c.fillRect(x + M.padL + 1, y + h - 2.8, bw, 1.5);
+      c.fillStyle = sq.morale < 35 ? '#e0654c' : (sq.side === 'ally' ? '#8ee6bc' : '#f0b060');
+      c.fillRect(x + M.padL + 1, y + h - 2.8, bw * clamp(sq.morale / 100, 0, 1), 1.5);
+    }
     c.restore();
   }
   function drawSquadLabel(c, sq, t) { /* v1.2: render()에서 분산 배치 후 paintSquadLabel 호출 */ }
@@ -1595,7 +1639,7 @@ window.ST_BATTLE = (function () {
   return {
     init, start, resize, squadClientPos,
     selectSquad, setFormation, orderAttack, orderMove, setSpeed, togglePause, toggleAuto, tryDuel,
-    duelReady, duelStatus, B, W, H, FM_NAME, US, get orient() { return ORIENT; }, get baseW() { return W; },
+    duelReady, duelStatus, B, W, H, FM_NAME, US, SEP_SAME, SEP_ENEMY, ENGAGE_PAD, get orient() { return ORIENT; }, get baseW() { return W; },
     getLayout() {
       const v = B.view;
       const worldW = ORIENT === 'portrait' ? H : W, worldH = ORIENT === 'portrait' ? W : H;
@@ -1604,6 +1648,12 @@ window.ST_BATTLE = (function () {
         worldCssW: worldW * v.scale, worldCssH: worldH * v.scale,
         hRatio: (worldH * v.scale) / v.ch, wRatio: (worldW * v.scale) / v.cw,
         unitScale: US, baseSoldierH: 26 * 1.16 * US, spriteCssH: 26 * 1.16 * US * v.scale
+      };
+    },
+    getLabelRects() {
+      return {
+        cw: B.view.cw, ch: B.view.ch,
+        labels: (B.lastLabels || []).map((L) => ({ id: L.sq.id, name: L.sq.name, type: L.sq.type, side: L.sq.side, label: L.label, trTxt: L.trTxt, x: L.x, y: L.y, w: L.w, h: L.h, compact: !!L.compact, px: L.p.x, py: L.p.y }))
       };
     },
     getState() {

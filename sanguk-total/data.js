@@ -498,24 +498,26 @@
   ];
 
   // ---- v1.3: 건물(내정·건설) 4종 ----
-  // cost: [Lv1, Lv2, Lv3] · 금화/군량 소비로 영구 효과. 거점별 S.cities[cid].b 에 단계 저장
+  // v1.4: 금화·군량 싱크 상향 — 단계별 비용 배수 BUILDING_COST_MUL [Lv1, Lv2, Lv3] · 효과 +15%/단계, 병영 +500/+150
+  //   거점별 S.cities[cid].b 에 단계 저장
+  const BUILDING_COST_MUL = [1, 1.8, 2.8];
   const BUILDINGS = {
-    farm:     { key:'farm',     name:'농지', icon:'🌾', max:3, gold:200, food:0,   desc:'거점의 군량 수입 +10% (단계마다) · 최대 Lv.3' },
-    market:   { key:'market',   name:'시장', icon:'💰', max:3, gold:220, food:0,   desc:'거점의 금화 수입 +10% (단계마다) · 최대 Lv.3' },
-    wall:     { key:'wall',     name:'성벽', icon:'🧱', max:3, gold:240, food:80,  desc:'AI 침공 방어 +12%p · 피해 감소 (단계마다) · 최대 Lv.3' },
-    barracks: { key:'barracks', name:'병영', icon:'⚔',  max:3, gold:220, food:120, desc:'병력 상한 +400 · 징병 시 +150명 (단계마다) · 최대 Lv.3' }
+    farm:     { key:'farm',     name:'농지', icon:'🌾', max:3, gold:260, food:0,   desc:'거점의 군량 수입 +15% (단계마다) · 최대 Lv.3' },
+    market:   { key:'market',   name:'시장', icon:'💰', max:3, gold:280, food:0,   desc:'거점의 금화 수입 +15% (단계마다) · 최대 Lv.3' },
+    wall:     { key:'wall',     name:'성벽', icon:'🧱', max:3, gold:320, food:100, desc:'AI 침공 방어 +15%p · 피해 감소 (단계마다) · 최대 Lv.3' },
+    barracks: { key:'barracks', name:'병영', icon:'⚔',  max:3, gold:300, food:140, desc:'병력 상한 +500 · 징병 시 +150명 (단계마다) · 최대 Lv.3' }
   };
 
-  // ---- v1.3: 장비 상점 (금화 싱크) ----
+  // ---- v1.3: 장비 상점 (금화 싱크) · v1.4: 가격 상향(1.5배) ----
   const SHOP = [
-    { id:'shuanggu', price:340 },
-    { id:'cixiong',  price:480 },
-    { id:'yitian',   price:720 },
-    { id:'dilu',     price:260 },
-    { id:'dawang',   price:420 },
-    { id:'jueding',  price:520 },
-    { id:'taiping',  price:500 },
-    { id:'dunjia',   price:460 }
+    { id:'shuanggu', price:520 },
+    { id:'cixiong',  price:720 },
+    { id:'yitian',   price:1080 },
+    { id:'dilu',     price:400 },
+    { id:'dawang',   price:620 },
+    { id:'jueding',  price:780 },
+    { id:'taiping',  price:760 },
+    { id:'dunjia',   price:700 }
   ];
 
   // BGM 목록 (상황별)
@@ -535,7 +537,7 @@
   ];
 
   window.ST_DATA = {
-    VERSION: '1.3',
+    VERSION: '1.4', BUILDING_COST_MUL,
     ATLAS, SINGLE, portraitHTML, portraitURL,
     TYPES, TRI, CMD_COUNTER, OFFICERS: O, CITIES, CITY_NEIGHBORS, FACTIONS, SCENARIOS,
     ITEMS, EVENTS, BGM, BOND_TIERS, BUILDINGS, SHOP,

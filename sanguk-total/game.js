@@ -54,6 +54,7 @@
   let pendingBattle = null;
   let sortieDraft = null;
   let moveDraft = null;
+  let pendingInvasionReports = []; // v1.4: 이번 달 전환의 AI 침공/패전 보고서 (finishTurn에서 모달로 표시)
 
   // ---------- 시드 랜덤 ----------
   function srnd() {
@@ -117,7 +118,7 @@
       <div class="ap-pop-h">⚡ 월간 행동력(AP) 부여 공식</div>
       <div class="ap-formula">${AP_FORMULA_TXT}</div>
       <div class="ap-now">${nextTxt}</div>
-      <div class="ap-tip">예: 거점 2곳 → AP 3 · 3곳 → AP 4 · 5곳 → AP 5 · 7곳 → AP 6 · 최대 8<br>AP는 매달 시작에 가득 회복되며, 개발·징병·등용·이동·교유·출진에 각각 ⚡1이 듭니다.</div>`;
+      <div class="ap-tip">예: 거점 2곳 → AP 3 · 3곳 → AP 4 · 5곳 → AP 5 · 7곳 → AP 6 · 최대 8<br>AP는 매달 시작에 가득 회복되며, 징병·등용·이동·교유·외교·출진에 ⚡1이 듭니다. <b>개발·건설은 ⚡0</b>(금화·군량을 씁니다).</div>`;
     const x = $('#ap-pop-x'); if (x) x.addEventListener('click', (e) => { e.stopPropagation(); closeApPop(); });
   }
   function positionApPop() {
@@ -158,8 +159,12 @@
     currentModalClosable = opt.closable !== false;
     $('#modal-title').textContent = opt.title || '';
     const tag = $('#modal-tag'); if (opt.tag) { tag.hidden = false; tag.textContent = opt.tag; } else tag.hidden = true;
-    $('#modal-body').innerHTML = opt.body || '';
-    $('#modal-foot').innerHTML = opt.foot || '';
+    // v1.4: 본문·푸터를 새 요소로 교체 — 같은 모달을 다시 그릴 때 onMount의 클릭 핸들러가 중복 등록되지 않게 한다
+    const oldBody = $('#modal-body'), oldFoot = $('#modal-foot');
+    const nb = oldBody.cloneNode(false), nf = oldFoot.cloneNode(false);
+    oldBody.parentNode.replaceChild(nb, oldBody); oldFoot.parentNode.replaceChild(nf, oldFoot);
+    nb.innerHTML = opt.body || '';
+    nf.innerHTML = opt.foot || '';
     $('#modal-x').style.display = currentModalClosable ? '' : 'none';
     layer.classList.add('show');
     busyModal = true;
@@ -453,6 +458,11 @@
     const et = $('#btn-endturn');
     et.classList.toggle('ap-empty', S.ap <= 0);
     et.classList.toggle('ready', S.turn <= 2 && S.ap > 0);
+    // v1.4: 주둔 0명 거점이 있으면 다음 달 버튼에 경고 배지
+    const emptyG = emptyGarrisonCities();
+    et.classList.toggle('garrison-warn', emptyG.length > 0);
+    et.innerHTML = emptyG.length ? `다음 달 ▶<span class="et-warn">⚠${emptyG.length}</span>` : '다음 달 ▶';
+    et.title = emptyG.length ? `${emptyG.map((cid) => D.CITIES.find((x) => x.id === cid).name).join(' · ')} 주둔 장수 0명 — 다음 달 전 경고 확인` : '';
   }
   function renderSidebar() {
     if (!S) return;
@@ -470,7 +480,12 @@
   function cityMaxT(cid) {
     const c = D.CITIES.find((x) => x.id === cid);
     const cs = S.cities[cid];
-    return c.maxT + 400 * (cityB(cs).barracks || 0);
+    return c.maxT + 500 * (cityB(cs).barracks || 0);
+  }
+  // v1.4: 건설·증축 단계별 금화·군량 비용 (단계 0→Lv.1, 1→Lv.2, 2→Lv.3 · 배수 1 · 1.8 · 2.8)
+  function bldCost(bd, lv) {
+    const mul = (D.BUILDING_COST_MUL || [1, 1.8, 2.8])[clamp(lv, 0, 2)] || 1;
+    return { gold: Math.round(bd.gold * mul), food: Math.round(bd.food * mul) };
   }
   function cityPanelHTML() {
     const cid = S.selectedCity;
@@ -504,18 +519,22 @@
       const apLockCls = apOut ? ' ap-locked' : '';
       const myCityCount = myCities().length;
       const hereOffs = officersAt(cid, S.faction).length;
+      // v1.4: 주둔 0 경고 배지
+      const emptyGarrison = hereOffs === 0;
+      if (emptyGarrison) h += `<div class="garrison-warn-box" id="garrison-warn-box">⚠ <b>주둔 장수 0명</b> — 이 거점을 지킬 장수가 없습니다. 다음 달로 넘어가면 적의 침공에 그대로 함락될 수 있습니다. <b>장수 이동</b>으로 배치하세요.</div>`;
+      const bCost0 = bldCost(D.BUILDINGS.farm, cb.farm || 0);
       h += `<div class="act-grid">`;
-      h += actBtn('agri', '🌾', '농업 개발', '금화 100 · 농업 +5~8 · ⚡1', S.gold < 100 || cs.a >= 100, apOut);
-      h += actBtn('comm', '💰', '상업 개발', '금화 100 · 상업 +5~8 · ⚡1', S.gold < 100 || cs.c >= 100, apOut);
-      h += actBtn('order', '❤', '치안 강화', '금화 80 · 치안 +6~9 · ⚡1', S.gold < 80 || cs.o >= 100, apOut);
-      h += actBtn('draft', '⚔', '징병', `금 120·식 150 · 병력 +${700 + 150 * (cb.barracks || 0)} · ⚡1`, S.gold < 120 || S.food < 150 || cs.troops >= maxT - 20, apOut);
-      h += actBtn('build', '🏗', '건설·증축', '금화 200~ · 농지·시장·성벽·병영 · ⚡1', S.gold < 200, apOut);
+      h += actBtn('agri', '🌾', '농업 개발', `금화 120 · 농업 +6~9 · ⚡0`, S.gold < 120 || cs.a >= 100, false);
+      h += actBtn('comm', '💰', '상업 개발', `금화 120 · 상업 +6~9 · ⚡0`, S.gold < 120 || cs.c >= 100, false);
+      h += actBtn('order', '❤', '치안 강화', `금화 100 · 치안 +7~10 · ⚡0`, S.gold < 100 || cs.o >= 100, false);
+      h += actBtn('draft', '⚔', '징병', `금 150·식 200 · 병력 +${800 + 150 * (cb.barracks || 0)} · ⚡1`, S.gold < 150 || S.food < 200 || cs.troops >= maxT - 20, apOut);
+      h += actBtn('build', '🏗', '건설·증축', `금화 ${fmt(bCost0.gold)}~ · 농지·시장·성벽·병영 · ⚡0`, S.gold < bCost0.gold, false);
       h += actBtn('recruit', '📜', `재야 등용 (${freeHere.length})`, freeHere.length ? '금화 80 · 인재를 부른다 · ⚡1' : '이 거점에 재야 없음', freeHere.length === 0 || S.gold < 80, apOut);
       h += actBtn('move', '⇄', '장수 이동', myCityCount < 2 ? '보유 거점 2곳 이상 필요' : (hereOffs ? `주둔 ${hereOffs}명 중 선택 이동 · ⚡1` : '이 거점에 주둔 장수 없음'), myCityCount < 2 || hereOffs === 0, apOut);
       h += `<button class="act wide ${enemyAdj.length ? 'war' : ''}${apLockCls}" data-act="sortie" ${apOut ? 'data-ap-lock="1"' : ''} ${enemyAdj.length === 0 || cs.troops < 350 ? 'disabled' : ''}>
         <div><div class="a-name">⚔ 출진</div><div class="a-cost">${enemyAdj.length ? '인접 적: ' + enemyAdj.map((n) => n.c.name).join(' · ') + ' · ⚡1' : (cs.troops < 350 ? '병력 부족' : '인접한 적 거점 없음')}</div></div><span class="a-ico">🚩</span></button>`;
       h += `</div>`;
-      h += `<div class="city-foot">월 수입 예상 — 금화 +${fmt(calcIncome().gold)}, 군량 ${calcIncome().food >= 0 ? '+' : ''}${fmt(calcIncome().food)} · 월 행동력 <b>⚡${S.maxAp}</b>점 — 공식 <b>${AP_FORMULA_TXT}</b> (현재 거점 ${myCityCount}곳) · 개발·징병·등용·이동·교유·출진 각 ⚡1.</div>`;
+      h += `<div class="city-foot">월 수입 예상 — 금화 +${fmt(calcIncome().gold)}, 군량 ${calcIncome().food >= 0 ? '+' : ''}${fmt(calcIncome().food)} · 월 행동력 <b>⚡${S.maxAp}</b>점 — 공식 <b>${AP_FORMULA_TXT}</b> (현재 거점 ${myCityCount}곳) · 개발·건설 <b>⚡0</b> · 징병·등용·이동·교유·외교·출진 <b>⚡1</b>.</div>`;
     } else {
       h += `<div class="guide-box">이곳은 <b>${fac.name}</b>의 거점. 아군 거점을 선택하면 내정과 출진을 펼칠 수 있습니다.<br>인접 거점: ${neighbors.map((n) => `${n.c.name}(${D.FACTIONS[n.cs.owner] ? D.FACTIONS[n.cs.owner].short : '?'})`).join(' · ')}</div>`;
     }
@@ -605,13 +624,13 @@
           <div class="dip-meta">군주 ${r.name} · 거점 ${cities}곳 · 병력 ${fmt(tr)}${fv ? ` · <span style="color:#f2b8c6">호감 +${fv}</span>` : ''}${grudge ? ` · <span style="color:#ff9c86">원한 ${grudge}</span>` : ''}</div>
         </div>
         <div class="dip-acts">
-          <button class="bond-btn${apOut && S.gold >= 150 ? ' ap-locked' : ''}" data-act="dip-gift" data-fid="${fid}" ${S.gold < 150 ? 'disabled' : (apOut ? 'data-ap-lock="1"' : '')}>🎁 선물 (금 150 · ⚡1)</button>
+          <button class="bond-btn${apOut && S.gold >= 200 ? ' ap-locked' : ''}" data-act="dip-gift" data-fid="${fid}" ${S.gold < 200 ? 'disabled' : (apOut ? 'data-ap-lock="1"' : '')}>🎁 선물 (금 200 · ⚡1)</button>
           ${rel === 'neutral' ? `<button class="bond-btn${apOut && S.gold >= 200 ? ' ap-locked' : ''}" data-act="dip-ally" data-fid="${fid}" ${S.gold < 200 ? 'disabled' : (apOut ? 'data-ap-lock="1"' : '')}>🤝 동맹 (금 200 · ⚡1)</button><button class="bond-btn" data-act="dip-war" data-fid="${fid}" style="color:#ffab95;border-color:#a34a3a">⚔ 선전포고 (⚡0)</button>` : ''}
           ${rel === 'ally' ? `<button class="bond-btn" data-act="dip-war" data-fid="${fid}" style="color:#ffab95;border-color:#a34a3a">동맹 파기 (⚡0)</button>` : ''}
           ${rel === 'war' ? `<button class="bond-btn${apOut && S.gold >= 300 ? ' ap-locked' : ''}" data-act="dip-peace" data-fid="${fid}" ${S.gold < 300 ? 'disabled' : (apOut ? 'data-ap-lock="1"' : '')}>🕊 휴전 제안 (금 300 · ⚡1)</button>` : ''}
         </div></div>`;
     });
-    h += `<div class="guide-box">출진하면 대상 세력과 자동으로 <b>교전</b> 상태가 됩니다. <b>동맹</b>을 맺은 세력의 거점은 공격할 수 없고, 교전 중인 세력은 다음 달에 아군 거점을 노릴 수 있습니다.<br>🎁 <b>선물</b> (금 150 · ⚡1): 호감 +15 (최대 60) → 동맹 성공률 +0.35%p·휴전 성공률 +0.4%p (호감은 매달 -4씩 식음). 석방한 군주의 세력에는 <b>원한</b>이 쌓여 외교가 어려워집니다.<br>외교 행동력: 선물·동맹·휴전 제안 <b>⚡1</b> · 선전포고·동맹 파기 <b>⚡0</b></div>`;
+    h += `<div class="guide-box">출진하면 대상 세력과 자동으로 <b>교전</b> 상태가 됩니다. <b>동맹</b>을 맺은 세력의 거점은 공격할 수 없고, 교전 중인 세력은 다음 달에 아군 거점을 노릴 수 있습니다.<br>🎁 <b>선물</b> (금 200 · ⚡1): 호감 +18 (최대 60) → 동맹 성공률 +0.35%p·휴전 성공률 +0.4%p (호감은 매달 -4씩 식음). 석방한 군주의 세력에는 <b>원한</b>이 쌓여 외교가 어려워집니다.<br>외교 행동력: 선물·동맹·휴전 제안 <b>⚡1</b> · 선전포고·동맹 파기 <b>⚡0</b></div>`;
     return h;
   }
 
@@ -654,13 +673,13 @@
   function doDevelop(kind, cid) {
     const cs = S.cities[cid], c = D.CITIES.find((x) => x.id === cid);
     if (cs.owner !== S.faction) return;
-    const cost = kind === 'order' ? 80 : 100;
+    // v1.4: 개발·치안은 행동력 ⚡0 — 금화를 대량 소모하는 내정 싱크 (AP 병목 해소)
+    const cost = kind === 'order' ? 100 : 120;
     if (S.gold < cost) { toast('금화가 부족하다', 'bad'); sfx('fail'); return; }
     if ((kind === 'agri' && cs.a >= 100) || (kind === 'comm' && cs.c >= 100) || (kind === 'order' && cs.o >= 100)) { toast('이미 최고 수준이다', 'bad'); return; }
-    if (!spendAP(1)) return;
-    if (kind === 'agri') { const add = 5 + rint(0, 3); cs.a = Math.min(100, cs.a + add); floatAtCity(cid, `농업 +${add}`); toast(`${c.name} 농업 +${add} — 곳간이 차오른다`, 'good'); sfx('coin'); }
-    else if (kind === 'comm') { const add = 5 + rint(0, 3); cs.c = Math.min(100, cs.c + add); floatAtCity(cid, `상업 +${add}`); toast(`${c.name} 상업 +${add} — 시장이 활기를 띤다`, 'good'); sfx('coin'); }
-    else { const add = 6 + rint(0, 3); cs.o = Math.min(100, cs.o + add); floatAtCity(cid, `치안 +${add}`); toast(`${c.name} 치안 +${add} — 백성들의 마음이 돌아온다`, 'good'); sfx('select'); }
+    if (kind === 'agri') { const add = 6 + rint(0, 3); cs.a = Math.min(100, cs.a + add); floatAtCity(cid, `농업 +${add}`); toast(`${c.name} 농업 +${add} — 곳간이 차오른다`, 'good'); sfx('coin'); }
+    else if (kind === 'comm') { const add = 6 + rint(0, 3); cs.c = Math.min(100, cs.c + add); floatAtCity(cid, `상업 +${add}`); toast(`${c.name} 상업 +${add} — 시장이 활기를 띤다`, 'good'); sfx('coin'); }
+    else { const add = 7 + rint(0, 3); cs.o = Math.min(100, cs.o + add); floatAtCity(cid, `치안 +${add}`); toast(`${c.name} 치안 +${add} — 백성들의 마음이 돌아온다`, 'good'); sfx('select'); }
     S.gold -= cost; S.fame += 1; addHeroExp(12);
     renderAll(); saveGame();
   }
@@ -668,11 +687,11 @@
     const cs = S.cities[cid], c = D.CITIES.find((x) => x.id === cid);
     if (cs.owner !== S.faction) return;
     const maxT = cityMaxT(cid);
-    if (S.gold < 120 || S.food < 150) { toast('금화·군량이 부족하다', 'bad'); sfx('fail'); return; }
+    if (S.gold < 150 || S.food < 200) { toast('금화·군량이 부족하다', 'bad'); sfx('fail'); return; }
     if (cs.troops >= maxT - 20) { toast('이미 병력이 가득 찼다', 'bad'); return; }
     if (!spendAP(1)) return;
-    const add = Math.min(700 + 150 * (cityB(cs).barracks || 0), maxT - cs.troops);
-    S.gold -= 120; S.food -= 150; cs.troops += add; cs.o = Math.max(0, cs.o - 3);
+    const add = Math.min(800 + 150 * (cityB(cs).barracks || 0), maxT - cs.troops);
+    S.gold -= 150; S.food -= 200; cs.troops += add; cs.o = Math.max(0, cs.o - 3);
     floatAtCity(cid, `병력 +${add}`); toast(`${c.name} 징병 — 병력 +${add}`, 'good'); sfx('drum', 0.8);
     renderAll(); saveGame();
   }
@@ -791,20 +810,20 @@
     const c = D.CITIES.find((x) => x.id === cid);
     const render = () => {
       const cb = cityB(cs);
-      const apOut = S.ap < 1;
-      let body = `<div class="guide-box" style="margin-top:0"><b>${c.name}</b> 건설·증축 — 각 건물은 최대 Lv.3. 단계마다 <b>금화·군량</b>을 쓰고 <b>행동력 ⚡1</b>이 든다.</div>`;
+      let body = `<div class="guide-box" style="margin-top:0"><b>${c.name}</b> 건설·증축 — 각 건물은 최대 Lv.3. 단계가 오를수록 <b>금화·군량 소모가 커지고</b>(1 / 1.8 / 2.8배) 효과도 커진다. <b>행동력은 쓰지 않는다 (⚡0)</b>.</div>`;
       Object.values(D.BUILDINGS).forEach((bd) => {
         const lv = cb[bd.key] || 0;
         const maxed = lv >= bd.max;
-        const goldNeed = bd.gold, foodNeed = bd.food;
+        const cost = bldCost(bd, lv);
+        const goldNeed = cost.gold, foodNeed = cost.food;
         const afford = S.gold >= goldNeed && S.food >= foodNeed;
         body += `<div class="bld-card"><div class="bld-ico">${bd.icon}</div><div class="bld-main"><b>${bd.name} <span class="bld-lv">Lv.${lv}/${bd.max}</span></b><small>${bd.desc}</small>
-          <small class="bld-cost">${maxed ? '최고 단계' : `다음 단계 — 💰 ${fmt(goldNeed)}${foodNeed ? ` · 🌾 ${fmt(foodNeed)}` : ''} · ⚡1`}</small></div>
-          <button class="bond-btn${!maxed && !afford ? '' : ''}" data-build="${bd.key}" ${maxed || !afford || apOut ? 'disabled' : ''}>${maxed ? '완성' : (afford ? (apOut ? 'AP 부족' : '증축 ⚡1') : '자원 부족')}</button></div>`;
+          <small class="bld-cost">${maxed ? '최고 단계' : `다음 단계 — 💰 ${fmt(goldNeed)}${foodNeed ? ` · 🌾 ${fmt(foodNeed)}` : ''} · ⚡0`}</small></div>
+          <button class="bond-btn" data-build="${bd.key}" ${maxed || !afford ? 'disabled' : ''}>${maxed ? '완성' : (afford ? '증축' : '자원 부족')}</button></div>`;
       });
-      body += `<div class="guide-box">현재 보유 — 금화 ${fmt(S.gold)} · 군량 ${fmt(S.food)} · ⚡AP ${S.ap}/${S.maxAp}</div>`;
+      body += `<div class="guide-box">현재 보유 — 금화 ${fmt(S.gold)} · 군량 ${fmt(S.food)} · ⚡AP ${S.ap}/${S.maxAp} (증축에는 AP를 쓰지 않는다)</div>`;
       openModal({
-        title: `🏗 건설·증축 — ${c.name}`, tag: '내정', body, closable: true,
+        title: `🏗 건설·증축 — ${c.name}`, tag: '내정 · ⚡0', body, closable: true,
         foot: `<button class="btn btn-gold" id="btn-build-close">닫기</button>`,
         onMount: (b) => {
           b.addEventListener('click', (ev) => {
@@ -812,13 +831,13 @@
             const key = btn.dataset.build, bd = D.BUILDINGS[key];
             const lv = cityB(cs)[key] || 0;
             if (lv >= bd.max) return;
-            if (S.gold < bd.gold || S.food < bd.food) { toast('금화·군량이 부족하다', 'bad'); sfx('fail'); return; }
-            if (!spendAP(1)) return;
-            S.gold -= bd.gold; S.food -= bd.food;
+            const cost = bldCost(bd, lv);
+            if (S.gold < cost.gold || S.food < cost.food) { toast('금화·군량이 부족하다', 'bad'); sfx('fail'); return; }
+            S.gold -= cost.gold; S.food -= cost.food;
             if (!cs.b) cs.b = { farm: 0, market: 0, wall: 0, barracks: 0 };
             cs.b[key] = lv + 1;
             S.fame += 1; addHeroExp(10);
-            toast(`🏗 ${c.name} ${bd.name} Lv.${lv + 1} 완성!`, 'gold'); sfx('drum', 0.8);
+            toast(`🏗 ${c.name} ${bd.name} Lv.${lv + 1} 완성! (금화 -${fmt(cost.gold)}${cost.food ? ` · 군량 -${fmt(cost.food)}` : ''})`, 'gold'); sfx('drum', 0.8);
             renderAll(); saveGame(); render();
           });
           $('#btn-build-close').addEventListener('click', () => closeModal());
@@ -831,12 +850,12 @@
   function doDiplomacy(kind, fid) {
     const f = D.FACTIONS[fid];
     if (kind === 'gift') {
-      if (S.gold < 150) { toast('금화가 부족하다', 'bad'); return; }
+      if (S.gold < 200) { toast('금화가 부족하다', 'bad'); return; }
       if (!spendAP(1)) return;
-      S.gold -= 150;
+      S.gold -= 200;
       S.favor = S.favor || {};
       const prev = S.favor[fid] || 0;
-      S.favor[fid] = Math.min(60, prev + 15);
+      S.favor[fid] = Math.min(60, prev + 18);
       S.fame += 1;
       toast(`🎁 ${f.name}에 선물을 보냈다 — 호감 +${S.favor[fid] - prev} (${S.favor[fid]})`, 'good'); sfx('coin', 0.8);
     } else if (kind === 'war') {
@@ -1294,8 +1313,8 @@
       tgtCs.owner = S.faction; tgtCs.troops = Math.max(0, res.allyMenLeft); tgtCs.capital = false;
       tgtCs.o = clamp(tgtCs.o - 10, 0, 100);
       tgtCs.governor = pb.picked[0];
-      // 아군 부대 장수는 점령지로 이동
-      pb.picked.forEach((id) => { S.officers[id].city = pb.targetId; });
+      // v1.4: 출진 장수의 점령지 이동은 "점령 후 거처" 선택(기본: 최소 1명 본거지 자동 잔류)으로 결정한다.
+      //   → pendingPrisoners에 picked/srcId를 보관하고 아래 applyPostCaptureGarrison로 배치
       fixGovernor(pb.srcId); fixGovernor(pb.targetId);
       // 패배 세력 장수 처리
       const prevOfficers = officersAt(pb.targetId, prevOwner);
@@ -1323,11 +1342,16 @@
       S.stats.captured++;
       pendingBattle = null;
       // v1.3: 미처리 포로를 저장 상태에 보관 → 선택 전에 종료/새로고침해도 불러오기 때 선택창 복구
+      // v1.4: picked(출진 장수) · stayMode(잔류 방식) · stayIds(직접 선택)도 함께 보관
+      const srcCityObj = D.CITIES.find((c) => c.id === pb.srcId);
       S.pendingPrisoners = {
         targetId: pb.targetId, prevOwner, ids: prisoners.slice(), srcId: pb.srcId, done: {},
         allyMenLeft: res.allyMenLeft, allyCommitted: res.allyCommitted, enemyLost: res.enemyLost,
-        lootGold, lootFood, lootNote
+        lootGold, lootFood, lootNote,
+        picked: pb.picked.slice(), stayMode: 'auto', stayIds: [], srcName: srcCityObj ? srcCityObj.name : '',
+        tgtName: tgtCity.name
       };
+      applyPostCaptureGarrison(S.pendingPrisoners);
       renderAll(); saveGame();
       openVictoryModal(S.pendingPrisoners);
     } else {
@@ -1377,6 +1401,43 @@
     o.faction = 'free'; o.city = pp.targetId;
     return 'free';
   }
+  // v1.4: 점령 후 거처 — 본거지(srcId) 공백 방지
+  //   stayMode: 'auto'(기본) = 본거지에 다른 주둔 장수가 없으면 가장 약한 1명 자동 잔류 (군주 제외 우선)
+  //             'all' = 전원 점령지로 이동 · 'manual' = stayIds 직접 선택 (점령지에 최소 1명은 남긴다)
+  function pickedOf(pp) { return (pp && Array.isArray(pp.picked)) ? pp.picked : []; }
+  function srcOthersOf(pp) {
+    const picked = pickedOf(pp);
+    return officersAt(pp.srcId, S.faction).filter((id) => !picked.includes(id));
+  }
+  function effectiveStay(pp) {
+    const picked = pickedOf(pp);
+    const srcId = pp && pp.srcId;
+    if (!picked.length || !srcId) return [];
+    if (pp.stayMode === 'all') return [];
+    if (pp.stayMode === 'manual') {
+      const ids = (pp.stayIds || []).filter((id) => picked.includes(id));
+      return ids.length >= picked.length ? ids.slice(0, picked.length - 1) : ids;
+    }
+    if (srcOthersOf(pp).length >= 1) return [];
+    if (picked.length < 2) return [];
+    const pool = picked.filter((id) => id !== S.heroId);
+    const cands = pool.length ? pool : picked;
+    const weakest = cands.slice().sort((a, b) => ((D.OFFICERS[a].s[0] + D.OFFICERS[a].s[2]) - (D.OFFICERS[b].s[0] + D.OFFICERS[b].s[2])) || (D.OFFICERS[a].s[0] - D.OFFICERS[b].s[0]))[0];
+    return [weakest];
+  }
+  function applyPostCaptureGarrison(pp) {
+    const picked = pickedOf(pp);
+    if (!picked.length || !pp.srcId) return [];
+    const stay = effectiveStay(pp);
+    picked.forEach((id) => {
+      const o = S.officers[id]; if (!o) return;
+      const oldCity = o.city;
+      o.city = stay.includes(id) ? pp.srcId : pp.targetId;
+      if (oldCity !== o.city) delete o.governorFix;
+    });
+    fixGovernor(pp.srcId); fixGovernor(pp.targetId);
+    return stay;
+  }
   function openVictoryModal(pp) {
     const tgtCity = D.CITIES.find((c) => c.id === pp.targetId);
     const prevFac = D.FACTIONS[pp.prevOwner];
@@ -1398,9 +1459,38 @@
         <div>노획 군량<b>+${fmt(pp.lootFood)}</b></div>
       </div>
       <div class="result-note">🏯 <b>${tgtCity.name}</b>이(가) ${D.FACTIONS[S.faction].name}의 영토가 되었다! · 명성 +14 · ${heroData.name} 경험 +110 · 잔존 병력 ${fmt(pp.allyMenLeft)}명이 이 거점에 주둔한다${pp.lootNote ? '<br>' + pp.lootNote : ''}</div>
+      <div id="stay-sec"></div>
       <div class="sec-h" style="margin:8px 2px 6px"><span>포로 처우 (${list.length}명)</span><small>등용 · 석방 · 처형</small></div>
       <div id="prisoner-list"></div>
     </div>`;
+    // v1.4: 점령 후 거처 선택 UI (기본: 최소 1명 본거지 자동 잔류)
+    const picked = pickedOf(pp);
+    const srcName = pp.srcName || (pp.srcId ? (D.CITIES.find((c) => c.id === pp.srcId) || {}).name || '' : '');
+    const renderStay = () => {
+      const wrap = $('#stay-sec'); if (!wrap) return;
+      if (!picked.length || !pp.srcId) { wrap.innerHTML = ''; return; }
+      const stay = effectiveStay(pp);
+      const mode = pp.stayMode || 'auto';
+      const others = srcOthersOf(pp);
+      const movers = picked.filter((id) => !stay.includes(id));
+      let note;
+      if (stay.length) note = `🛡 본거지 <b>${srcName}</b>에 <b>${stay.map((id) => D.OFFICERS[id].name).join(' · ')}</b> 잔류 · <b>${tgtCity.name}</b>로 ${movers.length}명 이동`;
+      else if (others.length) note = `<b>${srcName}</b>에 다른 주둔 장수 ${others.length}명(${others.map((id) => D.OFFICERS[id].name).join(' · ')})이 있어 전원 <b>${tgtCity.name}</b>로 이동합니다`;
+      else note = `⚠ <b>${srcName}</b>에 주둔 장수가 0명이 됩니다 — 방어가 취약해집니다`;
+      const chips = picked.map((id) => {
+        const d = D.OFFICERS[id], t = D.TYPES[d.t];
+        const isStay = stay.includes(id);
+        return `<button class="stay-chip ${isStay ? 'stay' : 'move'}" data-stay-off="${id}">${ptHTML(d.p, '', d.name)}<span><b>${d.name}</b><small>${t.icon}${t.name} · ${isStay ? '🏯 ' + srcName + ' 잔류' : '⚔ ' + tgtCity.name + ' 이동'}</small></span></button>`;
+      }).join('');
+      wrap.innerHTML = `<div class="stay-head"><span>🏰 점령 후 거처 — 본거지 <b>${srcName}</b> · 점령지 <b>${tgtCity.name}</b></span><small>본거지 공백 방지</small></div>
+        <div class="stay-opts">
+          <button class="stay-opt ${mode === 'auto' ? 'sel' : ''}" data-stay-mode="auto">🛡 최소 1명 본거지 자동 잔류 <small>(권장)</small></button>
+          <button class="stay-opt ${mode === 'all' ? 'sel' : ''}" data-stay-mode="all">🚩 전원 점령지로 이동</button>
+          <button class="stay-opt ${mode === 'manual' ? 'sel' : ''}" data-stay-mode="manual">🎯 잔류 장수 직접 선택</button>
+        </div>
+        <div class="stay-chips">${chips}</div>
+        <div class="stay-note" id="stay-note">${note}</div>`;
+    };
     const renderPrisoners = () => {
       const wrap = $('#prisoner-list'); if (!wrap) return;
       if (!list.length) { wrap.innerHTML = `<div class="guide-box">포로가 없다.</div>`; return; }
@@ -1438,6 +1528,32 @@
       foot: `<button class="btn btn-gold" id="btn-victory-ok">전장을 거두고 돌아간다</button>`,
       onMount: (b) => {
         renderPrisoners();
+        renderStay();
+        // v1.4: 점령 후 거처 — 모드 선택 / 장수별 잔류·이동 토글
+        b.addEventListener('click', (ev) => {
+          const modeBtn = ev.target.closest('[data-stay-mode]');
+          if (modeBtn) {
+            const m = modeBtn.dataset.stayMode;
+            if (m === 'manual') {
+              const autoCopy = Object.assign({}, pp, { stayMode: 'auto' });
+              pp.stayMode = 'manual'; pp.stayIds = effectiveStay(autoCopy);
+            } else { pp.stayMode = m; pp.stayIds = []; }
+            applyPostCaptureGarrison(pp); renderStay(); renderAll(); saveGame(); sfx('click', 0.6);
+            return;
+          }
+          const chip = ev.target.closest('[data-stay-off]');
+          if (chip) {
+            const id = chip.dataset.stayOff;
+            let ids = effectiveStay(pp).slice();
+            if (ids.includes(id)) ids = ids.filter((x) => x !== id);
+            else {
+              if (ids.length >= picked.length - 1) { toast('점령지에는 최소 1명이 주둔해야 한다', 'bad'); sfx('fail'); return; }
+              ids.push(id);
+            }
+            pp.stayMode = 'manual'; pp.stayIds = ids;
+            applyPostCaptureGarrison(pp); renderStay(); renderAll(); saveGame(); sfx('click', 0.5);
+          }
+        });
         b.addEventListener('click', (ev) => {
           const btn = ev.target.closest('[data-pr-act]'); if (!btn) return;
           const id = btn.dataset.id, act = btn.dataset.prAct;
@@ -1470,6 +1586,7 @@
           renderPrisoners(); renderAll(); saveGame();
         });
         $('#btn-victory-ok').addEventListener('click', () => {
+          applyPostCaptureGarrison(pp);
           resolveRest();
           S.pendingPrisoners = null;
           closeModal();
@@ -1520,18 +1637,29 @@
   function calcIncome() {
     const m = myCities();
     let sumC = 0, sumA = 0, sumO = 0, tr = 0;
-    // v1.3: 시장·농지 건물이 해당 거점의 상업·농업 기여분을 늘린다
-    m.forEach((id) => { const cs = S.cities[id]; const cb = cityB(cs); sumC += cs.c * (1 + 0.10 * (cb.market || 0)); sumA += cs.a * (1 + 0.10 * (cb.farm || 0)); sumO += cs.o; tr += cs.troops; });
+    // v1.3: 시장·농지 건물이 해당 거점의 상업·농업 기여분을 늘린다 · v1.4: 단계당 +15%
+    m.forEach((id) => { const cs = S.cities[id]; const cb = cityB(cs); sumC += cs.c * (1 + 0.15 * (cb.market || 0)); sumA += cs.a * (1 + 0.15 * (cb.farm || 0)); sumO += cs.o; tr += cs.troops; });
     const avgO = m.length ? sumO / m.length : 0;
     return {
       gold: Math.round((110 + sumC * 1.35) * (0.75 + avgO / 200)),
       food: Math.round((70 + sumA * 2.2) - tr / 38)
     };
   }
-  function endTurn() {
+  // v1.4: 주둔 장수 0명 아군 거점 (다음 달 전 경고 대상)
+  function emptyGarrisonCities() {
+    if (!S) return [];
+    return myCities().filter((cid) => officersAt(cid, S.faction).length === 0);
+  }
+  function endTurn(force) {
     if (!S || S.busy) return;
+    // v1.4: 주둔 0명 거점이 있으면 다음 달 전에 경고 확인 (force=true면 통과)
+    if (!force) {
+      const empty = emptyGarrisonCities();
+      if (empty.length) { openGarrisonWarnModal(empty); return; }
+    }
     S.busy = true;
     // v1.3 월 전환 순서: ① 상태 정산(수입·기근·호감 감소·AI·달력·AP 회복) → ② 새 달 사건 모달 → ③ 정산 알림
+    // v1.4: ④ AI 침공/패전 보고서 모달
     const inc = calcIncome();
     S.gold = Math.max(0, S.gold + inc.gold);
     S.food += inc.food;
@@ -1543,25 +1671,118 @@
     }
     if (S.favor) Object.keys(S.favor).forEach((k) => { S.favor[k] = Math.max(0, (S.favor[k] || 0) - 4); });
     const aiLogs = aiPhase();
+    const inv = pendingInvasionReports.slice();
+    pendingInvasionReports = [];
+    if (inv.length) {
+      S.flags.invasionLog = (S.flags.invasionLog || []).concat(inv.map((r) => ({
+        turn: S.turn + 1, cityId: r.nid, cityName: r.cityName, attacker: r.attacker, fromName: r.fromName,
+        type: r.type, commit: r.commit, defTroops: r.defTroops, defOfficers: r.defOfficers, troopsAfter: r.troopsAfter, defLoss: r.defLoss
+      })));
+      if (S.flags.invasionLog.length > 60) S.flags.invasionLog.splice(0, S.flags.invasionLog.length - 60);
+    }
     S.turn++; S.month++; if (S.month > 12) { S.month = 1; S.year++; }
     S.flags.tutorialTurns = (S.flags.tutorialTurns || 0) + 1;
     // 새 달 확정: AP 완충 후 바로 반영·저장 (날짜·AP·자원이 먼저 정산된 뒤 사건을 묻는다)
     S.maxAp = calcMaxAp();
     S.ap = S.maxAp;
     renderAll(); saveGame();
-    const after = () => finishTurn(inc, aiLogs, famine);
+    const after = () => finishTurn(inc, aiLogs, famine, inv);
     const ev = pickEvent();
     if (ev) openEventModal(ev, after); else after();
   }
-  function finishTurn(inc, aiLogs, famine) {
+  function finishTurn(inc, aiLogs, famine, inv) {
     S.busy = false;
     renderAll(); saveGame();
     toast(`월간 정산 — 금화 +${fmt(inc.gold)}, 군량 ${inc.food >= 0 ? '+' : ''}${fmt(inc.food)}`, 'gold');
     setTimeout(() => toast(`⚡ 새 달 행동력 회복 — AP ${S.ap}/${S.maxAp}`, 'good'), 240);
     if (famine) setTimeout(() => toast(famine, 'bad'), 700);
-    (aiLogs || []).slice(0, 3).forEach((l, i) => setTimeout(() => toast(l.text, l.cls || 'bad'), 1150 + i * 650));
+    const nonInvLogs = (aiLogs || []).filter((l) => !/(습격|함락)/.test(l.text || ''));
+    nonInvLogs.slice(0, 3).forEach((l, i) => setTimeout(() => toast(l.text, l.cls || 'bad'), 1150 + i * 650));
     sfx('drum2', 0.6);
-    checkEnding();
+    if (inv && inv.length) {
+      // v1.4: AI 침공/패전 보고서를 반드시 모달로 띄운다 (무통보 상실 방지)
+      setTimeout(() => openInvasionReportModal(inv), 450);
+    } else {
+      checkEnding();
+    }
+  }
+  // v1.4: AI 침공/패전 보고서 모달 — 어느 세력이 어느 거점을 공격·점령했는지, 아군 주둔/병력/피해 결과, 확인 버튼
+  let lastInvasionReport = null;
+  function openInvasionReportModal(list) {
+    lastInvasionReport = list;
+    const cap = list.filter((r) => r.type === 'captured').length;
+    const rep = list.length - cap;
+    const cards = list.map((r) => {
+      const isCap = r.type === 'captured';
+      const offTxt = (r.defOfficers && r.defOfficers.length) ? r.defOfficers.join(' · ') : '없음 (주둔 0명)';
+      const resultTxt = isCap ? '함락 — 거점 상실' : '격퇴 — 아군이 막아냈다';
+      let note;
+      if (isCap) {
+        note = `⚠ <b>${r.cityName}</b>이(가) <b>${r.attacker}</b>에게 넘어갔다. 아군 병력 ${fmt(r.defTroops)} 전멸 · ` +
+          (r.officerCount ? `주둔 장수 ${r.officerCount}명(${offTxt}) → ${r.retreatTo ? r.retreatTo + '으로 후퇴' : '재야로 흩어짐'}` : '주둔 장수 없음 — 저항 없이 함락');
+      } else {
+        note = `🛡 <b>${r.attacker}</b>의 침공을 막아냈다. 아군 병력 ${fmt(r.defTroops)} → ${fmt(r.troopsAfter)} (피해 -${fmt(r.defLoss)}) · 적 손실 약 ${fmt(r.enemyLoss || 0)}`;
+      }
+      return `<div class="inv-card ${isCap ? 'captured' : 'repelled'}">
+        <div class="inv-head">
+          <span class="inv-flag" style="background:linear-gradient(160deg, ${r.attackerColor}, #1a120a)">${r.attackerEmblem || ''}</span>
+          <b>${r.attacker}</b><span class="inv-route">${r.fromName} ➜ ${r.cityName}</span>
+          <span class="inv-result">${resultTxt}</span>
+        </div>
+        <div class="inv-grid">
+          <div>적 침공 병력<b>${fmt(r.commit)}</b></div>
+          <div>아군 주둔 장수<b>${r.officerCount}명</b></div>
+          <div>아군 병력(침공 전)<b>${fmt(r.defTroops)}</b></div>
+          <div>성벽<b>Lv.${r.wall}</b></div>
+        </div>
+        <div class="inv-officers">주둔 장수: ${offTxt}</div>
+        <div class="inv-note">${note}</div>
+      </div>`;
+    }).join('');
+    const title = cap > 0 ? `⚔ 패전 보고서 — ${cap}곳 함락${rep ? ` · ${rep}곳 격퇴` : ''}` : `🔥 침공 보고서 — ${rep}곳 격퇴`;
+    const body = `<div class="inv-wrap"><div class="inv-top">${S.year}년 ${S.month}월 — ${D.FACTIONS[S.faction].name}의 거점을 노린 적의 침공 결과</div>${cards}</div>`;
+    openModal({
+      title, tag: `${S.year}년 ${S.month}월 · 월 전환`, body, closable: false,
+      foot: `<button class="btn btn-gold" id="btn-inv-ok">확인</button>`,
+      onMount: () => {
+        $('#btn-inv-ok').addEventListener('click', () => {
+          closeModal();
+          renderAll(); saveGame();
+          checkEnding();
+        });
+      }
+    });
+    sfx(cap ? 'fail' : 'drum', 0.9);
+  }
+  // v1.4: 다음 달 전 주둔 0명 경고 확인 모달
+  function openGarrisonWarnModal(empty) {
+    const rows = empty.map((cid) => {
+      const c = D.CITIES.find((x) => x.id === cid), cs = S.cities[cid];
+      return `<div class="gw-row"><span class="gw-name">${c.name}</span><span class="gw-sub">병력 ${fmt(cs.troops)} · 성벽 Lv.${cityB(cs).wall || 0} · 주둔 장수 <b style="color:#ff9c86">0명</b></span><button class="btn btn-dark btn-sm" data-gw-city="${cid}">이 거점 보기</button></div>`;
+    }).join('');
+    const body = `<div class="gw-wrap">
+      <div class="gw-alert">⚠ <b>${empty.map((cid) => D.CITIES.find((x) => x.id === cid).name).join(' · ')}</b>에 주둔 장수가 0명입니다.</div>
+      <div class="guide-box" style="margin-top:0">이대로 다음 달로 넘어가면 적이 이 거점을 침공해 <b>함락</b>될 수 있습니다. <b>장수 이동</b>으로 지킬 장수를 배치하거나, 필요하면 <b>출진</b>으로 병력을 옮기세요.</div>
+      <div class="gw-list">${rows}</div>
+    </div>`;
+    openModal({
+      title: '⚠ 주둔 장수 0명 경고', tag: '다음 달 전 확인', body, closable: true,
+      foot: `<button class="btn btn-dark" id="btn-gw-cancel">장수 배치하러 가기</button><button class="btn btn-gold" id="btn-gw-go">⚠ 이대로 다음 달 진행</button>`,
+      onMount: (b) => {
+        b.querySelectorAll('[data-gw-city]').forEach((el) => el.addEventListener('click', () => {
+          const cid = el.dataset.gwCity;
+          S.selectedCity = cid; S.tab = 'city';
+          closeModal(); renderAll(); try { MAP.centerOn(cid, Math.max(1.6, MAP.getView().zoom)); } catch (e) {}
+          sfx('click', 0.6);
+        }));
+        $('#btn-gw-cancel').addEventListener('click', () => {
+          S.selectedCity = empty[0]; S.tab = 'city';
+          closeModal(); renderAll(); sfx('click', 0.6);
+        });
+        $('#btn-gw-go').addEventListener('click', () => { closeModal(); endTurn(true); });
+      }
+    });
+    sfx('fail', 0.8);
   }
   // v1.2: 같은 사건 중복 방지 — lastEventId + 사건별 쿨다운(4개월) + 오래 안 나온 사건 우선 순환
   const EVENT_COOLDOWN = 4;
@@ -1679,6 +1900,8 @@
 
   function aiPhase() {
     const logs = [];
+    pendingInvasionReports = [];
+    const invasions = pendingInvasionReports;
     const facIds = Object.keys(S.rel).filter((fid) => fid !== S.faction && citiesOf(fid).length > 0);
     for (const fid of facIds) {
       const my = citiesOf(fid);
@@ -1741,9 +1964,19 @@
           if (fcs.troops > toCs.troops * 1.5 + 250) {
             const commit = Math.round(fcs.troops * 0.72);
             if (toCs.owner === S.faction) {
-              // 플레이어 거점 습격 — v1.3: 성벽 단계가 방어에 반영
+              // 플레이어 거점 습격 — v1.3: 성벽 단계가 방어에 반영 · v1.4: 침공/패전 보고서 기록
               const wall = cityB(toCs).wall || 0;
-              const defMul = 1 + 0.12 * wall;
+              const defMul = 1 + 0.15 * wall;
+              const defBeforeTroops = toCs.troops;
+              const defOffIds = officersAt(nid, S.faction).slice();
+              const defOfficers = defOffIds.map((id) => D.OFFICERS[id].name);
+              const atkFac = D.FACTIONS[fid];
+              const invBase = {
+                fid, attacker: atkFac.name, attackerColor: atkFac.color, attackerEmblem: atkFac.emblem,
+                fromId, fromName: D.CITIES.find((c) => c.id === fromId).name,
+                nid, cityName: D.CITIES.find((c) => c.id === nid).name,
+                commit, defTroops: defBeforeTroops, defOfficers, wall
+              };
               if (commit > toCs.troops * 1.18 * defMul) {
                 // 함락
                 const lostCity = D.CITIES.find((c) => c.id === nid);
@@ -1760,10 +1993,19 @@
                 assignAiGovernor(nid, fid, fromId);
                 setRel(fid, S.faction, 'war');
                 logs.push({ text: `⚠ ${D.FACTIONS[fid].name}가 ${lostCity.name}을(를) 함락했다!`, cls: 'bad' });
+                invasions.push(Object.assign({}, invBase, {
+                  type: 'captured', troopsAfter: toCs.troops, defLoss: defBeforeTroops, officerCount: defOffIds.length,
+                  retreatTo: rest.length ? D.CITIES.find((c) => c.id === rest[0]).name : null, retreatToId: rest.length ? rest[0] : null
+                }));
               } else {
+                const enemyLoss = Math.round(commit * (0.22 + 0.04 * wall));
                 toCs.troops = Math.round(toCs.troops * Math.min(0.98, 0.86 + 0.02 * wall));
-                fcs.troops -= Math.round(commit * (0.22 + 0.03 * wall));
+                fcs.troops -= enemyLoss;
                 logs.push({ text: `${D.FACTIONS[fid].name}가 ${D.CITIES.find((c) => c.id === nid).name}을(를) 습격 — 아군이 격퇴했다`, cls: 'bad' });
+                invasions.push(Object.assign({}, invBase, {
+                  type: 'repelled', troopsAfter: toCs.troops, defLoss: Math.max(0, defBeforeTroops - toCs.troops), officerCount: defOffIds.length,
+                  enemyLoss: enemyLoss
+                }));
               }
             } else {
               // AI vs AI
@@ -1893,6 +2135,17 @@
     if (!st.favor || typeof st.favor !== 'object') { st.favor = {}; changed = true; }
     if (!st.grudge || typeof st.grudge !== 'object') { st.grudge = {}; }
     if (st.pendingPrisoners === undefined) st.pendingPrisoners = null;
+    // v1.4: 구버전 pendingPrisoners에 picked/stayMode 보충 (v1.3 이전에는 전원 이동으로 이미 배치됨)
+    if (st.pendingPrisoners && typeof st.pendingPrisoners === 'object') {
+      const pp = st.pendingPrisoners;
+      if (!Array.isArray(pp.picked)) {
+        pp.picked = Object.keys(st.officers).filter((id) => st.officers[id] && st.officers[id].alive && st.officers[id].faction === st.faction && st.officers[id].city === pp.targetId);
+        pp.stayMode = 'all'; pp.stayIds = [];
+        changed = true;
+      }
+      if (pp.stayMode == null) pp.stayMode = 'auto';
+      if (!Array.isArray(pp.stayIds)) pp.stayIds = [];
+    }
     // 1) 새로 늘어난 거점: 가장 가까운 기존 소유 거점의 세력을 그대로 물려받아 채운다
     D.CITIES.forEach((c) => {
       if (st.cities[c.id]) return;
@@ -1960,7 +2213,7 @@
       if (S.ap == null || S.ap > S.maxAp) S.ap = S.maxAp;
       ensureAp();
       enterGame(false);
-      toast(`기록을 불러왔다 — ${S.year}년 ${S.month}월` + (migrated ? ' (구버전 → v1.3 자동 이전)' : ''), 'gold');
+      toast(`기록을 불러왔다 — ${S.year}년 ${S.month}월` + (migrated ? ' (구버전 → v1.4 자동 이전)' : ''), 'gold');
       if (migrated) setTimeout(() => toast('새 거점은 가장 가까운 세력에 편입 · 건물/외교 필드 보충 완료', 'good'), 600);
       if (S.pendingPrisoners) {
         toast('⚠ 미처리 포로 처우가 남아 있었다 — 이어서 처리하세요', 'bad');
@@ -2008,7 +2261,10 @@
     doDevelop, doDraft, doBond, doDiplomacy, endTurn, checkEnding, aiPhase, assignAiGovernor, fixGovernor,
     calcIncome, calcMaxAp, spendAP, myCities, officersAt, officersOf, bondTierOf, prisonerChance, recruitChance,
     sortieAllocation, enemyDefensePlan, sortiePerChipsHTML, releasePrisoner, resumePendingPrisoners,
-    openVictoryModal, openEventModal, cityMaxT, cityB, recruitLockLeft,
+    openVictoryModal, openEventModal, cityMaxT, cityB, recruitLockLeft, bldCost,
+    emptyGarrisonCities, openGarrisonWarnModal, openInvasionReportModal,
+    effectiveStay, applyPostCaptureGarrison,
+    getLastInvasionReport: () => lastInvasionReport,
     mapCityPos: (id) => MAP.cityClientPos(id),
     squadPos: (id) => BATTLE.squadClientPos(id),
     isModalOpen, closeModal, toast,
