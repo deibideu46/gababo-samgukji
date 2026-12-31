@@ -340,6 +340,15 @@ html[data-orient="portrait"] .map-box{width:100%!important;height:auto!important
 html[data-orient="portrait"] .side{flex:0 0 auto;max-height:60%;width:100%}
 html[data-orient="portrait"] body[data-screen="battle"] .side{max-height:78%}
 html[data-orient="portrait"] #panel{flex:0 1 auto}
+/* v2-24: 세로 모드 지도 최대화 — 지도를 화면 폭 100%(좌우 여백 0)로 꽉 채워 헤더 바로 아래 붙이고, 지도 비율(360:400) 높이를 확보한 뒤 남는 세로 공간은 하단 패널이 채운다 */
+html[data-orient="portrait"] main#app{padding-left:0!important;padding-right:0!important}
+html[data-orient="portrait"] .appbar,html[data-orient="portrait"] .side,html[data-orient="portrait"] .footer-bar{margin-left:6px;margin-right:6px}
+html[data-orient="portrait"] .map-box{flex:0 1 auto!important;width:100%!important;height:auto!important;aspect-ratio:360/400;min-height:0}
+html[data-orient="portrait"] #map{border-left:none;border-right:none;border-radius:0;box-shadow:none}
+html[data-orient="portrait"] .side{flex:1 1 auto!important;max-height:none!important;min-height:0;width:100%}
+html[data-orient="portrait"] #panel{flex:1 1 auto;min-height:0}
+/* v2-24: 세로 모드 전투 화면은 전투 패널에 전체 높이를 준다(지도는 전투 중 쓰지 않음 — v2-23에서 전투 중 지도가 177×197로 쪼그라들며 양옆 여백 99px 생김) */
+html[data-orient="portrait"] body[data-screen="battle"] .map-box{display:none!important}
 html[data-orient="landscape"] .stage{flex-direction:row}
 html[data-orient="landscape"] .map-box{flex:1 1 44%;width:auto!important;height:100%!important}
 html[data-orient="landscape"] .side{flex:0 0 56%;width:56%;height:100%;max-height:none}
@@ -510,8 +519,8 @@ html[data-orient="landscape"] .side{flex:0 0 56%;width:56%;height:100%;max-heigh
 /* v2-23: 세로 타이틀 하단 버튼 무잘림 — 하단 안전여백(앱 하단바 대비)+좁은 화면 컴팩트 */
 .intro-actions{bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 5vh)!important}
 html[data-orient="portrait"] body[data-screen="title"] .side{max-height:none!important}
-html[data-orient="portrait"] body[data-screen="title"] #panel{flex:0 0 auto}
-html[data-orient="portrait"] body[data-screen="title"] .map-box{flex:1 1 auto!important;min-height:0!important}
+html[data-orient="portrait"] body[data-screen="title"] #panel{flex:1 1 auto}
+html[data-orient="portrait"] body[data-screen="title"] .map-box{flex:0 1 auto!important;min-height:0!important}
 @media (max-width:480px){
   body[data-screen="title"] #panel{padding:5px 6px!important}
   body[data-screen="title"] #panel .panel-head{margin-bottom:2px!important}
@@ -574,7 +583,7 @@ html[data-orient="portrait"] body[data-screen="title"] .map-box{flex:1 1 auto!im
     <div id="log" title="눌러서 기록 보기"></div>
   </div>
 </div>
-<footer class="footer-bar"><span class="version-tag">v2-23</span><div class="inv-bar" id="inv-bar"></div><button id="reset">처음부터</button></footer>
+<footer class="footer-bar"><span class="version-tag">v2-24</span><div class="inv-bar" id="inv-bar"></div><button id="reset">처음부터</button></footer>
 <div id="shop-modal" role="dialog" aria-modal="true" aria-label="가바보삼국지 상점">
   <div class="shop-card">
     <div class="shop-head"><h2>🛒 군량·책략 상점</h2><button type="button" class="shop-close" id="shop-close">닫기</button></div>
