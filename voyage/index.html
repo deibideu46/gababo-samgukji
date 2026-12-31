@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>가바보대항해</title>
-<!-- 가바보대항해 v97 — ① 초반 첫 교역 해적 밸런스(첫 판매 전+첫 2항해 해적 미조우 보호, 조우 시 설득 95%/도주 +40%, 조우 후 3일 쿨다운)와 해적 Lv 표기 단일화(지도 라벨 'Lv1 · 선체10'처럼 분리, 패널·조준·일기토 모두 단일 선단 레벨) ② 예상 보급비=실제 소모(voyageSupplyPlan 단일 헬퍼, 도착 시 실제·예상·차이 표시) ③ 해상 마스크 전수 감사로 땅에 막혀 있던 실제 해협 6곳 개통(도버·메시나·싱가포르·쓰가루·북해협·순다) + 지도 아트 보정 · (이전 v96) 교역 수익률 표기 기준 단일화(calcTradeROI: 첫 항해 배너·추천 교역 카드·매입 직후 안내·판매 완료 결과 모두 보급비 제외 상품 차익률 grossPct를 주 표기로 통일, 보급비 반영 순수익률 netPct를 괄호 병기, 첫 항해 배너 "+25%" 고정 문자열을 실제 계산값으로 교체) · (이전 v95) 몰입형 화면(신혼집·발견물·스토리·결혼) 자동 집중 모드(세로 86dvh 바텀시트·가로 중앙 2단 집중 카드·페이지 분할 없음·이미지 원형 비율 유지 object-fit:contain·텍스트 잘림 0) · 타 게임명 언급 전면 삭제(흡혈귀 등 순수 게임 세계관 텍스트) · (이전 v94) Map-First 오버레이 UI: 지도가 화면 전체(100dvh) 배경 · 상단 표시줄/하단 탭바/줌 컨트롤 반투명 오버레이 · 세로=접이식 바텀시트(항구 도착 시 자동 열림, 출항 시 자동 접힘, ✕/탭 재클릭/지도 탭으로 닫기) · 가로=우측 접이식 오버레이 패널 · 해전판 전투 그리드 풀폭 확대 · 주점 등 전 탭 페이지 상태 유지 · 출항 지역 탭 빈 목록 수정 · 실제 지도 아트 픽셀 기반 바다 마스크(0.5° 720×376)로 116항구 정박 앵커 보정 + 경로 육지 관통 0 · 핀치줌/드래그 패닝 가드 · v93 시각 스타일·voyage5 저장 100% 보존 · (이전 v93) 지도 가독성 전면 개편: 절차형 미니어처 항구 아이콘(지역 양식 변주·수도 대형화) · 굵은 흰 글자+진한 갈색 외곽선 라벨(자동 겹침 회피) · 밝은 지중해빛 바다·연청 여울·고대비 육지 지도(world-v93.jpg) · 굵은 점선 항로(외곽선) · 나침반·바다 이름·컴팩트 줌 컨트롤 · 기본 시작 줌 확대(지중해) · v92 무스크롤/가로세로 전환/교역·첫 항해·해전·voyage5 저장 100% 보존 -->
+<!-- 가바보대항해 v98 — ① 출항 목록 해역 잠금 배지(잠긴 항구에 🔒 Lv.N 실조건 배지·어두운 잠금 스타일, 클릭 시 기존 안내 토스트 유지) ② 추천 항로 다변화(지금 항구·레벨·자금으로 실제 갈 수 있는 안정 단거리/고수익/모험·발견 2~3개 대안을 수익·수익률·거리·위험도 비교 배지와 함께 제시, calcTradeROI·voyageSupplyPlan 단일 기준 유지) ③ 초반 해적 보호 경계 정리(첫 교역 전 보호는 최대 4항해까지 — 교역 없이 탐험만 해도 4항해째 입항 후 해제) · (이전 v97) 초반 첫 교역 해적 밸런스(첫 판매 전+첫 2항해 해적 미조우 보호, 조우 시 설득 95%/도주 +40%, 조우 후 3일 쿨다운)와 해적 Lv 표기 단일화(지도 라벨 'Lv1 · 선체10'처럼 분리, 패널·조준·일기토 모두 단일 선단 레벨) ② 예상 보급비=실제 소모(voyageSupplyPlan 단일 헬퍼, 도착 시 실제·예상·차이 표시) ③ 해상 마스크 전수 감사로 땅에 막혀 있던 실제 해협 6곳 개통(도버·메시나·싱가포르·쓰가루·북해협·순다) + 지도 아트 보정 · (이전 v96) 교역 수익률 표기 기준 단일화(calcTradeROI: 첫 항해 배너·추천 교역 카드·매입 직후 안내·판매 완료 결과 모두 보급비 제외 상품 차익률 grossPct를 주 표기로 통일, 보급비 반영 순수익률 netPct를 괄호 병기, 첫 항해 배너 "+25%" 고정 문자열을 실제 계산값으로 교체) · (이전 v95) 몰입형 화면(신혼집·발견물·스토리·결혼) 자동 집중 모드(세로 86dvh 바텀시트·가로 중앙 2단 집중 카드·페이지 분할 없음·이미지 원형 비율 유지 object-fit:contain·텍스트 잘림 0) · 타 게임명 언급 전면 삭제(흡혈귀 등 순수 게임 세계관 텍스트) · (이전 v94) Map-First 오버레이 UI: 지도가 화면 전체(100dvh) 배경 · 상단 표시줄/하단 탭바/줌 컨트롤 반투명 오버레이 · 세로=접이식 바텀시트(항구 도착 시 자동 열림, 출항 시 자동 접힘, ✕/탭 재클릭/지도 탭으로 닫기) · 가로=우측 접이식 오버레이 패널 · 해전판 전투 그리드 풀폭 확대 · 주점 등 전 탭 페이지 상태 유지 · 출항 지역 탭 빈 목록 수정 · 실제 지도 아트 픽셀 기반 바다 마스크(0.5° 720×376)로 116항구 정박 앵커 보정 + 경로 육지 관통 0 · 핀치줌/드래그 패닝 가드 · v93 시각 스타일·voyage5 저장 100% 보존 · (이전 v93) 지도 가독성 전면 개편: 절차형 미니어처 항구 아이콘(지역 양식 변주·수도 대형화) · 굵은 흰 글자+진한 갈색 외곽선 라벨(자동 겹침 회피) · 밝은 지중해빛 바다·연청 여울·고대비 육지 지도(world-v93.jpg) · 굵은 점선 항로(외곽선) · 나침반·바다 이름·컴팩트 줌 컨트롤 · 기본 시작 줌 확대(지중해) · v92 무스크롤/가로세로 전환/교역·첫 항해·해전·voyage5 저장 100% 보존 -->
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#10273c">
 <meta name="claude:search" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
 <meta name="description" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
@@ -743,6 +743,38 @@ html[data-orient="landscape"] #panel.fx.fx-tight2 .fx-btns>button{min-height:26p
 html[data-orient="landscape"] #panel.fx.fx-tight2 .fx-bar{margin:1px 0 3px}
 html[data-orient="landscape"] #panel.fx.fx-tight2 .fx-family{font-size:11px;line-height:1.3;margin-top:1px}
 html[data-orient="landscape"] #panel.fx.fx-tight2 .fx-reply{padding:3px 6px;font-size:11px;line-height:1.3}
+
+/* ===== v98: 출항 목록 해역 잠금 배지 ===== */
+#panel .port-btn.locked{opacity:.66;border-style:dashed!important;background:rgba(16,26,40,.62)!important;filter:saturate(.5)}
+#panel .port-btn.locked b{color:#a7b9cc!important}
+.port-btn .pb-meta{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto}
+.lock-badge{display:inline-block;font-size:10.5px!important;font-weight:900;line-height:1.35;padding:0 4px;border-radius:5px;color:#ffdca8;background:rgba(122,66,20,.8);border:1px solid rgba(255,186,110,.62);white-space:nowrap;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+/* ===== v98: 추천 항로 비교 (2~3개 대안) ===== */
+.rt-sec{font-size:12px;color:#ffe49b;font-weight:900;line-height:1.2;margin:1px 0 2px}
+.rt-sec small{font-weight:700;color:#a9e0c0;font-size:10.5px}
+.rt-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0 0 4px}
+.rt-opt{display:flex;flex-direction:column;gap:2px;min-width:0;padding:4px 5px;border-radius:9px;background:linear-gradient(180deg,rgba(26,56,84,.8),rgba(12,30,48,.84));border:1px solid rgba(134,200,255,.35)}
+.rt-opt.profit{border-color:rgba(255,214,121,.7);background:linear-gradient(180deg,rgba(80,60,20,.58),rgba(30,24,12,.74))}
+.rt-opt.safe{border-color:rgba(134,232,173,.62);background:linear-gradient(180deg,rgba(24,74,64,.58),rgba(12,38,40,.74))}
+.rt-opt.adv{border-color:rgba(190,160,255,.62);background:linear-gradient(180deg,rgba(52,40,90,.58),rgba(22,18,44,.74))}
+.rt-tag{font-size:10.5px;font-weight:900;color:#fff3cf;line-height:1.25;white-space:nowrap}
+.rt-opt.profit .rt-tag{color:#ffe49b}.rt-opt.safe .rt-tag{color:#a8f0b0}.rt-opt.adv .rt-tag{color:#dcc9ff}
+.rt-dest{font-size:11.5px;font-weight:700;color:#f2ead6;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}
+.rt-dest b{color:#fff;font-weight:900}
+.rt-new{display:inline-block;font-size:9.5px;font-weight:800;color:#dcc9ff;border:1px solid rgba(190,160,255,.55);border-radius:4px;padding:0 3px;line-height:1.35;vertical-align:1px;white-space:nowrap}
+.rt-bs{display:flex;flex-wrap:wrap;gap:2px;margin-top:1px}
+.rt-b{display:inline-block;font-size:10px;font-weight:700;color:#e3edf7;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.14);border-radius:5px;padding:0 3px;line-height:1.5;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rt-b b{font-weight:900;color:#ffe49b}
+.rt-b.r-lo{color:#a8f0b0;border-color:rgba(134,232,173,.45)}
+.rt-b.r-mid{color:#ffe49b;border-color:rgba(255,228,155,.45)}
+.rt-b.r-hi{color:#ffb3a3;border-color:rgba(255,138,122,.5)}
+#panel .rt-go{margin:2px 0 0!important;width:100%;min-height:30px!important;padding:1px 4px!important;font-size:11.5px!important;font-weight:800;text-align:center!important;border-radius:7px!important;background:linear-gradient(180deg,#2f6a9c,#1a3f63);border:1px solid #86b9e6;color:#eef7ff;white-space:nowrap}
+html[data-orient="landscape"] .port-btn{flex-wrap:wrap;row-gap:0;min-height:36px!important;padding:1px 6px!important;font-size:12px!important}
+html[data-orient="landscape"] .port-btn b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-orient="landscape"] .port-btn .pb-meta{margin-left:auto}
+html[data-orient="landscape"] .rt-grid{gap:3px}
+html[data-orient="landscape"] .rt-opt{padding:2px 4px;gap:1px}
+html[data-orient="landscape"] #panel .rt-go{min-height:26px!important;font-size:10.5px!important}
 </style></head><body>
 <script>try{var _vo=localStorage.getItem("voyage_orient");document.documentElement.setAttribute("data-orient",(_vo==="portrait"||_vo==="landscape")?_vo:(window.innerWidth>window.innerHeight?"landscape":"portrait"));}catch(e){document.documentElement.setAttribute("data-orient","portrait");}</script>
 <div id="intro-overlay">
@@ -754,7 +786,7 @@ html[data-orient="landscape"] #panel.fx.fx-tight2 .fx-reply{padding:3px 6px;font
     <p id="intro-sub">바람을 타고 세계의 항구를 누비세요</p>
   </div>
   <div id="intro-content">
-    <div id="intro-ver">버전 v97</div>
+    <div id="intro-ver">버전 v98</div>
     <div id="audio-hint" aria-live="polite">🔈 터치하면 음악이 시작돼요</div>
     <button id="btn-continue" class="intro-btn primary">이어하기</button>
     <button id="btn-new-start" class="intro-btn secondary">새 게임 시작</button>
@@ -1731,10 +1763,10 @@ function renderHud(){
   const el=$('stat');if(!el)return;
   const chip=(ic,val,cls)=>`<span class="chip${cls?' '+cls:''}"><span class="ic">${ic}</span><span class="val">${val}</span></span>`;
   if(typeof S==='undefined'||!S||!S.stats){
-    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v97</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
+    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v98</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
   }
   const c=cargoParts();
-  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v97</span>`
+  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v98</span>`
     +chip('💰',fmtG(S.gold))
     +chip('🍞',Math.max(0,Math.ceil(num(S.food))))
     +chip('💧',Math.max(0,Math.ceil(num(S.water))))
@@ -2407,7 +2439,9 @@ const mdis=(a,b)=>Math.abs(a.gx-b.gx)+Math.abs(a.gy-b.gy);
 // ===== v97: 초반 튜토리얼 해적 보호 =====
 // 첫 교역(첫 판매) 완료 전 + 첫 2회 항해까지는 해적이 따라붙지 않는다(연속 조우 0회 보장).
 // 어떤 이유로든 조우하면 설득/도주 성공률을 크게 올려준다. 조우 직후에는 3일 쿨다운.
-function piratePeace(){ if(typeof S==='undefined'||!S)return false; return !S.firstTradeDone||(S.voyages||0)<2; }
+// v98: 보호 구간 = 완료 항해 2회 미만(무조건) 또는 첫 교역 완료 전(단, 늦어도 4항해째 입항 후 종료).
+// 교역을 하지 않고 탐험만 해도 4항해를 마치면 해적이 정상 추격한다(영구 보호 방지).
+function piratePeace(){ if(typeof S==='undefined'||!S)return false; const v=num(S.voyages)||0; if(v<2)return true; return !S.firstTradeDone&&v<4; }
 function pirateCool(){ return !!(typeof S!=='undefined'&&S&&S.pirateCoolUntil&&num(S.day)<num(S.pirateCoolUntil)); }
 function setPirateCool(days){ if(typeof S!=='undefined'&&S)S.pirateCoolUntil=num(S.day)+(days||3); }
 // v97: 적선 Lv은 단일 데이터(선단 레벨 B.cLv = 모든 적선 lv)만 사용 — 지도 라벨·패널·조준·일기토 표기 100% 통일
@@ -2541,7 +2575,10 @@ function battle(n, storyOpts){
   const baseGT=n.gunType||Math.max(1,Math.min(6,1+Math.floor((cLv-1)/7)));
   const baseGC=Math.max(1,n.gunCount||Math.round((SHIP_MAX_GUNS[baseShip]||2)*0.5));
   const foes=Array.from({length:count},(_,k)=>{
-    const type=k===0?baseShip:Math.max(0,Math.min(29,baseShip-Math.floor(k/2)-(k%2?1:0)));
+    // v98: 호위선 선종은 기함과 같은 계열 안에서만 감소(해적 10~19 전투선 · 상선 20~29 교역선).
+    // 계열 경계를 넘어 모험선(0~9)·전열함(19)으로 튀면 선원 수(MIN[type])가 5~10배로 뛰어 보호 종료 직후 첫 조우가 즉사급이 됨
+    const typeFloor=n.pirate?10:20;
+    const type=k===0?baseShip:Math.max(typeFloor,Math.min(29,baseShip-Math.floor(k/2)-(k%2?1:0)));
     const gT=Math.max(1,baseGT-(k>=2?1:0)), gC=Math.max(1,k===0?baseGC:Math.round(baseGC*(k===1?0.85:0.7)));
     const gl={[gT]:Math.min(maxGunsOf(type)||gC,gC)};
     const hp0=(n.pirate?6:4)+Math.floor(cLv*1.1)+Math.floor(type/3)+(k===0?4:0);
@@ -3418,7 +3455,7 @@ function info(back, tab){
     btns.push(['📜 발견물 보고',()=>sponsorView()]);
   }else{
     html+=`<div class="icard"><h3>🎯 직업 목표 (추가 보상)</h3><div class="goal-line">${goalSummaryHtml()}</div></div>`;
-    html+=`<div class="icard"><div class="istat"><span>버전 <b>v97</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
+    html+=`<div class="icard"><div class="istat"><span>버전 <b>v98</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
     btns.push(['🎒 가방·장비 장착',()=>equipView(()=>info(back,'etc'))]);
     if(nextClaimableGoal()>=0)btns.push([`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back,'etc'))]);
     btns.push((S.titleEndingSeen||S.admiralEnded||nobleTitle()==='대제독')?['👑 작위 엔딩 다시 보기',()=>openEnding('title',()=>info(back,'etc'))]:['👑 작위 엔딩 (대제독 달성 시)',()=>{},true]);
@@ -4631,7 +4668,8 @@ function depart(a){
   const per=IS_LAND()?9:8;
   const pg=pageSlice(list, departPage[key]||0, per);
   departPage[key]=pg.page;
-  const ports=pg.items.map(i=>{const d=sailDaysTo(i);return `<button type="button" class="port-btn${i===goal?' goal':''}" data-sail="${i}">${i===goal?'📜 ':''}${d>=days?'⚠ ':''}<b>${PORTS[i][0]}</b><small>${d}일</small></button>`;}).join('');
+  // v98: 해역 개방 레벨 미달 항구는 🔒 Lv.N 실조건 배지 + 잠금 스타일로 즉시 구분(클릭하면 기존 sail() 안내 토스트)
+  const ports=pg.items.map(i=>{const d=sailDaysTo(i),req=portReqLv(i),locked=lv()<req;return `<button type="button" class="port-btn${i===goal?' goal':''}${locked?' locked':''}" data-sail="${i}"${locked?` data-locked="1" aria-label="${PORTS[i][0]} 잠김 · Lv.${req} 이상"`:''}><b>${i===goal?'📜 ':''}${PORTS[i][0]}</b><span class="pb-meta">${locked?`<span class="lock-badge">🔒 Lv.${req}</span>`:''}${d>=days?'⚠ ':''}<small>${d}일</small></span></button>`;}).join('');
   const html=`${head}${firstVoyageGuideHtml('mini')}${areas}<div class="port-grid">${ports}</div>${pg.pager}`;
   const p=setPanelHtml(html,[['⬅ 항구로',town]]);
   p.querySelectorAll('[data-area]').forEach(b=>b.onclick=()=>{const v=b.dataset.area;departArea=(v==='near')?null:+v;depart(departArea==null?'__keep':departArea);});
@@ -4843,6 +4881,78 @@ function bestHeldSaleOption(g){
   }
   return best;
 }
+// ===== v98: 추천 항로 다변화 — 지금 항구·레벨·자금으로 실제 갈 수 있는 대안 항로 2~3개 비교 =====
+// 모든 수익 수치는 calcTradeROI(보급비 반영 순이익·수익률)와 voyageSupplyEst(=voyageSupplyPlan)만 사용한다(단일 기준 유지).
+const ROUTE_KINDS={
+  safe:{label:'안정 단거리',icon:'🛡️',cls:'safe'},
+  profit:{label:'고수익',icon:'💰',cls:'profit'},
+  adventure:{label:'모험·발견',icon:'🗺️',cls:'adv'}
+};
+function routeRiskInfo(dest,days){
+  if(piratePeace())return {lvl:0,label:'낮음',cls:'lo',shield:true};
+  const req=portReqLv(dest),my=lv();
+  let sc=(req>=my?2:req>=my-2?1:0)+(days>=10?1:days>=6?0.5:0);
+  if(sc<=0.5)return {lvl:0,label:'낮음',cls:'lo'};
+  if(sc<=1.5)return {lvl:1,label:'보통',cls:'mid'};
+  return {lvl:2,label:'높음',cls:'hi'};
+}
+function tradeRoutePlan(){
+  const pi=S.port,goodsHere=(PORTS[pi][3]||[]),out=[];
+  if(!goodsHere.length)return out;
+  let dests=[];try{dests=reachableDestPorts(pi);}catch(e){dests=[];}
+  if(!dests.length)return out;
+  const seenMap=S.seen||{};
+  // v98: 지금 가진 식량·물로 실제 도달할 수 있는 항해일 안의 항로만 — 짧은 대안이 없을 때 '보급 부족' 루트를 권하지 않는다
+  const maxDays=Math.floor(Math.min(num(S.food),num(S.water))/Math.max(0.001,dailySupplyUse()));
+  const cand=[],byKey={};
+  goodsHere.forEach(g=>{
+    const buyP=buyPriceAt(pi,g);if(!(buyP>0))return;
+    let qty=plannedTradeQty(pi,g,buyP);
+    if(qty<=0){if(num(S.gold)>=buyP)qty=1;else return;}
+    dests.forEach(d=>{
+      if((PORTS[d][3]||[]).includes(g))return; // 산지 환매 제외(기존 규칙)
+      const sp=sellPriceAt(d,g);if(!(sp>buyP))return;
+      const se=voyageSupplyEst(d,pi);
+      if(se.days>maxDays)return; // 현재 식량·물로 도달 불가
+      const roi=calcTradeROI({cost:buyP*qty,sell:sp*qty,supply:se.cost});
+      if(!(roi.netProfit>0))return;
+      const netMargin=roi.cost>0?roi.netProfit/roi.cost:0;
+      const k=g+'>'+d;
+      const c={g,dest:d,buyP,sell:sp,qty,days:se.days,units:se.units,supplyCost:se.cost,roi,netProfit:roi.netProfit,netMargin,grossPct:roi.grossPct,netPct:roi.netPct,unseen:!seenMap[d],risk:routeRiskInfo(d,se.days)};
+      if(!byKey[k]||c.netProfit>byKey[k].netProfit)byKey[k]=c;
+    });
+  });
+  Object.keys(byKey).forEach(k=>cand.push(byKey[k]));
+  if(!cand.length)return out;
+  const picks=[],usedDest={},usedKey={};
+  const take=(c,kind)=>{if(!c)return false;const k=c.g+'>'+c.dest;if(usedKey[k])return false;c.kind=kind;picks.push(c);usedKey[k]=1;usedDest[c.dest]=1;return true;};
+  const rich=cand.slice().sort((a,b)=>b.netProfit-a.netProfit||a.days-b.days||b.netMargin-a.netMargin);
+  // 보급비 반영 순수익률 +15%(REC_MIN_MARGIN) 이상 루트를 우선 풀로 쓴다 — 2개 미만이면 순이익>0 전체로 완화
+  const qualified=rich.filter(c=>c.netMargin>=REC_MIN_MARGIN);
+  const pool=qualified.length>=2?qualified:rich;
+  // 1순위 고수익 — 보급비 반영 예상 순이익 최대
+  take(pool[0]||rich[0],'profit');
+  // 2순위 안정 단거리 — 남은 목적지 중 항해일 최소(같은 날이면 순수익률 높은 쪽)
+  const shortList=pool.filter(c=>!usedDest[c.dest]).sort((a,b)=>a.days-b.days||b.netMargin-a.netMargin||b.netProfit-a.netProfit);
+  if(!take(shortList[0],'safe'))take(pool.filter(c=>!picks.includes(c)).sort((a,b)=>a.days-b.days||b.netProfit-a.netProfit)[0],'safe');
+  // 3순위 모험·발견 — 아직 가 보지 않은 항구 우선, 그중 먼 항로(항해일) → 순이익 순
+  const unseenList=pool.filter(c=>!usedDest[c.dest]&&c.unseen).sort((a,b)=>b.days-a.days||b.netProfit-a.netProfit);
+  const farList=pool.filter(c=>!usedDest[c.dest]).sort((a,b)=>b.days-a.days||b.netProfit-a.netProfit);
+  if(!take(unseenList[0],'adventure')){ if(!take(farList[0],'adventure'))take(pool.filter(c=>!picks.includes(c))[0],'adventure'); }
+  if(picks.length<2){ const more=rich.concat([],[]).filter(c=>!picks.includes(c)); if(more[0])take(more[0],'adventure'); }
+  return picks;
+}
+function routePlanHtml(btnMode){
+  const opts=tradeRoutePlan();
+  if(!opts.length)return '';
+  const sg=n=>`${n>=0?'+':'-'}${Math.abs(Math.round(n)).toLocaleString()}G`;
+  const cards=opts.map(c=>{
+    const K=ROUTE_KINDS[c.kind]||ROUTE_KINDS.profit,rk=c.risk;
+    const act=btnMode==='depart'?`data-sail=\"${c.dest}\"`:`data-act=\"sail\" data-dest=\"${c.dest}\"`;
+    return `<div class=\"rt-opt ${K.cls}\" data-route=\"${c.kind}\" data-dest=\"${c.dest}\" data-g=\"${c.g}\" data-netprofit=\"${Math.round(c.netProfit)}\"><div class=\"rt-tag\">${K.icon} ${K.label}</div><div class=\"rt-dest\">${goodIcon(c.g)} ${GOODS[c.g]} → <b>${PORTS[c.dest][0]}</b>${c.unseen?' <span class=\"rt-new\">미개항</span>':''}</div><div class=\"rt-bs\"><span class=\"rt-b rt-net\">💎 <b>${sg(c.netProfit)}</b></span><span class=\"rt-b\">📈 ${roiPctStr(c.grossPct)}</span><span class=\"rt-b\">🚢 ${c.days}일</span><span class=\"rt-b r-${rk.cls}\">${rk.shield?'🛡 ':'⚠ '}위험 ${rk.label}</span></div><button type=\"button\" class=\"rt-go\" ${act}>🧭 출항</button></div>`;
+  }).join('');
+  return `<div class=\"rt-sec\"><span>🧭 추천 항로 비교 <small>${opts.length}개 대안 · 💎 보급비 반영 예상 순이익 · 📈 상품 차익률(보급비 제외) · 예상치</small></span></div><div class=\"rt-grid\" id=\"route-plan\">${cards}</div>`;
+}
 // ===== v90: 항해 보급비(식량·물) 예상 · 첫 항해 4단계 안내 · 매입 후 시세 변동 안내 =====
 const PROV_FOOD_PRICE=5,PROV_WATER_PRICE=3; // 보급소 식량 5G · 물 3G
 function portRo(n){const ch=String(n).slice(-1);if(ch>='가'&&ch<='힣'){return n+(((ch.charCodeAt(0)-0xAC00)%28)>0?'으로':'로')}return n+'로'}
@@ -5010,6 +5120,8 @@ function trade(tab,page){
     html+=`<div class="mk-success">🎉 첫 교역 성공! ${goodIcon(tr.g)} ${GOODS[tr.g]} ${tr.n}개 → ${PORTS[tr.port][0]} · 매입 ${fmtG(tr.buy)} → 판매 ${fmtG(tr.sell)} · <b>순매매 차익 +${fmtG(tr.profit)} (${roiPctStr(gPct)})</b>${(_act||tr.supplyEst)?`<br>🚢 ${_act?'실제':'예상'} 보급비 -${fmtG(_supCost)}${_act?` (식량·물 각 ${Math.round(_act.foodUsed*10)/10}개 실제 소모${_act.estCost!=null?` · 출항 전 예상 -${fmtG(_act.estCost)} · 차이 ${_act.diff===0?'0G':(_act.diff>0?'+':'−')+fmtG(Math.abs(_act.diff))}`:''})`:` (식량·물 각 ${tr.supplyEst.units}개)`} 반영 → 💎 <b>보급비 반영 순이익 ${_roiA.netProfit>=0?'+':'-'}${fmtG(Math.abs(_roiA.netProfit))} (순수익률 ${roiPctStr(_roiA.netPct)})</b>`:''}<br><small>※ 수익률 = 매입금 대비 상품 차익률(항해 보급비 제외) · 괄호·💎는 보급비 반영 순수익률</small></div>`;
   }
   if(tradeTab==='rec'){
+    // v98: 추천 항로 다변화 — 지금 갈 수 있는 대안 2~3개를 비교 배지와 함께 먼저 제시(기존 추천 카드는 그대로 아래에 유지)
+    html+=routePlanHtml('trade');
     // v91: 추천 교역 — 식량·물 예상 보급비를 뺀 '예상 순이익(예상치)' 기준 필터링·정렬
     html+=`<div class="mk-sec"><span>🎯 추천 교역 <small>수익률 = (매도가-매입가)/매입가(보급비 제외) · 보급비 반영 순수익률 +${Math.round(REC_MIN_MARGIN*100)}% 이상 · 예상치</small></span></div>`;
     if(!recs.length)html+=`<div class="mk-card"><small>지금 이 항구에서 추천할 만한 교역이 없습니다. 🛒 매입 탭에서 특산품을 골라 다른 항구에 팔아 보세요.</small></div>`;
