@@ -2328,3 +2328,23 @@ html[data-orient="portrait"] body[data-screen="title"] .toast{bottom:calc(8px + 
 .bt3-actions .bt3-hint.bt3-hold-hint{background:rgba(74,50,10,.78);border-color:rgba(255,214,120,.8);color:#ffe9b0;font-weight:800}
 .bt3-actions .btn.auto-continue{background:linear-gradient(180deg,#ffc45c,#d27f1e);border-color:#ffe4a8;color:#231303;font-weight:900;box-shadow:0 0 10px rgba(255,170,60,.35)}
 
+
+/* ============================================================
+   v4.11 — 페이즈 전환 배너(제 N턴 · 아군 턴 / 적군 턴) · 본진 사수 가드
+   ============================================================ */
+/* ① 중앙 오버레이 배너 — 클릭 통과(pointer-events:none) · 약 0.9초 페이드 인/아웃 · 상단 배지(파랑/빨강)와 같은 톤 */
+.bt3-phasebanner{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.94);z-index:30;pointer-events:none;opacity:0;
+  font-family:Hahmlet,Georgia,serif;font-weight:900;font-size:clamp(22px,5.4vw,46px);letter-spacing:.06em;line-height:1.1;white-space:nowrap;
+  padding:10px clamp(22px,6vw,52px);border-radius:14px;text-align:center;text-shadow:0 2px 10px rgba(0,0,0,.75);will-change:opacity,transform}
+.bt3-phasebanner.ally{color:#eaf3ff;background:linear-gradient(90deg,rgba(10,30,66,0),rgba(20,58,116,.92) 16%,rgba(24,70,142,.94) 50%,rgba(20,58,116,.92) 84%,rgba(10,30,66,0));
+  border-top:2px solid #6fa8ff;border-bottom:2px solid #6fa8ff;box-shadow:0 0 34px rgba(50,120,230,.4);text-shadow:0 2px 10px rgba(14,52,120,.95),0 0 18px rgba(111,168,255,.65)}
+.bt3-phasebanner.enemy{color:#ffe9e4;background:linear-gradient(90deg,rgba(66,14,10,0),rgba(122,35,32,.92) 16%,rgba(150,44,38,.94) 50%,rgba(122,35,32,.92) 84%,rgba(66,14,10,0));
+  border-top:2px solid #ff8b7d;border-bottom:2px solid #ff8b7d;box-shadow:0 0 34px rgba(230,80,64,.4);text-shadow:0 2px 10px rgba(110,24,18,.95),0 0 18px rgba(255,139,125,.6)}
+.bt3-phasebanner.on{animation:btPhaseBanner .92s ease-out both}
+@keyframes btPhaseBanner{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.86)}
+  14%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  72%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(1.05)}
+}
+@media (prefers-reduced-motion:reduce){ .bt3-phasebanner.on{animation:none;opacity:1} }

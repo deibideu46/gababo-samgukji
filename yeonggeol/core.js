@@ -44,8 +44,19 @@
   // ---------- 설정 & 소리 ----------
   let settings = { sound: true, bgm: true, fx: 1, vol: 1.0 }; // v3.3: 기본 BGM ON · v4.7: 음량(vol) 기본 1.0 (sound·bgm 기본 ON 유지)
   try { const raw = localStorage.getItem(SET_KEY); if (raw) settings = Object.assign(settings, JSON.parse(raw)); } catch (e) { }
+  // v4.11 — 자동 전투 '연속 진행' 기본 복원: v4.10에서 저장된 autoPause:true가 남아 있어도 새 기본값(OFF)으로 1회 이전한다.
+  //   · yg_settings_v3 키와 다른 설정(sound·bgm·fx·vol·autoSlow)은 그대로 보존 · 이전 뒤 사용자가 ⋯ 메뉴에서 켜면(autoPrefV=4.11) 그 값은 유지된다.
+  Core.AUTO_PREF_VERSION = '4.11';
+  Core.migrateAutoPrefs = function (st) {
+    st = st || settings;
+    if (st.autoPrefV === Core.AUTO_PREF_VERSION) return false;
+    delete st.autoPause;                 // 턴 시작 멈춤 기본 OFF — 한 번 자동 ON이면 전투가 끝날 때까지 연속 진행
+    st.autoPrefV = Core.AUTO_PREF_VERSION;
+    return true;
+  };
   Core.settings = function () { return settings; };
   function saveSettings() { try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (e) { } }
+  try { if (Core.migrateAutoPrefs(settings)) saveSettings(); } catch (e) { }
   Core.toggleSound = function () { settings.sound = !settings.sound; saveSettings(); return settings.sound; };
   Core.toggleBgm = function () {
     settings.bgm = !settings.bgm; saveSettings();
@@ -2661,7 +2672,7 @@
       ok(detourMaps.length >= 3, 'v3.5 굽이진 우회로: 대각선 최단경로보다 더 돌아가는 전장 ' + detourMaps.length + '곳 (' + detourMaps.join(',') + ')');
       const midBad = diag.filter(function (k) { const a = V3.audit(k); return a.mid_obs < 4; });
       ok(midBad.length === 0, 'v3.5 대각선 20개 전장 모두 중앙(열 8~15·행 5~9)에 장애물 4칸 이상 (우회 강제)');
-      ok(V3.version === '4.10' && YG.VERSION === 'v4.10', 'v4.10 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
+      ok(V3.version === '4.11' && YG.VERSION === 'v4.11', 'v4.11 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
     }
     {
       const added = YG.V35_ADDED || [];
@@ -4079,14 +4090,14 @@
       S10.stats.battles = 1;
       const pf2 = Core.castleDefensePlan('beihai', 1);
       ok(!!pf2 && !pf2.first && pf2.early && pf2.total === 2, 'v4.10 ① 두 번째 전투부터 v4.9 초반 완화 유지 — 북해 ' + pf2.total + '명 (출진 1명 → 상한 max(2,1)=2)');
-      // ② 자동 전투 템포 — 턴 시작 일시정지(기본 ON) + 위기 일시정지 + 감속 배율
+      // ② 자동 전투 템포 — v4.11: 턴 시작 멈춤 기본 OFF(연속 진행) · 위기 멈춤은 즉사 직전만 · 감속 배율
       const st10 = Core.settings(); const prevP10 = st10.autoPause, prevS10 = st10.autoSlow;
       delete st10.autoPause; delete st10.autoSlow;   // 저장된 설정과 무관하게 '기본값'을 검증
       Core.newGame('194', 'liubei');
       const gs10 = Core.playerGarrison('xuzhou').slice();
       YG.Battle.start({ kind: 'castle', castleId: 'xuchang', fromCity: 'xuzhou', allyIds: gs10, commanderId: gs10[0] });
       const b10 = B10.debug.state();
-      ok(!!b10 && b10.autoPauseTurn === true && b10.autoSlow === false && b10.autoHold === false, 'v4.10 ② 자동 전투 기본값 — 턴 시작 일시정지 ON · 감속 OFF · 일시정지 아님');
+      ok(!!b10 && b10.autoPauseTurn === false && b10.autoSlow === false && b10.autoHold === false, 'v4.11 ② 자동 전투 기본값 — 턴 시작 멈춤 OFF(연속 진행) · 감속 OFF · 일시정지 아님');
       ok(B10.debug.autoGapNow() === 650 && B10.debug.autoTurnGapNow() === 1500, 'v4.10 ② 자동 템포 — 행동 사이 ' + B10.debug.autoGapNow() + 'ms · 새 턴 시작 여유 ' + B10.debug.autoTurnGapNow() + 'ms');
       b10.autoSlow = true;
       ok(B10.debug.autoGapNow() === 1170 && B10.debug.autoTurnGapNow() === 2700, 'v4.10 ② 🐢 감속(×' + B10.debug.autoSlowMul() + ') — 행동 ' + B10.debug.autoGapNow() + 'ms · 새 턴 ' + B10.debug.autoTurnGapNow() + 'ms');
@@ -4094,20 +4105,27 @@
       B10.setAuto(true);
       b10.turn = 2; b10.phase = 'ally'; b10.busy = false; b10.autoHold = false;
       B10.debug.autoOnAllyTurnStart();
+      ok(b10.autoHold === false && b10.auto === true, 'v4.11 ② 새 아군 턴(제 2턴) 시작 → 기본값에서는 멈추지 않고 연속 진행 예약');
+      b10.autoPauseTurn = true;   // ⋯ 메뉴 '⏸ 턴 시작 멈춤' 선택 옵션
+      B10.debug.autoOnAllyTurnStart();
       const holdBar10 = document.querySelector('#bt-actions [data-act="auto-continue"]');
       const holdMan10 = document.querySelector('#bt-actions [data-act="auto-manual"]');
       const afx10 = document.getElementById('bt-auto-fixed');
       ok(b10.autoHold === true && b10.autoHoldWhy === 'turn' && !!holdBar10 && !!holdMan10 && afx10.textContent.indexOf('자동 OFF') >= 0 && afx10.classList.contains('held'),
-        'v4.10 ② 새 아군 턴(제 2턴) 시작 → 자동 일시정지 · 하단 ▶ 자동 계속 / ✋ 직접 지휘 · 상단 버튼은 ⏸ 자동 OFF 유지(점멸)');
+        'v4.11 ② ⏸ 턴 시작 멈춤 ON(선택)이면 새 아군 턴 시작에서 일시정지 · 하단 ▶ 자동 계속 / ✋ 직접 지휘 · 상단 버튼은 ⏸ 자동 OFF 유지(점멸)');
       holdBar10.click();
       ok(b10.autoHold === false && b10.auto === true && !document.querySelector('#bt-actions [data-act="auto-continue"]'), 'v4.10 ② ▶ 자동 계속 → 일시정지 해제 · 다음 행동 예약');
+      b10.autoPauseTurn = false;
       const cmd10 = b10.units.filter(function (u) { return u.side === 'ally' && u.commander; })[0];
       cmd10.hp = Math.max(1, Math.floor(cmd10.maxHp * 0.3));
+      ok(B10.debug.autoCrisisReason() === null, 'v4.11 ② 대장 병력 30%는 위기 멈춤 없음 (연속 자동 유지)');
+      cmd10.hp = Math.max(1, Math.floor(cmd10.maxHp * 0.12));
       b10._autoCrisisTurn = 0;
       B10.debug.autoOnAllyTurnStart();
       const holdTxt10 = B10.debug.autoHoldText();
       ok(b10.autoHold === true && b10.autoHoldWhy === 'crisis' && holdTxt10.indexOf('대장') >= 0 && holdTxt10.indexOf('%') >= 0,
-        'v4.10 ② 위기 시 일시정지 — 「' + holdTxt10 + '」');
+        'v4.11 ② 대장 병력 12% 즉사 직전 → 위기 일시정지 — 「' + holdTxt10 + '」');
+      cmd10.hp = cmd10.maxHp;
       const manBtn10 = document.querySelector('#bt-actions [data-act="auto-manual"]');
       if (manBtn10) manBtn10.click();
       ok(b10.auto === false && b10.autoHold === false && document.getElementById('bt-auto-fixed').textContent.indexOf('자동 ON') >= 0, 'v4.10 ② ✋ 직접 지휘 → 자동 OFF · 일시정지 해제 · 상단 버튼 ⏩ 자동 ON');
@@ -4146,6 +4164,122 @@
         YG.UI.showScreen(prevScr10 === 'title' ? 'title' : 'map');
         if (prevScr10 !== 'title') { try { YG.UI.renderMap(); } catch (e) { } }
       } catch (e) { ok(false, 'v4.10 ④ 타이틀 토스트 검증 예외 — ' + String(e)); }
+    }
+    // ================= v4.11: ★대장 본진 사수 AI · 자동 전투 연속 진행 기본 · 페이즈 전환 배너 =================
+    {
+      const B11 = YG.Battle, V3b = YG.V3;
+      const prevScr11 = YG.UI.currentScreen();
+      // ① 설정 마이그레이션 — v4.10 저장값 autoPause:true여도 v4.11에서 턴 시작 멈춤 기본 OFF로 1회 이전
+      try {
+        const migA = { sound: true, bgm: false, fx: 1, autoPause: true, autoSlow: false };
+        const didA = Core.migrateAutoPrefs(migA);
+        const migB = { autoPause: true, autoPrefV: '4.11' };
+        const didB = Core.migrateAutoPrefs(migB);
+        ok(didA === true && !('autoPause' in migA) && migA.autoPrefV === '4.11' && migA.sound === true && migA.bgm === false && migA.autoSlow === false && didB === false && migB.autoPause === true,
+          'v4.11 ① 설정 마이그레이션 — v4.10 autoPause:true → 제거(연속 진행 기본) · 다른 설정 보존 · 이전 후 사용자가 켠 값(autoPrefV=4.11)은 유지');
+      } catch (e) { ok(false, 'v4.11 ① 설정 마이그레이션 예외 — ' + String(e)); }
+      // ② ⋯ 메뉴 옵션 기본 상태 — ⏸ 턴 시작 멈춤 OFF · 🐢 자동 감속 OFF (버튼은 유지)
+      const apBtn11 = document.getElementById('bt-autopause'), asBtn11 = document.getElementById('bt-autoslow');
+      ok(!!apBtn11 && apBtn11.getAttribute('aria-pressed') === 'false' && !!asBtn11 && asBtn11.getAttribute('aria-pressed') === 'false' && apBtn11.textContent.indexOf('턴 시작 멈춤') >= 0 && asBtn11.textContent.indexOf('자동 감속') >= 0,
+        'v4.11 ② ⋯ 메뉴 옵션 유지 — ⏸ 턴 시작 멈춤(기본 OFF) · 🐢 자동 감속(기본 OFF) 버튼 존재');
+      // ③ 본진 사수 가드 시뮬레이션 — 24개 전장 아군 대장(본진 위·본진 옆·원거리) + 12개 전장 적군 대장 + HQ 없는 전장
+      try {
+        const maps11 = Object.keys(V3b.maps);
+        let sims = 0, offHq = 0, holdOnHq = 0, backToHq = 0, closerOnly = 0, noHqOK = 0, failDetail = [];
+        const walkNb = function (m, x, y) {
+          return V3b.neighbors(x, y).filter(function (nb) { return V3b.walkable(m.rows[nb[1]][nb[0]]); });
+        };
+        const farTile = function (m, hq, minD) {
+          let best = null, bd = -1;
+          for (let y = 0; y < V3b.rows; y++) for (let x = 0; x < V3b.cols; x++) {
+            const ch = m.rows[y][x]; if (!V3b.walkable(ch) || ch === 'A' || ch === 'E') continue;
+            const d = Math.abs(x - hq[0]) + Math.abs(y - hq[1]);
+            if (d >= minD) return { x: x, y: y };
+            if (d > bd) { bd = d; best = { x: x, y: y }; }
+          }
+          return best;
+        };
+        for (let mi = 0; mi < Math.min(24, maps11.length); mi++) {
+          const id = maps11[mi], m = V3b.maps[id]; const hq = m.hqA;
+          const nbs = walkNb(m, hq[0], hq[1]); if (!nbs.length) continue;
+          const foeN = nbs[0];
+          const foe = [foeN[0], foeN[1], 'infantry', 2, 1];
+          // 본진 위 — 위협 → 이동 없음(제자리 사수)
+          const p1 = B11.hqGuardProbe({ mapId: id, side: 'ally', cmdPos: [hq[0], hq[1]], foes: [foe], cmdMove: 2 });
+          if (p1 && !p1.error) { sims++; if (p1.threatened) { holdOnHq++; if (p1.move || p1.end.x !== hq[0] || p1.end.y !== hq[1]) { offHq++; failDetail.push(id + ':onHq'); } } else failDetail.push(id + ':notThreat'); } else failDetail.push(id + ':err1:' + (p1 && p1.error));
+          // 본진 옆 — 위협 → 본진 타일로 복귀
+          const nbs2 = nbs.filter(function (nb) { return !(nb[0] === foeN[0] && nb[1] === foeN[1]); });
+          if (nbs2.length) {
+            const p2 = B11.hqGuardProbe({ mapId: id, side: 'ally', cmdPos: [nbs2[0][0], nbs2[0][1]], foes: [foe], cmdMove: 2 });
+            if (p2 && !p2.error) { sims++; if (p2.threatened && p2.end.x === hq[0] && p2.end.y === hq[1]) backToHq++; else if (p2.threatened && p2.endF < p2.startF) closerOnly++; else if (p2.threatened) { offHq++; failDetail.push(id + ':near'); } }
+          }
+          // 원거리(본진에서 6칸 이상) — 위협 → 본진 방향으로 거리 감소(멀어지거나 옐으로 피하지 않음)
+          const ft = farTile(m, hq, 6);
+          if (ft) {
+            const p3 = B11.hqGuardProbe({ mapId: id, side: 'ally', cmdPos: [ft.x, ft.y], foes: [foe], cmdMove: 2 });
+            if (p3 && !p3.error) { sims++; if (!p3.threatened) failDetail.push(id + ':farNotThreat'); else if (p3.endF <= p3.startF) closerOnly++; else { offHq++; failDetail.push(id + ':farAway:f' + p3.startF + '→' + p3.endF); } }
+          }
+        }
+        for (let mi = 0; mi < Math.min(12, maps11.length); mi++) {
+          const id = maps11[mi], m = V3b.maps[id]; const hq = m.hqE;
+          const nbs = walkNb(m, hq[0], hq[1]); if (!nbs.length) continue;
+          const foe = [nbs[0][0], nbs[0][1], 'infantry', 2, 1];
+          const p1 = B11.hqGuardProbe({ mapId: id, side: 'enemy', cmdPos: [hq[0], hq[1]], foes: [foe], cmdMove: 2 });
+          if (p1 && !p1.error) { sims++; if (p1.threatened && !p1.move && p1.end.x === hq[0] && p1.end.y === hq[1]) holdOnHq++; else { offHq++; failDetail.push('E:' + id + ':onHq'); } }
+          const nbs2 = nbs.filter(function (nb) { return !(nb[0] === nbs[0][0] && nb[1] === nbs[0][1]); });
+          if (nbs2.length) {
+            const p2 = B11.hqGuardProbe({ mapId: id, side: 'enemy', cmdPos: [nbs2[0][0], nbs2[0][1]], foes: [foe], cmdMove: 2 });
+            if (p2 && !p2.error) { sims++; if (p2.threatened && p2.end.x === hq[0] && p2.end.y === hq[1]) backToHq++; else if (p2.threatened && p2.endF < p2.startF) closerOnly++; else { offHq++; failDetail.push('E:' + id + ':near'); } }
+          }
+        }
+        // HQ 타일이 없는 전장 — 안전 분기(가드 비활성 · threatened=false · 이동 없음)
+        const pNo = B11.hqGuardProbe({ mapId: 'coast', side: 'ally', cmdPos: V3b.maps.coast.atk[0], foes: [V3b.maps.coast.def[0]], noHq: true });
+        if (pNo && pNo.noHq && pNo.threatened === false && pNo.move === null) noHqOK = 1; else failDetail.push('noHq');
+        ok(sims >= 30, 'v4.11 ③ 본진 사수 가드 시뮬레이션 ' + sims + '회 (전장 24곳 아군 대장 + 12곳 적군 대장 + HQ 없는 전장)');
+        ok(offHq === 0 && holdOnHq > 0 && backToHq > 0, 'v4.11 ③ 본진 위협 시 대장 본진 이탈 0건 — 본진 위 제자리 사수 ' + holdOnHq + '회 · 본진 밖→본진 복귀 ' + backToHq + '회 · 거리만 감소 ' + closerOnly + '회' + (failDetail.length ? ' / ' + failDetail.slice(0, 4).join(', ') : ''));
+        ok(noHqOK === 1, 'v4.11 ③ 본진 타일 없는 전장(hq 없음) → 가드 비활성·안전 분기 (위협 false · 이동 null)');
+      } catch (e) { ok(false, 'v4.11 ③ 본진 사수 가드 시뮬 예외 — ' + String(e)); }
+      // ④ 자동 ON 1회 → 추가 클릭 없이 제 2·3·4턴 연속 자동 예약 (중간 멈춤 0) · 선택 옵션 그대로
+      try {
+        const st11 = Core.settings(); const prevP11 = st11.autoPause, prevS11 = st11.autoSlow, prevV11 = st11.autoPrefV;
+        delete st11.autoPause; delete st11.autoSlow;
+        Core.newGame('194', 'liubei');
+        const gs11 = Core.playerGarrison('xuzhou').slice();
+        YG.Battle.start({ kind: 'castle', castleId: 'xuchang', fromCity: 'xuzhou', allyIds: gs11, commanderId: gs11[0] });
+        const b11 = B11.debug.state();
+        ok(!!b11 && b11.autoPauseTurn === false && b11.autoSlow === false && b11.autoHold === false, 'v4.11 ④ 새 전투 자동 기본값 — 턴 시작 멈춤 OFF · 감속 OFF · 일시정지 아님');
+        B11.setAuto(true);
+        let holds11 = 0, pend11 = 0;
+        for (let t = 2; t <= 4; t++) {
+          b11.turn = t; b11.phase = 'ally'; b11.busy = false; b11.autoHold = false;
+          B11.debug.autoOnAllyTurnStart();
+          if (b11.autoHold) holds11++; if (B11.debug.autoPending()) pend11++;
+        }
+        ok(holds11 === 0 && pend11 === 3 && b11.auto === true, 'v4.11 ④ 자동 ON 1회 후 제 2·3·4턴 연속 자동 예약 — 중간 멈춤 0건 · autoHold=false · 타이머 예약 3/3');
+        b11.autoPauseTurn = true; b11.turn = 5; b11.phase = 'ally'; b11.busy = false;
+        B11.debug.autoOnAllyTurnStart();
+        ok(b11.autoHold === true && b11.autoHoldWhy === 'turn', 'v4.11 ④ ⋯ 메뉴 ⏸ 턴 시작 멈춤 ON(선택)이면 제 5턴 시작에서 일시정지');
+        B11.debug.resumeAuto();
+        ok(b11.autoHold === false && b11.auto === true, 'v4.11 ④ ▶ 자동 계속 → 일시정지 해제 · 안에서 다시 예약');
+        b11.autoPauseTurn = false;
+        // ⑤ 페이즈 전환 배너 — 제 N턴 · 아군 턴(파랑) / 제 N턴 · 적군 턴(붉음) · 클릭 통과 · 0.92s 페이드
+        const pb11 = document.getElementById('bt-phasebanner');
+        b11.turn = 3;
+        B11.showPhaseBanner('ally');
+        const csA11 = pb11 ? getComputedStyle(pb11) : null;
+        const okA11 = !!pb11 && pb11.textContent === '제 3턴 · 아군 턴' && pb11.classList.contains('ally') && pb11.classList.contains('on') && csA11.pointerEvents === 'none' && csA11.animationName.indexOf('btPhaseBanner') >= 0;
+        B11.showPhaseBanner('enemy');
+        const csE11 = pb11 ? getComputedStyle(pb11) : null;
+        const okE11 = !!pb11 && pb11.textContent === '제 3턴 · 적군 턴' && pb11.classList.contains('enemy') && pb11.classList.contains('on') && csE11.pointerEvents === 'none' && csE11.animationName.indexOf('btPhaseBanner') >= 0;
+        ok(okA11 && okE11, 'v4.11 ⑤ 페이즈 전환 배너 — 「제 3턴 · 아군 턴」(파랑 ally) / 「제 3턴 · 적군 턴」(붉음 enemy) · pointer-events:none · btPhaseBanner 0.92s 페이드');
+        B11.setAuto(false);
+        if (prevP11 === undefined) delete st11.autoPause; else st11.autoPause = prevP11;
+        if (prevS11 === undefined) delete st11.autoSlow; else st11.autoSlow = prevS11;
+        if (prevV11 === undefined) delete st11.autoPrefV; else st11.autoPrefV = prevV11;
+        B11.cleanup();
+        YG.UI.showScreen(prevScr11 === 'title' ? 'title' : 'map');
+        if (prevScr11 !== 'title') { try { YG.UI.renderMap(); } catch (e) { } }
+      } catch (e) { ok(false, 'v4.11 ④⑤ 자동 연속·배너 검증 예외 — ' + String(e)); }
     }
     if (backup) {
       (S && S.genericIds ? S.genericIds : []).forEach(function (gid) { if (backupGen.indexOf(gid) < 0) delete OFF[gid]; });
