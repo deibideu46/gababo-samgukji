@@ -1,9 +1,10 @@
 /* ============================================================
-   《삼국 패권전 : 천하의 서막》 v1.3 — 데이터
+   《삼국 패권전 : 천하의 서막》 v1.5 — 데이터
    - 장수 104명 · 유화 초상화 아틀라스(../yeonggeol/assets) 재활용
    - 거점 30곳(단일 연결 그래프) · 시나리오 2종 · 세력 12/8 · 사건 11종 · 장비 12종
    - v1.1: 거점 14→30 확장, 도시 간 장수 이동, 월간 행동력(AP)
    - v1.3: 194년 시나리오 손책 군주 교정 · 건물 4종(내정/건설) · 장비 상점 · 외교 선물
+   - v1.5: 방어 성벽(WALL HP/방어 보너스/선제 화살) · 장수 생몰년(BIRTH) 표기
    ============================================================ */
 (function () {
   'use strict';
@@ -529,6 +530,29 @@
     victory: 'assets/bgm/victory.mp3'
   };
 
+  // ---- v1.5: 방어 성벽 (성벽 Lv.0~3) ----
+  //  HP: 실제 방어전에서 공격군이 부숴야 하는 성벽 내구도
+  //  DEF: 자동 방어 시 방어측 유효 전력 배율 (1 + DEF[lv])
+  //  VOLLEY: 자동 방어 시 선제 수비 화살로 공격군이 잃는 비율
+  const WALL = {
+    HP:     [1000, 2000, 3200, 4600],
+    DEF:    [0.20, 0.40, 0.65, 0.95],
+    VOLLEY: [0.16, 0.24, 0.33, 0.44],
+    NAME:   ['목책', '토성', '석성', '철옹성']
+  };
+
+  // ---- v1.5: 장수 생몰년(전승 기준, 미상은 '?') — 장수 상세 정보 모달 표기용 ----
+  const BIRTH = {
+    liubei:'161–223', guanyu:'160–220', zhangfei:'?–221', zhaoyun:'?–229', zhugeliang:'181–234', pangtong:'179–214', xushu:'?–234',
+    caocao:'155–220', xiahoudun:'?–220', xiahouyuan:'?–219', xuzhu:'?–230', guojia:'170–207', xunyu:'163–212', xunyou:'157–214', jiaxu:'147–223',
+    simayi:'179–251', dianwei:'?–197', zhangliao:'169–222', xuhuang:'?–227', caoren:'168–223', yujin:'?–221', caohong:'?–232',
+    sunquan:'182–252', zhouyu:'175–210', taishici:'166–206', huanggai:'?–215', ganning:'?–220', lvmeng:'178–220', luxun:'183–245',
+    sunjian:'155–191', sunce:'175–200', zhoutai:'?–223', zhangzhao:'156–236',
+    lvbu:'?–199', chenggong:'?–199', gaoshun:'?–199', yuanshao:'?–202', yanliang:'?–200', wenchou:'?–200', tianfeng:'?–200', zhanghe:'?–231',
+    liubiao:'142–208', huangzhong:'?–220', machao:'176–222', pangde:'?–219', mateng:'?–212',
+    liuzhang:'162–219', zhanglu:'?–216', yuanshu:'?–199', huatuo:'145–208', jiangwei:'202–264'
+  };
+
   const BOND_TIERS = [
     { min:0,  name:'초면', color:'#8b8b8b' },
     { min:30, name:'지인', color:'#7fb3d5' },
@@ -537,7 +561,7 @@
   ];
 
   window.ST_DATA = {
-    VERSION: '1.4', BUILDING_COST_MUL,
+    VERSION: '1.5', BUILDING_COST_MUL, WALL, BIRTH,
     ATLAS, SINGLE, portraitHTML, portraitURL,
     TYPES, TRI, CMD_COUNTER, OFFICERS: O, CITIES, CITY_NEIGHBORS, FACTIONS, SCENARIOS,
     ITEMS, EVENTS, BGM, BOND_TIERS, BUILDINGS, SHOP,

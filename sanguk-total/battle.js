@@ -24,7 +24,8 @@ window.ST_BATTLE = (function () {
     cfg: null, onEnd: null, ended: false,
     logList: [], sfxT: 0, hudT: 0, cardRefs: {},
     mouse: { x: 0, y: 0 },
-    gen: 0, curSeed: 20261230
+    gen: 0, curSeed: 20261230,
+    wall: null, mode: 'assault', stats: null
   };
   const TYPES = D.TYPES, COUNTER = D.CMD_COUNTER;
   const BASE_SPEED = { I: 58, S: 56, C: 96, A: 52 };
@@ -37,6 +38,12 @@ window.ST_BATTLE = (function () {
   const SEP_ENEMY = 112;  // 교전 중인 적 부대와도 유지하는 최소 중심 거리
   const DUEL_RANGE = 480;      // v1.3 일기토 가능 거리 (기존 340 → 480, 이유를 버튼 옆에 표시)
   const FM_NAME = { hakik: '학익진', bangwon: '방원진', bongsi: '봉시진', volley: '일제사격' };
+  // v1.5: 방어 성벽 — 성벽 생존 중에는 방어측 활만 공격측에 유효하고, 공격측 타격은 성벽이 대신 받는다
+  const WALL_X_RATIO = 0.46;   // 전장 장축 기준 성벽 위치 비율
+  const WALL_STANDOFF = 74;    // 공격측이 성벽 앞에 멈춰 서는 거리 (베이스 좌표)
+  const WALL_MELEE_MULT = 0.45;// 근접 타격 → 성벽 피해 배율 (공성 타격 · 실측 밸런스: Lv.0 목책을 3~4부대가 15~25초에 붕괴)
+  const WALL_ARROW_MULT = 1.25;// 성벽 위 활 → 공격군 피해 배율 (방어측 유리)
+  const WALL_SHOT_RANGE = 520; // 성벽 위 활 사거리
 
   function mulberry(seed) { let a = seed >>> 0; return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
@@ -203,6 +210,7 @@ window.ST_BATTLE = (function () {
     const prev = ORIENT;
     ORIENT = o; W = o === 'portrait' ? 1560 : 1280;
     setupZones();
+    if (B.wall) B.wall.x = Math.round(W * WALL_X_RATIO);
     if (B.cfg) {
       // 진행 중 방향이 바뀌면 부대를 새 베이스 좌표로 비례 이동
       if (prev !== o) {
@@ -254,6 +262,15 @@ window.ST_BATTLE = (function () {
     B.squads = []; B.byId = {}; B.selected = null; B.hoverEnemy = null;
     B.projectiles = []; B.stuck = []; B.particles = []; B.rings = []; B.floats = [];
     B.shake = 0; B.duelCd = 4; B.logList = []; B.cardRefs = {};
+    // v1.5: 방어 성벽 상태 초기화 (방어전 config.mode === 'defense')
+    B.mode = config.mode || 'assault';
+    B.wall = null;
+    B.stats = { wallHits: 0, wallDmgAbsorbed: 0, wallArrows: 0 };
+    if (config.mode === 'defense' && config.wall) {
+      B.wall = { lv: config.wall.lv || 0, hp: config.wall.hp, maxHp: config.wall.maxHp || config.wall.hp, broken: false, x: Math.round(W * WALL_X_RATIO), hitFlash: 0, lastFloatT: -9, lastWarnT: -99, breakT: 0, dmgTaken: 0 };
+    }
+    const scrEl = document.getElementById('scr-battle'); if (scrEl) scrEl.classList.toggle('wall-mode', !!B.wall);
+    const wallEl = document.getElementById('b-wall'); if (wallEl) wallEl.hidden = !B.wall;
     const allyY = spreadY(config.ally.units.length), enemyY = spreadY(config.enemy.units.length);
     const splitMen = (units, total) => {
       if (units.length === 1) return [total];
@@ -268,15 +285,18 @@ window.ST_BATTLE = (function () {
     const allyMenArr = useAllocs(config.ally), enemyMenArr = useAllocs(config.enemy);
     // 세로 전장에서는 하단 UI(카드/명령)에 가리지 않는 위치에서 출전
     const edge = ORIENT === 'portrait' ? 334 : 214;
+    const wallPost = B.wall ? B.wall.x - (ORIENT === 'portrait' ? 128 : 150) : 0;
     config.ally.units.forEach((u, i) => {
       const sq = makeSquad('ally', u, i, allyMenArr[i], config.ally.faction);
-      sq.x = edge + (i % 2) * 22; sq.y = allyY[i];
+      sq.x = B.wall ? wallPost - (i % 2) * 24 : edge + (i % 2) * 22; sq.y = allyY[i];
+      sq.postX = sq.x; sq.postY = sq.y;
       applyFormation(sq, sq.formation, true);
       B.squads.push(sq); B.byId[sq.id] = sq;
     });
     config.enemy.units.forEach((u, i) => {
       const sq = makeSquad('enemy', u, i, enemyMenArr[i], config.enemy.faction);
       sq.x = W - edge - 4 - (i % 2) * 22; sq.y = enemyY[i];
+      sq.postX = sq.x; sq.postY = sq.y;
       applyFormation(sq, sq.formation, true);
       B.squads.push(sq); B.byId[sq.id] = sq;
     });
@@ -288,10 +308,10 @@ window.ST_BATTLE = (function () {
     document.getElementById('b-name').textContent = config.title || '전 장';
     document.getElementById('b-ally-name').textContent = config.ally.name;
     document.getElementById('b-enemy-name').textContent = config.enemy.name;
-    document.getElementById('b-obj').textContent = '적 전군을 격파하라';
+    document.getElementById('b-obj').textContent = config.mode === 'defense' ? '성벽을 지키고 적 전군을 격파하라' : '적 전군을 격파하라';
     const logEl = document.getElementById('b-log'); if (logEl) logEl.innerHTML = '';
     buildCards();
-    setLog('전투 개시! 적을 격파하라.', 'good');
+    setLog(config.mode === 'defense' ? '방어전 개시! 성벽이 버티는 동안 활로 적을 쏟아부어라.' : '전투 개시! 적을 격파하라.', 'good');
     updateHUD();
     B.phase = 'intro';
     const hint = document.getElementById('b-hint'); if (hint) { hint.style.opacity = '1'; setTimeout(() => { hint.style.opacity = '0'; }, 7000); }
@@ -529,6 +549,14 @@ window.ST_BATTLE = (function () {
       if (sq.volleyFlash > 0) sq.volleyFlash -= dt;
       if (sq.chargeCd > 0) sq.chargeCd -= dt;
       if (sq.men <= 0) { eliminate(sq); continue; }
+      // v1.5: 성벽 생존 중 — 공격측은 성벽만 타격, 방어측은 성벽 뒤에서 활만 쏜다
+      if (isWallUp()) {
+        if (sq.hitFlash > 0) sq.hitFlash -= dt;
+        if (sq.volleyFlash > 0) sq.volleyFlash -= dt;
+        if (sq.chargeCd > 0) sq.chargeCd -= dt;
+        if (sq.side === 'enemy') siegeWallStep(sq, dt); else wallDefendStep(sq, dt);
+        continue;
+      }
       // target selection
       let tgt = null;
       if (sq.order.type === 'attack') { tgt = B.byId[sq.order.targetId]; if (!tgt || tgt.routed) { sq.order = { type: 'auto' }; tgt = null; } }
@@ -628,12 +656,17 @@ window.ST_BATTLE = (function () {
       const p = B.projectiles[i]; p.t += dt;
       if (p.t >= p.dur) {
         // impact
-        const tgt = B.byId[p.targetId];
-        if (tgt && !tgt.routed) {
-          damageSquad(tgt, p.dmg, p.owner, { ranged: true, arrow: true });
-          B.stuck.push({ x: p.x1, y: p.y1, a: p.ang, t: 0 });
-          if (B.stuck.length > 90) B.stuck.shift();
-          spawnDust(p.x1, p.y1, 2, '#c9b58a');
+        if (p.wall) {
+          // 공격측 화살 → 성벽에 꽂힌다 (성벽 생존 중 방어군 피해 0)
+          if (B.wall && !B.wall.broken) applyWallDamage(p.dmg, p.owner, { arrow: true, at: { x: p.x1, y: p.y1 } });
+        } else {
+          const tgt = B.byId[p.targetId];
+          if (tgt && !tgt.routed) {
+            damageSquad(tgt, p.dmg, p.owner, { ranged: true, arrow: true });
+            B.stuck.push({ x: p.x1, y: p.y1, a: p.ang, t: 0 });
+            if (B.stuck.length > 90) B.stuck.shift();
+            spawnDust(p.x1, p.y1, 2, '#c9b58a');
+          }
         }
         B.projectiles.splice(i, 1);
       }
@@ -722,6 +755,11 @@ window.ST_BATTLE = (function () {
   function damageSquad(tgt, dmg, owner, opts) {
     if (tgt.routed) return 0;
     opts = opts || {};
+    // v1.5: 성벽 생존 중 공격측 타격은 성벽이 대신 받는다 — 방어군 HP 변동 0, wallHp만 감소
+    if (owner && owner.side === 'enemy' && tgt.side === 'ally' && isWallUp()) {
+      applyWallDamage(dmg * (opts.charge ? 1.5 : 1), owner, { melee: opts.melee, charge: opts.charge });
+      return 0;
+    }
     let d = dmg * defenseMods(tgt, opts.charge ? 'charge' : (opts.ranged ? 'ranged' : 'melee'));
     // weather/dmg clamp
     d = Math.max(0, Math.min(tgt.men, d));
@@ -757,6 +795,139 @@ window.ST_BATTLE = (function () {
     ST_AUDIO.sfx('arrow', sq.side === 'ally' ? 0.9 : 0.55);
     spawnDust(sq.x, sq.y, 2, '#e0d2a8');
   }
+  // ------------------------------------------------------------
+  // v1.5: 방어 성벽 — 공성·방어 메커니즘
+  // ------------------------------------------------------------
+  function isWallUp() { return !!(B.wall && !B.wall.broken && B.wall.hp > 0); }
+  function applyWallDamage(dmg, owner, opts) {
+    const w = B.wall; if (!w || w.broken) return 0;
+    opts = opts || {};
+    const d = Math.max(1, dmg);
+    w.hp = Math.max(0, w.hp - d); w.dmgTaken += d; w.hitFlash = 0.22;
+    B.stats.wallHits++; B.stats.wallDmgAbsorbed += d;
+    const at = opts.at || { x: w.x, y: owner ? owner.y : H / 2 };
+    if (B.t - w.lastFloatT > 0.42) { w.lastFloatT = B.t; addFloat(at.x + (B.rnd() - 0.5) * 46, at.y - 14, `성벽 -${Math.round(d)}`, 'bad', true); }
+    spawnSpark(at.x, at.y, 4, '#d8d0c0'); spawnDust(at.x, at.y, 2, '#b8b0a0');
+    B.shake = Math.max(B.shake, Math.min(6, 1.2 + d * 0.04));
+    if (B.t - w.lastWarnT > 7 && w.hp > 0) {
+      w.lastWarnT = B.t;
+      pushLog('성벽을 부숴야 방어군을 타격할 수 있습니다!', 'bad');
+      addFloat(w.x, clamp(at.y, 100, H - 120) - 56, '성벽을 부숴야 타격 가능!', 'bad');
+    }
+    if (w.hp <= 0) breakWall();
+    return d;
+  }
+  function breakWall() {
+    const w = B.wall; if (!w || w.broken) return;
+    w.hp = 0; w.broken = true; w.breakT = 0.001;
+    B.shake = 20;
+    addFloat(w.x, H * 0.42, '💥 성벽 붕괴!', 'gold');
+    pushLog('💥 성벽 붕괴! 이제 공격군이 방어군을 직접 타격할 수 있습니다', 'bad');
+    for (let i = 0; i < 46; i++) spawnDust(w.x + (B.rnd() - 0.5) * 110, B.rnd() * H, 1, i % 2 ? '#b9b2a2' : '#8e8778');
+    spawnRing(w.x, H / 2, 170, '#ffe6a8'); spawnRing(w.x, H / 2, 110, '#ffb27a');
+    ST_AUDIO.sfx('thunder', 0.9); ST_AUDIO.sfx('drum2', 0.9); ST_AUDIO.sfx('shout', 0.6);
+  }
+  // 방어측(성벽 뒤): 대열을 지키며 성벽 위에서 활을 쏟아붓는다 — 공격측은 성벽 생존 중 방어군을 타격할 수 없다
+  function wallDefendStep(sq, dt) {
+    const w = B.wall;
+    const post = (sq.postX != null ? sq.postX : w.x - 150);
+    const dx = post - sq.x;
+    if (Math.abs(dx) > 3) { sq.x += clamp(dx, -1, 1) * Math.min(Math.abs(dx), BASE_SPEED[sq.type] * 0.7 * dt); sq.speed = 34; sq.state = 'move'; }
+    else { sq.x = post; sq.speed = 0; sq.state = 'volley'; }
+    sq.facing = angLerp(sq.facing, 0, dt * 6);
+    sq.volleyTimer -= dt;
+    let tgt = null, bd = 1e9;
+    for (const o of B.squads) { if (o.side !== 'enemy' || o.routed) continue; const d = Math.hypot(o.x - sq.x, o.y - sq.y); if (d < bd) { bd = d; tgt = o; } }
+    if (tgt && sq.volleyTimer <= 0 && bd <= WALL_SHOT_RANGE) {
+      fireWallVolley(sq, tgt);
+      sq.volleyTimer = sq.type === 'A' ? (sq.formation === 'volley' ? 1.55 : 2.1) : 2.3;
+    }
+    if (B.t - sq.lastHurt > 2.6) sq.morale = Math.min(sq.maxMorale, sq.morale + 1.2 * dt);
+    syncSoldiers(sq, dt);
+  }
+  // 공격측: 성벽 앞으로 나아가 성벽만 타격한다 (근접·돌격·사격 모두 wallHp로)
+  function siegeWallStep(sq, dt) {
+    const w = B.wall;
+    const stopX = w.x + WALL_STANDOFF + (sq.idx % 2) * 16;
+    if (sq.x > stopX + 3) {
+      const sp = BASE_SPEED[sq.type] * formationSpeed(sq.formation, sq.type) * (sq.morale < 30 ? 0.88 : 1) * (sq.formation === 'bongsi' ? 1.18 : 1);
+      sq.x -= Math.min(sq.x - stopX, sp * dt);
+      const lane = sq.postY != null ? sq.postY : sq.y;
+      if (Math.abs(lane - sq.y) > 1) sq.y += clamp(lane - sq.y, -1, 1) * Math.min(Math.abs(lane - sq.y), 60 * dt);
+      sq.facing = angLerp(sq.facing, Math.PI, dt * 6);
+      sq.speed = sp; sq.state = 'move';
+    } else {
+      sq.speed = 0; sq.state = 'fight'; sq.facing = angLerp(sq.facing, Math.PI, dt * 6);
+      for (const o of B.squads) {
+        if (o === sq || o.side !== 'enemy' || o.routed) continue;
+        const ddx = sq.x - o.x, ddy = sq.y - o.y; const d = Math.hypot(ddx, ddy);
+        if (d > 0.01 && d < 96) { const push = Math.min((96 - d) * 0.5, 110 * dt); sq.y += (ddy / d) * push; sq.x += (ddx / d) * push * 0.3; }
+      }
+      sq.y = clamp(sq.y, 50, H - 50); sq.x = clamp(sq.x, w.x + 30, W - 44);
+      if (sq.type === 'A') {
+        sq.volleyTimer -= dt;
+        if (sq.volleyTimer <= 0) { fireWallArrowVolley(sq); sq.volleyTimer = 2.0; }
+      } else {
+        sq.meleeTimer -= dt;
+        if (sq.meleeTimer <= 0) { sq.meleeTimer = 0.62; wallMeleeHit(sq); }
+      }
+    }
+    if (B.t - sq.lastHurt > 2.6) sq.morale = Math.min(sq.maxMorale, sq.morale + 1.4 * dt);
+    syncSoldiers(sq, dt);
+  }
+  // 방어측 성벽 위 활 — 궁병은 강하게, 다른 병종도 수비 사수로 함께 화살을 쏟는다
+  function fireWallVolley(sq, tgt) {
+    const alive = sq.soldiers.filter((s) => s.alive);
+    if (!alive.length) return;
+    const n = Math.min(sq.type === 'A' ? 10 : 6, Math.max(3, alive.length));
+    const vol = (sq.type === 'A' && sq.formation === 'volley') ? 1.3 : 1.0;
+    const cMult = COUNTER.A[tgt.type];
+    const statM = 0.62 + (officerAtk(sq) / 200) * 0.6;
+    const typeK = sq.type === 'A' ? 1.0 : 0.58;
+    const dmgBase = 4.4 * statM * cMult * vol * typeK * WALL_ARROW_MULT;
+    const shooters = alive.slice(0, n);
+    shooters.forEach((s) => {
+      const tx = tgt.x + (B.rnd() - 0.5) * 66 + (tgt.x - sq.x) * 0.04, ty = tgt.y + (B.rnd() - 0.5) * 58 + (tgt.y - sq.y) * 0.04;
+      B.projectiles.push({ x0: s.x, y0: s.y - 30, x1: tx, y1: ty, t: 0, dur: 0.6 + B.rnd() * 0.2, h: 74 + B.rnd() * 46, dmg: dmgBase, owner: sq, targetId: tgt.id, ang: Math.atan2(ty - s.y, tx - s.x), fromWall: true });
+      s.atk = 1;
+    });
+    sq.volleyFlash = 0.5;
+    B.stats.wallArrows++;
+    ST_AUDIO.sfx('arrow', sq.side === 'ally' ? 0.85 : 0.5);
+    spawnDust(sq.x, sq.y, 1, '#e0d2a8');
+  }
+  // 공격측 궁병 → 성벽 사격
+  function fireWallArrowVolley(sq) {
+    const w = B.wall; if (!w) return;
+    const alive = sq.soldiers.filter((s) => s.alive);
+    if (!alive.length) return;
+    const shooters = alive.slice(0, Math.min(9, alive.length));
+    const statM = 0.62 + (officerAtk(sq) / 200) * 0.6;
+    const dmgBase = 3.9 * statM * (sq.formation === 'volley' ? 1.3 : 1.0);
+    shooters.forEach((s) => {
+      const ty = clamp(sq.y + (B.rnd() - 0.5) * 130, 30, H - 30);
+      B.projectiles.push({ x0: s.x, y0: s.y - 16, x1: w.x + 12, y1: ty, t: 0, dur: 0.42 + B.rnd() * 0.14, h: 34, dmg: dmgBase, owner: sq, wall: true, targetId: null, ang: Math.atan2(ty - s.y, w.x - s.x) });
+      s.atk = 1;
+    });
+    sq.volleyFlash = 0.5;
+    ST_AUDIO.sfx('arrow', 0.5);
+  }
+  // 공격측 근접·돌격 → 성벽 타격
+  function wallMeleeHit(sq) {
+    const fmAtk = sq.formation === 'hakik' ? 1.16 : (sq.formation === 'bangwon' ? 0.95 : (sq.formation === 'bongsi' ? 1.04 : 1.0));
+    const statM = 0.72 + (officerAtk(sq) / 200) * 0.55;
+    let dmg = 21 * (sq.men / 1000 + 0.36) * statM * fmAtk * WALL_MELEE_MULT * (0.86 + B.rnd() * 0.28);
+    if (sq.formation === 'bongsi' && sq.chargeCd <= 0 && B.rnd() < 0.5) {
+      sq.chargeCd = 7; dmg *= 1.9;
+      addFloat(sq.x - 30 + (B.rnd() - 0.5) * 60, sq.y - 40, '돌격!', 'bad', true);
+      B.shake = Math.max(B.shake, 8); ST_AUDIO.sfx('horse', 0.7);
+      pushLog(`${sq.name}의 돌격! 성벽이 흔들린다`, 'bad');
+    }
+    sq.soldiers.forEach((s) => { if (s.alive && B.rnd() < 0.5) s.atk = 1; });
+    applyWallDamage(dmg, sq, { at: { x: B.wall.x - 14, y: clamp(sq.y + (B.rnd() - 0.5) * 50, 30, H - 30) } });
+    if (B.sfxT <= 0) { ST_AUDIO.sfx('clash', 0.55); B.sfxT = 0.2; }
+  }
+
   function routSquad(sq) {
     if (sq.routed) return;
     sq.routed = true; sq.morale = 0; sq.state = 'rout'; sq.order = { type: 'none' };
@@ -1040,10 +1211,14 @@ window.ST_BATTLE = (function () {
       enemyRoutedMen: Math.round(enemy.filter((s) => s.routed && !s.eliminated).reduce((a, s) => a + s.men, 0)),
       allyUnits: ally.map((s) => ({ id: s.officer.id, name: s.name, men: Math.max(0, Math.round(s.men)), maxMen: s.maxMen, routed: s.routed, killed: Math.round(s.killed) })),
       enemyUnits: enemy.map((s) => ({ id: s.officer.id, name: s.name, men: Math.max(0, Math.round(s.men)), maxMen: s.maxMen, routed: s.routed, isCommander: s.isCommander, killed: Math.round(s.killed) })),
-      duration: Math.round((B.cfg.timeLimit || 100) - Math.max(0, B.timeLeft))
+      duration: Math.round((B.cfg.timeLimit || 100) - Math.max(0, B.timeLeft)),
+      mode: B.mode,
+      wallBroken: B.wall ? !!B.wall.broken : null,
+      wallHpLeft: B.wall ? Math.max(0, Math.round(B.wall.hp)) : null,
+      wall: B.wall ? { lv: B.wall.lv, maxHp: B.wall.maxHp, hp: Math.max(0, Math.round(B.wall.hp)), broken: !!B.wall.broken, dmgTaken: Math.round(B.wall.dmgTaken), hits: B.stats.wallHits, arrows: B.stats.wallArrows } : null
     };
     // 동결 스냅샷: 결과 모달이 떠 있는 동안 HUD·상태가 이 값에서 절대 변하지 않는다
-    B.freeze = { allyMen: aLeft, enemyMen: eLeft, t: B.t, timeLeft: B.timeLeft, squads: B.squads.map((s) => ({ id: s.id, men: Math.round(s.men), morale: Math.round(s.morale), routed: s.routed })) };
+    B.freeze = { allyMen: aLeft, enemyMen: eLeft, t: B.t, timeLeft: B.timeLeft, squads: B.squads.map((s) => ({ id: s.id, men: Math.round(s.men), morale: Math.round(s.morale), routed: s.routed })), wall: B.wall ? { hp: Math.max(0, Math.round(B.wall.hp)), maxHp: B.wall.maxHp, lv: B.wall.lv, broken: !!B.wall.broken } : null };
     if (winner === 'ally') { ST_AUDIO.playBgm('victory', { fade: 0.5 }); ST_AUDIO.sfx('victory'); ST_AUDIO.sfx('drum2'); }
     pushLog(winner === 'ally' ? `대승! ${reason}` : `패배... ${reason}`, winner === 'ally' ? 'good' : 'bad');
     updateHUD();
@@ -1067,8 +1242,9 @@ window.ST_BATTLE = (function () {
     if (B.particles.length > 320) B.particles.splice(0, B.particles.length - 320);
   }
   function spawnRing(x, y, r, color) { B.rings.push({ x, y, r0: r * 0.3, r1: r, t: 0, life: 0.6, color: color || '#ffe6a8' }); }
-  function addFloat(x, y, text, kind) { B.floats.push({ x, y, text, kind, t: 0 }); }
+  function addFloat(x, y, text, kind, small) { const last = B.floats[B.floats.length - 1]; if (last && last.text === text && last.t < 0.28) return; B.floats.push({ x, y, text, kind, small: !!small, t: 0 }); }
   function updateAmbient(dt) {
+    if (B.wall) { if (B.wall.hitFlash > 0) B.wall.hitFlash = Math.max(0, B.wall.hitFlash - dt); if (B.wall.broken) B.wall.breakT += dt; }
     B.shake = Math.max(0, B.shake - dt * 26);
     B.sfxT = Math.max(0, B.sfxT - dt);
     for (let i = B.particles.length - 1; i >= 0; i--) {
@@ -1120,6 +1296,20 @@ window.ST_BATTLE = (function () {
     if (ab) ab.style.width = Math.max(0, am / aT * 100).toFixed(1) + '%';
     if (eb) eb.style.width = Math.max(0, em / eT * 100).toFixed(1) + '%';
     const tl = Math.max(0, frz ? frz.timeLeft : B.timeLeft); setText('b-timer', String(Math.floor(tl / 60)).padStart(2, '0') + ':' + String(Math.floor(tl % 60)).padStart(2, '0'));
+    // v1.5: 방어 성벽 HP 바
+    const wEl = document.getElementById('b-wall');
+    if (wEl) {
+      if (B.wall) {
+        wEl.hidden = false;
+        const w = (frz && frz.wall) ? frz.wall : { hp: B.wall.hp, maxHp: B.wall.maxHp, lv: B.wall.lv, broken: !!B.wall.broken };
+        setText('b-wall-lv', 'Lv.' + w.lv);
+        setText('b-wall-hp', w.broken ? '붕괴' : `${fmtMen(Math.max(0, w.hp))} / ${fmtMen(w.maxHp)}`);
+        const bar = document.getElementById('b-wall-bar'); if (bar) bar.style.width = (w.broken ? 0 : Math.max(0, Math.min(1, w.hp / w.maxHp)) * 100).toFixed(1) + '%';
+        wEl.classList.toggle('broken', !!w.broken);
+        wEl.classList.toggle('hit', B.wall.hitFlash > 0);
+        setText('b-wall-state', w.broken ? '💥 붕괴 — 공격측 타격 가능' : '성벽 생존 — 방어측 활만 유효');
+      } else wEl.hidden = true;
+    }
     // cards
     B.squads.filter((s) => s.side === 'ally').forEach((sq) => {
       const r = B.cardRefs[sq.id]; if (!r) return;
@@ -1228,6 +1418,8 @@ window.ST_BATTLE = (function () {
       c.fillStyle = cg; c.save(); c.translate(cx, cy); c.scale(2.1, 0.6); c.translate(-cx, -cy); c.beginPath(); c.arc(cx, cy, 280, 0, 6.283); c.fill(); c.restore();
     }
     c.restore();
+    // v1.5: 방어 성벽 (생존: 석벽 / 붕괴: 잔해)
+    if (B.wall) drawWall(c, t);
     // stuck arrows
     for (const a of B.stuck) {
       const al = a.t > 4 ? Math.max(0, 1 - (a.t - 4)) : 1;
@@ -1320,7 +1512,7 @@ window.ST_BATTLE = (function () {
     for (const f of B.floats) {
       const pr = f.t / 1.6; c.save(); c.globalAlpha = pr < 0.15 ? pr / 0.15 : Math.max(0, 1 - (pr - 0.6) / 0.4);
       const sp = baseToScreen(f.x, f.y);
-      c.font = '900 24px "Noto Serif KR","Noto Serif CJK KR",serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = `${f.small ? '800 16px' : '900 24px'} "Noto Serif KR","Noto Serif CJK KR",serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.lineWidth = 5; c.strokeStyle = 'rgba(10,8,5,0.88)'; c.strokeText(f.text, sp.x, sp.y - 30 - pr * 38);
       c.fillStyle = f.kind === 'bad' ? '#ff9c86' : '#ffe6a0'; c.fillText(f.text, sp.x, sp.y - 30 - pr * 38); c.restore();
     }
@@ -1339,6 +1531,49 @@ window.ST_BATTLE = (function () {
       c.font = '600 15px "Noto Sans KR",sans-serif'; c.fillStyle = '#e0d3b6';
       c.fillText('▶ 버튼을 누르면 전투가 계속됩니다', B.view.cw / 2, B.view.ch / 2 + 28);
     }
+  }
+  // v1.5: 방어 성벽 그리기 (베이스 좌표 — 장축 x를 가로막는 성곽, 생존/붕괴 상태)
+  function drawWall(c, t) {
+    const w = B.wall; if (!w) return;
+    const x = w.x;
+    c.save();
+    if (!w.broken) {
+      c.fillStyle = 'rgba(0,0,0,0.42)'; c.fillRect(x - 22, 0, 88, H);
+      const g = c.createLinearGradient(x - 30, 0, x + 30, 0);
+      g.addColorStop(0, '#948b79'); g.addColorStop(0.35, '#726a5c'); g.addColorStop(0.7, '#504a40'); g.addColorStop(1, '#2c2822');
+      c.fillStyle = g; c.fillRect(x - 30, 0, 60, H);
+      for (let yy = 0; yy < H; yy += 34) {
+        c.fillStyle = '#82796a'; c.fillRect(x + 30, yy + 4, 13, 24);
+        c.fillStyle = 'rgba(20,16,12,0.55)'; c.fillRect(x + 30, yy + 28, 13, 6);
+      }
+      c.strokeStyle = 'rgba(24,20,14,0.5)'; c.lineWidth = 1.4;
+      for (let yy = 0; yy < H; yy += 26) {
+        c.beginPath(); c.moveTo(x - 30, yy); c.lineTo(x + 30, yy); c.stroke();
+        const off = ((yy / 26) | 0) % 2 ? 14 : 28;
+        for (let xx = x - 30 + off; xx < x + 30; xx += 30) { c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx, yy + 26); c.stroke(); }
+      }
+      c.fillStyle = 'rgba(255,236,190,0.22)'; c.fillRect(x - 30, 0, 5, H);
+      [H * 0.2, H * 0.8].forEach((ty) => {
+        c.fillStyle = '#5a5246'; c.fillRect(x - 42, ty - 34, 84, 68);
+        c.fillStyle = '#7d7462'; c.fillRect(x - 42, ty - 34, 84, 10);
+        c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(x - 42, ty + 24, 84, 10);
+        c.fillStyle = '#b02f22'; c.fillRect(x - 2, ty - 66, 3, 32);
+        c.fillStyle = '#e0654c'; c.beginPath(); c.moveTo(x, ty - 66); c.lineTo(x + 26 + Math.sin(t * 4) * 3, ty - 60); c.lineTo(x + 22, ty - 46); c.lineTo(x, ty - 50); c.closePath(); c.fill();
+      });
+      if (w.hitFlash > 0) { c.fillStyle = `rgba(255,246,220,${Math.min(0.75, w.hitFlash * 3)})`; c.fillRect(x - 30, 0, 60, H); }
+    } else {
+      for (let yy = 0; yy < H; yy += 44) {
+        const k = (Math.sin(yy * 1.7) + 1) / 2;
+        c.fillStyle = k > 0.5 ? '#5d564a' : '#4a443a';
+        c.beginPath();
+        c.moveTo(x - 28 + k * 26, yy + 4); c.lineTo(x - 4 + k * 40, yy + 10 + k * 10); c.lineTo(x + 18 + k * 22, yy + 32); c.lineTo(x - 16 + k * 10, yy + 38); c.closePath(); c.fill();
+        c.fillStyle = 'rgba(255,236,190,0.12)'; c.fillRect(x - 26 + k * 26, yy + 6, 22, 4);
+      }
+      c.fillStyle = 'rgba(70,64,54,0.75)'; c.fillRect(x - 30, 0, 14, H);
+      c.fillStyle = 'rgba(40,36,30,0.55)'; c.fillRect(x + 26, 0, 18, H);
+      if (w.breakT < 3) { c.fillStyle = `rgba(190,180,160,${0.35 * (1 - w.breakT / 3)})`; c.fillRect(x - 80, 0, 190, H); }
+    }
+    c.restore();
   }
   function hexA(hex, a) { const h = hex.replace('#', ''); const n = parseInt(h, 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; }
 
@@ -1660,7 +1895,9 @@ window.ST_BATTLE = (function () {
       const frz = B.ended && B.freeze ? B.freeze : null;
       return {
         phase: B.phase, ended: B.ended, frozen: !!frz, timeLeft: frz ? frz.timeLeft : B.timeLeft, speed: B.speed, paused: B.paused, auto: B.auto, selected: B.selected,
-        duelCd: B.duelCd, allyMen: frz ? frz.allyMen : Math.round(allyMen()), enemyMen: frz ? frz.enemyMen : Math.round(enemyMen()), orient: ORIENT,
+        duelCd: B.duelCd, allyMen: frz ? frz.allyMen : Math.round(allyMen()), enemyMen: frz ? frz.enemyMen : Math.round(enemyMen()), orient: ORIENT, mode: B.mode,
+        wall: B.wall ? { lv: B.wall.lv, hp: Math.round(B.wall.hp), maxHp: B.wall.maxHp, broken: !!B.wall.broken, dmgTaken: Math.round(B.wall.dmgTaken), hits: B.stats.wallHits, arrows: B.stats.wallArrows, x: B.wall.x } : null,
+        wallStats: B.stats ? { wallHits: B.stats.wallHits, wallDmgAbsorbed: Math.round(B.stats.wallDmgAbsorbed), wallArrows: B.stats.wallArrows } : null,
         squads: B.squads.map((s) => ({ id: s.id, side: s.side, name: s.name, type: s.type, men: Math.round(s.men), maxMen: s.maxMen, morale: Math.round(s.morale), routed: s.routed, eliminated: s.eliminated, formation: s.formation, isCommander: s.isCommander, x: Math.round(s.x), y: Math.round(s.y), aliveSoldiers: s.soldiers.filter((x) => x.alive).length }))
       };
     }

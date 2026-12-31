@@ -54,7 +54,7 @@
   let pendingBattle = null;
   let sortieDraft = null;
   let moveDraft = null;
-  let pendingInvasionReports = []; // v1.4: 이번 달 전환의 AI 침공/패전 보고서 (finishTurn에서 모달로 표시)
+  // v1.5: AI 침공/패전 보고서는 S.defenseReports(저장 상태)에 쌓고, 방어 대기 침공은 S.pendingDefenses 큐로 관리한다
 
   // ---------- 시드 랜덤 ----------
   function srnd() {
@@ -304,7 +304,7 @@
       heroId,
       hero: { level: 1, exp: 0, items: (RULER_ITEMS[heroId] || ['shuanggu']).slice(), equip: {} },
       cities: {}, officers: {}, rel: {},
-      favor: {}, pendingPrisoners: null,
+      favor: {}, pendingPrisoners: null, pendingDefenses: [], defenseReports: [],
       selectedCity: finfo.cities[0], tab: 'city',
       flags: { eventQueue: ['petition'], usedEvents: [], lastEventId: null, eventLast: {}, eventLog: [], lvbuLooted: false, tutorialTurns: 0 },
       seed: scenarioId === 's194' ? 20261230 : 20261231, rngCount: 0,
@@ -508,6 +508,8 @@
       <div class="ct-sub"><span class="chip owner" style="background:${fac.color}">${fac.name}</span><span>${c.terrain}</span>${cs.capital ? '<span class="chip" style="color:#ffe08a;border-color:#b98a32">수도</span>' : ''}${mine ? '' : '<span class="chip" style="color:#ff9c86;border-color:#8c3a2a">적 거점</span>'}</div></div>
     </div>`;
     if (gov) h += `<div class="city-gov">${ptHTML(gov.p, '', gov.name)}<div class="cg-txt">성주 · <b>${gov.name}</b> <span style="color:var(--gold)">${gov.title}</span><br>무력 ${gov.s[0]} · 지력 ${gov.s[1]} · 통솔 ${gov.s[2]}</div></div>`;
+    // v1.5: 거점 내 주둔 장수 전체 목록 (성주 배지·초상화·이름·무/지/통·병력·상태) — 카드 탭 → 장수 상세 정보 모달
+    h += garrisonListHTML(cid, cs.owner, mine);
     h += `<div class="stat-row stat-a"><span class="st-lbl">🌾 농업</span><span class="st-bar"><i style="width:${cs.a}%"></i></span><span class="st-val">${cs.a}<small> /100</small></span></div>`;
     h += `<div class="stat-row stat-c"><span class="st-lbl">💰 상업</span><span class="st-bar"><i style="width:${cs.c}%"></i></span><span class="st-val">${cs.c}<small> /100</small></span></div>`;
     h += `<div class="stat-row stat-o"><span class="st-lbl">❤ 치안</span><span class="st-bar"><i style="width:${cs.o}%"></i></span><span class="st-val">${cs.o}<small> /100</small></span></div>`;
@@ -543,6 +545,136 @@
   function actBtn(act, ico, name, cost, disabled, apOut) {
     const lock = apOut && !disabled;
     return `<button class="act${lock ? ' ap-locked' : ''}" data-act="${act}"${lock ? ' data-ap-lock="1"' : ''} ${disabled ? 'disabled' : ''}><span class="a-ico">${ico}</span><span class="a-name">${name}</span><span class="a-cost">${cost}</span></button>`;
+  }
+
+  // ---------- v1.5: 거점 주둔 장수 목록 · 장수 상세 정보 모달 ----------
+  function garrisonAlloc(cid, fid) {
+    const cs = S.cities[cid];
+    const ids = officersAt(cid, fid);
+    const fac = D.FACTIONS[fid] || {};
+    const ws = ids.map((id) => ((id === fac.ruler || id === cs.governor) ? 1.55 : 1.0));
+    const sw = ws.reduce((a, b) => a + b, 0) || 1;
+    const raw = ws.map((w) => cs.troops * w / sw);
+    const alloc = raw.map((v) => Math.floor(v));
+    let rem = cs.troops - alloc.reduce((a, b) => a + b, 0);
+    raw.map((v, i) => ({ i, f: v - Math.floor(v) })).sort((a, b) => b.f - a.f).forEach((o) => { if (rem > 0) { alloc[o.i]++; rem--; } });
+    return ids.map((id, i) => ({ id, men: alloc[i] }));
+  }
+  function garrisonListHTML(cid, fid, mine) {
+    const cs = S.cities[cid];
+    if (!cs) return '';
+    const rows = garrisonAlloc(cid, fid);
+    if (!rows.length) return mine ? '' : `<div class="guide-box">주둔 장수 없음 — 무주지.</div>`;
+    const fac = D.FACTIONS[fid] || {};
+    const rulerId = fac.ruler;
+    let h = `<div class="sec-h gar-h"><span>${mine ? '🏯 주둔 장수' : '🔭 정찰 — 주둔 장수'} <b class="gar-cnt">${rows.length}</b>명</span><small>${mine ? '눌러서 상세 정보' : '적 정보 공개'}</small></div>`;
+    h += `<div class="gar-list">`;
+    rows.forEach(({ id, men }) => {
+      const d = D.OFFICERS[id], o = S.officers[id], t = D.TYPES[d.t];
+      const isGov = cs.governor === id;
+      const isRuler = rulerId === id;
+      const stats = officerStatsOf(id);
+      const duty = isGov ? '성지 · 성벽 수비 지휘' : (isRuler ? '군주 · 친정 대기' : '주둔 대기');
+      h += `<button class="gar-off${isGov || isRuler ? ' cmd' : ''}" data-officer="${id}" data-gar-city="${cid}">
+        <span class="gar-pt">${ptHTML(d.p, '', d.name)}</span>
+        <span class="gar-main">
+          <span class="gar-top"><b>${d.name}</b>${isGov ? '<span class="gar-badge gov">성주</span>' : ''}${isRuler ? '<span class="gar-badge ruler">군주</span>' : ''}<span class="gar-type" style="color:${t.color};border-color:${t.color}">${t.icon}${t.name}</span>${o.bonded ? '<span class="gar-badge ally">🤝</span>' : ''}</span>
+          <span class="gar-stats"><span>무 <b>${stats.wuli}</b></span><span>지 <b>${stats.zhili}</b></span><span>통 <b>${stats.tongsu}</b></span></span>
+          <span class="gar-duty">병력 <b>${fmt(men)}</b> · ${duty}</span>
+        </span>
+        <span class="gar-more">›</span></button>`;
+    });
+    h += `</div>`;
+    if (!mine) h += `<div class="gar-scout-note">정찰 정보 — 적 주둔 장수·병력은 출진 전 공개되는 정보입니다. 카드를 눌러 장수 상세 정보를 확인하세요.</div>`;
+    return h;
+  }
+  function officerStatsOf(oid) {
+    const d = D.OFFICERS[oid], o = S.officers[oid] || {};
+    if (oid === S.heroId) return heroStats();
+    const lv = (o.level || 1) - 1;
+    return { wuli: d.s[0] + lv * 2, zhili: d.s[1] + lv, tongsu: d.s[2] + lv * 2, meili: d.s[3] };
+  }
+  function officerEquipList(oid) {
+    const o = S.officers[oid] || {}; const out = [];
+    if (oid === S.heroId) {
+      [['weapon', '무기'], ['mount', '명마'], ['book', '보물']].forEach(([sl, lbl]) => {
+        const id = S.hero.equip[sl]; if (id && D.ITEMS[id]) out.push(Object.assign({ slot: sl, slotName: lbl }, D.ITEMS[id]));
+      });
+      return out;
+    }
+    if (o.weapon && D.ITEMS[o.weapon]) out.push(Object.assign({ slot: 'weapon', slotName: '무기' }, D.ITEMS[o.weapon]));
+    if (o.mount && D.ITEMS[o.mount]) out.push(Object.assign({ slot: 'mount', slotName: '명마' }, D.ITEMS[o.mount]));
+    return out;
+  }
+  function openOfficerModal(oid) {
+    const d = D.OFFICERS[oid], o = S.officers[oid];
+    if (!d || !o) return;
+    const city = o.city ? D.CITIES.find((c) => c.id === o.city) : null;
+    const cs = city ? S.cities[city.id] : null;
+    const fac = o.faction !== 'free' ? D.FACTIONS[o.faction] : null;
+    const facName = fac ? fac.name : '재야';
+    const mine = o.faction === S.faction;
+    const isGov = !!(cs && cs.governor === oid);
+    const isRuler = !!(fac && fac.ruler === oid);
+    const t = D.TYPES[d.t];
+    const st = officerStatsOf(oid);
+    const eq = officerEquipList(oid);
+    const birth = (D.BIRTH && D.BIRTH[oid]) || '미상';
+    const tier = D.BOND_TIERS[bondTierOf(o.bond || 0)];
+    const pct = (v) => clamp(Math.round(v), 0, 130) / 130 * 100;
+    const statRow = (lbl, val, cls) => `<div class="offm-stat"><span class="os-lbl">${lbl}</span><span class="os-bar"><i class="${cls}" style="width:${pct(val)}%"></i></span><span class="os-val">${val}</span></div>`;
+    const adjMine = city ? (D.CITY_NEIGHBORS[city.id] || []).filter((nid) => S.cities[nid].owner === S.faction && S.cities[nid].troops >= 350).sort((a, b) => S.cities[b].troops - S.cities[a].troops)[0] : null;
+    const canAttackHere = !mine && !!adjMine && cs && cs.owner && cs.owner !== S.faction && (S.rel[S.faction][cs.owner] || 'neutral') !== 'ally';
+    const traits = [];
+    if (isRuler) traits.push('👑 군주 — 세력의 주인');
+    if (isGov) traits.push('🏯 성주 — 이 거점의 수성 지휘');
+    if (o.bonded || (mine && bondTierOf(o.bond || 0) >= 3)) traits.push('🤝 의형제 — 합동 전투 공격 +15% · 사기 회복');
+    eq.forEach((e) => traits.push(`${e.icon} ${e.slotName} ${e.name} — ${e.desc}`));
+    const body = `<div class="offm">
+      <div class="offm-top">
+        <div class="offm-pt">${ptHTML(d.p, 'offm-big', d.name)}</div>
+        <div class="offm-info">
+          <div class="offm-name">${d.name} <span class="offm-hz">${d.hanzi || ''}</span></div>
+          <div class="offm-tags">
+            <span class="chip owner" style="background:${fac ? fac.color : '#5a5040'}">${facName}</span>
+            <span class="chip" style="color:${t.color};border-color:${t.color}">${t.icon} ${t.name}</span>
+            ${isRuler ? '<span class="chip gold">군주</span>' : ''}${isGov ? '<span class="chip gold">성주</span>' : ''}
+          </div>
+          <div class="offm-desc">${d.title} · 생몰년 <b>${birth}</b><br>${facName} 소속 · ${city ? `<b>${city.name}</b> 주둔` : '거처 없음'} · Lv.${o.level || 1}${mine && !isRuler ? ` · 호감도 <b>${o.bond || 0}</b> (${tier.name})` : ''}</div>
+        </div>
+      </div>
+      <div class="offm-stats">${statRow('무력', st.wuli, 'wu')}${statRow('지력', st.zhili, 'ji')}${statRow('통솔', st.tongsu, 'tong')}${statRow('매력', st.meili, 'me')}</div>
+      <div class="sec-h"><span>보유 장비 · 특성</span><small>${eq.length}종</small></div>
+      <div class="offm-traits">${traits.length ? traits.map((x) => `<span class="equip-chip">${x}</span>`).join('') : '<span class="equip-chip">특성 없음 — 장비 없음</span>'}</div>
+      ${city ? `<div class="offm-loc">현재 거점 — <b>${city.name}</b> <small>${city.hanzi || ''}</small> · ${cs && cs.owner && D.FACTIONS[cs.owner] ? D.FACTIONS[cs.owner].name : ''} · 병력 ${fmt(cs.troops)} · 성벽 Lv.${cityB(cs).wall || 0}</div>` : ''}
+      <div class="offm-rule">${mine ? '출전 부대는 최대 4부대 — 성주·군주가 우선 편성됩니다. 주둔 중인 거점은 카드의 병력 비중대로 수비를 나눕니다.' : '적 거점의 주둔 정보는 정찰 공개 범위입니다.'}</div>
+    </div>`;
+    const footBtns = [];
+    if (mine && city && cs && cs.owner === S.faction) {
+      const canMove = myCities().length >= 2;
+      const enemyAdj = (D.CITY_NEIGHBORS[city.id] || []).filter((nid) => S.cities[nid].owner !== S.faction && (S.rel[S.faction][S.cities[nid].owner] || 'neutral') !== 'ally');
+      footBtns.push(`<button class="btn btn-dark btn-sm" id="ofm-move" ${canMove ? '' : 'disabled'}>⇄ 이동</button>`);
+      footBtns.push(`<button class="btn btn-dark btn-sm" id="ofm-sortie" ${(enemyAdj.length && cs.troops >= 350) ? '' : 'disabled'}>⚔ 출진</button>`);
+      if (oid === S.heroId) footBtns.push(`<button class="btn btn-dark btn-sm" id="ofm-equip">🎽 장비 교체</button>`);
+    }
+    if (canAttackHere) footBtns.push(`<button class="btn btn-gold btn-sm" id="ofm-attack">⚔ 이 거점 공략 (${D.CITIES.find((c) => c.id === adjMine).name}에서)</button>`);
+    footBtns.push(`<button class="btn btn-gold btn-sm" id="ofm-close">닫기</button>`);
+    openModal({
+      title: `${d.name} — 장수 정보`, tag: `${facName} · ${d.title}`, body, closable: true,
+      foot: footBtns.join(''),
+      onMount: () => {
+        const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+        bind('ofm-close', () => { sfx('click', 0.6); closeModal(); });
+        bind('ofm-move', () => { closeModal(); S.selectedCity = city.id; S.tab = 'city'; renderAll(); openMoveModal(city.id); });
+        bind('ofm-sortie', () => { closeModal(); S.selectedCity = city.id; S.tab = 'city'; renderAll(); openSortieModal(city.id); });
+        bind('ofm-equip', () => { closeModal(); openEquipModal(); });
+        bind('ofm-attack', () => {
+          closeModal(); S.selectedCity = adjMine; S.tab = 'city'; renderAll(); openSortieModal(adjMine);
+          if (sortieDraft) { sortieDraft.target = city.id; renderSortieModal(); }
+        });
+      }
+    });
+    sfx('select', 0.6);
   }
 
   // ---------- OFFICERS PANEL ----------
@@ -638,6 +770,8 @@
   // SIDEBAR ACTIONS
   // ============================================================
   function onSidebarClick(ev) {
+    const offBtn = ev.target.closest('[data-officer]');
+    if (offBtn) { sfx('click', 0.6); openOfficerModal(offBtn.dataset.officer); return; }
     const btn = ev.target.closest('[data-act]'); if (!btn) return;
     if (btn.disabled) return;
     if (btn.dataset.apLock) { toast(AP_EMPTY_MSG, 'bad'); sfx('fail'); return; }
@@ -1002,16 +1136,16 @@
     const alloc = d.picked.map((_, i) => base + (i < rem ? 1 : 0));
     return { commit, alloc, rest: srcCs.troops - commit };
   }
-  // 적 수비 부대 편성안 (startBattle와 동일 규칙) — 미리보기와 실제 전투 투입이 일치
-  function enemyDefensePlan(targetId) {
-    const tgtCs = S.cities[targetId];
-    const enemyFacId = tgtCs.owner;
-    const enemyFac = D.FACTIONS[enemyFacId];
-    let defIds = officersAt(targetId, enemyFacId);
-    const rulerId = enemyFac.ruler;
-    defIds.sort((a, b) => (a === rulerId ? -1 : 0) - (b === rulerId ? -1 : 0) || (D.OFFICERS[b].s[0] - D.OFFICERS[a].s[0]));
-    if (tgtCs.governor && defIds.includes(tgtCs.governor) && !defIds.slice(0, 4).includes(tgtCs.governor)) { defIds = [defIds[0], tgtCs.governor, ...defIds.filter((x) => x !== defIds[0] && x !== tgtCs.governor)]; }
-    let list = defIds.slice(0, 4).map((id) => ({ id, name: D.OFFICERS[id].name, type: D.OFFICERS[id].t, generic: false, isCommander: id === rulerId || id === tgtCs.governor }));
+  // v1.5: 거점 수비 부대 편성안 (공통 규칙) — 미리보기·방어 선택 모달·실제 전투 투입이 같은 함수를 쓴다
+  //  · 최대 4부대(장수 1명 = 1부대), 군주·성주 부대는 가중치 1.55배
+  //  · 부대별 병력 합계 = 거점 병력과 정확히 일치(내림 후 소수부 큰 부대부터 +1)
+  function garrisonPlan(cid, fid, totalMen) {
+    const cs = S.cities[cid] || {};
+    const fac = D.FACTIONS[fid] || {};
+    const rulerId = fac.ruler, govId = cs.governor;
+    let defIds = officersAt(cid, fid);
+    defIds.sort((a, b) => ((a === rulerId ? -1 : 0) - (b === rulerId ? -1 : 0)) || ((a === govId ? -1 : 0) - (b === govId ? -1 : 0)) || ((D.OFFICERS[b].s[0] + D.OFFICERS[b].s[2]) - (D.OFFICERS[a].s[0] + D.OFFICERS[a].s[2])));
+    let list = defIds.slice(0, 4).map((id) => ({ id, name: D.OFFICERS[id].name, type: D.OFFICERS[id].t, generic: false, isCommander: id === rulerId || id === govId }));
     if (!list.length) {
       list = [
         { id: 'gen_0', name: '수비대', type: 'S', generic: true, isCommander: true },
@@ -1021,13 +1155,16 @@
     } else if (!list.some((u) => u.isCommander)) list[0].isCommander = true;
     const ws = list.map((u) => (u.isCommander ? 1.55 : 1.0));
     const sw = ws.reduce((a, b) => a + b, 0);
-    // 합계가 거점 병력과 정확히 일치하도록 내림 후 나머지를 소수부가 큰 부대부터 +1
-    const raw = ws.map((w) => tgtCs.troops * w / sw);
+    const raw = ws.map((w) => totalMen * w / sw);
     const alloc = raw.map((v) => Math.floor(v));
-    let rem = tgtCs.troops - alloc.reduce((a, b) => a + b, 0);
+    let rem = totalMen - alloc.reduce((a, b) => a + b, 0);
     const order = raw.map((v, i) => ({ i, f: v - Math.floor(v) })).sort((a, b) => b.f - a.f);
     for (let k = 0; k < order.length && rem > 0; k++) { alloc[order[k].i]++; rem--; }
-    return { list, alloc, troops: tgtCs.troops, facName: enemyFac.name };
+    return { list, alloc, troops: totalMen, facName: fac.name || '' };
+  }
+  function enemyDefensePlan(targetId) {
+    const tgtCs = S.cities[targetId];
+    return garrisonPlan(targetId, tgtCs.owner, tgtCs.troops);
   }
   function sortiePerChipsHTML(d, alloc) {
     return d.picked.map((id, i) => `<span class="pv-chip">${D.OFFICERS[id].name} <b>${fmt(alloc[i] || 0)}</b> ${D.TYPES[D.OFFICERS[id].t].icon}${d.picked[i] === d.picked[0] ? ' ★' : ''}</span>`).join('');
@@ -1652,6 +1789,7 @@
   }
   function endTurn(force) {
     if (!S || S.busy) return;
+    if (S.pendingDefenses && S.pendingDefenses.length) { processDefenseQueue(); return; }
     // v1.4: 주둔 0명 거점이 있으면 다음 달 전에 경고 확인 (force=true면 통과)
     if (!force) {
       const empty = emptyGarrisonCities();
@@ -1671,15 +1809,7 @@
     }
     if (S.favor) Object.keys(S.favor).forEach((k) => { S.favor[k] = Math.max(0, (S.favor[k] || 0) - 4); });
     const aiLogs = aiPhase();
-    const inv = pendingInvasionReports.slice();
-    pendingInvasionReports = [];
-    if (inv.length) {
-      S.flags.invasionLog = (S.flags.invasionLog || []).concat(inv.map((r) => ({
-        turn: S.turn + 1, cityId: r.nid, cityName: r.cityName, attacker: r.attacker, fromName: r.fromName,
-        type: r.type, commit: r.commit, defTroops: r.defTroops, defOfficers: r.defOfficers, troopsAfter: r.troopsAfter, defLoss: r.defLoss
-      })));
-      if (S.flags.invasionLog.length > 60) S.flags.invasionLog.splice(0, S.flags.invasionLog.length - 60);
-    }
+    const inv = (S.defenseReports || []).slice();
     S.turn++; S.month++; if (S.month > 12) { S.month = 1; S.year++; }
     S.flags.tutorialTurns = (S.flags.tutorialTurns || 0) + 1;
     // 새 달 확정: AP 완충 후 바로 반영·저장 (날짜·AP·자원이 먼저 정산된 뒤 사건을 묻는다)
@@ -1696,32 +1826,42 @@
     toast(`월간 정산 — 금화 +${fmt(inc.gold)}, 군량 ${inc.food >= 0 ? '+' : ''}${fmt(inc.food)}`, 'gold');
     setTimeout(() => toast(`⚡ 새 달 행동력 회복 — AP ${S.ap}/${S.maxAp}`, 'good'), 240);
     if (famine) setTimeout(() => toast(famine, 'bad'), 700);
-    const nonInvLogs = (aiLogs || []).filter((l) => !/(습격|함락)/.test(l.text || ''));
+    const nonInvLogs = (aiLogs || []).filter((l) => !/(습격|함락|침공)/.test(l.text || ''));
     nonInvLogs.slice(0, 3).forEach((l, i) => setTimeout(() => toast(l.text, l.cls || 'bad'), 1150 + i * 650));
     sfx('drum2', 0.6);
-    if (inv && inv.length) {
+    if (S.pendingDefenses && S.pendingDefenses.length) {
+      // v1.5: 침공당한 거점을 순서대로 방어 선택(직접 방어 지휘 / 자동 방어) 처리 — 큐가 비면 보고서 모달
+      setTimeout(() => processDefenseQueue(), 450);
+    } else if (inv && inv.length) {
       // v1.4: AI 침공/패전 보고서를 반드시 모달로 띄운다 (무통보 상실 방지)
       setTimeout(() => openInvasionReportModal(inv), 450);
     } else {
       checkEnding();
     }
   }
-  // v1.4: AI 침공/패전 보고서 모달 — 어느 세력이 어느 거점을 공격·점령했는지, 아군 주둔/병력/피해 결과, 확인 버튼
+  // v1.5: AI 침공/패전 보고서 모달 — 직접 방어 지휘/자동 방어/무주 함락 결과와 성벽 상태를 카드로 정리
   let lastInvasionReport = null;
   function openInvasionReportModal(list) {
+    if (!list || !list.length) { checkEnding(); return; }
     lastInvasionReport = list;
     const cap = list.filter((r) => r.type === 'captured').length;
     const rep = list.length - cap;
     const cards = list.map((r) => {
       const isCap = r.type === 'captured';
       const offTxt = (r.defOfficers && r.defOfficers.length) ? r.defOfficers.join(' · ') : '없음 (주둔 0명)';
-      const resultTxt = isCap ? '함락 — 거점 상실' : '격퇴 — 아군이 막아냈다';
+      const modeTxt = r.mode === 'direct' ? '직접 방어 지휘' : (r.mode === 'auto' ? '자동 방어' : '');
+      const resultTxt = isCap ? '함락 — 거점 상실' : (r.mode === 'direct' ? '격퇴 — 직접 방어 승리' : '격퇴 — 자동 방어');
+      const wallTxt = (r.wallBroken == null) ? '' : (r.wallBroken ? '성벽 붕괴 후' : `성벽 유지 (잔여 ${fmt(r.wallHpLeft || 0)} HP)`);
       let note;
       if (isCap) {
-        note = `⚠ <b>${r.cityName}</b>이(가) <b>${r.attacker}</b>에게 넘어갔다. 아군 병력 ${fmt(r.defTroops)} 전멸 · ` +
-          (r.officerCount ? `주둔 장수 ${r.officerCount}명(${offTxt}) → ${r.retreatTo ? r.retreatTo + '으로 후퇴' : '재야로 흩어짐'}` : '주둔 장수 없음 — 저항 없이 함락');
+        note = r.noDefenders
+          ? `⚠ <b>${r.cityName}</b>이(가) <b>${r.attacker}</b>에게 넘어갔다. 주둔 장수 없음 — 저항 없이 함락`
+          : `⚠ <b>${r.cityName}</b>이(가) <b>${r.attacker}</b>에게 넘어갔다. 아군 병력 ${fmt(r.defTroops)} 전멸 · ` +
+            (r.officerCount ? `주둔 장수 ${r.officerCount}명(${offTxt}) → ${r.retreatTo ? r.retreatTo + '으로 후퇴' : '재야로 흩어짐'}` : '주둔 장수 없음 — 저항 없이 함락') +
+            (modeTxt ? `<br><span class="inv-mode">${modeTxt}</span> 성벽 Lv.${r.wall}${r.wallBroken ? ' — 붕괴 후 함락' : ''}` : '');
       } else {
-        note = `🛡 <b>${r.attacker}</b>의 침공을 막아냈다. 아군 병력 ${fmt(r.defTroops)} → ${fmt(r.troopsAfter)} (피해 -${fmt(r.defLoss)}) · 적 손실 약 ${fmt(r.enemyLoss || 0)}`;
+        note = `🛡 <b>${r.attacker}</b>의 침공을 막아냈다. 아군 병력 ${fmt(r.defTroops)} → ${fmt(r.troopsAfter)} (피해 -${fmt(r.defLoss)}) · 적 손실 약 ${fmt(r.enemyLoss || 0)}` +
+          (modeTxt ? `<br><span class="inv-mode">${modeTxt}</span> 성벽 Lv.${r.wall} — ${wallTxt || '유지'}` : '');
       }
       return `<div class="inv-card ${isCap ? 'captured' : 'repelled'}">
         <div class="inv-head">
@@ -1747,12 +1887,255 @@
       onMount: () => {
         $('#btn-inv-ok').addEventListener('click', () => {
           closeModal();
+          S.defenseReports = [];
           renderAll(); saveGame();
           checkEnding();
         });
       }
     });
     sfx(cap ? 'fail' : 'drum', 0.9);
+  }
+
+  // ============================================================
+  // v1.5: 직접 방어 지휘 — 침공 방어 선택 모달 · 방어전 · 자동 방어 결산 · 침공 큐
+  // ============================================================
+  function logInvasion(r) {
+    if (!r || r._logged) return;
+    r._logged = true;
+    S.flags.invasionLog = (S.flags.invasionLog || []).concat([{
+      turn: S.turn, cityId: r.nid, cityName: r.cityName, attacker: r.attacker, fromName: r.fromName,
+      type: r.type, commit: r.commit, defTroops: r.defTroops, defOfficers: r.defOfficers, troopsAfter: r.troopsAfter, defLoss: r.defLoss, mode: r.mode || 'none'
+    }]);
+    if (S.flags.invasionLog.length > 60) S.flags.invasionLog.splice(0, S.flags.invasionLog.length - 60);
+  }
+  function defensePromptHTML(d) {
+    const cs = S.cities[d.nid]; if (!cs) return '';
+    const city = D.CITIES.find((c) => c.id === d.nid);
+    const wallLv = cityB(cs).wall || 0;
+    const W = D.WALL;
+    const atkFac = D.FACTIONS[d.fid];
+    const defPlan = garrisonPlan(d.nid, S.faction, cs.troops);
+    const atkList = (d.atkOfficers || []);
+    const idx = (S.pendingDefenses || []).findIndex((x) => x.id === d.id);
+    const total = (S.pendingDefenses || []).length;
+    const atkOffTxt = atkList.length ? atkList.map((u) => `${u.name}${u.isCommander ? '★' : ''} <small>${D.TYPES[u.type].icon}</small>`).join(' · ') : '무명 부대';
+    const defOffTxt = defPlan.list.map((u, i) => `${u.name}${u.isCommander ? '★' : ''} <b>${fmt(defPlan.alloc[i])}</b> <small>${D.TYPES[u.type].icon}</small>`).join(' · ');
+    return `<div class="def-wrap">
+      <div class="def-route"><span class="inv-flag" style="background:linear-gradient(160deg, ${atkFac.color}, #1a120a)">${atkFac.emblem}</span><b>${d.attacker}</b> <span class="inv-route">${d.fromName} ➜ ${d.cityName}</span>${total > 1 ? `<span class="def-queue">침공 ${idx + 1} / ${total}</span>` : ''}</div>
+      <div class="def-vs">
+        <div class="def-col atk"><div class="def-h">⚔ 적 침공군</div><div class="def-big">${fmt(d.commit)}</div><div class="def-lbl">침공 병력</div><div class="def-off">${atkOffTxt}</div></div>
+        <div class="def-mid">VS</div>
+        <div class="def-col def"><div class="def-h">🛡 아군 수비군 — ${city.name}</div><div class="def-big">${fmt(cs.troops)}</div><div class="def-lbl">주둔 병력</div><div class="def-off">${defOffTxt}</div></div>
+      </div>
+      <div class="def-wall">
+        <div class="def-wall-h"><span>🏯 방어 성벽 <b>Lv.${wallLv} ${W.NAME[wallLv]}</b></span><span>내구도 <b>${fmt(W.HP[wallLv])}</b> HP</span></div>
+        <div class="bw-bar"><i style="width:100%"></i></div>
+        <div class="def-wall-note">성벽이 살아 있는 동안 — <b>방어측만 활로 공격 가능</b> · 공격측의 모든 타격은 먼저 성벽 HP를 깎는다(방어군 피해 0).<br>성벽이 <b>붕괴</b>하면 그때부터 공격측도 방어군을 직접 타격할 수 있다.</div>
+      </div>
+      <div class="guide-box" style="margin-top:6px">
+        <b>⚔️ 직접 방어 지휘</b> — 실시간 방어전에서 부대를 지휘한다. 성벽 위 활로 적을 쏟아붓고, 성벽이 버티는 동안 적은 방어군을 칠 수 없다.<br>
+        <b>🤖 자동 방어</b> — 성벽 Lv.${wallLv} 보너스(유효 방어 전력 +${Math.round(W.DEF[wallLv] * 100)}% · 선제 화살로 적 ${Math.round(W.VOLLEY[wallLv] * 100)}%+ 손실)를 반영해 즉시 결산한다.
+      </div>
+    </div>`;
+  }
+  let defensePromptId = null;
+  function processDefenseQueue() {
+    if (!S) return;
+    if (!S.pendingDefenses) S.pendingDefenses = [];
+    if (!S.pendingDefenses.length) {
+      if (S.defenseReports && S.defenseReports.length) openInvasionReportModal((S.defenseReports || []).slice());
+      else checkEnding();
+      return;
+    }
+    if (isModalOpen()) return;
+    const d = S.pendingDefenses[0];
+    if (!S.cities[d.nid] || S.cities[d.nid].owner !== S.faction) {
+      // 그 사이 거점을 잃었으면 공백 처리 후 다음 침공으로
+      S.pendingDefenses.shift();
+      const cs2 = S.cities[d.nid], fcs2 = S.cities[d.fromId];
+      if (cs2 && fcs2 && fcs2.owner === d.fid && cs2.owner !== d.fid) {
+        cs2.owner = d.fid; cs2.troops = Math.max(100, Math.round(d.commit * 0.7)); cs2.capital = false; assignAiGovernor(d.nid, d.fid, d.fromId);
+      }
+      const rep = Object.assign({}, d, { type: 'captured', mode: 'none', noDefenders: true, troopsAfter: cs2 ? cs2.troops : 0, defLoss: d.defTroops, officerCount: 0, retreatTo: null, retreatToId: null });
+      delete rep.atkOfficers; delete rep.defOfficerIds;
+      S.defenseReports = (S.defenseReports || []).concat([rep]);
+      logInvasion(rep);
+      saveGame();
+      setTimeout(processDefenseQueue, 120);
+      return;
+    }
+    openDefensePromptModal(d);
+  }
+  function openDefensePromptModal(d) {
+    defensePromptId = d.id;
+    const total = (S.pendingDefenses || []).length;
+    openModal({
+      title: `🔥 적 침공! ${d.cityName}`, tag: `${S.year}년 ${S.month}월${total > 1 ? ` · ${total}곳 중 1곳` : ''}`, body: defensePromptHTML(d), closable: false,
+      foot: `<button class="btn btn-gold" id="btn-def-direct">⚔️ 직접 방어 지휘</button><button class="btn btn-dark" id="btn-def-auto">🤖 자동 방어</button>`,
+      onMount: () => {
+        const bd = document.getElementById('btn-def-direct'), ba = document.getElementById('btn-def-auto');
+        if (bd) bd.addEventListener('click', () => { if (defensePromptId !== d.id) return; defensePromptId = null; sfx('horn', 1); startDefenseBattle(d); });
+        if (ba) ba.addEventListener('click', () => { if (defensePromptId !== d.id) return; defensePromptId = null; sfx('drum', 0.8); closeModal(); autoDefenseApply(d); });
+      }
+    });
+    sfx('horn', 0.9); sfx('drum2', 0.7);
+  }
+  // 자동 방어 결산 — 성벽 Lv 에 따른 유효 방어 전력·선제 화살·피해 감소 반영
+  function autoDefenseResolve(d) {
+    const cs = S.cities[d.nid];
+    const wallLv = cityB(cs).wall || 0;
+    const W = D.WALL;
+    const effDef = cs.troops * (1 + W.DEF[wallLv]);
+    const ratio = d.commit / Math.max(1, effDef);
+    if (ratio > 1.25) {
+      const enemyLossFrac = clamp(W.VOLLEY[wallLv] + 0.20 + 0.10 * Math.min(1, ratio - 1.25), 0.1, 0.8);
+      return { winner: 'captured', allyLeft: 0, enemyLeft: Math.max(50, Math.round(d.commit * (1 - enemyLossFrac))), mode: 'auto', wallBroken: true, wallHpLeft: 0 };
+    }
+    const enemyLossFrac = clamp(W.VOLLEY[wallLv] + 0.22 * ratio + 0.06, 0.1, 0.82);
+    const defLossFrac = clamp(0.20 * ratio / (1 + W.DEF[wallLv]), 0.02, 0.55);
+    return {
+      winner: 'defend',
+      allyLeft: Math.max(50, Math.round(cs.troops * (1 - defLossFrac))),
+      enemyLeft: Math.max(0, Math.round(d.commit * (1 - enemyLossFrac))),
+      mode: 'auto', wallBroken: false,
+      wallHpLeft: Math.round(W.HP[wallLv] * (1 - Math.min(1, enemyLossFrac * 1.15)))
+    };
+  }
+  function autoDefenseApply(d) {
+    const o = autoDefenseResolve(d);
+    S.pendingDefenses = (S.pendingDefenses || []).filter((x) => x.id !== d.id);
+    const rep = applyDefenseOutcome(d, o);
+    renderAll(); saveGame();
+    if (rep) toast(o.winner === 'defend'
+      ? `🛡 자동 방어 — ${d.cityName} 격퇴! (아군 -${fmt(rep.defLoss)} · 적 -${fmt(rep.enemyLoss)})`
+      : `⚠ 자동 방어 — ${d.cityName} 함락... (${d.attacker})`, o.winner === 'defend' ? 'good' : 'bad');
+    if (S.pendingDefenses.length) setTimeout(processDefenseQueue, 350);
+    else setTimeout(() => openInvasionReportModal((S.defenseReports || []).slice()), 450);
+  }
+  // 방어 결과를 실제 게임 상태에 반영 (직접 방어·자동 방어 공용)
+  function applyDefenseOutcome(d, o) {
+    const cs = S.cities[d.nid]; if (!cs) return null;
+    const fcs = S.cities[d.fromId];
+    const repBase = {
+      fid: d.fid, attacker: d.attacker, attackerColor: d.attackerColor, attackerEmblem: d.attackerEmblem,
+      fromId: d.fromId, fromName: d.fromName, nid: d.nid, cityName: d.cityName, commit: d.commit,
+      defTroops: d.defTroops, defOfficers: d.defOfficers, wall: d.wall, defOfficerIds: d.defOfficerIds
+    };
+    delete repBase.atkOfficers;
+    let report;
+    if (o.winner === 'defend') {
+      if (fcs && fcs.owner === d.fid) fcs.troops = Math.max(0, fcs.troops + Math.max(0, o.enemyLeft));
+      const before = cs.troops;
+      cs.troops = Math.max(0, Math.round(o.allyLeft));
+      S.fame += 8; addHeroExp(60);
+      (d.defOfficerIds || []).slice(0, 4).forEach((id) => { if (S.officers[id] && S.officers[id].faction === S.faction) addOffExp(id, 30); });
+      S.stats.defenseWins = (S.stats.defenseWins || 0) + 1;
+      report = Object.assign({}, repBase, {
+        type: 'defended', mode: o.mode, wallBroken: !!o.wallBroken, wallHpLeft: Math.max(0, o.wallHpLeft | 0),
+        troopsAfter: cs.troops, defLoss: Math.max(0, before - cs.troops), enemyLoss: Math.max(0, d.commit - o.enemyLeft),
+        officerCount: (d.defOfficerIds || []).length
+      });
+    } else {
+      cs.owner = d.fid; cs.troops = Math.max(100, Math.round(o.enemyLeft)); cs.capital = false;
+      const rest = myCities();
+      const defOffIds = officersAt(d.nid, S.faction).slice();
+      defOffIds.forEach((oid) => { if (rest.length) S.officers[oid].city = rest[0]; else S.officers[oid].faction = 'free'; });
+      rest.forEach((cid) => fixGovernor(cid));
+      assignAiGovernor(d.nid, d.fid, d.fromId);
+      setRel(d.fid, S.faction, 'war');
+      // 패배 세력 수도 처리
+      if (!rest.some((x) => S.cities[x].capital) && rest.length) S.cities[rest[0]].capital = true;
+      report = Object.assign({}, repBase, {
+        type: 'captured', mode: o.mode, wallBroken: !!o.wallBroken, wallHpLeft: 0,
+        troopsAfter: cs.troops, defLoss: d.defTroops, officerCount: defOffIds.length,
+        retreatTo: rest.length ? D.CITIES.find((c) => c.id === rest[0]).name : null, retreatToId: rest.length ? rest[0] : null,
+        enemyLoss: Math.max(0, d.commit - o.enemyLeft)
+      });
+    }
+    delete report.defOfficerIds;
+    logInvasion(report);
+    S.defenseReports = (S.defenseReports || []).concat([report]);
+    return report;
+  }
+  function startDefenseBattle(d) {
+    const cs = S.cities[d.nid]; const city = D.CITIES.find((c) => c.id === d.nid);
+    const allyFac = D.FACTIONS[S.faction], atkFac = D.FACTIONS[d.fid];
+    const plan = garrisonPlan(d.nid, S.faction, cs.troops);
+    const allyUnits = plan.list.map((u, i) => { const un = u.generic ? genericUnit(i, S.faction) : unitDesc(u.id); un.isCommander = u.isCommander; un.weight = u.isCommander ? 1.55 : 1.0; return un; });
+    let atkList = (d.atkOfficers || []).map((u) => ({ id: u.id, name: u.name, type: u.type, generic: false, isCommander: !!u.isCommander }));
+    if (!atkList.length) atkList = [{ id: 'gen_atk_0', name: '침공대', type: 'S', generic: true, isCommander: true }, { id: 'gen_atk_1', name: '침공 궁병', type: 'A', generic: true, isCommander: false }];
+    const enemyUnits = atkList.map((u, i) => { const un = u.generic ? genericUnit(i + 1, d.fid) : unitDesc(u.id); un.isCommander = u.isCommander; un.weight = u.isCommander ? 1.55 : 1.0; return un; });
+    const ews = enemyUnits.map((u) => u.weight), esw = ews.reduce((a, b) => a + b, 0) || 1;
+    const eraw = ews.map((w) => d.commit * w / esw);
+    const eAlloc = eraw.map((v) => Math.floor(v));
+    let erem = d.commit - eAlloc.reduce((a, b) => a + b, 0);
+    eraw.map((v, i) => ({ i, f: v - Math.floor(v) })).sort((a, b) => b.f - a.f).forEach((o) => { if (erem > 0) { eAlloc[o.i]++; erem--; } });
+    const wallLv = cityB(cs).wall || 0;
+    const wallHp = (D.WALL && D.WALL.HP[wallLv]) || 1000;
+    const config = {
+      mode: 'defense',
+      title: `${city.name} 방어전`,
+      seed: S.seed + S.turn * 1013 + d.nid.length * 77,
+      timeLimit: 110,
+      wall: { lv: wallLv, hp: wallHp, maxHp: wallHp },
+      ally: { name: `${allyFac.name} 수비군`, men: cs.troops, allocs: plan.alloc, units: allyUnits, faction: { color: allyFac.color, light: allyFac.light, dark: allyFac.dark } },
+      enemy: { name: `${atkFac.name} 침공군`, men: d.commit, allocs: eAlloc, units: enemyUnits, faction: { color: atkFac.color, light: atkFac.light, dark: atkFac.dark } }
+    };
+    pendingBattle = { mode: 'defense', defenseId: d.id, targetId: d.nid, srcId: d.fromId, enemyFacId: d.fid, allyUnits, enemyUnits, commit: d.commit, wallLv };
+    S.busy = true;
+    closeModal();
+    showScreen('scr-battle');
+    BATTLE.start(config, onDefenseBattleEnd);
+    AU.playBgm('battle', { fade: 0.4 });
+    sfx('horn', 1); sfx('drum2', 0.8);
+  }
+  function onDefenseBattleEnd(res) {
+    const pb = pendingBattle; if (!pb || pb.mode !== 'defense') return;
+    pendingBattle = null;
+    const d = (S.pendingDefenses || []).find((x) => x.id === pb.defenseId) || (S.pendingDefenses || [])[0];
+    S.pendingDefenses = (S.pendingDefenses || []).filter((x) => x.id !== (d && d.id));
+    if (!d) { S.busy = false; showScreen('scr-game'); return; }
+    const o = {
+      winner: res.winner === 'ally' ? 'defend' : 'captured',
+      allyLeft: res.allyMenLeft, enemyLeft: res.enemyMenLeft, mode: 'direct',
+      wallBroken: !!res.wallBroken, wallHpLeft: res.wallHpLeft != null ? res.wallHpLeft : 0
+    };
+    const rep = applyDefenseOutcome(d, o);
+    S.busy = false;
+    renderAll(); saveGame();
+    showScreen('scr-game'); AU.playBgm('map');
+    openDefenseResultModal(d, o, rep, res);
+  }
+  function openDefenseResultModal(d, o, rep, res) {
+    const win = o.winner === 'defend';
+    const city = D.CITIES.find((c) => c.id === d.nid);
+    const left = (S.pendingDefenses || []).length;
+    const body = `<div class="result-wrap">
+      <div class="result-title${win ? '' : ' defeat'}">${win ? '방어 성공' : '거점 함락'}</div>
+      <div class="result-sub">${city.name} 방어전 — ${d.attacker}의 침공</div>
+      <div class="result-stats">
+        <div>아군 투입<b>${fmt(res.allyCommitted)}</b></div>
+        <div>아군 잔존<b>${fmt(res.allyMenLeft)}</b></div>
+        <div>적 섬멸<b>${fmt(res.enemyLost)}</b></div>
+        <div>성벽<b>${res.wallBroken ? '붕괴' : (res.wallHpLeft != null ? fmt(res.wallHpLeft) + ' HP' : '-')}</b></div>
+      </div>
+      <div class="result-note">${win
+        ? `🛡 <b>${city.name}</b>을(를) 지켜냈다! ${res.wallBroken ? '성벽은 무너졌으나' : '성벽이 버텨내어'} 적 침공군을 격퇴했다. · 명성 +8 · 잔존 병력 ${fmt(rep ? rep.troopsAfter : res.allyMenLeft)}명이 거점에 주둔한다`
+        : `⚠ <b>${city.name}</b>이(가) ${d.attacker}에게 넘어갔다. 남은 거점으로 후퇴하여 재기를 도모하라.`}</div>
+    </div>`;
+    openModal({
+      title: win ? '🛡 방어 성공' : '💔 거점 함락', tag: `${city.name} · 직접 방어 지휘`, body, closable: false,
+      foot: `<button class="btn btn-gold" id="btn-defres-ok">${left ? '다음 침공 확인' : '침공 보고서 보기'}</button>`,
+      onMount: () => {
+        const ok = document.getElementById('btn-defres-ok');
+        if (ok) ok.addEventListener('click', () => {
+          closeModal();
+          if ((S.pendingDefenses || []).length) processDefenseQueue();
+          else openInvasionReportModal((S.defenseReports || []).slice());
+        });
+      }
+    });
+    sfx(win ? 'victory' : 'fail', 0.9);
   }
   // v1.4: 다음 달 전 주둔 0명 경고 확인 모달
   function openGarrisonWarnModal(empty) {
@@ -1900,8 +2283,7 @@
 
   function aiPhase() {
     const logs = [];
-    pendingInvasionReports = [];
-    const invasions = pendingInvasionReports;
+    const invasions = S.defenseReports = [];   // v1.5: 이번 달 침공 보고서(저장 상태) — 무주 즉시 함락분 + 큐 결산분
     const facIds = Object.keys(S.rel).filter((fid) => fid !== S.faction && citiesOf(fid).length > 0);
     for (const fid of facIds) {
       const my = citiesOf(fid);
@@ -1964,48 +2346,43 @@
           if (fcs.troops > toCs.troops * 1.5 + 250) {
             const commit = Math.round(fcs.troops * 0.72);
             if (toCs.owner === S.faction) {
-              // 플레이어 거점 습격 — v1.3: 성벽 단계가 방어에 반영 · v1.4: 침공/패전 보고서 기록
+              // v1.5: 플레이어 거점 침공 — 주둔 장수가 있으면 즉시 결산하지 않고 방어 선택 큐(pendingDefenses)에 넣는다.
+              //        무주(주둔 0명) 거점만 즉시 함락 보고서로 처리.
               const wall = cityB(toCs).wall || 0;
-              const defMul = 1 + 0.15 * wall;
               const defBeforeTroops = toCs.troops;
               const defOffIds = officersAt(nid, S.faction).slice();
               const defOfficers = defOffIds.map((id) => D.OFFICERS[id].name);
               const atkFac = D.FACTIONS[fid];
+              const nidCity = D.CITIES.find((c) => c.id === nid);
               const invBase = {
                 fid, attacker: atkFac.name, attackerColor: atkFac.color, attackerEmblem: atkFac.emblem,
                 fromId, fromName: D.CITIES.find((c) => c.id === fromId).name,
-                nid, cityName: D.CITIES.find((c) => c.id === nid).name,
-                commit, defTroops: defBeforeTroops, defOfficers, wall
+                nid, cityName: nidCity.name,
+                commit, defTroops: defBeforeTroops, defOfficers, wall, defOfficerIds: defOffIds.slice()
               };
-              if (commit > toCs.troops * 1.18 * defMul) {
-                // 함락
-                const lostCity = D.CITIES.find((c) => c.id === nid);
-                toCs.owner = fid; toCs.troops = Math.round(commit - toCs.troops * 0.55);
-                toCs.capital = false;
+              if (defOffIds.length === 0) {
+                // 무주 — 저항 없이 즉시 함락
+                toCs.owner = fid; toCs.troops = Math.round(commit * 0.92); toCs.capital = false;
                 fcs.troops -= commit;
-                // 아군 장수 이동/재야화
-                const rest = myCities();
-                officersAt(nid, S.faction).forEach((oid) => {
-                  if (rest.length) S.officers[oid].city = rest[0];
-                  else S.officers[oid].faction = 'free';
-                });
-                rest.forEach((cid) => fixGovernor(cid));
                 assignAiGovernor(nid, fid, fromId);
                 setRel(fid, S.faction, 'war');
-                logs.push({ text: `⚠ ${D.FACTIONS[fid].name}가 ${lostCity.name}을(를) 함락했다!`, cls: 'bad' });
-                invasions.push(Object.assign({}, invBase, {
-                  type: 'captured', troopsAfter: toCs.troops, defLoss: defBeforeTroops, officerCount: defOffIds.length,
-                  retreatTo: rest.length ? D.CITIES.find((c) => c.id === rest[0]).name : null, retreatToId: rest.length ? rest[0] : null
-                }));
+                logs.push({ text: `⚠ ${atkFac.name}가 ${nidCity.name}을(를) 함락했다!`, cls: 'bad' });
+                const r0 = Object.assign({}, invBase, { type: 'captured', mode: 'none', noDefenders: true, troopsAfter: toCs.troops, defLoss: defBeforeTroops, officerCount: 0, retreatTo: null, retreatToId: null });
+                invasions.push(r0); logInvasion(r0);
               } else {
-                const enemyLoss = Math.round(commit * (0.22 + 0.04 * wall));
-                toCs.troops = Math.round(toCs.troops * Math.min(0.98, 0.86 + 0.02 * wall));
-                fcs.troops -= enemyLoss;
-                logs.push({ text: `${D.FACTIONS[fid].name}가 ${D.CITIES.find((c) => c.id === nid).name}을(를) 습격 — 아군이 격퇴했다`, cls: 'bad' });
-                invasions.push(Object.assign({}, invBase, {
-                  type: 'repelled', troopsAfter: toCs.troops, defLoss: Math.max(0, defBeforeTroops - toCs.troops), officerCount: defOffIds.length,
-                  enemyLoss: enemyLoss
-                }));
+                // 침공군 출발 거점에서 병력 확보(커밋) + 공격 장수 스냅샷 → 방어 큐에 적재
+                fcs.troops -= commit;
+                const rulerId = atkFac.ruler;
+                const atkIds = officersAt(fromId, fid).slice().sort((a, b) => ((a === rulerId ? -1 : 0) - (b === rulerId ? -1 : 0)) || ((D.OFFICERS[b].s[0] + D.OFFICERS[b].s[2]) - (D.OFFICERS[a].s[0] + D.OFFICERS[a].s[2])));
+                const atkTop = atkIds.slice(0, 4);
+                const atkOfficers = atkTop.map((id) => ({ id, name: D.OFFICERS[id].name, type: D.OFFICERS[id].t, isCommander: id === rulerId || id === atkTop[0] }));
+                const item = Object.assign({}, invBase, {
+                  id: 'def_' + (S.turn + 1) + '_' + nid + '_' + fid,
+                  turn: S.turn + 1, atkOfficers
+                });
+                S.pendingDefenses = S.pendingDefenses || [];
+                S.pendingDefenses.push(item);
+                logs.push({ text: `🔥 ${atkFac.name} ${invBase.fromName} → ${nidCity.name} 침공! 방어를 지휘하라`, cls: 'bad' });
               }
             } else {
               // AI vs AI
@@ -2135,6 +2512,9 @@
     if (!st.favor || typeof st.favor !== 'object') { st.favor = {}; changed = true; }
     if (!st.grudge || typeof st.grudge !== 'object') { st.grudge = {}; }
     if (st.pendingPrisoners === undefined) st.pendingPrisoners = null;
+    // v1.5: 침공 방어 큐·보고서 배열
+    if (!Array.isArray(st.pendingDefenses)) { st.pendingDefenses = []; changed = true; }
+    if (!Array.isArray(st.defenseReports)) { st.defenseReports = []; changed = true; }
     // v1.4: 구버전 pendingPrisoners에 picked/stayMode 보충 (v1.3 이전에는 전원 이동으로 이미 배치됨)
     if (st.pendingPrisoners && typeof st.pendingPrisoners === 'object') {
       const pp = st.pendingPrisoners;
@@ -2213,11 +2593,17 @@
       if (S.ap == null || S.ap > S.maxAp) S.ap = S.maxAp;
       ensureAp();
       enterGame(false);
-      toast(`기록을 불러왔다 — ${S.year}년 ${S.month}월` + (migrated ? ' (구버전 → v1.4 자동 이전)' : ''), 'gold');
+      toast(`기록을 불러왔다 — ${S.year}년 ${S.month}월` + (migrated ? ' (구버전 → v1.5 자동 이전)' : ''), 'gold');
       if (migrated) setTimeout(() => toast('새 거점은 가장 가까운 세력에 편입 · 건물/외교 필드 보충 완료', 'good'), 600);
       if (S.pendingPrisoners) {
         toast('⚠ 미처리 포로 처우가 남아 있었다 — 이어서 처리하세요', 'bad');
         setTimeout(() => resumePendingPrisoners(), 450);
+      } else if (S.pendingDefenses && S.pendingDefenses.length) {
+        // v1.5: 새로고침 후에도 미처리 침공 방어를 복구한다
+        toast(`⚠ ${S.month}월 침공 ${S.pendingDefenses.length}건 — 방어를 지휘하세요`, 'bad');
+        setTimeout(() => processDefenseQueue(), 450);
+      } else if (S.defenseReports && S.defenseReports.length) {
+        setTimeout(() => openInvasionReportModal(S.defenseReports.slice()), 450);
       }
       sfx('select');
     } catch (e) { toast('불러오기에 실패했다', 'bad'); }
@@ -2264,6 +2650,9 @@
     openVictoryModal, openEventModal, cityMaxT, cityB, recruitLockLeft, bldCost,
     emptyGarrisonCities, openGarrisonWarnModal, openInvasionReportModal,
     effectiveStay, applyPostCaptureGarrison,
+    garrisonPlan, garrisonAlloc, garrisonListHTML, openOfficerModal, officerStatsOf, officerEquipList,
+    processDefenseQueue, openDefensePromptModal, autoDefenseResolve, autoDefenseApply, applyDefenseOutcome, startDefenseBattle, openDefenseResultModal,
+    get defensePromptId() { return defensePromptId; },
     getLastInvasionReport: () => lastInvasionReport,
     mapCityPos: (id) => MAP.cityClientPos(id),
     squadPos: (id) => BATTLE.squadClientPos(id),
