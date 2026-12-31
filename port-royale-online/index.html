@@ -58,6 +58,11 @@ button{font-family:inherit; cursor:pointer;}
 #tb-status.st-dockrun{color:#ffe08a; border-color:rgba(255,208,110,.75); background:rgba(46,32,8,.84);}
 #tb-status.st-sail{color:#9ff0c8; border-color:rgba(87,199,138,.6); background:rgba(8,36,28,.82);}
 #tb-status.st-pause{color:#ffb199; border-color:rgba(224,104,79,.6); background:rgba(40,14,10,.82);}
+#tb-status.clickable{cursor:pointer;}
+#tb-status.clickable:hover{border-color:rgba(255,224,140,.85);}
+/* v1.4: 매입 확인 모달 — 보급비 행 */
+.buy-row.buy-supply b{color:#cfe3ea; font-size:11.5px; font-weight:700;}
+.buy-row.buy-supply .gsmall{color:#93a8b2; font-weight:600; font-size:10.5px;}
 
 @media (max-aspect-ratio: 1/1){
   #compass{left:12px; transform:none; top:82px;}
@@ -513,7 +518,7 @@ button{font-family:inherit; cursor:pointer;}
       <button id="btn-continue" class="ts-btn primary">⚓ 항해 시작</button>
       <button id="btn-newgame" class="ts-btn ghost hidden">새 항해 시작</button>
     </div>
-    <div class="ts-foot">v1.3 · BGM 5곡 · 자동 저장 · 40개 항구 · 교역품 20종 · 발견물 16종</div>
+    <div class="ts-foot">v1.4 · BGM 5곡 · 자동 저장 · 40개 항구 · 교역품 20종 · 발견물 16종</div>
   </div>
 </div>
 
@@ -692,7 +697,7 @@ const RT = {
   buyQuote:null,
   draft:null, battle:null, sheetOpen:false, tab:'market',
   followCam:false, lastDayInt:1, hudT:0, wakeAcc:0, encAcc:0,
-  manualPause:false, autoPause:false, dockRun:false, overview:false,
+  manualPause:false, sheetPause:false, dockRun:false, overview:false,
 };
 let S = null;
 let pathCache = new Map();
@@ -727,6 +732,8 @@ function newState(){
       {port:23, good:GOOD.spice, type:'crash', pct:30, endDay:7},  // 캘리컷 향신료 폭락
     ],
     nextEventDay: 4,
+    dockAuto: true,     // v1.4: 정박 시 자동 시간 진행 설정(호송대·사업장이 있을 때만 실제로 흐른다)
+    promoQueue: [],     // v1.4: 미확인 승급 대기열 — 세이브에 저장해 새로고침에도 하사금·작위 유지
     stats:{tradeProfit:0, battleWins:0, captures:0, builds:0, laps:0},
     visits: PORTS.map(()=>false),
     dockedPort: 0,
@@ -828,7 +835,15 @@ function toast(text, cls){
   setTimeout(()=>{ if(d.parentNode) d.parentNode.removeChild(d); }, 2800);
 }
 let saveTimer = null;
-function save(){ try{ S.dockedPort = RT.ship.docked ? RT.ship.port : S.dockedPort; localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
+function save(){
+  try{
+    S.dockedPort = RT.ship.docked ? RT.ship.port : S.dockedPort;
+    // v1.4: 승급 모달 확인 대기열도 함께 저장(중간에 새로고침해도 하사금·작위 유실 없음)
+    S.promoQueue = Array.isArray(RT.promoQueue) ? RT.promoQueue.slice() : [];
+    if(S.dockAuto == null) S.dockAuto = true;
+    localStorage.setItem(SAVE_KEY, JSON.stringify(S));
+  }catch(e){}
+}
 function saveSoon(){ if(saveTimer) return; saveTimer = setTimeout(()=>{ saveTimer = null; save(); }, 250); }
 function migrateSave(o){
   // v1.0 저장(교역품 18종) → v1.1(20종: 유리그릇·카카오 추가) 호환: 부족한 상품 칸을 채운다
@@ -844,6 +859,9 @@ function migrateSave(o){
   }
   // 새 특산/수요표와 안 맞는 예전 시세 이벤트는 정리
   if(Array.isArray(o.events)) o.events = o.events.filter(e=>{ const r = roleOf(e.port, e.good); return e.type==='boom' ? r===1 : r===0; });
+  // v1.4: v1.0~v1.3 세이브 호환 — 없던 필드 보충
+  if(!Array.isArray(o.promoQueue)) o.promoQueue = [];
+  if(o.dockAuto == null) o.dockAuto = true;
   return o;
 }
 function loadSave(){
@@ -858,11 +876,13 @@ function addJob(id, x){ if(x>0) S.job[id] = (S.job[id]||0) + x; }
 function addRenown(x){
   if(!(x>0)) return;
   S.renown = Math.round((S.renown + x)*10)/10;
+  const qBefore = RT.promoQueue.length;
   // v1.3: 작위 승급·하사금은 모달의 '하사금 수령(확인)' 버튼을 누를 때만 실제 반영한다.
   //  (미확인 승급은 promoQueue에 쌓아 두고 S.title은 확인 전까지 올리지 않는다)
   while(S.title + RT.promoQueue.length + 1 < TITLES.length && S.renown >= TITLES[S.title + RT.promoQueue.length + 1].ren){
     RT.promoQueue.push(S.title + RT.promoQueue.length + 1);
   }
+  if(RT.promoQueue.length !== qBefore) save();   // v1.4: 승급 대기열이 생기면 즉시 저장(확인 전 새로고침 대비)
   if(RT.promoQueue.length && RT.screen==='game' && !RT.modal && !RT.battle) showPromo();
   updateTopbar();
 }
@@ -890,6 +910,7 @@ function closePromo(){
     updateTopbar();
   }
   hide($('modalPromo')); RT.modal = null; AudioMgr.sfx('click');
+  save();                      // v1.4: 단계 확인 즉시 저장(연속 승급 중간에 새로고침해도 유실 없음)
   if(RT.promoQueue.length){ setTimeout(showPromo, 120); return; }
   setBgm(RT.ship.docked ? 'port' : 'sea');
   saveSoon();
@@ -1057,9 +1078,32 @@ function connectSeaComponents(sea){
 //  · 보스포러스·마르마라해·다르다넬스: 흑해 ↔ 에게해
 //  · 외레순드·카테가트: 발트해 ↔ 북해(스카게라크)
 //  (지브롤터·스카게라크의 1~5칸 틈은 connectSeaComponents가 가장 가까운 실제 틈에서 자동으로 연결)
+// v1.4: 전 세계 좁은 해협 전수 개통 — 아래는 실측 (경도,위도) 폴리라인이다.
+//  · 보스포러스·마르마라해·다르다넬스: 흑해 ↔ 에게해
+//  · 외레순드·카테가트: 발트해 ↔ 북해(스카게라크)
+//  · 도버 해협(영국 해협): 영국 해협 ↔ 북해 — 런던↔암스테르담 3,587km → 355km
+//  · 말라카·싱가포르 해협: 안다만해 ↔ 남중국해 — 말라카↔콜롬보 11,593km → 3,109km
+//  · 순다 해협: 인도양 ↔ 자바해 — 바타비아↔콜롬보 10,237km → 4,266km
+//  · 메시나 해협: 티레니아해 ↔ 이오니아해 — 베네치아↔나폴리 2,640km → 1,494km
+//  · 바브엘만데브: 홍해 ↔ 아덴만 (홍해가 막다른 바다로 남지 않게)
+//  · 쓰가루 해협: 동해 ↔ 태평양 / 대한해협: 동해 ↔ 동중국해
 const STRAIT_LANES = [
   [[29.25,41.50],[29.10,41.10],[28.70,40.80],[27.60,40.72],[26.70,40.55],[26.35,40.20],[25.90,40.05],[25.30,40.20]],
   [[13.30,54.95],[12.65,55.45],[12.60,55.95],[11.90,56.60],[11.20,57.45]],
+  // 도버 해협 — Channel(1.15E,50.35N) → Calais/Dover(1.95E,51.05N) → North Sea(2.90E,51.55N)
+  [[1.15,50.35],[1.60,50.75],[1.95,51.05],[2.35,51.30],[2.90,51.55]],
+  // 말라카·싱가포르 해협 — 안다만해 → 말라카 → 싱가포르 → 남중국해
+  [[98.40,5.80],[98.90,4.50],[99.40,3.50],[100.00,2.80],[100.80,2.15],[101.90,1.45],[103.00,1.25],[104.20,1.05],[105.20,1.05],[106.00,1.30]],
+  // 순다 해협 — 인도양(104.6E) → 순다 → 자바해(106.1E)
+  [[104.60,-5.95],[105.30,-6.20],[106.10,-6.10]],
+  // 메시나 해협 — 티레니아해(14.3E,38.95N) → 메시나 → 이오니아해(16.6E,38.0N)
+  [[14.30,38.95],[15.10,38.65],[15.55,38.35],[16.00,38.15],[16.60,38.00]],
+  // 바브엘만데브 — 홍해 남단(42.4E,13.6N) → 아덴만(44.3E,12.4N)
+  [[42.40,13.60],[43.10,12.95],[43.60,12.50],[44.30,12.40]],
+  // 쓰가루 해협 — 동해(139.5E,41.9N) → 태평양(141.3E,41.45N)
+  [[139.50,41.85],[140.30,41.60],[141.30,41.45]],
+  // 대한해협 — 동해(128.3E,34.75N) → 동중국해(129.5E,34.25N)
+  [[128.30,34.75],[128.90,34.45],[129.50,34.25]],
 ];
 function carveSeaLine(sea, pts){
   const toCell = p=>[clamp(Math.floor((p[0]+180)*CELL_INV),0,MW-1), clamp(Math.floor((75-p[1])*VPERDEG*CELL_INV),0,MH-1)];
@@ -1127,10 +1171,10 @@ function losSea(a, b){
   let tMaxY = dy !== 0 ? (stepY > 0 ? (cy + 1 - ay) : (ay - cy)) * tDeltaY : Infinity;
   let guard = 0;
   while((cx !== tx || cy !== ty) && guard++ < 4000){
-    if(tMaxX < tMaxY){ cx += stepX; tMaxX += tDeltaX; }
-    else if(tMaxY < tMaxX){ cy += stepY; tMaxY += tDeltaY; }
+    if(tMaxX < tMaxY - 1e-9){ cx += stepX; tMaxX += tDeltaX; }
+    else if(tMaxY < tMaxX - 1e-9){ cy += stepY; tMaxY += tDeltaY; }
     else {
-      // 꼭짓점 통과: 양옆 셀도 바다여야 함
+      // 꼭짓점 통과(부동소수 오차로 딱 떨어지는 경우 포함): 양옆 셀도 바다여야 함
       if(!cellSea(cx + stepX, cy) || !cellSea(cx, cy + stepY)) return false;
       cx += stepX; cy += stepY; tMaxX += tDeltaX; tMaxY += tDeltaY;
     }
@@ -1177,12 +1221,23 @@ function bfsCells(sx, sy, tx, ty){
   const cells=[]; let c=goal; while(c!==start){ cells.push(c); c=prev[c]; } cells.push(start); cells.reverse();
   return cells;
 }
+// v1.4: 수퍼커버(losSea)는 '셀 경계를 스치는' 경우를 통과시키므로, 경로를 0.04uv 간격으로 다시 샘플링해
+//  실제 화면 polyline이 육지 셀을 스치지 않는지 함께 확인한다(항로가 해안선을 정확히 타고 가는 것 방지).
+function losSeaDense(a, b){
+  if(!losSea(a, b)) return false;
+  const d = Math.hypot(b[0]-a[0], b[1]-a[1]); const steps = Math.max(1, Math.ceil(d/0.04));
+  for(let s=0;s<=steps;s++){
+    const u = a[0]+(b[0]-a[0])*s/steps, v = a[1]+(b[1]-a[1])*s/steps;
+    if(!isSeaUV(u, v)) return false;
+  }
+  return true;
+}
 function smoothPath(pts){
   const n = pts.length; if(n<=2) return pts;
   const out=[pts[0]]; let i=0;
   while(i < n-1){
     let j = Math.min(n-1, i+90);
-    while(j > i+1 && !losSea(pts[i], pts[j])) j--;
+    while(j > i+1 && !losSeaDense(pts[i], pts[j])) j--;
     out.push(pts[j]); i = j;
   }
   return out;
@@ -1310,7 +1365,7 @@ function depart(pi){
   RT.ship.docked = false; RT.ship.dest = pi; RT.ship.path = path; RT.ship.cum = cum;
   RT.ship.total = cum[cum.length-1]; RT.ship.km = 0; RT.ship.moving = true;
   RT.ship.u = path[0][0]; RT.ship.v = path[0][1];
-  RT.dockRun = false; RT.manualPause = false;
+  RT.dockRun = false; RT.manualPause = false; RT.overview = false;   // v1.4: 출항하면 전체 지도 일시정지도 함께 해제
   RT.follow = true;
   closeSheet(); setBgm('sea'); AudioMgr.sfx('wave');
   { const eta = RT.ship.total / Math.max(1, shipBaseSpeed()*sailFactor());
@@ -1321,7 +1376,8 @@ function depart(pi){
 function arrive(){
   const pi = RT.ship.dest;
   RT.ship.moving = false; RT.ship.docked = true; RT.ship.port = pi; S.dockedPort = pi; RT.ship.path = null; RT.ship.heading = 0; RT.ship.face = RT.ship.face || 1;
-  RT.dockRun = false;   // v1.3: 입항하면 정박·일시정지 상태로 돌아간다
+  // v1.4: '정박 시 자동 시간 진행'이 켜져 있고 호송대·사업장이 돌고 있으면 입항해도 시간이 계속 흐른다.
+  RT.dockRun = dockAutoPref() && hasBusiness();
   const first = !S.visits[pi]; S.visits[pi] = true;
   if(first){ addJob('merce', 10); addRenown(30); }
   AudioMgr.sfx('bell'); setBgm('port');
@@ -1735,20 +1791,42 @@ function portCamTarget(pi){
   return [a[0], a[1] + (ss.h/2)/s, s];                       // 세로: 바텀시트 높이/2 만큼 +v(남쪽)로 이동
 }
 function centerOnPort(pi){ if(!RT.maskReady) return; const t = portCamTarget(pi); setCam(t[0], t[1], t[2]); RT.overview = false; RT.follow = true; }
-// v1.3: 정박 중에는 패널을 닫아 방치해도 시간이 흐르지 않는다. 실시간 시간 진행은 '항해/시간 진행' 버튼을 누를 때만.
-function timeFlowing(){ return !RT.manualPause && !RT.autoPause && (RT.ship.moving || RT.dockRun); }
+// ---------- v1.4: 시간 흐름 판정을 한 곳으로 모은다(배지·버튼·timeFlowing 공통) ----------
+function hasBusiness(){        // 자동으로 돌아가는 수익원(호송대·사업장)이 있는가
+  if(!S) return false;
+  if(S.convoys && S.convoys.length) return true;
+  for(const ps of S.portState){ if(!ps || !ps.bld) continue; for(const k in ps.bld){ if((ps.bld[k]||0) > 0) return true; } }
+  return false;
+}
+function dockAutoPref(){ return !S || S.dockAuto !== false; }   // '정박 시 자동 시간 진행' 설정(기본 ON — 수익원이 없으면 어차피 정지)
+function pausedBySheet(){ return RT.sheetPause && !(RT.ship.docked && RT.dockRun); }
+function pauseInfo(){          // 멈춰 있으면 사유를, 흐르고 있으면 null을 돌려준다
+  if(RT.ship.docked){
+    if(RT.manualPause) return {k:'manual', cls:'st-pause', txt:'⏸ 정박·수동 정지', tip:'수동 일시정지 — 눌러서 재개'};
+    return null;
+  }
+  if(RT.manualPause) return {k:'manual', cls:'st-pause', txt:'⏸ 일시정지 · 수동', tip:'수동 일시정지 — ▶ 를 누르면 재개'};
+  if(RT.modal || RT.battle) return {k:'modal', cls:'st-pause', txt:'⏸ 일시정지 · ' + (RT.battle ? '해전' : '사건·모달'), tip:'사건/모달을 닫으면 다시 흐릅니다'};
+  if(RT.overview) return {k:'overview', cls:'st-pause', txt:'⏸ 일시정지 · 전체 지도', tip:'전체 지도를 보는 동안은 시간이 멈춥니다 — ◎ 내 배를 누르면 재개'};
+  if(pausedBySheet()) return {k:'sheet', cls:'st-pause', txt:'⏸ 일시정지 · 항구 패널', tip:'항구 패널이 열려 있는 동안 시간이 멈춥니다 — ▶ 를 누르면 재개'};
+  return null;
+}
+function timeFlowing(){
+  // 정박 중에도 호송대·사업장 수익이 흐를 수 있게: dockRun(자동/수동)이 켜져 있으면 패널이 열려 있어도 시간이 흐른다.
+  return !pauseInfo() && !!(RT.ship.moving || RT.dockRun);
+}
 function updatePauseBtn(){
   const b = $('btn-pause'); if(!b) return;
-  const paused = RT.manualPause || RT.autoPause;
   const moving = !!(RT.ship && RT.ship.moving);
+  const info = pauseInfo(); const paused = !!info;
   b.textContent = paused ? '▶' : '⏸';
-  b.title = moving ? (RT.manualPause ? '일시정지 — 누르면 재개' : '항해 중 — 누르면 일시정지') : '일시정지 — 누르면 재개';
+  b.title = paused ? (info.tip + ' — 눌러서 재개') : '시간 진행 중 — 누르면 일시정지';
   b.classList.toggle('paused', paused);
   b.setAttribute('aria-pressed', paused ? 'true' : 'false');
   b.classList.toggle('hidden', !moving);
   const rb = $('btn-run');
   if(rb){
-    const running = !moving && RT.dockRun && !RT.manualPause && !RT.autoPause;
+    const running = !moving && RT.dockRun && !RT.manualPause;
     const txt = running ? '⏹ <span>시간 정지</span>' : '▶ <span>항해/시간 진행</span>';
     if(rb.dataset.state !== (running ? 'run' : 'stop')){ rb.innerHTML = txt; rb.dataset.state = running ? 'run' : 'stop'; }
     rb.title = running ? '정박 중 시간 진행 중 — 누르면 정지' : '항해/시간 진행 — 누르면 정박 중에도 날짜가 흐릅니다';
@@ -1757,27 +1835,58 @@ function updatePauseBtn(){
   }
   const st = $('tb-status');
   if(st){
-    let cls, txt;
-    if(moving){ if(RT.manualPause){ cls='st-pause'; txt='⏸ 항해 일시정지'; } else { cls='st-sail'; txt='⛵ 항해 중'; } }
-    else { const running = RT.dockRun && !RT.manualPause && !RT.autoPause; if(running){ cls='st-dockrun'; txt='⚓ 정박·시간 진행'; } else { cls='st-dock'; txt='⚓ 정박·일시정지'; } }
+    const biz = hasBusiness();
+    let cls, txt, tip;
+    if(moving){
+      if(info){ cls = info.cls; txt = info.txt; tip = info.tip; }
+      else { cls = 'st-sail'; txt = '⛵ 항해 중'; tip = '항해 중 — 시간이 흐릅니다'; }
+    } else if(RT.dockRun && !RT.manualPause){
+      cls = 'st-dockrun'; txt = '⚓ 정박·시간 진행';
+      tip = biz ? '정박 중에도 호송대·사업장 수익이 흐릅니다 — 눌러서 자동 진행 끄기' : '정박 중에도 날짜가 흐릅니다 — 눌러서 자동 진행 끄기';
+    } else {
+      cls = 'st-dock'; txt = (biz && dockAutoPref()) ? '⚓ 정박·일시정지 · 눌러 자동 진행' : '⚓ 정박·일시정지';
+      tip = biz ? (dockAutoPref() ? '정박 시 자동 시간 진행 ON — 눌러서 끄기' : '정박 시 자동 시간 진행 OFF — 눌러서 켜기') : '호송대·사업장이 없어 정박 중에는 시간이 멈춥니다';
+    }
     if(st.textContent !== txt) st.textContent = txt;
     if(st.className !== cls) st.className = cls;
+    st.title = tip;
+    st.classList.toggle('clickable', RT.ship.docked);
   }
 }
 function togglePause(){
   if(RT.ship && RT.ship.docked){ toggleDockRun(); return; }
-  if(RT.manualPause || RT.autoPause){ RT.manualPause = false; RT.autoPause = false; }
-  else RT.manualPause = true;
+  if(pauseInfo()){                     // 멈춰 있으면 재개 — 자동 정지 사유도 함께 푼다
+    RT.manualPause = false;
+    if(RT.overview){ RT.overview = false; centerOnShip(); }
+    if(RT.sheetPause) closeSheet();
+  } else RT.manualPause = true;
   AudioMgr.sfx('click'); updatePauseBtn();
 }
 function toggleDockRun(){
-  // 정박 중 '항해/시간 진행' — 켜면 정박 중에도 날짜가 흐른다(패널이 열려 있으면 접고 진행).
-  if(RT.ship.docked && RT.dockRun && !RT.manualPause && !RT.autoPause){ RT.dockRun = false; }
-  else { RT.dockRun = true; RT.manualPause = false; if(RT.sheetOpen || RT.autoPause) closeSheet(); }
-  AudioMgr.sfx('click'); updatePauseBtn();
+  // 정박 중 '항해/시간 진행' 1클릭 — 켜면 패널이 열려 있어도 시간이 흐른다.
+  if(RT.ship.docked && RT.dockRun && !RT.manualPause) RT.dockRun = false;
+  else { RT.dockRun = true; RT.manualPause = false; }
+  AudioMgr.sfx('click'); updatePauseBtn(); saveSoon();
+}
+function toggleDockAuto(){
+  // v1.4: '정박 시 자동 시간 진행' ON/OFF (설정은 세이브에 남는다).
+  //  · 정박 중 멈춰 있으면 → 켜기(호송대·사업장 수익이 흐른다)   · 흐르고 있으면 → 끄기
+  if(!S) return;
+  const turnOn = !(RT.ship.docked && RT.dockRun && !RT.manualPause);
+  if(turnOn){
+    S.dockAuto = true;
+    if(RT.ship.docked){ RT.manualPause = false; RT.dockRun = true; }
+    toast(hasBusiness() ? '⚓ 정박 중 자동 시간 진행 ON — 호송대·사업장 수익이 계속 흐릅니다' : '⚓ 정박 중 자동 시간 진행 ON — 날짜가 흐릅니다');
+  } else {
+    S.dockAuto = false;
+    if(RT.ship.docked) RT.dockRun = false;
+    toast('⏸ 정박 중 자동 시간 진행 OFF — ▶ 를 눌러야 시간이 흐릅니다');
+  }
+  AudioMgr.sfx('click');
+  updatePauseBtn(); save();
 }
 function openSheet(pi, tab){
-  S.dockedPort = pi; RT.sheetOpen = true; RT.autoPause = true;   // v1.2: 항구 패널이 열려 있는 동안 실시간 시간 자동 일시정지
+  S.dockedPort = pi; RT.sheetOpen = true; RT.sheetPause = true;   // v1.2: 항구 패널이 열려 있는 동안 실시간 시간 자동 일시정지
   if(tab) RT.tab = tab;
   $('sheet').classList.remove('closed'); document.body.classList.add('sheet-open');
   const sh = RT.ship; if(sh.docked && sh.port!==pi){ sh.port = pi; }
@@ -1786,7 +1895,7 @@ function openSheet(pi, tab){
   updateTabs(); updatePauseBtn();
 }
 function closeSheet(){
-  RT.sheetOpen = false; RT.autoPause = false; $('sheet').classList.add('closed'); document.body.classList.remove('sheet-open');
+  RT.sheetOpen = false; RT.sheetPause = false; $('sheet').classList.add('closed'); document.body.classList.remove('sheet-open');
   // 패널을 닫으면(출항 직전 depart()는 이미 docked=false) 정박 항구를 다시 화면 중앙으로
   if(RT.ship.docked && RT.maskReady && RT.screen==='game') centerOnPort(RT.ship.port);
   updatePauseBtn();
@@ -1860,27 +1969,33 @@ function impactHTML(pi, gi, imp){
   return `<div class="gimp${loss?' loss':''}">${badge}최대 ${imp.qty}개 평균 <b>${Math.round(imp.buyAvg)}G</b>·총 <b>${fmt(imp.cost)}G</b> → ${PORTS[imp.dest].name} ${Math.round(imp.sellAvg)}G · 순 <b>${net>=0?'+':''}${fmt(net)}G</b>${ten}</div>`;
 }
 // ---------- v1.3: 최대 매입 확인 모달 (즉시 체결 금지 — 수량·평균단가·총액·도착지 예상손익 확인 후 '구매 확정') ----------
-function openBuyConfirm(pi, gi){
-  if(RT.screen!=='game' || RT.modal || RT.battle) return;
+function renderBuyQuote(pi, gi, notice){
+  // v1.4: 견적 렌더를 한 곳으로 묶어 재확인(수량 변동)에도 같은 화면을 다시 그린다.
   const n = maxAffordable(pi, gi, cargoCap() - holdUsed());
-  if(n <= 0){ toast('선창이 가득 찼거나 자금이 부족합니다.', 'bad'); return; }
+  if(n <= 0){ toast('선창이 가득 찼거나 자금이 부족합니다.', 'bad'); return false; }
   const imp = tradeImpact(pi, gi, n);
-  if(!imp || imp.qty <= 0){ toast('선창이 가득 찼거나 자금이 부족합니다.', 'bad'); return; }
-  RT.buyQuote = {pi, gi, qty: imp.qty};
+  if(!imp || imp.qty <= 0){ toast('선창이 가득 찼거나 자금이 부족합니다.', 'bad'); return false; }
+  RT.buyQuote = {pi, gi, qty: imp.qty, cost: Math.round(imp.cost), gold: Math.round(S.gold)};
   RT.modal = 'buy';
   const g = GOODS[gi]; const net = Math.round(imp.net); const loss = net < 0; const pct = Math.round(imp.net / Math.max(1, imp.cost) * 100);
   $('buyBody').innerHTML = `
+    ${notice ? `<div class="buy-warn">${notice}</div>` : ''}
     <div class="buy-goods"><span class="bg-ic">${g.icon}</span><div>${g.name} × <span style="color:#ffe08a">${imp.qty}</span>개</div></div>
     <div class="buy-row"><span>수량</span><b>${imp.qty}개</b></div>
     <div class="buy-row"><span>평균 단가 (재고 연동)</span><b>${Math.round(imp.buyAvg)} G</b></div>
     <div class="buy-row"><span>총 매입액</span><b>${fmt(imp.cost)} G</b></div>
     <div class="buy-row"><span>구매 후 잔여 금화</span><b>${fmt(S.gold - imp.cost)} G</b></div>
     <div class="buy-row"><span>도착지 예상 매도 (가격충격 포함)</span><b>${PORTS[imp.dest].name} · 평균 ${Math.round(imp.sellAvg)} G · 총 ${fmt(imp.rev)} G</b></div>
+    <div class="buy-row buy-supply"><span>보급비</span><b>없음 · 0 G <span class="gsmall">(이 게임은 항해 보급비를 받지 않습니다)</span></b></div>
     <div class="buy-row buy-net ${loss?'neg':'pos'}"><span>도착지 예상 손익</span><b>${net>=0?'+':''}${fmt(net)} G (${pct>=0?'+':''}${pct}%)</b></div>
-    ${loss?'<div class="buy-warn">⚠ 대량 매입 가격충격으로 손실이 예상됩니다. 수량을 나눠 매입하는 것을 검토하세요.</div>':''}
-    <div class="buy-note">'구매 확정'을 누르면 체결됩니다. '취소'하면 금화가 차감되지 않습니다.</div>`;
+    <div class="buy-note">예상 손익은 <b>보급비 별도 없이(0 G)</b> 매입가·도착지 매도가만 반영한 값입니다. '구매 확정'을 누르면 체결되고, '취소'하면 금화가 차감되지 않습니다.</div>
+    ${loss?'<div class="buy-warn">⚠ 대량 매입 가격충격으로 손실이 예상됩니다. 수량을 나눠 매입하는 것을 검토하세요.</div>':''}`;
   show($('modalBuy'));
-  AudioMgr.sfx('click');
+  return true;
+}
+function openBuyConfirm(pi, gi){
+  if(RT.screen!=='game' || RT.modal || RT.battle) return;
+  if(renderBuyQuote(pi, gi, '')) AudioMgr.sfx('click');
 }
 function closeBuyConfirm(){
   if(RT.modal !== 'buy') return;
@@ -1889,10 +2004,22 @@ function closeBuyConfirm(){
 function confirmBuy(){
   const q = RT.buyQuote; if(!q || RT.modal !== 'buy') return;
   const pi = q.pi, gi = q.gi;
-  // 견적 이후 상태가 바뀌었을 수 있으니 현재 재고·자금·선창 기준으로 재검증
-  const n = Math.min(q.qty, maxAffordable(pi, gi, cargoCap() - holdUsed()));
+  // v1.4: 견적 이후 자금·선창·재고가 변했으면 체결하지 않고 '갱신된 견적'으로 다시 확인받는다.
+  const n = maxAffordable(pi, gi, cargoCap() - holdUsed());
+  if(n <= 0){
+    hide($('modalBuy')); RT.modal = null; RT.buyQuote = null;
+    toast('선창이 가득 찼거나 자금이 부족합니다.', 'bad'); renderSheet(true); return;
+  }
+  const imp2 = tradeImpact(pi, gi, n);
+  if(n !== q.qty || !imp2 || Math.round(imp2.cost) !== q.cost){
+    RT.modal = null; RT.buyQuote = null;          // 재확인 화면으로 교체
+    const before = q.qty, beforeCost = q.cost;
+    if(renderBuyQuote(pi, gi, `🔄 견적이 갱신되었습니다 — 수량 ${before}개 → <b>${n}개</b>, 총액 ${fmt(beforeCost)}G → <b>${fmt(imp2 ? imp2.cost : 0)}G</b>. 다시 확인해 주세요.`)){
+      toast('🔄 자금·선창이 변해 견적을 갱신했습니다. 다시 확인해 주세요.', 'gold');
+    }
+    return;
+  }
   hide($('modalBuy')); RT.modal = null; RT.buyQuote = null;
-  if(n <= 0){ toast('선창이 가득 찼거나 자금이 부족합니다.', 'bad'); renderSheet(true); return; }
   const r = buyFromMarket(pi, gi, n);
   if(r.bought > 0) toast(`🛒 ${GOODS[gi].name} ×${r.bought} 최대 매입 확정 (-${fmt(r.cost)}G)`, 'gold');
   updateTopbar(); renderSheet(true); saveSoon();
@@ -2460,9 +2587,15 @@ function drawShip(ctx, img, x, y, size, heading, alpha, bobPhase, faceDir){
   const bob = Math.sin(performance.now()/420 + (bobPhase||0)*7) * size*0.03;
   const h = size * img.naturalHeight / img.naturalWidth;
   const pose = shipPose(heading);
+  // v1.4: 북·남향에서 측면 스프라이트가 '세워진 배'로 보이지 않게, 진행축을 눌러(원근 단축) 선폭은 살짝 넓힌다.
+  //  cos=1(동/서 완전 측면) → 압축 없음, cos=0(북/남 정면·배면) → 선체 길이 46%로 단축.
+  const hz = Math.abs(Math.cos(heading || 0));
+  const squash = 0.46 + 0.54*hz;
+  const beam = 1 + 0.16*(1 - hz);
   ctx.save(); ctx.globalAlpha = alpha==null?1:alpha; ctx.translate(x, y + bob);
   ctx.rotate(pose.rot); if(pose.flip) ctx.scale(-1, 1);
-  ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+  ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 8 + 7*(1 - hz); ctx.shadowOffsetY = 2.5;
+  ctx.scale(squash, beam);
   ctx.drawImage(img, -size/2, -h/2, size, h);
   ctx.restore();
 }
@@ -2748,7 +2881,9 @@ function startGame(continueSave){
   if(!S.events) S.events = [];
   S.convoys.forEach(c=>{ S.captains[c.capIdx].busy = true; if(!c.path || !c.cum){ /* 경로 재계산 */ c.path = [RT.anchors[convoyTarget(c)], RT.anchors[convoyTarget(c)]]; c.cum = [0, 0]; c.totalKm = 0.001; c.doneKm = 0; } });
   RT.lastDayInt = Math.floor(S.day);
-  RT.screen = 'game'; RT.overview = false; RT.manualPause = false; RT.autoPause = false; RT.dockRun = false; RT.promoPending = null; RT.buyQuote = null;
+  RT.screen = 'game'; RT.overview = false; RT.manualPause = false; RT.sheetPause = false; RT.dockRun = false; RT.promoPending = null; RT.buyQuote = null;
+  // v1.4: 미확인 승급 대기열 복구 — 새로고침해도 하사금·작위가 사라지지 않는다
+  RT.promoQueue = Array.isArray(S.promoQueue) ? S.promoQueue.slice() : [];
   hide($('titleScreen'));
   placeShipAtPort(clamp(S.dockedPort||0, 0, PORTS.length-1));
   RT.tab = 'market';
@@ -2759,6 +2894,8 @@ function startGame(continueSave){
   updateTopbar();
   if(!sv) toast('⚓ 리스본에 입항했습니다. 지도의 항구를 눌러 출항하세요!', 'gold');
   save();
+  // v1.4: 확인 전에 새로고침해 대기 중이던 승급이 세이브에 남아 있으면 이어서 보여 준다
+  if(RT.promoQueue.length) setTimeout(()=>{ if(!RT.modal && !RT.battle) showPromo(); }, 500);
 }
 
 function boot(){
@@ -2833,6 +2970,7 @@ function bindUI(){
   $('btn-zoom-all').addEventListener('click', zoomAll);
   $('btn-pause').addEventListener('click', togglePause);
   $('btn-run').addEventListener('click', toggleDockRun);
+  $('tb-status').addEventListener('click', ()=>{ if(RT.ship && RT.ship.docked) toggleDockAuto(); else togglePause(); });
   $('btn-buy-ok').addEventListener('click', confirmBuy);
   $('btn-buy-cancel').addEventListener('click', closeBuyConfirm);
   $('btn-buy-close').addEventListener('click', closeBuyConfirm);
@@ -2852,9 +2990,11 @@ window.PR = {
   buy: buyFromMarket, sell: sellToMarket, maxAffordable, startGame, openConvoy, closeConvoy, openAdmiral, closeAdmiral,
   buyConfirm: { open: openBuyConfirm, confirm: confirmBuy, cancel: closeBuyConfirm },
   promo: { show: showPromo, confirm: closePromo },
-  timeFlowing, togglePause, toggleDockRun, zoomAll, overviewTarget, sheetSafeRect, windDirName,
+  timeFlowing, togglePause, toggleDockRun, toggleDockAuto, pauseInfo, hasBusiness, dockAutoPref, zoomAll, overviewTarget, sheetSafeRect, windDirName,
+  straitLanes: ()=>STRAIT_LANES,
   startBattle, battleVolley, battleBoard, battleFlee, closeBattle, resolveDiscovery, triggerDiscovery,
   findPath, isSeaUV, losSea, pathKm, pointAt, anchorsReady: ()=>RT.maskReady,
+  gotoPort: (pi)=>{ placeShipAtPort(pi); RT.ship.docked = true; RT.ship.port = pi; S.dockedPort = pi; },
   screenPosOf(pi){ const p = PORTS[pi]; return mapUVtoScreen(p.u, p.v); },
   allPairsAudit(){ // 전 항구 쌍 경로의 육지 접촉 검사 (v1.2: 실제 렌더 polyline 전 구간을 0.05uv 간격으로 촘촘히 샘플링)
     const res = {pairs:0, failed:0, landCross:0, landTouch:0, denseSamples:0, maxLen:0, maxKm:0, bad:[]};
