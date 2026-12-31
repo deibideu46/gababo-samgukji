@@ -37,18 +37,31 @@ button{font-family:inherit; cursor:pointer;}
 @media (max-width:640px){ .tb-btns button span{display:none;} .tb-btns button{padding:6px 8px; font-size:15px;} .tb-brand span{display:none;} .tb-stats{gap:7px; font-size:11.5px;} #tb-ren{width:30px;} }
 @media (max-width:380px){ .tb-brand{font-size:14px;} }
 
-/* ---------- compass ---------- */
+/* ---------- compass (N 고정) + wind badge (별도) ---------- */
+/* v1.3: 나침반 바늘은 항상 북(N) 고정. 바람 방향·풍속은 별도 바람 배지(#windBadge)로 분리해 혼동을 없앤다. */
 #compass{position:fixed; top:52px; left:50%; transform:translateX(-50%); z-index:25; width:52px; height:52px; border-radius:50%;
   background:radial-gradient(circle at 50% 40%, rgba(20,48,62,.9), rgba(6,18,26,.86)); border:1px solid var(--line); display:flex; align-items:center; justify-content:center;
   box-shadow:0 4px 14px rgba(0,0,0,.45); transition:left .25s;}
-#compass::before{content:'N'; position:absolute; top:2px; font-size:8px; color:#e9d9ad; font-weight:700;}
-#windArrow{width:34px; height:34px; display:flex; align-items:center; justify-content:center; transition:transform .9s linear;}
-#windArrow svg{width:32px; height:32px; filter:drop-shadow(0 1px 2px rgba(0,0,0,.7));}
-#windText{position:fixed; top:106px; left:50%; transform:translateX(-50%); z-index:25; font-size:11px; font-weight:700; color:#e9f4f7; background:rgba(6,18,26,.7); border:1px solid rgba(242,201,107,.18); padding:2px 9px; border-radius:12px; white-space:nowrap; text-shadow:0 1px 2px #000; transition:left .25s;}
+#compass svg{width:46px; height:46px; display:block;}
+#compass .cn{font-size:9px; font-weight:800; fill:#ffe6a8;}
+#compass .cs{font-size:6.5px; font-weight:700; fill:#9fb4be;}
+#windBadge{position:fixed; top:108px; left:50%; transform:translateX(-50%); z-index:25; display:flex; align-items:center; gap:5px;
+  background:rgba(6,18,26,.72); border:1px solid rgba(120,200,220,.28); padding:2px 9px 2px 4px; border-radius:14px; transition:left .25s; max-width:calc(100vw - 24px);}
+#windArrow{width:20px; height:20px; display:flex; align-items:center; justify-content:center; transition:transform .9s linear; flex:none;}
+#windArrow svg{width:19px; height:19px; filter:drop-shadow(0 1px 2px rgba(0,0,0,.7));}
+#windText{font-size:11px; font-weight:700; color:#d8f2f7; white-space:nowrap; text-shadow:0 1px 2px #000;}
+
+/* v1.3: 시간 상태 배지 (정박·일시정지 / 항해 중) */
+#tb-status{position:fixed; top:50px; left:12px; z-index:26; font-size:11px; font-weight:800; padding:3px 9px; border-radius:11px; white-space:nowrap;
+  border:1px solid rgba(242,201,107,.3); background:rgba(6,18,26,.78); color:#cfe3ea; text-shadow:0 1px 2px #000;}
+#tb-status.st-dock{color:#ffe1a8; border-color:rgba(242,201,107,.45);}
+#tb-status.st-dockrun{color:#ffe08a; border-color:rgba(255,208,110,.75); background:rgba(46,32,8,.84);}
+#tb-status.st-sail{color:#9ff0c8; border-color:rgba(87,199,138,.6); background:rgba(8,36,28,.82);}
+#tb-status.st-pause{color:#ffb199; border-color:rgba(224,104,79,.6); background:rgba(40,14,10,.82);}
 
 @media (max-aspect-ratio: 1/1){
-  #compass{left:12px; transform:none;}
-  #windText{left:12px; transform:none;}
+  #compass{left:12px; transform:none; top:82px;}
+  #windBadge{left:12px; transform:none; top:138px;}
 }
 /* ---------- sail HUD ---------- */
 #sailHud{position:fixed; left:12px; right:12px; bottom:12px; margin:0 auto; max-width:520px; z-index:26; background:rgba(9,24,34,.9); border:1px solid var(--line); border-radius:14px; padding:8px 10px 9px; box-shadow:0 8px 24px rgba(0,0,0,.5);}
@@ -80,7 +93,8 @@ button{font-family:inherit; cursor:pointer;}
 @media (min-aspect-ratio: 1/1){
   #sheet{top:46px; right:0; bottom:0; width:var(--panelW); border-radius:0; border-left:1px solid var(--line);}
   #sheet.closed{transform:translateX(104%); opacity:0; pointer-events:none;}
-  body.sheet-open #compass, body.sheet-open #windText{left:calc((100vw - var(--panelW))/2);}
+  body.sheet-open #compass, body.sheet-open #windBadge{left:calc((100vw - var(--panelW))/2);}
+  body.sheet-open #toasts{left:calc((100vw - var(--panelW))/2);}
   body.sheet-open #sailHud{right:calc(var(--panelW) + 12px);}
   body.sheet-open #zoomCtl{right:calc(var(--panelW) + 12px);}
 }
@@ -237,6 +251,21 @@ button{font-family:inherit; cursor:pointer;}
 #promo-bonus{position:relative; display:inline-block; margin:0 0 14px; padding:5px 14px; border-radius:20px; background:rgba(255,214,120,.16); border:1px solid rgba(255,214,120,.55); color:#ffe08a; font-weight:800; font-size:13px;}
 #btn-promo-ok{position:relative; border:0; border-radius:12px; padding:11px 26px; font-size:14.5px; font-weight:800; color:#221605; background:linear-gradient(180deg,#ffe09a,#c9983f); box-shadow:0 6px 20px rgba(201,152,63,.45);}
 
+/* v1.3: 최대 매입 확인 모달 */
+#modalBuy{z-index:70;}
+#modalBuy .modal-card{width:min(420px, 94vw);}
+.buy-goods{display:flex; align-items:center; gap:8px; font-size:14px; font-weight:800; color:var(--gold2); padding:2px 0 8px;}
+.buy-goods .bg-ic{font-size:26px;}
+.buy-row{display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12.5px; padding:6px 2px; border-bottom:1px solid rgba(255,255,255,.06); color:#cfdfe4;}
+.buy-row b{color:#ffe08a; font-weight:800; text-align:right;}
+.buy-row.buy-net.pos b{color:#8ff0c0;}
+.buy-row.buy-net.neg b{color:#ffb199;}
+.buy-warn{margin-top:8px; font-size:11.5px; font-weight:800; color:#ffb199; background:rgba(224,104,79,.16); border:1px solid rgba(224,104,79,.55); border-radius:8px; padding:6px 8px; line-height:1.45;}
+.buy-note{margin-top:8px; font-size:11px; color:var(--muted); line-height:1.45;}
+.buy-actions{display:flex; gap:8px; padding:10px 13px 12px; border-top:1px solid var(--line);}
+.buy-actions button{flex:1; padding:10px 10px; font-size:13.5px; border-radius:10px;}
+.buy-actions .btn-ghost{background:rgba(255,255,255,.07);}
+
 /* discovery */
 #modalDisc .modal-card{width:min(420px, 94vw);}
 #disc-img{display:block; width:100%; aspect-ratio:16/9; object-fit:cover; background:#0b2230;}
@@ -293,7 +322,8 @@ button{font-family:inherit; cursor:pointer;}
   #btn-promo-ok{padding:8px 20px; font-size:13px;}
 }
 /* toasts */
-#toasts{position:fixed; top:56px; left:50%; transform:translateX(-50%); z-index:80; display:flex; flex-direction:column; gap:4px; align-items:center; pointer-events:none; width:min(92vw, 480px);}
+#toasts{position:fixed; top:136px; left:50%; transform:translateX(-50%); z-index:80; display:flex; flex-direction:column; gap:4px; align-items:center; pointer-events:none; width:min(92vw, 480px);}
+@media (max-aspect-ratio: 1/1){ #toasts{top:170px;} } /* v1.3: 나침반·바람 배지를 가리지 않도록 토스트를 그 아래로 */
 .toast{background:rgba(6,18,26,.88); border:1px solid var(--line); color:#f6eedb; font-size:12.5px; font-weight:700; padding:6px 13px; border-radius:20px; box-shadow:0 4px 14px rgba(0,0,0,.4); animation:toastIn .22s ease; max-width:100%; text-align:center;}
 .toast.gold{border-color:#e6bd63; color:#ffe9b3;}
 .toast.bad{border-color:rgba(224,104,79,.7); color:#ffb199;}
@@ -328,6 +358,7 @@ button{font-family:inherit; cursor:pointer;}
     <span id="tb-title">🎖️ <em id="tb-tname" style="font-style:normal">자유상인</em> <i id="tb-ren"><i></i></i></span>
   </div>
   <div class="tb-btns">
+    <button id="btn-run" title="항해/시간 진행">▶ <span>항해/시간 진행</span></button>
     <button id="btn-pause" title="시간 일시정지/재생" aria-pressed="false">⏸</button>
     <button id="btn-convoy" title="자동 무역 호송대">🚚 <span>호송대</span></button>
     <button id="btn-admiral" title="제독 정보">👤 <span>제독</span></button>
@@ -335,8 +366,20 @@ button{font-family:inherit; cursor:pointer;}
   </div>
 </header>
 
-<div id="compass"><div id="windArrow"><svg viewBox="0 0 32 32"><path d="M16 3 L22 25 L16 20 L10 25 Z" fill="#f6d27f" stroke="#5a3d12" stroke-width="1.4"/></svg></div></div>
-<div id="windText">풍속 3</div>
+<div id="tb-status" class="st-dock">⚓ 정박·일시정지</div>
+<div id="compass" title="나침반 — 북쪽(N) 고정" aria-label="나침반 북쪽 고정">
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(242,201,107,.32)" stroke-width="1.4"/>
+    <path d="M32 17 L36.4 34.5 L32 31.6 L27.6 34.5 Z" fill="#e0684f" stroke="#5a1d12" stroke-width="1"/>
+    <path d="M32 47 L36.4 29.5 L32 32.4 L27.6 29.5 Z" fill="#d7e3e8" stroke="#31434d" stroke-width="1"/>
+    <circle cx="32" cy="32" r="2.8" fill="#f6d27f" stroke="#5a3d12" stroke-width="1"/>
+    <text x="32" y="14" text-anchor="middle" class="cn">N</text>
+    <text x="32" y="59.5" text-anchor="middle" class="cs">S</text>
+    <text x="57.5" y="34.5" text-anchor="middle" class="cs">E</text>
+    <text x="6.5" y="34.5" text-anchor="middle" class="cs">W</text>
+  </svg>
+</div>
+<div id="windBadge" title="바람 방향(화살표)·풍속 — 나침반(N 고정)과 별개"><div id="windArrow"><svg viewBox="0 0 32 32"><path d="M16 3 L22 25 L16 20 L10 25 Z" fill="#7fd8f0" stroke="#0d3a4a" stroke-width="1.4"/></svg></div><span id="windText">바람 → 북 · 풍속 3</span></div>
 
 <div id="sailHud" class="hidden">
   <div class="sh-row1">🧭 <b id="sh-dest">—</b> <span id="sh-eta">—</span></div>
@@ -380,6 +423,17 @@ button{font-family:inherit; cursor:pointer;}
   <div class="modal-card">
     <header><h2>👤 제독 정보</h2><button class="mclose" id="btn-admiral-close">✕</button></header>
     <div class="mc-body" id="admiralBody"></div>
+  </div>
+</div>
+
+<div id="modalBuy" class="overlay hidden">
+  <div class="modal-card">
+    <header><h2>🛒 최대 매입 확인</h2><button class="mclose" id="btn-buy-close">✕</button></header>
+    <div class="mc-body" id="buyBody"></div>
+    <div class="buy-actions">
+      <button id="btn-buy-cancel" class="btn-ghost">취소</button>
+      <button id="btn-buy-ok" class="btn-gold">구매 확정</button>
+    </div>
   </div>
 </div>
 
@@ -459,7 +513,7 @@ button{font-family:inherit; cursor:pointer;}
       <button id="btn-continue" class="ts-btn primary">⚓ 항해 시작</button>
       <button id="btn-newgame" class="ts-btn ghost hidden">새 항해 시작</button>
     </div>
-    <div class="ts-foot">v1.2 · BGM 5곡 · 자동 저장 · 40개 항구 · 교역품 20종 · 발견물 16종</div>
+    <div class="ts-foot">v1.3 · BGM 5곡 · 자동 저장 · 40개 항구 · 교역품 20종 · 발견물 16종</div>
   </div>
 </div>
 
@@ -634,10 +688,11 @@ const RT = {
   ship:{docked:true, port:0, u:0, v:0, dest:-1, path:null, cum:null, total:0, km:0, moving:false, heading:0, face:1, sail:2, windFactor:1, wake:[]},
   wind:{dir:0.5, curDir:0.5, speed:0.8, t:0, spin:0.7},
   floats:[], follow:true,
-  screen:'title', modal:null, titleT:0, discPending:-1, promoQueue:[],
+  screen:'title', modal:null, titleT:0, discPending:-1, promoQueue:[], promoPending:null,
+  buyQuote:null,
   draft:null, battle:null, sheetOpen:false, tab:'market',
   followCam:false, lastDayInt:1, hudT:0, wakeAcc:0, encAcc:0,
-  manualPause:false, autoPause:false, overview:false,
+  manualPause:false, autoPause:false, dockRun:false, overview:false,
 };
 let S = null;
 let pathCache = new Map();
@@ -803,28 +858,41 @@ function addJob(id, x){ if(x>0) S.job[id] = (S.job[id]||0) + x; }
 function addRenown(x){
   if(!(x>0)) return;
   S.renown = Math.round((S.renown + x)*10)/10;
-  while(S.title + 1 < TITLES.length && S.renown >= TITLES[S.title+1].ren){
-    S.title++; RT.promoQueue.push(S.title);
+  // v1.3: 작위 승급·하사금은 모달의 '하사금 수령(확인)' 버튼을 누를 때만 실제 반영한다.
+  //  (미확인 승급은 promoQueue에 쌓아 두고 S.title은 확인 전까지 올리지 않는다)
+  while(S.title + RT.promoQueue.length + 1 < TITLES.length && S.renown >= TITLES[S.title + RT.promoQueue.length + 1].ren){
+    RT.promoQueue.push(S.title + RT.promoQueue.length + 1);
   }
   if(RT.promoQueue.length && RT.screen==='game' && !RT.modal && !RT.battle) showPromo();
   updateTopbar();
 }
 function showPromo(){
   if(RT.modal || RT.battle || RT.screen!=='game' || !RT.promoQueue.length) return;
-  const tier = RT.promoQueue.shift(); const T = TITLES[tier];
-  S.gold += T.bonus;
-  RT.modal = 'promo';
+  const tier = RT.promoQueue[0]; const T = TITLES[tier];
+  RT.modal = 'promo'; RT.promoPending = tier;
+  // v1.3: 여기서는 금화·작위를 반영하지 않는다. 확인 버튼(closePromo)에서만 지급·승급(중복 수령 방지).
   $('promo-title').textContent = `${T.name} 작위 수여`;
   $('promo-desc').textContent = `누적 명성 ${fmt(S.renown)} — 그대의 공적을 인정하여 오늘부로 '${T.name}'에 봉한다.`;
-  $('promo-bonus').textContent = `하사금 +${fmt(T.bonus)} G`;
+  $('promo-bonus').textContent = `하사금 +${fmt(T.bonus)} G — 수령(확인) 버튼을 누르면 지급됩니다`;
+  $('btn-promo-ok').textContent = '🎖️ 하사금 수령(확인)';
   show($('modalPromo'));
   AudioMgr.sfx('fanfare'); setBgm('victory');
-  saveSoon();
 }
 function closePromo(){
+  if(RT.modal !== 'promo') return;
+  const tier = RT.promoPending; RT.promoPending = null;
+  if(tier != null && RT.promoQueue[0] === tier){
+    RT.promoQueue.shift();
+    const T = TITLES[tier];
+    S.title = Math.max(S.title, tier);
+    S.gold += T.bonus;
+    toast(`🎖️ ${T.name} 작위 수여 · 하사금 +${fmt(T.bonus)} G 수령`, 'gold');
+    updateTopbar();
+  }
   hide($('modalPromo')); RT.modal = null; AudioMgr.sfx('click');
   if(RT.promoQueue.length){ setTimeout(showPromo, 120); return; }
   setBgm(RT.ship.docked ? 'port' : 'sea');
+  saveSoon();
 }
 function setBgm(n){ AudioMgr.play(n); }
 
@@ -1219,6 +1287,11 @@ function windFactorFor(heading){
   RT.ship.windCos = c;
   return 1 + 0.32 * c * RT.wind.speed;
 }
+function windDirName(rad){
+  // v1.3: 풍향(바람이 불어가는 방위)을 8방위 한글 이름으로. 0=북, 시계방향.
+  const deg = ((rad*180/Math.PI) % 360 + 360) % 360;
+  return ['북','북동','동','남동','남','남서','서','북서'][Math.round(deg/45) % 8];
+}
 function windLabel(){
   const c = RT.ship.windCos || 0;
   const pct = Math.round(Math.abs(0.32 * c * RT.wind.speed) * 100);
@@ -1237,6 +1310,7 @@ function depart(pi){
   RT.ship.docked = false; RT.ship.dest = pi; RT.ship.path = path; RT.ship.cum = cum;
   RT.ship.total = cum[cum.length-1]; RT.ship.km = 0; RT.ship.moving = true;
   RT.ship.u = path[0][0]; RT.ship.v = path[0][1];
+  RT.dockRun = false; RT.manualPause = false;
   RT.follow = true;
   closeSheet(); setBgm('sea'); AudioMgr.sfx('wave');
   { const eta = RT.ship.total / Math.max(1, shipBaseSpeed()*sailFactor());
@@ -1247,6 +1321,7 @@ function depart(pi){
 function arrive(){
   const pi = RT.ship.dest;
   RT.ship.moving = false; RT.ship.docked = true; RT.ship.port = pi; S.dockedPort = pi; RT.ship.path = null; RT.ship.heading = 0; RT.ship.face = RT.ship.face || 1;
+  RT.dockRun = false;   // v1.3: 입항하면 정박·일시정지 상태로 돌아간다
   const first = !S.visits[pi]; S.visits[pi] = true;
   if(first){ addJob('merce', 10); addRenown(30); }
   AudioMgr.sfx('bell'); setBgm('port');
@@ -1623,11 +1698,12 @@ function updateTopbar(){
 }
 function updateHud(dt){
   RT.hudT += dt; if(RT.hudT < 0.12) return; RT.hudT = 0;
-  // 바람 나침반
+  // v1.3: 나침반(#compass)은 북(N) 고정. 바람 화살표·라벨은 별도 배지(#windBadge)에서만 회전·표기한다.
   $('windArrow').style.transform = `rotate(${(RT.wind.curDir*180/Math.PI).toFixed(1)}deg)`;
   const wt = $('windText');
-  if(RT.ship.moving) wt.textContent = windLabel();
-  else wt.textContent = `풍속 ${Math.round(2 + RT.wind.speed*5)}`;
+  const wd = `바람 → ${windDirName(RT.wind.curDir)}`;
+  if(RT.ship.moving) wt.textContent = `${wd} · ${windLabel().replace('🌬 ', '')}`;
+  else wt.textContent = `${wd} · 풍속 ${Math.round(2 + RT.wind.speed*5)}`;
   // 항해 HUD
   const hud = $('sailHud');
   if(RT.ship.moving){
@@ -1659,17 +1735,45 @@ function portCamTarget(pi){
   return [a[0], a[1] + (ss.h/2)/s, s];                       // 세로: 바텀시트 높이/2 만큼 +v(남쪽)로 이동
 }
 function centerOnPort(pi){ if(!RT.maskReady) return; const t = portCamTarget(pi); setCam(t[0], t[1], t[2]); RT.overview = false; RT.follow = true; }
+// v1.3: 정박 중에는 패널을 닫아 방치해도 시간이 흐르지 않는다. 실시간 시간 진행은 '항해/시간 진행' 버튼을 누를 때만.
+function timeFlowing(){ return !RT.manualPause && !RT.autoPause && (RT.ship.moving || RT.dockRun); }
 function updatePauseBtn(){
   const b = $('btn-pause'); if(!b) return;
   const paused = RT.manualPause || RT.autoPause;
+  const moving = !!(RT.ship && RT.ship.moving);
   b.textContent = paused ? '▶' : '⏸';
-  b.title = paused ? (RT.autoPause && !RT.manualPause ? '항구 패널 열림 — 시간 일시정지 (누르면 재개)' : '일시정지 — 누르면 재개') : '시간 흐름 — 누르면 일시정지';
+  b.title = moving ? (RT.manualPause ? '일시정지 — 누르면 재개' : '항해 중 — 누르면 일시정지') : '일시정지 — 누르면 재개';
   b.classList.toggle('paused', paused);
   b.setAttribute('aria-pressed', paused ? 'true' : 'false');
+  b.classList.toggle('hidden', !moving);
+  const rb = $('btn-run');
+  if(rb){
+    const running = !moving && RT.dockRun && !RT.manualPause && !RT.autoPause;
+    const txt = running ? '⏹ <span>시간 정지</span>' : '▶ <span>항해/시간 진행</span>';
+    if(rb.dataset.state !== (running ? 'run' : 'stop')){ rb.innerHTML = txt; rb.dataset.state = running ? 'run' : 'stop'; }
+    rb.title = running ? '정박 중 시간 진행 중 — 누르면 정지' : '항해/시간 진행 — 누르면 정박 중에도 날짜가 흐릅니다';
+    rb.classList.toggle('paused', running);
+    rb.classList.toggle('hidden', moving);
+  }
+  const st = $('tb-status');
+  if(st){
+    let cls, txt;
+    if(moving){ if(RT.manualPause){ cls='st-pause'; txt='⏸ 항해 일시정지'; } else { cls='st-sail'; txt='⛵ 항해 중'; } }
+    else { const running = RT.dockRun && !RT.manualPause && !RT.autoPause; if(running){ cls='st-dockrun'; txt='⚓ 정박·시간 진행'; } else { cls='st-dock'; txt='⚓ 정박·일시정지'; } }
+    if(st.textContent !== txt) st.textContent = txt;
+    if(st.className !== cls) st.className = cls;
+  }
 }
 function togglePause(){
+  if(RT.ship && RT.ship.docked){ toggleDockRun(); return; }
   if(RT.manualPause || RT.autoPause){ RT.manualPause = false; RT.autoPause = false; }
   else RT.manualPause = true;
+  AudioMgr.sfx('click'); updatePauseBtn();
+}
+function toggleDockRun(){
+  // 정박 중 '항해/시간 진행' — 켜면 정박 중에도 날짜가 흐른다(패널이 열려 있으면 접고 진행).
+  if(RT.ship.docked && RT.dockRun && !RT.manualPause && !RT.autoPause){ RT.dockRun = false; }
+  else { RT.dockRun = true; RT.manualPause = false; if(RT.sheetOpen || RT.autoPause) closeSheet(); }
   AudioMgr.sfx('click'); updatePauseBtn();
 }
 function openSheet(pi, tab){
@@ -1755,6 +1859,44 @@ function impactHTML(pi, gi, imp){
   }
   return `<div class="gimp${loss?' loss':''}">${badge}최대 ${imp.qty}개 평균 <b>${Math.round(imp.buyAvg)}G</b>·총 <b>${fmt(imp.cost)}G</b> → ${PORTS[imp.dest].name} ${Math.round(imp.sellAvg)}G · 순 <b>${net>=0?'+':''}${fmt(net)}G</b>${ten}</div>`;
 }
+// ---------- v1.3: 최대 매입 확인 모달 (즉시 체결 금지 — 수량·평균단가·총액·도착지 예상손익 확인 후 '구매 확정') ----------
+function openBuyConfirm(pi, gi){
+  if(RT.screen!=='game' || RT.modal || RT.battle) return;
+  const n = maxAffordable(pi, gi, cargoCap() - holdUsed());
+  if(n <= 0){ toast('선창이 가득 찼거나 자금이 부족합니다.', 'bad'); return; }
+  const imp = tradeImpact(pi, gi, n);
+  if(!imp || imp.qty <= 0){ toast('선창이 가득 찼거나 자금이 부족합니다.', 'bad'); return; }
+  RT.buyQuote = {pi, gi, qty: imp.qty};
+  RT.modal = 'buy';
+  const g = GOODS[gi]; const net = Math.round(imp.net); const loss = net < 0; const pct = Math.round(imp.net / Math.max(1, imp.cost) * 100);
+  $('buyBody').innerHTML = `
+    <div class="buy-goods"><span class="bg-ic">${g.icon}</span><div>${g.name} × <span style="color:#ffe08a">${imp.qty}</span>개</div></div>
+    <div class="buy-row"><span>수량</span><b>${imp.qty}개</b></div>
+    <div class="buy-row"><span>평균 단가 (재고 연동)</span><b>${Math.round(imp.buyAvg)} G</b></div>
+    <div class="buy-row"><span>총 매입액</span><b>${fmt(imp.cost)} G</b></div>
+    <div class="buy-row"><span>구매 후 잔여 금화</span><b>${fmt(S.gold - imp.cost)} G</b></div>
+    <div class="buy-row"><span>도착지 예상 매도 (가격충격 포함)</span><b>${PORTS[imp.dest].name} · 평균 ${Math.round(imp.sellAvg)} G · 총 ${fmt(imp.rev)} G</b></div>
+    <div class="buy-row buy-net ${loss?'neg':'pos'}"><span>도착지 예상 손익</span><b>${net>=0?'+':''}${fmt(net)} G (${pct>=0?'+':''}${pct}%)</b></div>
+    ${loss?'<div class="buy-warn">⚠ 대량 매입 가격충격으로 손실이 예상됩니다. 수량을 나눠 매입하는 것을 검토하세요.</div>':''}
+    <div class="buy-note">'구매 확정'을 누르면 체결됩니다. '취소'하면 금화가 차감되지 않습니다.</div>`;
+  show($('modalBuy'));
+  AudioMgr.sfx('click');
+}
+function closeBuyConfirm(){
+  if(RT.modal !== 'buy') return;
+  hide($('modalBuy')); RT.modal = null; RT.buyQuote = null; AudioMgr.sfx('click');
+}
+function confirmBuy(){
+  const q = RT.buyQuote; if(!q || RT.modal !== 'buy') return;
+  const pi = q.pi, gi = q.gi;
+  // 견적 이후 상태가 바뀌었을 수 있으니 현재 재고·자금·선창 기준으로 재검증
+  const n = Math.min(q.qty, maxAffordable(pi, gi, cargoCap() - holdUsed()));
+  hide($('modalBuy')); RT.modal = null; RT.buyQuote = null;
+  if(n <= 0){ toast('선창이 가득 찼거나 자금이 부족합니다.', 'bad'); renderSheet(true); return; }
+  const r = buyFromMarket(pi, gi, n);
+  if(r.bought > 0) toast(`🛒 ${GOODS[gi].name} ×${r.bought} 최대 매입 확정 (-${fmt(r.cost)}G)`, 'gold');
+  updateTopbar(); renderSheet(true); saveSoon();
+}
 function marketHTML(pi){
   const P = PORTS[pi];
   const order = GOODS.map((g,gi)=>gi).sort((a,b)=>{
@@ -1780,7 +1922,7 @@ function marketHTML(pi){
       <div class="ghint"><span class="hold">${hold>0?`선내 ${hold}개`:''}</span>${hint}</div>
       <div class="gbtns">
         <button class="b-buy" data-act="buy" data-gi="${gi}" data-n="10" ${(hold>=cargoCap())||st<1?'disabled':''}>매입10</button>
-        <button class="b-max" data-act="buymax" data-gi="${gi}" ${(hold>=cargoCap())||st<1?'disabled':''}>최대</button>
+        <button class="b-max" data-act="buymax" data-gi="${gi}" ${(hold>=cargoCap())||st<1?'disabled':''}>최대 매입</button>
         <button class="b-sell" data-act="sell" data-gi="${gi}" data-n="10" ${hold<1?'disabled':''}>매도10</button>
       </div>${impactHTML(pi, gi, imp)}
     </div>`;
@@ -1880,7 +2022,7 @@ function onSheetClick(e){
   const d = b.dataset; const pi = S.dockedPort;
   let acted = false;
   if(d.act==='buy'){ const r = buyFromMarket(pi, +d.gi, +d.n); if(r.bought) toast(`🛒 ${GOODS[+d.gi].name} ×${r.bought} 매입 (-${fmt(r.cost)}G)`); acted = true; }
-  else if(d.act==='buymax'){ const gi = +d.gi; const n = maxAffordable(pi, gi, cargoCap()-holdUsed()); if(n>0){ const r = buyFromMarket(pi, gi, n); toast(`🛒 ${GOODS[gi].name} ×${r.bought} 최대 매입 (-${fmt(r.cost)}G)`); } else toast('선창이 가득 찼거나 자금이 부족합니다.', 'bad'); acted = true; }
+  else if(d.act==='buymax'){ openBuyConfirm(pi, +d.gi); return; }
   else if(d.act==='sell'){ const r = sellToMarket(pi, +d.gi, +d.n); if(r.sold) toast(`💰 ${GOODS[+d.gi].name} ×${r.sold} 매도 (+${fmt(r.rev)}G · 순익 ${r.profit>=0?'+':''}${fmt(r.profit)}G)`); acted = true; }
   else if(d.act==='sellall'){ sellAllHold(pi); acted = true; }
   else if(d.act==='up'){ upgradeShip(d.key); acted = true; }
@@ -2058,14 +2200,33 @@ function setCam(u, v, s){ RT.cam.tu = u; RT.cam.tv = v; if(s) RT.cam.ts = s; }
 //  · 기본 최소 줌 = 화면을 지도가 가득 채우는 cover 스케일(빈 바다 여백 없음)
 //  · ⤢ 전체 지도(overview)일 때만 fit 스케일 허용
 //  · 항구 패널이 열려 있으면 가시 영역(패널 제외)이 지도 밖으로 나가지 않도록 경계를 보정
-function camFitScale(){ return Math.min(RT.cw/360, RT.ch/188); }
+function sheetSafeRect(){ // v1.3: 패널을 제외한 가시 지도 영역(safe viewport, px)
+  if(RT.sheetOpen){ const ss = sheetSize(); if(RT.cw >= RT.ch) return {x:0, y:0, w:Math.max(120, RT.cw - ss.w), h:RT.ch}; return {x:0, y:0, w:RT.cw, h:Math.max(120, RT.ch - ss.h)}; }
+  return {x:0, y:0, w:RT.cw, h:RT.ch};
+}
+function camFitScale(){ const r = sheetSafeRect(); return Math.min(r.w/360, r.h/188); }
 function camCoverScale(){ return Math.max(RT.cw/360, RT.ch/188); }
 function camMinScale(){ return RT.overview ? camFitScale() : camCoverScale(); }
 function clampCamS(s){ return clamp(s, camMinScale(), 70); }
+function overviewTarget(){ // v1.3: 가시 영역에 꼭 맞는 전체 지도 스케일·중심
+  const r = sheetSafeRect(); const s = Math.min(r.w/360, r.h/188);
+  return {s, u: 180 + (RT.cw/2 - (r.x + r.w/2))/s, v: 94 + (RT.ch/2 - (r.y + r.h/2))/s};
+}
 function clampCam(){
   const c = RT.cam;
   c.ts = clamp(c.ts, camMinScale(), 70);
   const s = c.ts, cw = RT.cw, ch = RT.ch;
+  if(RT.overview){
+    // fit 모드: 지도 전체가 가시 영역 안에 들어오도록 중앙 고정(패널 때문에 밖으로 밀리지 않게)
+    const t = overviewTarget(); const r = sheetSafeRect();
+    const loU = 360*s <= r.w + 0.5 ? t.u : Math.min(t.u, cw/(2*s));
+    const hiU = 360*s <= r.w + 0.5 ? t.u : Math.max(loU, 360 - (r.w - cw/2)/s);
+    const loV = 188*s <= r.h + 0.5 ? t.v : Math.min(t.v, ch/(2*s));
+    const hiV = 188*s <= r.h + 0.5 ? t.v : Math.max(loV, 188 - (r.h - ch/2)/s);
+    c.tu = clamp(c.tu, loU, hiU); c.tv = clamp(c.tv, loV, hiV);
+    c.u = clamp(c.u, loU, hiU); c.v = clamp(c.v, loV, hiV);
+    return;
+  }
   let rightW = cw, botH = ch;
   if(RT.sheetOpen){ const ss = sheetSize(); if(cw >= ch) rightW = cw - ss.w; else botH = ch - ss.h; }
   const loU = Math.min(180, cw/(2*s)), hiU = Math.max(loU, Math.min(360-loU, 360 - (rightW - cw/2)/s));
@@ -2089,8 +2250,13 @@ function zoomBy(f, cx, cy, instant){
   RT.follow = false; clampCam();
 }
 function zoomAll(){ // ⤢ 전체 세계 지도
+  // v1.3: 패널이 열린 상태로 눌러도 지도가 가려지거나 얇은 띠로 쪄그러지지 않게 패널을 접고,
+  //  가시 영역(safe viewport)에 곡 맞는 스케일·중심으로 맞춘다.
+  if(RT.sheetOpen) closeSheet();
   RT.overview = true; RT.follow = false;
-  RT.cam.ts = camFitScale(); RT.cam.tu = 180; RT.cam.tv = 94;
+  const t = overviewTarget();
+  RT.cam.ts = t.s; RT.cam.tu = t.u; RT.cam.tv = t.v;
+  clampCam();
   AudioMgr.sfx('click');
 }
 function centerOnShip(){ // ◎ 내 배
@@ -2274,8 +2440,17 @@ const SHIP_IMGS = {};
 function loadImages(){
   ['player','ally','merchant','pirate'].forEach(k=>{ const im = new Image(); im.src = '../voyage/ship-'+k+'.png'; SHIP_IMGS[k] = im; });
 }
-// v1.2: 북향/남향 항해 보정용 기울기(rad). |cos|이 작을수록(동·서 성분이 약할수록) 수직 성분 sin(heading)만큼 ±18° clamp 기울기.
-function shipTilt(heading, dir){
+// v1.3: 8방향 배 자세 — 진행 방향 벡터(dx, dy) 기준.
+//  · voyage/ship-*.png 스프라이트는 뱃머리가 동(+x)을 향한 측면도.
+//  · cos(heading) >= 0(동반구)이면 heading 그대로 회전.
+//  · cos(heading) < 0(서반구)이면 좌우 반전(scale(-1,1)) 후 heading-π 만큼 회전 → 서향에서도 배가 뒤집히지(거꾸로) 않고 뱃머리가 서쪽을 향한다.
+//  · 북향(heading=-π/2)은 위로, 남향(+π/2)은 아래로 뱃머리가 향해 방향감이 분명해진다.
+function shipPose(heading){
+  const h = heading || 0;
+  const flip = Math.cos(h) < 0;
+  return {flip, rot: flip ? h - Math.PI : h};
+}
+function shipTilt(heading, dir){ // (v1.2 호환용 기울기 함수 — drawShip은 v1.3부터 shipPose 8방향 회전을 사용)
   const hc = Math.cos(heading || 0), hs = Math.sin(heading || 0);
   const vertW = clamp((0.5 - Math.abs(hc)) / 0.5, 0, 1);
   return (dir || 1) * clamp(hs, -1, 1) * vertW * (18 * Math.PI / 180);
@@ -2284,13 +2459,9 @@ function drawShip(ctx, img, x, y, size, heading, alpha, bobPhase, faceDir){
   if(!img || !img.complete || !img.naturalWidth){ ctx.save(); ctx.fillStyle = '#f2c96b'; ctx.beginPath(); ctx.arc(x, y, size*0.3, 0, Math.PI*2); ctx.fill(); ctx.restore(); return; }
   const bob = Math.sin(performance.now()/420 + (bobPhase||0)*7) * size*0.03;
   const h = size * img.naturalHeight / img.naturalWidth;
-  // voyage/ship-*.png 스프라이트는 뱃머리가 오른쪽(동쪽)을 향한 측면도.
-  // v1.0은 heading만큼 회전시켜 서향(π)에서 배가 뒤집혀 거꾸로 보였다 → 회전 대신 진행 방향의 동/서(x 성분)에 따라 좌우 반전(ctx.scale)만 한다.
-  const dir = faceDir || (Math.cos(heading || 0) >= 0 ? 1 : -1);
-  // v1.2: 북향/남향 항해 보정 — |cos(heading)|이 작을수록(동·서 성분이 약할수록) 진행 방향의 수직 성분 sin(heading)에 맞춰
-  //  뱃머리를 ±18° 범위에서 부드럽게 기울인다. 동/서 항해일 땐 기울기 0, 북향·남향은 좌우 반전 상태를 유지한 채 위·아래로 기울어 자연스럽다.
-  const tilt = shipTilt(heading, dir);
-  ctx.save(); ctx.globalAlpha = alpha==null?1:alpha; ctx.translate(x, y + bob); ctx.rotate(tilt); ctx.scale(dir, 1);
+  const pose = shipPose(heading);
+  ctx.save(); ctx.globalAlpha = alpha==null?1:alpha; ctx.translate(x, y + bob);
+  ctx.rotate(pose.rot); if(pose.flip) ctx.scale(-1, 1);
   ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
   ctx.drawImage(img, -size/2, -h/2, size, h);
   ctx.restore();
@@ -2440,7 +2611,7 @@ function frame(now){
     RT.cam.tu = 186 + Math.sin(RT.titleT*0.12)*10; RT.cam.tv = 52 + Math.sin(RT.titleT*0.09)*3; RT.cam.ts = 17;
   } else if(RT.battle){
     updateBattle(dt);
-  } else if(!RT.modal && RT.ready && !RT.manualPause && !RT.autoPause){
+  } else if(!RT.modal && RT.ready && timeFlowing()){
     update(dt);
   }
   // 카메라
@@ -2551,8 +2722,10 @@ function onResize(){
   RT.dpr = Math.min(2, window.devicePixelRatio || 1);
   cvs.width = Math.round(RT.cw * RT.dpr); cvs.height = Math.round(RT.ch * RT.dpr);
   cvs.style.width = RT.cw + 'px'; cvs.style.height = RT.ch + 'px';
+  if(RT.overview){ const t = overviewTarget(); RT.cam.ts = t.s; RT.cam.tu = t.u; RT.cam.tv = t.v; }
   clampCam();
-  if(RT.cam.ts === 24 || !RT.cam.ts) RT.cam.s = clampCamS(RT.cw < RT.ch ? 17 : 24);
+  if(RT.overview){ RT.cam.s = RT.cam.ts; RT.cam.u = RT.cam.tu; RT.cam.v = RT.cam.tv; }
+  else if(RT.cam.ts === 24 || !RT.cam.ts) RT.cam.s = clampCamS(RT.cw < RT.ch ? 17 : 24);
   if(RT.sheetOpen && RT.ship && RT.ship.docked && RT.maskReady && RT.screen==='game') centerOnPort(RT.ship.port);
 }
 
@@ -2575,7 +2748,7 @@ function startGame(continueSave){
   if(!S.events) S.events = [];
   S.convoys.forEach(c=>{ S.captains[c.capIdx].busy = true; if(!c.path || !c.cum){ /* 경로 재계산 */ c.path = [RT.anchors[convoyTarget(c)], RT.anchors[convoyTarget(c)]]; c.cum = [0, 0]; c.totalKm = 0.001; c.doneKm = 0; } });
   RT.lastDayInt = Math.floor(S.day);
-  RT.screen = 'game'; RT.overview = false; RT.manualPause = false; RT.autoPause = false;
+  RT.screen = 'game'; RT.overview = false; RT.manualPause = false; RT.autoPause = false; RT.dockRun = false; RT.promoPending = null; RT.buyQuote = null;
   hide($('titleScreen'));
   placeShipAtPort(clamp(S.dockedPort||0, 0, PORTS.length-1));
   RT.tab = 'market';
@@ -2631,7 +2804,7 @@ function bindUI(){
   cvs.addEventListener('wheel', onWheel, {passive:false});
   window.addEventListener('resize', ()=>{ onResize(); if(RT.battle) resizeBattleCanvas(); });
   window.addEventListener('pointerdown', ()=>AudioMgr.unlock(), {capture:true});
-  window.addEventListener('keydown', e=>{ if(!AudioMgr.unlocked) AudioMgr.unlock(); if(e.key==='Escape'){ if(RT.modal==='convoy') closeConvoy(); else if(RT.modal==='admiral') closeAdmiral(); } else if(e.key===' ' && RT.screen==='game' && !RT.modal && !RT.battle){ e.preventDefault(); togglePause(); } });
+  window.addEventListener('keydown', e=>{ if(!AudioMgr.unlocked) AudioMgr.unlock(); if(e.key==='Escape'){ if(RT.modal==='convoy') closeConvoy(); else if(RT.modal==='admiral') closeAdmiral(); else if(RT.modal==='buy') closeBuyConfirm(); } else if(e.key===' ' && RT.screen==='game' && !RT.modal && !RT.battle && !RT.sheetOpen){ e.preventDefault(); togglePause(); } });
 
   $('btn-continue').addEventListener('click', ()=>{ AudioMgr.unlock(); AudioMgr.sfx('click'); startGame(!!loadSave()); });
   $('btn-newgame').addEventListener('click', ()=>{ AudioMgr.unlock(); AudioMgr.sfx('click'); try{ localStorage.removeItem(SAVE_KEY); }catch(e){} startGame(false); });
@@ -2659,6 +2832,11 @@ function bindUI(){
   $('btn-zoom-out').addEventListener('click', ()=>{ zoomBy(1/1.4); AudioMgr.sfx('click'); });
   $('btn-zoom-all').addEventListener('click', zoomAll);
   $('btn-pause').addEventListener('click', togglePause);
+  $('btn-run').addEventListener('click', toggleDockRun);
+  $('btn-buy-ok').addEventListener('click', confirmBuy);
+  $('btn-buy-cancel').addEventListener('click', closeBuyConfirm);
+  $('btn-buy-close').addEventListener('click', closeBuyConfirm);
+  $('modalBuy').addEventListener('click', e=>{ if(e.target === $('modalBuy')) closeBuyConfirm(); });
   $('modalConvoy').addEventListener('click', e=>{ if(e.target === $('modalConvoy')) closeConvoy(); });
   $('modalAdmiral').addEventListener('click', e=>{ if(e.target === $('modalAdmiral')) closeAdmiral(); });
   // 더블탭 확대 방지
@@ -2670,8 +2848,11 @@ window.PR = {
   get S(){ return S; }, get RT(){ return RT; }, PORTS, GOODS, SHIPS, CAPTAINS, TITLES, DISCOVERIES, ZONES, SHIP_IMGS,
   anchors: ()=>RT.anchors, docked: ()=>RT.ship.docked ? RT.ship.port : -1, ship: ()=>RT.ship,
   price: curBuy, sellPrice: curSell, depart, openSheet, closeSheet, renderSheet, arrive,
-  buyPriceFn: buyPrice, sellPriceFn: sellPrice, priceRaw, tradeImpact, simBuyCost, simSellRev, impactHTML, shipTilt,
+  buyPriceFn: buyPrice, sellPriceFn: sellPrice, priceRaw, tradeImpact, simBuyCost, simSellRev, impactHTML, shipTilt, shipPose,
   buy: buyFromMarket, sell: sellToMarket, maxAffordable, startGame, openConvoy, closeConvoy, openAdmiral, closeAdmiral,
+  buyConfirm: { open: openBuyConfirm, confirm: confirmBuy, cancel: closeBuyConfirm },
+  promo: { show: showPromo, confirm: closePromo },
+  timeFlowing, togglePause, toggleDockRun, zoomAll, overviewTarget, sheetSafeRect, windDirName,
   startBattle, battleVolley, battleBoard, battleFlee, closeBattle, resolveDiscovery, triggerDiscovery,
   findPath, isSeaUV, losSea, pathKm, pointAt, anchorsReady: ()=>RT.maskReady,
   screenPosOf(pi){ const p = PORTS[pi]; return mapUVtoScreen(p.u, p.v); },
