@@ -849,6 +849,124 @@
     return out;
   };
 
+  // ============================================================
+  //  v4.9 — 무명 수비대 스탯 공용 계산 · 전력 지수 · 초반 수비군 완화 · 권장 전력 비교
+  // ============================================================
+  // battle.js enemyGeneric 과 같은 공식(전투 유닛과 전력 비교가 어긋나지 않도록 한 곳에서 계산)
+  Core.genericUnitStats = function (sp) {
+    const lv = Math.max(1, sp.lv || 1), line = sp.line || 0, tier = lv >= 22 ? 3 : (lv >= 10 ? 2 : 1);
+    const c = YG.classOf(line, tier);
+    const seed = (sp.name || '').length * 13 + lv * 7 + line;
+    const war = Math.round(54 + lv * 2.2 + (seed % 7));
+    const int = Math.round(34 + lv * 0.9);
+    const lead = Math.round(46 + lv * 2.2 + ((seed * 3) % 6));
+    const atk = Math.round(war * 2.4 + lv * 11 + c.atk + 20 - 8);
+    const def = Math.round(lead * 1.9 + lv * 9 + c.def + 15 - 6);
+    const maxHp = Math.round(lead * 3.2 + lv * 48 + c.hp);
+    return { lv: lv, line: line, tier: tier, cls: c, war: war, int: int, lead: lead, atk: atk, def: def, maxHp: maxHp };
+  };
+  // 전력 지수 — 출진 화면 powerOf 와 같은 식(공격 + 방어 + 최대병력×0.3)
+  Core.unitPower = function (u) { return Math.round(u.atk + u.def + (u.maxHp || 0) * 0.3); };
+  // 장수 전력 — rt 객체 또는 장수 id(+레벨 덮어쓰기, 적 침공 장수 레벨 반영용)
+  Core.officerPower = function (rt, lv) {
+    if (typeof rt === 'string') {
+      const r0 = S && S.officers[rt]; if (!r0) return 0;
+      const lv2 = lv || r0.lv;
+      rt = { id: rt, lv: lv2, tier: lv2 >= 22 ? 3 : (lv2 >= 10 ? 2 : 1), line: r0.line, equip: r0.equip || { weapon: null, armor: null, acc: null }, intBonus: r0.intBonus || 0 };
+    }
+    const st = Core.statsOf(rt);
+    return Core.unitPower({ atk: st.atk, def: st.def, maxHp: st.maxHp });
+  };
+  // 초반 판정 — 시나리오 시작 2년(24개월) 이내이거나 플레이어 총 전투가 2회 미만
+  Core.isEarlyGame = function () {
+    if (!S) return false;
+    const sc = Core.scenario() || {};
+    const y0 = (sc.year != null) ? sc.year : S.year, m0 = (sc.month != null) ? sc.month : S.month;
+    const months = (S.year - y0) * 12 + (S.month - m0);
+    const battles = (S.stats && S.stats.battles) || 0;
+    return battles < 2 || months < 24;
+  };
+  // v4.9 — 초반 수비군 완화 규칙
+  //  · 수비 인원 상한 = max(2, 출진 인원) (최대 5) — 출진 인원보다 많은 수비군과 붙지 않게(1명 출진은 최소 2명)
+  //  · 무명 수비대 레벨 상한: 소도시 1 · 중소도시 2 · 중도시 3 · 대도시 4 (기본 2·4·6·8의 절반 이하)
+  Core.earlyDefenseCap = function (attackerCount) { return Math.max(2, Math.min(5, attackerCount || 1)); };
+  Core.earlyDefenseLvCap = { '소도시': 1, '중소도시': 2, '중도시': 3, '대도시': 4 };
+  // v4.9 — 성 공략전 수비군 편성안(전투 시작·출진 화면·selfTest 공용)
+  //   officers: 대장 우선 → 전력 높은 순, 초반이면 무명 수비대부터 덜어내고 인원 상한까지 약한 장수부터 제외
+  Core.castleDefensePlan = function (castleId, attackerCount) {
+    const cd = YG.castleById[castleId];
+    if (!cd || !S || !S.castles[castleId]) return null;
+    const cmd = Core.castleCommander(castleId);
+    const garrAll = Core.castleGarrison(castleId).slice();
+    garrAll.sort(function (a, b) {
+      if (a === cmd) return -1; if (b === cmd) return 1;
+      return (Core.officerPower(S.officers[b]) - Core.officerPower(S.officers[a])) || (YG.OFFICER_IDS.indexOf(a) - YG.OFFICER_IDS.indexOf(b));
+    });
+    const early = Core.isEarlyGame();
+    const lvCap = early ? (Core.earlyDefenseLvCap[cd.size] || 3) : 99;
+    const gensAll = Core.castleGenericDefenders(castleId, garrAll.length).map(function (sp) {
+      return { name: sp.name, line: sp.line, lv: Math.max(1, Math.min(sp.lv, lvCap)), typeKey: sp.typeKey, origLv: sp.lv };
+    });
+    let officers = garrAll.slice(), gens = gensAll.slice();
+    const fullTotal = officers.length + gens.length;
+    const atk = (attackerCount == null) ? 3 : Math.max(1, attackerCount);
+    const cap = early ? Core.earlyDefenseCap(atk) : 99;
+    let trimmed = 0;
+    if (early) {
+      while (officers.length + gens.length > cap && gens.length) { gens.pop(); trimmed++; }
+      while (officers.length + gens.length > cap && officers.length > 1) { officers.pop(); trimmed++; }
+    }
+    let power = 0;
+    officers.forEach(function (id) { power += Core.officerPower(S.officers[id]); });
+    gens.forEach(function (sp) { power += Core.unitPower(Core.genericUnitStats(sp)); });
+    return { castleId: castleId, early: early, lvCap: lvCap, cap: cap, fullTotal: fullTotal, trimmed: trimmed,
+      officers: officers, generics: gens, total: officers.length + gens.length, power: Math.round(power) };
+  };
+  // v4.9 — 권장 전력 판정 (비율 = 아군 전력 ÷ 적 전력)
+  Core.powerVerdict = function (ratio) {
+    if (ratio >= 1.25) return { key: 'easy', label: '우세 — 승산 충분', tip: '전력이 넉넉합니다. 적 대장(★)을 격파하면 곧장 성을 점령합니다.' };
+    if (ratio >= 1.0) return { key: 'good', label: '약간 우세 — 해볼 만합니다', tip: '아군이 조금 앞섭니다. 대장을 지키며 적 대장(★)을 노리세요.' };
+    if (ratio >= 0.85) return { key: 'even', label: '박빙 — 조심해서 싸우세요', tip: '전력이 비슷합니다. 지형과 병종 상성을 활용하세요.' };
+    if (ratio >= 0.65) return { key: 'hard', label: '열세 — 인원·레벨을 보강하세요', tip: '수비군이 더 강합니다. 장수를 더 넣거나 인접 성에서 합류시키세요.' };
+    return { key: 'danger', label: '매우 불리 — 출진을 다시 검토하세요', tip: '이대로 출진하면 대장이 전사할 수 있습니다. 인원을 늘리거나 다른 성을 노리세요.' };
+  };
+  // v4.9 — 출진 전 권장 전력 비교 — 아군 출진 전력 vs 적 예상 전력(초반 완화 반영)
+  //   cfg: { kind:'castle'|'defense'|'request', castleId, fromCity, allyIds, requestId, invasion }
+  Core.estimateBattlePower = function (cfg) {
+    if (!S || !cfg) return null;
+    const kind = cfg.kind || 'castle';
+    const allyIds = (cfg.allyIds || []).filter(function (id) { return S.officers[id] && S.officers[id].status === 'player'; });
+    let ally = 0, enemy = 0, enemyN = 0, plan = null; const enemyList = [];
+    allyIds.forEach(function (id) { ally += Core.officerPower(id); });
+    if (kind === 'castle') {
+      plan = Core.castleDefensePlan(cfg.castleId, Math.max(1, allyIds.length));
+      if (plan) {
+        enemy = plan.power; enemyN = plan.total;
+        plan.officers.forEach(function (id) { enemyList.push(YG.OFF[id].name + ' Lv' + S.officers[id].lv); });
+        plan.generics.forEach(function (sp) { enemyList.push(sp.name + ' Lv' + sp.lv); });
+      }
+    } else if (kind === 'defense') {
+      const inv = cfg.invasion || S.pendingInvasion;
+      (inv && inv.enemies ? inv.enemies : []).forEach(function (sp) {
+        if (sp.officerId) { enemy += Core.officerPower(sp.officerId, sp.lv); enemyList.push(YG.OFF[sp.officerId].name + ' Lv' + (sp.lv || S.officers[sp.officerId].lv)); }
+        else { enemy += Core.unitPower(Core.genericUnitStats(sp)); enemyList.push((sp.name || '수비대') + ' Lv' + sp.lv); }
+        enemyN++;
+      });
+      ally = Math.round(ally * 1.15);   // 수비 보너스(방어 +15% · 받는 피해 -13%)를 아군 전력에 반영
+    } else if (kind === 'request') {
+      const req = (S.requests || []).filter(function (r) { return r.id === cfg.requestId; })[0];
+      (req && req.enemies ? req.enemies : []).forEach(function (sp) {
+        if (sp.officerId) { enemy += Core.officerPower(sp.officerId, sp.lv); enemyList.push(YG.OFF[sp.officerId].name + ' Lv' + (sp.lv || S.officers[sp.officerId].lv)); }
+        else { enemy += Core.unitPower(Core.genericUnitStats(sp)); enemyList.push((sp.name || '적') + ' Lv' + sp.lv); }
+        enemyN++;
+      });
+    }
+    const ratio = enemy > 0 ? ally / enemy : 9;
+    const v = Core.powerVerdict(ratio);
+    return { kind: kind, allyPower: Math.round(ally), enemyPower: Math.round(enemy), allyN: allyIds.length, enemyN: enemyN,
+      ratio: Math.round(ratio * 100) / 100, pct: Math.round(ratio * 100), verdict: v.key, label: v.label, tip: v.tip, plan: plan, enemyList: enemyList };
+  };
+
   // ---------- 아이템 · 창고 ----------
   Core.invCount = function (id) { return S.inventory[id] || 0; };
   Core.addItem = function (id, n) { S.inventory[id] = (S.inventory[id] || 0) + (n || 1); };
@@ -2538,7 +2656,7 @@
       ok(detourMaps.length >= 3, 'v3.5 굽이진 우회로: 대각선 최단경로보다 더 돌아가는 전장 ' + detourMaps.length + '곳 (' + detourMaps.join(',') + ')');
       const midBad = diag.filter(function (k) { const a = V3.audit(k); return a.mid_obs < 4; });
       ok(midBad.length === 0, 'v3.5 대각선 20개 전장 모두 중앙(열 8~15·행 5~9)에 장애물 4칸 이상 (우회 강제)');
-      ok(V3.version === '4.8' && YG.VERSION === 'v4.8', 'v4.8 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
+      ok(V3.version === '4.9' && YG.VERSION === 'v4.9', 'v4.9 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
     }
     {
       const added = YG.V35_ADDED || [];
@@ -3824,6 +3942,118 @@
         YG.Battle.cleanup();
         YG.UI.showScreen(prevScr8);
       } else { ok(false, 'v4.8 ⑥ 자동 전투 검증용 공격 가능 성을 찾지 못함'); }
+    }
+    // ================= v4.9: 상단 고정 자동 버튼·간격 · 초반 수비군 완화 · 전력 비교 · 토스트 초기화 · 대장 배지 · 전장 전체 핏 · 월드맵 전체 =================
+    {
+      const B9 = YG.Battle;
+      // ① 자동 행동 간격 0.5~0.8초 + 상단 고정 버튼이 아군·적군 페이즈 모두 보인다
+      const gap9 = B9.autoGap();
+      ok(gap9 >= 500 && gap9 <= 800, 'v4.9 ① 자동 행동 사이 간격 ' + gap9 + 'ms (0.5~0.8초 · 탭 즉시 해제 가능)');
+      Core.newGame('194', 'liubei');
+      const prevScr9 = YG.UI.currentScreen();
+      let ct9 = null;
+      for (let ci = 0; ci < Core.playerCastles().length && !ct9; ci++) {
+        const pc = Core.playerCastles()[ci].id;
+        for (let ai = 0; ai < YG.castleById[pc].adj.length && !ct9; ai++) {
+          const tc = YG.castleById[pc].adj[ai];
+          if (S.castles[tc].owner !== S.playerFaction && Core.canAttackCastle(pc, tc).ok && Core.playerGarrison(pc).length) ct9 = { from: pc, to: tc };
+        }
+      }
+      if (ct9) {
+        const g9 = Core.playerGarrison(ct9.from).slice();
+        YG.Battle.start({ kind: 'castle', castleId: ct9.to, fromCity: ct9.from, allyIds: g9, commanderId: g9[0] });
+        const b9 = B9.debug.state();
+        const afBtn = document.getElementById('bt-auto-fixed');
+        ok(!!afBtn && afBtn.hidden === false && afBtn.textContent.indexOf('자동 ON') >= 0, 'v4.9 ① 상단 고정 자동 버튼이 아군 페이즈에 노출 「' + (afBtn ? afBtn.textContent : '-') + '」');
+        B9.setAuto(true);
+        const afOn = document.getElementById('bt-auto-fixed');
+        ok(B9.isAuto() === true && afOn.textContent.indexOf('자동 OFF') >= 0 && afOn.getAttribute('aria-pressed') === 'true', 'v4.9 ① 자동 ON이면 상단 버튼이 「⏸ 자동 OFF」·aria-pressed=true (누르면 즉시 해제)');
+        b9.phase = 'enemy'; B9.debug.render();
+        const afEnemy = document.getElementById('bt-auto-fixed');
+        ok(!!afEnemy && afEnemy.hidden === false && afEnemy.textContent.indexOf('자동 OFF') >= 0 && b9.phase === 'enemy', 'v4.9 ① 적군 페이즈에도 상단 고정 ⏸ 자동 OFF 버튼이 그대로 보인다');
+        // 적군 페이즈에서 눌러 즉시 해제
+        afEnemy.click();
+        ok(B9.isAuto() === false && document.getElementById('bt-auto-fixed').textContent.indexOf('자동 ON') >= 0, 'v4.9 ① 적군 페이즈 중 버튼 클릭 → 즉시 자동 OFF(수동 복귀)');
+        // 전장 전체 핏: 전체 버튼을 누르면 24×15 전장 전체가 화면 안에
+        b9.phase = 'ally'; B9.debug.render();
+        B9.fitWholeField();
+        const v9 = b9.view, h9 = b9.hud;
+        const cx9 = (h9.l + (b9.cw - h9.r)) / 2, cy9 = (h9.t + (b9.ch - h9.b)) / 2;
+        const boxL = cx9 + (0 - v9.cx) * v9.zoom, boxR = cx9 + (24 * 64 - v9.cx) * v9.zoom;
+        const boxT = cy9 + (0 - v9.cy) * v9.zoom, boxB = cy9 + (15 * 64 - v9.cy) * v9.zoom;
+        ok(Math.abs(v9.zoom - b9.cam.fit) < 1e-6 && boxL >= -1.5 && boxT >= -1.5 && boxR <= b9.cw + 1.5 && boxB <= b9.ch + 1.5,
+          'v4.9 ① 전장 「전체」 → 핏 배율 ' + v9.zoom.toFixed(3) + '로 24×15 전장이 한 화면에 (가로 ' + Math.round(boxL) + '~' + Math.round(boxR) + ' / 세로 ' + Math.round(boxT) + '~' + Math.round(boxB) + ')');
+        // 토스트 즉시 초기화: 전투 종료·화면 전환
+        YG.UI.toast('자동 전투 ON 테스트');
+        const tOn9 = document.getElementById('toast').classList.contains('on');
+        YG.UI.hideToast();
+        const tOff9 = document.getElementById('toast').classList.contains('on');
+        ok(tOn9 && !tOff9, 'v4.9 ① 토스트 초기화 — 표시 중(on) → hideToast 즉시 소등(off)');
+        B9.cleanup();
+        YG.UI.showScreen(prevScr9);
+      } else { ok(false, 'v4.9 ① 자동 전투 검증용 공격 가능 성을 찾지 못함'); }
+
+      // ② 초반 수비군 완화 — 인원 상한 max(2, 출진 인원)·무명 레벨 상한, 후반에는 원래 편성 유지
+      Core.newGame('194', 'liubei');
+      const S9 = Core.state();
+      const p1 = Core.castleDefensePlan('xuchang', 1), p2 = Core.castleDefensePlan('xuchang', 2), p3 = Core.castleDefensePlan('xuchang', 3);
+      ok(p1.early && p1.total <= 2 && p2.total <= 2 && p3.total <= 3 && p3.fullTotal > p3.total, 'v4.9 ② 초반 수비 인원 상한 — 출진 1명 ' + p1.total + '명 · 2명 ' + p2.total + '명 · 3명 ' + p3.total + '명 (원래 ' + p3.fullTotal + '명)');
+      ok(p1.generics.every(function (g) { return g.lv <= p1.lvCap; }) && p1.lvCap === 4, 'v4.9 ② 초반 무명 수비대 Lv 상한 — 대도시 Lv' + p1.lvCap + ' 이하 (' + p1.generics.map(function (g) { return g.name + ' Lv' + g.lv; }).join(' · ') + ')');
+      const bSmall = Core.castleDefensePlan('nanhai', 2);
+      ok(bSmall.lvCap <= 2 && bSmall.generics.every(function (g) { return g.lv <= 2; }), 'v4.9 ② 소도시 초반 무명 Lv 상한 ' + bSmall.lvCap + ' (' + bSmall.generics.map(function (g) { return g.lv; }).join(',') + ')');
+      S9.stats.battles = 5; S9.year = 197; S9.month = 6;
+      const pLate = Core.castleDefensePlan('xuchang', 1);
+      ok(!pLate.early && pLate.total === pLate.fullTotal && pLate.lvCap === 99 && pLate.generics.length > 0, 'v4.9 ② 후반(전투 5회·3년차)에는 완화 없이 원래 편성 ' + pLate.total + '명 · 무명 ' + pLate.generics.map(function (g) { return 'Lv' + g.lv; }).join(','));
+      // ③ 권장 전력 비교 — 아군 vs 적 전력 비율과 판정
+      Core.newGame('194', 'liubei');
+      const g9b = Core.playerGarrison('xuzhou').slice();
+      const est3 = Core.estimateBattlePower({ kind: 'castle', castleId: 'xuchang', fromCity: 'xuzhou', allyIds: g9b });
+      const est1 = Core.estimateBattlePower({ kind: 'castle', castleId: 'xuchang', fromCity: 'xuzhou', allyIds: [g9b[1]] });
+      ok(est3.allyPower > 0 && est3.enemyPower > 0 && est3.allyN === 3 && est3.enemyN === 3 && est3.pct === Math.round(est3.allyPower / est3.enemyPower * 100), 'v4.9 ③ 권장 전력 — 아군 ' + est3.allyPower + ' (3명) vs 적 ' + est3.enemyPower + ' (3명) = ' + est3.pct + '%');
+      ok(est3.ratio > est1.ratio && est1.verdict === 'danger' && est1.pct < 85, 'v4.9 ③ 인원이 적으면 열세 판정 — 1명 출진 ' + est1.pct + '% 「' + est1.label + '」');
+      ok(Core.powerVerdict(1.3).key === 'easy' && Core.powerVerdict(1.05).key === 'good' && Core.powerVerdict(0.9).key === 'even' && Core.powerVerdict(0.7).key === 'hard' && Core.powerVerdict(0.5).key === 'danger', 'v4.9 ③ 전력 판정 5단계 (130% 이상 우세 · 100~125% 약간 우세 · 85~100% 박빙 · 65~85% 열세 · 65% 미만 매우 불리)');
+      // ④ 출진 카드 — 실제 대장 1명에게만 ★ 대장, 나머지는 ☆ 대장 지정 / 설명문 잘림 없음
+      try {
+        YG.UI.showScreen('map');
+        YG.UI.openDeploy({ kind: 'castle', castleId: 'xuchang', fromCity: 'xuzhou' });
+        const body9 = document.getElementById('modal-body');
+        const cards9 = Array.prototype.slice.call(body9.querySelectorAll('.dp-card[data-pick]'));
+        // 카드를 누르면 목록이 다시 그려지므로 매번 새로 찾아 누른다
+        for (let k9 = 0; k9 < 2; k9++) { const c9 = document.querySelectorAll('#modal-body .dp-card[data-pick]')[k9]; if (c9) c9.click(); }
+        const badges9 = Array.prototype.slice.call(document.querySelectorAll('#modal-body .dp-cmd')).map(function (e) { return e.textContent.trim(); });
+        const slots9 = Array.prototype.slice.call(document.querySelectorAll('#modal-body .dp-cmd-btn')).map(function (e) { return e.textContent.trim(); });
+        ok(badges9.length === 1 && badges9[0] === '★ 대장' && slots9.length >= 1 && slots9.every(function (s) { return s === '☆ 대장 지정'; }),
+          'v4.9 ④ 출진 카드 — ★ 대장 배지 ' + badges9.length + '개(1명만) · 나머지는 ☆ 대장 지정 ' + slots9.length + '개');
+        const clip9 = Array.prototype.slice.call(document.querySelectorAll('#modal-body .dp-target small, #modal-body .dp-target .dt-list')).filter(function (e) {
+          return e.clientWidth > 0 && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1) && getComputedStyle(e).whiteSpace !== 'normal';
+        });
+        ok(clip9.length === 0, 'v4.9 ④ 출진 설명문 끝 잘림 0 (줄바꿈 허용)');
+        const pwBox = document.querySelector('#modal-body .dp-power');
+        ok(!!pwBox && pwBox.textContent.indexOf('권장 전력') >= 0, 'v4.9 ③ 출진 화면에 권장 전력 비교 박스 표시');
+        YG.UI.closeModal();
+      } catch (e) { ok(false, 'v4.9 ④ 출진 화면 검증 예외 — ' + String(e)); }
+      // ⑤ 월드맵 전체 보기 — 성 분포 영역 기준 핏 + 소도시 라벨 표시
+      try {
+        YG.UI.showScreen('map'); YG.UI.renderMap();
+        YG.UI.mapFit();
+        const area9 = document.getElementById('map-area'), stage9 = document.getElementById('map-stage');
+        const ar9 = area9.getBoundingClientRect(), sr9 = stage9.getBoundingClientRect();
+        const vGapT = Math.max(0, Math.round(sr9.top - ar9.top)), vGapB = Math.max(0, Math.round(ar9.bottom - sr9.bottom));
+        const inView9 = Math.min(ar9.right, sr9.right) - Math.max(ar9.left, sr9.left);
+        const fill9 = Math.min(1, inView9 / Math.max(1, ar9.width));
+        const visH9 = Math.min(ar9.bottom, sr9.bottom) - Math.max(ar9.top, sr9.top);
+        const fillH9 = Math.min(1, visH9 / Math.max(1, ar9.height));
+        const fillMax9 = Math.max(fill9, fillH9);
+        ok(area9.classList.contains('map-overview') && fillMax9 >= 0.9, 'v4.9 ⑤ 월드맵 전체 보기 — 화면 채움 ' + Math.round(fillMax9 * 100) + '% (가로 ' + Math.round(fill9 * 100) + '% · 세로 ' + Math.round(fillH9 * 100) + '% · 여백 상 ' + vGapT + 'px · 하 ' + vGapB + 'px)');
+        YG.UI.layoutMapLabels();
+        const smallLabels = Array.prototype.slice.call(document.querySelectorAll('#map-nodes .node.size-1 .node-lb, #map-nodes .node.size-2 .node-lb'));
+        const shownSmall = smallLabels.filter(function (e) { const r = e.getBoundingClientRect(); return r.width > 0 && getComputedStyle(e).visibility !== 'hidden'; });
+        ok(smallLabels.length >= 15 && shownSmall.length === smallLabels.length, 'v4.9 ⑤ 전체 보기에서도 소도시·중소도시 라벨 ' + shownSmall.length + '/' + smallLabels.length + ' 표시');
+        const allLb = Array.prototype.slice.call(document.querySelectorAll('#map-nodes .node-lb')).map(function (e) { return e.getBoundingClientRect(); }).filter(function (r) { return r.width > 0; });
+        let ovl = 0;
+        for (let i = 0; i < allLb.length; i++) for (let j = i + 1; j < allLb.length; j++) { const p = allLb[i], q = allLb[j]; if (p.left < q.right - 0.5 && p.right > q.left + 0.5 && p.top < q.bottom - 0.5 && p.bottom > q.top + 0.5) ovl++; }
+        ok(ovl === 0, 'v4.9 ⑤ 전체 보기 도시 라벨 겹침 ' + ovl + '건 (42성)');
+      } catch (e) { ok(false, 'v4.9 ⑤ 월드맵 전체 검증 예외 — ' + String(e)); }
     }
     if (backup) {
       (S && S.genericIds ? S.genericIds : []).forEach(function (gid) { if (backupGen.indexOf(gid) < 0) delete OFF[gid]; });

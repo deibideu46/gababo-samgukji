@@ -2266,3 +2266,50 @@ html[data-orient="landscape"] .lg-items{flex-wrap:wrap;overflow:visible}
 .map-area.map-overview .map-stage{box-shadow:0 8px 26px rgba(0,0,0,.45), 0 0 0 1.5px rgba(255,236,190,.35)}
 /* ③-b 출진 카드 능력치 줄 — 배지가 빠진 자리를 쓰되 카드 폭에서 잘리지 않게 줄바꿈 허용 */
 .dp-card .dp-stats{white-space:normal;line-height:1.15;text-align:center;word-break:keep-all;font-size:12px}
+
+/* ============================================================
+   v4.9 (추가) — 상단 고정 자동 버튼 · 출진 대장 배지/설명문 · 권장 전력 비교 · 월드맵 전체(소도시 라벨)
+   ============================================================ */
+/* ① 상단 고정 자동 전투 버튼 — 아군·적군 페이즈 모두 항상 노출(탭 즉시 OFF) */
+.bt3-autofix{position:absolute;right:5px;top:5px;z-index:17;min-height:32px;padding:4px 10px;border-radius:9px;font-family:inherit;font-size:12.5px;font-weight:900;letter-spacing:.2px;white-space:nowrap;cursor:pointer;color:#e4f0ff;border:1.5px solid #7fb0f0;background:linear-gradient(180deg,#1d3a5c,#0f2238);box-shadow:0 3px 10px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.15)}
+.bt3-autofix.on{color:#241403;border-color:#ffd98a;background:linear-gradient(180deg,#ffc45c,#d27f1e);box-shadow:0 0 12px rgba(255,160,50,.55), 0 3px 10px rgba(0,0,0,.55)}
+.bt3-autofix:active{transform:translateY(1px)}
+html[data-orient="landscape"] .bt3-autofix{right:auto;left:5px;top:5px}
+@media (max-width:600px){ html[data-orient="landscape"] .bt3-autofix{left:auto;right:5px;top:5px} }
+/* ② 출진 카드: 실제 선택된 대장 1명에게만 ★ 대장 배지 — 나머지는 '☆ 대장 지정' 버튼(다른 표기·다른 색) */
+.dp-card .dp-cmd-btn{background:rgba(20,28,44,.9);color:#ffe4a3;border:1px solid rgba(255,226,122,.65);font-weight:800}
+.dp-card .dp-cmd{background:#ffe27a;color:#1a1408;border:1px solid #fff0b8}
+/* ③ 출진 설명문 끝 잘림 해소 — 고정 nowrap/말줄임 대신 줄바꿈 허용 */
+.dp-target small,.dp-target .dt-list,.dp-scope{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;word-break:keep-all;line-height:1.35}
+.dp-target small{font-size:12.5px;display:block}
+.dp-target .dt-list{font-size:12.5px;margin-top:2px}
+.dp-scope{margin:0 0 4px}
+.dp-target{overflow:visible}
+/* ④ 출진 전 권장 전력 비교 박스 */
+.dp-power{margin:4px 0 5px;padding:5px 8px;border-radius:8px;border:1.5px solid rgba(226,189,107,.5);background:rgba(10,18,30,.6);font-size:12.5px;line-height:1.35}
+.dp-power .pw-top{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-weight:800;color:#ffe9b0}
+.dp-power .pw-top b{font-variant-numeric:tabular-nums}
+.dp-power .pw-bar{height:7px;border-radius:4px;background:rgba(0,0,0,.5);overflow:hidden;margin:3px 0}
+.dp-power .pw-bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#e3b45c,#ffe27a)}
+.dp-power .pw-verdict{font-weight:900}
+.dp-power .pw-tip{color:#cfc3a6;font-size:12px}
+.dp-power.k-easy{border-color:#5fd08a}.dp-power.k-easy .pw-verdict{color:#8ff0a8}
+.dp-power.k-good{border-color:#8fd08a}.dp-power.k-good .pw-verdict{color:#b6f0a8}
+.dp-power.k-even{border-color:#e2c07a}.dp-power.k-even .pw-verdict{color:#ffe27a}
+.dp-power.k-hard{border-color:#f0a25c}.dp-power.k-hard .pw-verdict{color:#ffbe7a}
+.dp-power.k-danger{border-color:#e05a4c;background:rgba(70,16,12,.55)}.dp-power.k-danger .pw-verdict{color:#ff9d8f}
+.dp-power.k-danger .pw-bar i{background:linear-gradient(90deg,#e0563c,#ff9d7a)}
+/* ⑤ 월드맵 '전체' 보기 — 소도시 라벨(축약명)까지 겹침 회피로 표시 */
+.map-area.map-overview .map-nodes .node-lb{display:block;position:absolute;top:100%;left:50%;margin:-1px 0 0 0;padding:0 3px;background:rgba(6,12,22,.8);border:1px solid rgba(226,189,107,.3);border-radius:3px;line-height:1.3;pointer-events:none}
+.map-area.map-overview .map-nodes .node-lb b{font-size:9.5px;font-weight:700;color:#f0e4c3;text-shadow:0 1px 1px #000}
+.map-area.map-overview .map-nodes .node.size-4 .node-lb{border-color:rgba(226,189,107,.55);background:rgba(8,14,24,.88)}
+.map-area.map-overview .map-nodes .node.size-4 .node-lb b{font-size:10.5px;color:#ffeab5}
+.map-area.map-overview .map-nodes .node.mine .node-lb{border-color:rgba(255,226,122,.95);background:rgba(46,34,8,.92)}
+.map-area.map-overview .map-nodes .node.mine .node-lb b{color:#ffe27a}
+/* ⑥ 성 정보 창 설명문(.ci-grid .kv small) 끝 잘림 해소 — 줄바꿈 허용 */
+.ci-grid .kv small{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:keep-all}
+.ci-grid .kv b{white-space:normal;overflow:visible;text-overflow:clip}
+/* ⑦ 상단 고정 자동 버튼과 안내(hint)가 겹치지 않게 — 세로에서는 안내를 버튼 왼쪽으로 */
+html[data-orient="portrait"] .bt3-hint{right:102px;max-width:calc(100vw - 292px)}
+@media (max-width:520px){ html[data-orient="portrait"] .bt3-hint{right:102px;max-width:calc(100vw - 292px)} }
+/* 가로 2단(오른쪽 패널)에서는 자동 버튼이 왼쪽 위라 안내와 겹치지 않는다 */

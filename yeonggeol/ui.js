@@ -23,6 +23,8 @@
   // ---------- 공통: 화면·모달·토스트 ----------
   let curScreen = 'title';
   UI.showScreen = function (name) {
+    // v4.9 — 화면이 바뀌면(전투 종료·맵 복귀·다음 전투 진입 포함) 이전 화면의 토스트를 즉시 초기화
+    if (name !== curScreen) { try { UI.hideToast(); } catch (e) { } }
     curScreen = name;
     if (name === 'map') { mapNeedCenter = true; mapResetZoom = true; mapSelId = null; }   // v4.7 — 지도 화면에 들어오면 기본 배율로 내 수도에 자동 포커스
     $$('.screen').forEach(function (s) { s.classList.toggle('active', s.id === 'screen-' + name); });
@@ -33,13 +35,16 @@
   };
   UI.currentScreen = function () { return curScreen; };
 
-  let toastTimer = null;
+  let toastTimer = null, toastQueue = [];
   UI._toastCtx = null;
+  // v4.9 — 토스트 즉시 초기화: 표시 중인 토스트·예약 타이머·대기 큐를 모두 비운다(전투 종료·화면 전환 시)
   UI.hideToast = function () {
     const t = $('#toast'); if (t) t.classList.remove('on');
     if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    if (toastQueue.length) toastQueue.length = 0;
     UI._toastCtx = null;
   };
+  UI.toastQueue = function () { return toastQueue.slice(); };
   UI.toast = function (msg) {
     const t = $('#toast'); if (!t) return;
     t.innerHTML = C.josaFix(msg); t.classList.add('on');
@@ -431,10 +436,23 @@
   function isPortraitOrient() { return (document.documentElement.getAttribute('data-orient') || 'portrait') === 'portrait'; }
   function mapAreaEl() { return $('#map-area'); }
   const MAP_FIT_PAD = 2;   // v4.8 — '전체' 보기 좌우·상하 여백을 8→2px로 타이트하게 줄여 지도를 최대한 크게
+  // v4.9 — '전체' 보기 기준 영역 = 지도 이미지 전체가 아니라 42개 성이 차지하는 영역(+라벨 여백)
+  //   세로 화면에서 정사각 지도를 폭에 맞추면 위아래에 블러 여백이 크게 남던 것을, 성 분포 영역에 맞춰 핏을 계산해 대폭 줄인다
+  function mapContentBox() {
+    let minX = 100, maxX = 0, minY = 100, maxY = 0;
+    (YG.CASTLES || []).forEach(function (c) { if (c.x < minX) minX = c.x; if (c.x > maxX) maxX = c.x; if (c.y < minY) minY = c.y; if (c.y > maxY) maxY = c.y; });
+    if (maxX <= minX || maxY <= minY) return { x0: 0, y0: 0, x1: MAP_SQ.imgW, y1: MAP_SQ.imgH };
+    const padX = 4.8, padY = 3.4;   // 라벨(약 24px)·점(11px)이 잘리지 않을 논리 좌표 여백
+    return {
+      x0: Math.max(0, (minX - padX) / 100 * MAP_SQ.imgW), x1: Math.min(MAP_SQ.imgW, (maxX + padX) / 100 * MAP_SQ.imgW),
+      y0: Math.max(0, (minY - padY) / 100 * MAP_SQ.imgH), y1: Math.min(MAP_SQ.imgH, (maxY + padY) / 100 * MAP_SQ.imgH)
+    };
+  }
   function mapFitScale() {
     const a = mapAreaEl(); if (!a) return 1;
     const w = a.clientWidth, h = a.clientHeight; if (!w || !h) return 1;
-    return Math.max(0.05, Math.min((w - MAP_FIT_PAD * 2) / MAP_SQ.imgW, (h - MAP_FIT_PAD * 2) / MAP_SQ.imgH));
+    const cb = mapContentBox();
+    return Math.max(0.05, Math.min((w - MAP_FIT_PAD * 2) / (cb.x1 - cb.x0), (h - MAP_FIT_PAD * 2) / (cb.y1 - cb.y0)));
   }
   // 기본 배율 — 폰(세로·가로)에서는 논리 1px = 화면 1px(화면에 핵심 지역 8~14성), 큰 화면에서는 폭에 맞춰 1~1.6배
   function mapDefaultZoom() {
@@ -451,9 +469,17 @@
     mapZoom = Math.max(fit, Math.min(MAP_ZOOM_MAX, mapZoom));
     const sw = Math.round(MAP_SQ.imgW * mapZoom), sh = Math.round(MAP_SQ.imgH * mapZoom);
     stage.style.width = sw + 'px'; stage.style.height = sh + 'px';
-    stage.style.left = (sw <= w + 1) ? Math.round((w - sw) / 2) + 'px' : '0px';
-    stage.style.top = (sh <= h + 1) ? Math.round((h - sh) / 2) + 'px' : '0px';
     const overview = mapZoom <= fit * 1.12 + 1e-6;
+    if (overview) {
+      // v4.9 — 전체 보기: stage가 영역보다 크면(성 영역을 꽉 채우느라 잘린 쪽) 스크롤로 중앙을 맞추고,
+      //   작으면 성 영역 중앙이 보이는 영역 중앙에 오도록 left/top을 맞춘다
+      const cb = mapContentBox(), ccx = (cb.x0 + cb.x1) / 2 * mapZoom, ccy = (cb.y0 + cb.y1) / 2 * mapZoom;
+      stage.style.left = (sw <= w + 1) ? Math.max(0, Math.min(w - sw, Math.round(w / 2 - ccx))) + 'px' : '0px';
+      stage.style.top = (sh <= h + 1) ? Math.max(0, Math.min(h - sh, Math.round(h / 2 - ccy))) + 'px' : '0px';
+    } else {
+      stage.style.left = (sw <= w + 1) ? Math.round((w - sw) / 2) + 'px' : '0px';
+      stage.style.top = (sh <= h + 1) ? Math.round((h - sh) / 2) + 'px' : '0px';
+    }
     a.classList.toggle('map-overview', overview);
     const zl = $('#map-zoom-label');
     if (zl) zl.textContent = overview ? '전체' : Math.round(mapZoom / mapDefaultZoom() * 100) + '%';
@@ -490,7 +516,13 @@
     if (opts.reset) mapZoom = mapDefaultZoom();
     else if (!mapZoom) mapZoom = mapDefaultZoom();
     applyMapStage();
-    if (opts.overview) { a.scrollLeft = 0; a.scrollTop = 0; }
+    if (opts.overview) {
+      // v4.9 — 전체 보기: 지도가 영역보다 크면(성 영역을 꽉 채우느라 잘린 쪽) 스크롤로 성 영역 중앙을 보여준다
+      const cb = mapContentBox();
+      const sx = Math.round((cb.x0 + cb.x1) / 2 * mapZoom - w / 2), sy = Math.round((cb.y0 + cb.y1) / 2 * mapZoom - h / 2);
+      a.scrollLeft = Math.max(0, Math.min(a.scrollWidth - w, sx));
+      a.scrollTop = Math.max(0, Math.min(a.scrollHeight - h, sy));
+    }
     else if (mapNeedCenter || opts.reset) { mapNeedCenter = false; focusPlayerCastle(); }
     else if (opts.keepCenter) mapScrollToLogical(cx, cy);
     scheduleMapLabels();
@@ -562,8 +594,7 @@
       const lb = n.querySelector('.node-lb'); if (!lb) return;
       n.classList.remove('lb-off');
       lb.style.transform = 'translateX(-50%)';
-      if (overview && !n.classList.contains('size-4')) return;   // 전체 보기: 대도시 이름만 남긴다
-      list.push({ n: n, lb: lb, i: i });
+      list.push({ n: n, lb: lb, i: i });   // v4.9 — 전체 보기에서도 모든 성(소도시 포함) 이름표를 겹침 회피로 배치
     });
     list.forEach(function (it) {
       const q = it.lb.getBoundingClientRect();
@@ -590,18 +621,26 @@
       return bx.l < o.r + pad - 0.5 && bx.r > o.l - pad + 0.5 && bx.t < o.b + pad - 0.5 && bx.b > o.t - pad + 0.5;
     };
     const cands = overview
-      ? [[0, 0], [0, 10], [15, 0], [-15, 0], [16, 9], [-16, 9], [28, 0], [-28, 0], [24, -16], [24, -24], [0, -30], [0, 20], [-30, 0], [-36, 20], [36, 20], [36, 30], [0, 32], [0, 42]]
+      ? [[0, 0], [0, -28], [20, 0], [-20, 0], [20, -28], [-20, -28], [0, 15], [0, -44], [25, 15], [-25, 15], [25, -44], [-25, -44], [37, 0], [-37, 0], [37, -28], [-37, -28], [0, 30], [0, -60], [0, 45], [0, -76], [48, 15], [-48, 15], [48, -44], [-48, -44], [60, -28], [-60, -28], [60, 0], [-60, 0], [0, -92], [0, 60]]
       : [[0, 0], [0, 14], [-16, 0], [16, 0], [-16, 14], [16, 14], [0, 28], [0, -14], [-32, 0], [32, 0], [-32, 14], [32, 14], [0, 42], [0, -28], [-48, 0], [48, 0], [-48, 14], [48, 14], [0, 56], [0, -42], [-64, 0], [64, 0], [-64, 14], [64, 14]];
     const placed = [];
     let collisions = 0, hidden = 0;
+    // v4.9 — 전체 보기: 지도가 영역보다 커서 잘려 보이는 쪽까지 고려해 '지금 보이는 영역'(stage 좌표) 안에만 이름표를 둔다
+    const visX0 = area ? area.scrollLeft : 0, visY0 = area ? area.scrollTop : 0;
+    const visX1 = Math.min(sr.width, visX0 + (area ? area.clientWidth : sr.width));
+    const visY1 = Math.min(sr.height, visY0 + (area ? area.clientHeight : sr.height));
     active.forEach(function (it) {
       let chosen = null;
-      for (let ci = 0; ci < cands.length; ci++) {
-        const dx = cands[ci][0], dy = cands[ci][1];
-        const bx = { l: it.box.l + dx, t: it.box.t + dy, r: it.box.r + dx, b: it.box.b + dy };
-        if (placed.some(function (p) { return hit(bx, p); })) continue;
-        if (obstacles.some(function (o) { return hitObs(bx, o, o.n === it.n); })) continue;
-        chosen = cands[ci]; break;
+      // v4.9 — 1차: 보이는 영역 안 + 겹침 없음, 2차(폴백): 겹침만 피해 일단 이름을 보여 준다
+      for (let pass = 0; pass < 2 && !chosen; pass++) {
+        for (let ci = 0; ci < cands.length; ci++) {
+          const dx = cands[ci][0], dy = cands[ci][1];
+          const bx = { l: it.box.l + dx, t: it.box.t + dy, r: it.box.r + dx, b: it.box.b + dy };
+          if (pass === 0 && overview && (bx.l < visX0 + 1 || bx.t < visY0 + 1 || bx.r > visX1 - 1 || bx.b > visY1 - 1)) continue;
+          if (placed.some(function (p) { return hit(bx, p); })) continue;
+          if (obstacles.some(function (o) { return hitObs(bx, o, o.n === it.n); })) continue;
+          chosen = cands[ci]; break;
+        }
       }
       if (!chosen) {
         it.n.classList.add('lb-off');
@@ -1473,14 +1512,17 @@
     if (deploySel.kind === 'request') { return deploySel.castleId && YG.castleById[deploySel.castleId] ? YG.castleById[deploySel.castleId].name : ''; }
     return '';
   }
-  function deployEnemyInfo() {
+  function deployEnemyInfo(attackerN) {
     const S = C.state();
     if (deploySel.kind === 'castle') {
       const id = deploySel.castleId, cd = YG.castleById[id], cs = S.castles[id], F = YG.FACTIONS[cs.owner];
-      const garr = C.castleGarrison(id), cmd = C.castleCommander(id), gen = C.castleGenericDefenders(id, garr.length);
+      // v4.9 — 수비군 편성안(초반 완화 포함)을 화면과 전투가 같은 함수로 계산
+      const plan = C.castleDefensePlan(id, Math.max(1, attackerN || 3));
+      const garr = plan.officers, cmd = garr[0], gen = plan.generics;
       const list = garr.map(function (x) { const o = OFF[x], r = S.officers[x]; return o.name + (x === cmd ? '★' : '') + ' Lv' + r.lv + ' ' + YG.classOf(r.line, r.tier).name; }).concat(gen.map(function (g) { return g.name + ' Lv' + g.lv; }));
       const fromName = deploySel.fromCity ? YG.castleById[deploySel.fromCity].name : null;
-      return '<div class="dp-target" style="--fc:' + F.color + '"><div class="dt-ic">' + YGArt.castleSVG(F.color, { id: id, size: YG.SIZES[cd.size].rank }) + '</div><div><b>' + (fromName ? fromName + ' 출격 → ' : '') + cd.name + ' 공략전 <small class="size-tag size-' + YG.SIZES[cd.size].rank + '">' + cd.size + '</small></b><small>' + C.factionName(cs.owner) + ' · 개발도 ' + cs.dev + ' · 1단계 야전장(' + YG.V3.mapName(YG.V3.fieldMapForCastle(id)) + ') → 2단계 공성전(' + YG.V3.mapName(YG.V3.siegeMapForCastle(id)) + ') · 수비: <b>' + cd.name + ' 주둔 ' + garr.length + '명</b></small><small class="dt-route">점령 경로: <b>적 대장(★) 격파 = 즉시 점령</b> / <b>적 본진(붉은 깃발) 점령 = 2단계 공성전</b> → 공성전에서 대장 격파 또는 본진 점령</small><div class="dt-list">' + list.join(' · ') + '</div></div></div>';
+      const earlyTxt = plan.trimmed ? ' <i class="dp-early">초반 완화 ' + plan.fullTotal + '→' + plan.total + '명</i>' : (plan.early ? ' <i class="dp-early">초반 완화</i>' : '');
+      return '<div class="dp-target" style="--fc:' + F.color + '"><div class="dt-ic">' + YGArt.castleSVG(F.color, { id: id, size: YG.SIZES[cd.size].rank }) + '</div><div><b>' + (fromName ? fromName + ' 출격 → ' : '') + cd.name + ' 공략전 <small class="size-tag size-' + YG.SIZES[cd.size].rank + '">' + cd.size + '</small></b><small>' + C.factionName(cs.owner) + ' · 개발도 ' + cs.dev + ' · 1단계 야전장(' + YG.V3.mapName(YG.V3.fieldMapForCastle(id)) + ') → 2단계 공성전(' + YG.V3.mapName(YG.V3.siegeMapForCastle(id)) + ') · 수비: <b>' + cd.name + ' ' + plan.total + '명</b>' + earlyTxt + '</small><small class="dt-route">점령 경로: <b>적 대장(★) 격파 = 즉시 점령</b> / <b>적 본진(붉은 깃발) 점령 = 2단계 공성전</b> → 공성전에서 대장 격파 또는 본진 점령</small><div class="dt-list">' + list.join(' · ') + '</div></div></div>';
     }
     if (deploySel.kind === 'defense') {
       const inv = deploySel.invasion, id = deploySel.castleId || (inv && inv.castleId);
@@ -1507,6 +1549,17 @@
         const ov = document.getElementById('ov-modal');
         if ((!ov || !ov.classList.contains('on')) && C.state() && C.state().pendingInvasion && UI.currentScreen() === 'map') openDefensePrompt();
       }, 60);
+    }
+  }
+  // v4.9 — 출진 실행(전력 경고 확인 뒤에도 같은 경로) — 수비 출진 취소 가드 유지
+  function launchSortie(cfg) {
+    deploySortie = true;
+    UI.closeModal();
+    C.sfx('drum');
+    YG.Battle.start(cfg);
+    if (deploySel.kind === 'defense' && UI.currentScreen() === 'map') {
+      deploySortie = false;
+      setTimeout(function () { const ov = document.getElementById('ov-modal'); const S2 = C.state(); if (S2 && S2.pendingInvasion && (!ov || !ov.classList.contains('on'))) openDefensePrompt(); }, 80);
     }
   }
   function renderDeploy() {
@@ -1537,15 +1590,22 @@
         '<span class="dp-port">' + YGArt.portraitSVG(rt.id, o) + '</span>' +
         '<span class="dp-namerow"><b>' + o.name + '</b>' + (isCmd ? '<i class="dp-cmd">★ 대장</i>' : '') + '</span>' +
         '<small>Lv' + rt.lv + ' ' + st.cls.name + '</small><small class="dp-stats">지' + st.int + '·MP' + st.maxMp + '·병' + st.maxHp + '</small>' +
-        (on && !isCmd ? '<i class="dp-cmd-btn" data-cmd="' + rt.id + '">★ 대장</i>' : '') + '</button>';
+        (on && !isCmd ? '<i class="dp-cmd-btn" data-cmd="' + rt.id + '">☆ 대장 지정</i>' : '') + '</button>';
     });
     const cmdOff = deploySel.commanderId ? OFF[deploySel.commanderId] : null;
     const srcName = deploySourceName();
     const isReq = deploySel.kind === 'request';
-    const head = '<h2 class="m-title">' + (deploySel.kind === 'defense' ? '🛡 수비 출진' : '⚔ 출진 장수') + (srcName ? ' — ' + srcName : '') + ' <small class="dp-max">최대 ' + max + '명</small></h2>' + deployEnemyInfo() +
+    // v4.9 — 출진 전 권장 전력 비교(아군 전력 vs 적 예상 전력 · 초반 완화 반영). 선택 전에는 출진 가능 전원 기준
+    const selForPower = sel.length ? sel : eligible.slice(0, max);
+    const est = (selForPower.length || deploySel.kind === 'defense' || deploySel.kind === 'request') ? C.estimateBattlePower({ kind: deploySel.kind, castleId: deploySel.castleId, fromCity: deploySel.fromCity, requestId: deploySel.requestId, allyIds: selForPower, invasion: deploySel.invasion }) : null;
+    const powerBox = est ? ('<div class="dp-power k-' + est.verdict + '" data-pw-verdict="' + est.verdict + '" data-pw-pct="' + est.pct + '">' +
+      '<div class="pw-top"><span>⚔ 권장 전력</span><span>아군 <b>' + comma(est.allyPower) + '</b> (' + est.allyN + '명' + (deploySel.kind === 'defense' ? ' · 수비 +15% 반영' : '') + ')</span><span>vs 적 <b>' + comma(est.enemyPower) + '</b> (' + est.enemyN + '명)</span><span>' + est.pct + '%</span></div>' +
+      '<div class="pw-bar"><i style="width:' + Math.max(6, Math.min(100, Math.round(est.pct / 1.5))) + '%"></i></div>' +
+      '<div class="pw-verdict">' + est.label + '</div><div class="pw-tip">' + est.tip + (sel.length ? '' : ' (아직 선택 전 — 출진 가능 장수 전원 기준)') + '</div></div>') : '';
+    const head = '<h2 class="m-title">' + (deploySel.kind === 'defense' ? '🛡 수비 출진' : '⚔ 출진 장수') + (srcName ? ' — ' + srcName : '') + ' <small class="dp-max">최대 ' + max + '명</small></h2>' + deployEnemyInfo(selForPower.length) + powerBox +
       '<div class="dp-scope">주둔 장수만 출전 (' + eligible.length + '명)' + (eligible.length ? ': ' + eligible.map(function (id) { return OFF[id].name; }).join(' · ') : '') + '</div>' +
       (eligible.length ? '' : '<div class="dp-warn">' + (deploySel.kind === 'defense' ? '주둔 장수가 없습니다 — 이 성을 빼앗깁니다.' : '주둔 장수가 없습니다. 「🔀 장수 이동」으로 배치하거나 다른 인접 성에서 출진하세요.') + '</div>') +
-      '<div class="dp-cmd-bar">' + (cmdOff ? '대장: <b>★ ' + cmdOff.name + '</b>' : '장수를 고르면 첫 번째가 대장') + ' · <small>누르면 체크 · 카드의 ★로 대장 변경</small></div>';
+      '<div class="dp-cmd-bar">' + (cmdOff ? '대장: <b>★ ' + cmdOff.name + '</b>' : '장수를 고르면 첫 번째가 대장') + ' · <small>누르면 체크 · 카드의 ☆ 대장 지정으로 대장 변경</small></div>';
     const foot = '<span class="dp-count">출진 ' + sel.length + ' / ' + max + '</span>' +
       '<button class="btn gold big" id="btn-sortie"' + (sel.length ? '' : ' disabled') + '>' + (deploySel.kind === 'defense' ? '수비 개시 🛡' : '전투 개시 ⚔') + '</button>' +
       (deploySel.kind === 'defense' ? '<button class="btn" data-def-back="1">취소</button>' : '<button class="btn" data-close="1">취소</button>');
@@ -1578,14 +1638,20 @@
           invasion: deploySel.invasion
         };
         if (!cfg.allyIds.length) return;
-        deploySortie = true;
-        UI.closeModal();
-        C.sfx('drum');
-        YG.Battle.start(cfg);
-        if (deploySel.kind === 'defense' && UI.currentScreen() === 'map') {
-          deploySortie = false;
-          setTimeout(function () { const ov = document.getElementById('ov-modal'); if (S && S.pendingInvasion && (!ov || !ov.classList.contains('on'))) openDefensePrompt(); }, 80);
+        // v4.9 — 첫 출진 전 권장 전력 비교 경고: 열세(85% 미만)면 한 번 더 확인한다
+        const est2 = C.estimateBattlePower(cfg);
+        if (est2 && est2.ratio < 0.85) {
+          UI.modal('<div class="confirm power-confirm"><b>⚠ 전력 ' + (est2.verdict === 'danger' ? '매우 불리' : '열세') + ' — 정말 출진하시겠습니까?</b><br>' +
+            '아군 <b>' + comma(est2.allyPower) + '</b> (' + est2.allyN + '명) vs 적 <b>' + comma(est2.enemyPower) + '</b> (' + est2.enemyN + '명) · <b>' + est2.pct + '%</b><br>' +
+            '<small>' + est2.label + ' — ' + est2.tip + '</small></div>' +
+            '<div class="m-btns"><button class="btn gold" id="pw-go">그래도 출진 ⚔</button><button class="btn" id="pw-back">돌아가서 다시 편성</button></div>', { cls: 'res-modal' });
+          UI.bindModal(function (ev2) {
+            if (ev2.target.closest('#pw-go')) { launchSortie(cfg); }
+            else if (ev2.target.closest('#pw-back')) { renderDeploy(); }
+          });
+          return;
         }
+        launchSortie(cfg);
       }
     });
   }
@@ -1747,7 +1813,7 @@
   }
   function S_yearMonth() { const S = C.state(); return S.year + '년 ' + S.month + '월'; }
 
-  const HELP_HTML = '<div class="help-top"><h2 class="m-title">📖 가바보영걸삼국 v4.8 — 게임 방법</h2><button class="btn sm help-close" data-close="1" aria-label="도움말 닫기">✕ 닫기</button></div>' +
+  const HELP_HTML = '<div class="help-top"><h2 class="m-title">📖 가바보영걸삼국 v4.9 — 게임 방법</h2><button class="btn sm help-close" data-close="1" aria-label="도움말 닫기">✕ 닫기</button></div>' +
     '<div class="help">' +
     '<h4>흐름 (한 턴 = 한 달)</h4><ol><li>타이틀 <b>새로 시작</b> → 오프닝 → <b>시나리오 7종</b>(184 황건의 난 · 190 반동탁 연합 · 194 군웅할거 · 200 관도대전 · 208 적벽대전 · 214 익주 평정 · 220 삼국정립) → <b>세력(군주) 선택</b> → 중국지도(42성).</li>' +
     '<li><b>v2.8 모든 군주 선택 해금</b>: 시나리오마다 성을 가진 <b>모든 세력의 군주</b>를 고를 수 있습니다 — 184·190·194년은 12~13세력 전부(유비·조조·원소·공손찬·동탁·유표·손권·원술·마등·장로·유장·사섭, 194년은 여포·이각군 포함), 200년 9세력, 208년 7세력, 214년 5세력, 220년 위·촉·오 3세력. 세력이 작으면 성·장수가 적어 난도가 높습니다(예: 사섭군 1성 1명, 동탁군 194년은 이각이 군주 승계).</li>' +
@@ -1834,10 +1900,18 @@
     '<li><b>적 AI 지형 우회</b>: 적 병사가 직선 맨해튼 거리가 아니라 <b>실제 이동 비용 거리장(다익스트라)</b>으로 산·강·성벽·유닛을 돌아 최단으로 접근합니다. 전진이 가능한데 제자리에서 멈추는 무행동을 없앴습니다.</li>' +
     '<li><b>월드맵 「전체」 보기</b>: 좌우 여백을 2px로 줄여 지도를 최대한 크게 보여 주고, 위아래 여백은 검은색 대신 지도가 이어지는 듯한 바다·초원·양피지 그라데이션으로 채웠습니다.</li>' +
     '<li><b>자잘한 수정</b>: 전투 상단바 390px에서도 <b>적 N</b>까지 전 항목 노출 · 출진 카드 <b>★ 대장</b> 배지를 이름 옆으로 옮겨 능력치 가림 해소 · 레벨업 카드(컷신)와 장수 카드가 <b>같은 스탯 스냅샷</b>으로 동시 갱신 · 턴/페이즈/자동 전투가 바뀌면 이전 토스트(이미 행동 완료 등) 자동 소멸.</li></ul>' +
+    '<h4>v4.9 자동 OFF 상단 고정 · 초반 수비군 완화 · 토스트·대장 배지·전장 전체 · 월드맵 전체</h4><ul>' +
+    '<li><b>⏸ 자동 OFF 상단 고정 버튼</b>: 전투 중에는 <b>아군·적군 페이즈 모두</b>, 상단 바를 접어도 항상 보이는 <b>⏸ 자동 OFF</b> 버튼이 전장 위에 고정됩니다(꺼져 있으면 ⏩ 자동 ON). 자동 행동 사이에는 <b>0.65초 간격</b>을 두어 그 틈에 버튼을 누르거나 화면을 탭하면 <b>즉시 수동 복귀</b>합니다.</li>' +
+    '<li><b>초반 수비군 완화</b>: 시나리오 시작 2년 이내이거나 총 전투 2회 미만인 초반에는 (1) 수비 인원을 <b>max(2, 출진 인원)명(최대 5명)</b>으로 맞추고 (2) 무명 수비대 레벨을 소도시 1 · 중소도시 2 · 중도시 3 · 대도시 4 이하로 낮춥니다. 한 번에 너무 많은 수비군과 붙지 않게 됩니다.</li>' +
+    '<li><b>권장 전력 비교 경고</b>: 출진 화면에 <b>아군 전력 vs 적 예상 전력(%)</b> 막대와 판정(우세·약간 우세·박빙·열세·매우 불리)이 표시됩니다. 85% 미만(열세·매우 불리)이면 <b>전투 개시</b>를 눌렀을 때 한 번 더 확인합니다.</li>' +
+    '<li><b>토스트 즉시 초기화</b>: 전투가 끝나거나 화면이 바뀌면(지도 복귀·다음 전투 진입) 이전 토스트와 타이머를 즉시 지웁니다 — 자동 ON/OFF 토스트가 지도나 다음 전투에 남지 않습니다.</li>' +
+    '<li><b>출진 카드 ★ 대장 1명</b>: 실제로 선택된 대장 1명에게만 <b>★ 대장</b> 배지가 붙고, 나머지 선택 카드는 <b>☆ 대장 지정</b> 버튼(다른 색)으로 바뀌었습니다. 출진 설명문은 줄바꿈되어 끝이 잘리지 않습니다.</li>' +
+    '<li><b>전장 전체(전체 버튼)</b>: 이제 모바일에서도 <b>전체</b>를 누르면 24×15 전장 전체가 한 화면에 들어오도록 핏 배율로 맞춥니다(여백 최소).</li>' +
+    '<li><b>월드맵 전체 보기</b>: 지도 이미지 전체가 아니라 <b>42개 성이 차지하는 영역</b> 기준으로 핏을 계산해 상하 여백을 대폭 줄였고, 전체 보기에서도 <b>소도시 라벨(축약명)</b>까지 겹침 회피로 표시됩니다.</li></ul>' +
     '<h4>경험치 · 이달의 의뢰 · 일기토 · BGM</h4><p>일반 타격 +10 EXP, 레벨 차이로 격파 경험치가 달라집니다. 의뢰 두목을 토벌하면 주점에 등장해 금화로 등용합니다. 연고지 네임드가 없는 마을의 의뢰에는 <b>고유 성명을 가진 무명 장수</b>(예: 장호 · 이웅)가 대신 나타납니다. 계절별 지도 BGM 4곡과 마을·전투·공성·일기토·오프닝·엔딩 음악(총 10곡 · MP3 루핑 재생)이 흐르며, 42성을 모두 점령하면 엔딩이 재생됩니다. v4.7 전투 음악은 더 긴박하고 웅장한 오케스트라 군악으로 리마스터했습니다 — 야전 144 BPM · 공성 137 BPM · 일기토 155 BPM, 팀파니·전쟁북 16분 오스티나토 + 금관 파워코드 멜로디 + 단조 현악 스타카토 + 심벌즈·리버브(-14 LUFS). 자동재생이 막힌 기기에서는 화면을 한 번 누르면(어디든) ♪ 표시와 함께 즉시 음악이 재생됩니다.</p>' +
     '</div><div class="m-btns"><button class="btn gold" data-close="1">알겠습니다</button></div>';
   // v4.4 — 도움말을 주제 서브탭 + 페이지(◀ 1/N ▶)로 (스크롤 0)
-  const HELP_TABS = [['기초 흐름', [0, 1]], ['병종·상성', [2, 3, 4]], ['책략·MP', [5]], ['출진·본진', [6]], ['운영·승급', [7, 8]], ['v4.4', [9]], ['v4.5', [10]], ['v4.8', [11]], ['의뢰·일기토', [12]]];
+  const HELP_TABS = [['기초 흐름', [0, 1]], ['병종·상성', [2, 3, 4]], ['책략·MP', [5]], ['출진·본진', [6]], ['운영·승급', [7, 8]], ['v4.4', [9]], ['v4.5', [10]], ['v4.8', [11]], ['v4.9', [12]], ['의뢰·일기토', [13]]];
   let helpTab = 0;
   function helpBlocks(tabIdx) {
     const raw = HELP_HTML;
@@ -1878,7 +1952,7 @@
     if (typeof tab === 'number') helpTab = tab;
     const tabsDef = HELP_TABS;
     const tabsHtml = '<div class="pg-tabs tabs help-tabs">' + tabsDef.map(function (t, i) { return '<button class="tab' + (i === helpTab ? ' on' : '') + '" data-help-tab="' + i + '">' + t[0] + '</button>'; }).join('') + '</div>';
-    const head = '<div class="help-top"><h2 class="m-title">📖 가바보영걸삼국 v4.8 — 게임 방법</h2><button class="btn sm help-close" data-close="1" aria-label="도움말 닫기">✕ 닫기</button></div>';
+    const head = '<div class="help-top"><h2 class="m-title">📖 가바보영걸삼국 v4.9 — 게임 방법</h2><button class="btn sm help-close" data-close="1" aria-label="도움말 닫기">✕ 닫기</button></div>';
     openPaged({ cls: 'help-modal', head: head, tabs: tabsHtml, listClass: 'help-list', items: helpBlocks(helpTab), foot: '<button class="btn gold" data-close="1">알겠습니다</button>' });
     UI.bindModal(function (ev) {
       const tb = ev.target.closest('[data-help-tab]'); if (tb) { C.sfx('click'); showHelp(Number(tb.dataset.helpTab)); }
