@@ -346,7 +346,7 @@ html[data-orient="portrait"] .appbar,html[data-orient="portrait"] .side,html[dat
 html[data-orient="portrait"] .map-box{flex:0 1 auto!important;width:100%!important;height:auto!important;aspect-ratio:360/400;min-height:0}
 html[data-orient="portrait"] #map{border-left:none;border-right:none;border-radius:0;box-shadow:none}
 html[data-orient="portrait"] .side{flex:1 1 auto!important;max-height:none!important;min-height:0;width:100%}
-html[data-orient="portrait"] #panel{flex:1 1 auto;min-height:0}
+html[data-orient="portrait"] #panel{flex:1 1 auto;min-height:0;overflow-y:auto}
 /* v2-24: 세로 모드 전투 화면은 전투 패널에 전체 높이를 준다(지도는 전투 중 쓰지 않음 — v2-23에서 전투 중 지도가 177×197로 쪼그라들며 양옆 여백 99px 생김) */
 html[data-orient="portrait"] body[data-screen="battle"] .map-box{display:none!important}
 html[data-orient="landscape"] .stage{flex-direction:row}
