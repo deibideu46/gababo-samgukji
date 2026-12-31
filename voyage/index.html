@@ -782,7 +782,7 @@ html[data-orient="landscape"] #panel .rt-go{min-height:26px!important;font-size:
 .vn-wrap{position:relative;width:100%;height:100%;max-width:540px;display:flex;align-items:center;justify-content:center;min-height:0}
 .vn-stage{position:relative;width:100%;display:flex;flex-direction:column;min-height:0}
 .vn-art{position:relative;width:100%;aspect-ratio:16/9;max-height:50dvh;border-radius:14px 14px 6px 6px;overflow:hidden;background:#040a12;box-shadow:0 14px 36px rgba(0,0,0,.7)}
-.vn-bg{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;object-position:50% 44%;opacity:0;transition:opacity .5s ease}
+.vn-bg{position:absolute;inset:0;z-index:1;width:100%;height:100%;background-repeat:no-repeat;background-position:50% 44%;background-size:cover;opacity:0;transition:opacity .5s ease}
 .vn-bg.on{opacity:1}
 .vn-vig{position:absolute;inset:0;z-index:2;background:linear-gradient(180deg,rgba(3,9,18,.42) 0%,rgba(3,9,18,0) 24%,rgba(3,9,18,0) 58%,rgba(3,8,16,.6) 100%);pointer-events:none}
 .vn-chap{position:absolute;left:10px;top:10px;z-index:3;max-width:calc(100% - 116px);font-size:11px;font-weight:800;letter-spacing:.02em;color:#ffe6a3;background:rgba(5,12,22,.74);border:1px solid rgba(201,162,74,.8);border-radius:999px;padding:3px 11px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -791,8 +791,8 @@ html[data-orient="landscape"] #panel .rt-go{min-height:26px!important;font-size:
 .vn-panel{position:relative;z-index:5;margin-top:-27px;display:flex;align-items:stretch;gap:9px;padding:11px 11px 8px;border-radius:13px;background:linear-gradient(180deg,rgba(17,34,56,.985) 0%,rgba(8,19,34,.99) 100%);border:1.5px solid #bd9642;box-shadow:0 0 0 1px rgba(0,0,0,.65),inset 0 0 0 1px rgba(255,224,150,.12),0 12px 30px rgba(0,0,0,.62);min-height:128px;cursor:pointer}
 .vn-panel::before{content:"";position:absolute;inset:3px;border:1px solid rgba(201,162,74,.28);border-radius:9px;pointer-events:none}
 .vn-frame{position:relative;flex:0 0 auto;width:92px;height:118px;border-radius:3px;background:#0a1626;border:2.5px solid #d9b35c;box-shadow:0 0 0 1.5px #6d5017,inset 0 0 0 1.5px rgba(255,228,155,.55),0 4px 12px rgba(0,0,0,.6);overflow:hidden}
-.vn-frame img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 16%;opacity:1;transition:opacity .2s ease,transform .25s ease}
-.vn-frame.out img{opacity:0;transform:scale(1.05)}
+.vn-pt{position:absolute;inset:0;background-image:url(vn-portraits.jpg);background-repeat:no-repeat;background-size:400% 400%;background-position:50% 0;opacity:1;transition:opacity .2s ease,transform .25s ease}
+.vn-frame.out .vn-pt{opacity:0;transform:scale(1.05)}
 .vn-frame::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.5),inset 0 0 14px rgba(0,0,0,.45);pointer-events:none}
 .vn-panel.nar .vn-frame{display:none}
 .vn-dlg{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
@@ -821,7 +821,7 @@ html[data-orient="landscape"] .vn-text{font-size:14px;min-height:2.9em;max-heigh
 html.vn-open,html.vn-open body{overflow:hidden}
 /* 컷신 다시 보기 목록 */
 .vn-gal-row{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 6px!important;padding:5px 7px!important;text-align:left!important;background:linear-gradient(180deg,rgba(24,48,74,.95),rgba(12,28,46,.95));border:1px solid #7a5c2e;border-radius:10px;min-height:54px}
-.vn-gal-row img{width:76px;height:43px;object-fit:cover;border-radius:6px;border:1px solid #c9a24a;flex:0 0 auto}
+.vn-gal-row .vn-thumb{display:block;width:76px;height:43px;border-radius:6px;border:1px solid #c9a24a;flex:0 0 auto;background-repeat:no-repeat;background-size:cover;background-position:50% 44%}
 .vn-gal-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;line-height:1.3}
 .vn-gal-tx b{font-size:12.5px;color:#ffe49b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vn-gal-tx small{font-size:10.5px;color:#9db0c6}
@@ -903,13 +903,13 @@ html.vn-open,html.vn-open body{overflow:hidden}
   <div class="vn-wrap">
     <div class="vn-stage" id="vn-stage">
       <div class="vn-art" id="vn-art">
-        <img class="vn-bg on" id="vn-bg-a" src="vn-bg-council.jpg" alt=""><img class="vn-bg" id="vn-bg-b" alt="">
+        <div class="vn-bg on" id="vn-bg-a"></div><div class="vn-bg" id="vn-bg-b"></div>
         <div class="vn-vig"></div>
         <span class="vn-chap" id="vn-chap"></span>
         <button class="vn-skip" id="vn-skip" type="button">건너뛰기 ✕</button>
       </div>
       <div class="vn-panel" id="vn-panel">
-        <div class="vn-frame" id="vn-frame"><img id="vn-portrait" alt=""></div>
+        <div class="vn-frame" id="vn-frame"><div class="vn-pt" id="vn-portrait" role="img"></div></div>
         <div class="vn-dlg">
           <div class="vn-head"><span class="vn-name" id="vn-name"></span><span class="vn-role" id="vn-role"></span></div>
           <div class="vn-text" id="vn-text"></div>
@@ -4577,23 +4577,22 @@ function storyCuts(cur){
 }
 // ===== v99: 스토리 비주얼 노벨 컷신 — 장면 삽화 + 금테 초상화 + 대화창 =====
 const VN_ROLES=['베네치아의 상인','자유 해적 선장','왕국 탐험가','왕실 지도제작자','구호 항해사','제국 해군 함장'];
-const VN_BG={
-  council:'vn-bg-council.jpg',venice:'vn-bg-venice.jpg',alexandria:'vn-bg-alexandria.jpg',istanbul:'vn-bg-istanbul.jpg',
-  lisbon:'vn-bg-lisbon.jpg',havana:'vn-bg-havana.jpg',sevilla:'vn-bg-sevilla.jpg',london:'vn-bg-london.jpg',londonfire:'vn-bg-londonfire.jpg',
-  beirut:'vn-bg-beirut.jpg',athens:'vn-bg-athens.jpg',newworld:'vn-bg-newworld.jpg',cape:'vn-bg-cape.jpg',cabin:'vn-bg-cabin.jpg',
-  home:'home-candle.jpg',eastasia:'port-asia.jpg'
-};
+// 장면 삽화 14장은 4×4 아틀라스(vn-bg-atlas.jpg, 960×540 셀)로 묶고, 기존 자산 2장은 파일 그대로 재활용
+const VN_BG_ATLAS='vn-bg-atlas.jpg',VN_BG_COLS=4,VN_BG_ROWS=4,VN_BG_CW=960,VN_BG_CH=540;
+const VN_BG={council:0,venice:1,alexandria:2,istanbul:3,lisbon:4,havana:5,sevilla:6,london:7,londonfire:8,beirut:9,athens:10,newworld:11,cape:12,cabin:13,home:'home-candle.jpg',eastasia:'port-asia.jpg'};
+// 초상화는 4×4 아틀라스(vn-portraits.jpg, 450×600 셀): 0~5 기존 job-0~5 주인공, 6~14 새로 만든 NPC 9명
+const VN_PT_ATLAS='vn-portraits.jpg',VN_PT_COLS=4,VN_PT_ROWS=4;
 const VN_NPC={
-  bellandi:{img:'vn-p-bellandi.jpg',name:'벨란디',role:'베네치아 상단 회장'},
-  hooded:{img:'vn-p-hooded.jpg',name:'검은 나침반의 사자',role:'비밀 협의회'},
-  diego:{img:'vn-p-diego.jpg',name:'디에고',role:'늙은 포수'},
-  gobernador:{img:'vn-p-gobernador.jpg',name:'총독',role:'카리브 총독'},
-  ortega:{img:'vn-p-ortega.jpg',name:'오르테가',role:'왕실 검열관'},
-  yusuf:{img:'vn-p-yusuf.jpg',name:'유수프',role:'코난의 부관'},
-  guard:{img:'vn-p-guard.jpg',name:'근위대장',role:'술탄 근위대'},
-  witness:{img:'vn-p-easterner.jpg',name:'노인',role:'아테네의 환전상'},
-  curio:{img:'vn-p-easterner.jpg',name:'골동품 상인',role:'베이루트의 상점 주인'},
-  censor:{img:'vn-p-censor.jpg',name:'해군성 감시관',role:'왕실 검열국'}
+  bellandi:{img:6,name:'벨란디',role:'베네치아 상단 회장'},
+  hooded:{img:7,name:'검은 나침반의 사자',role:'비밀 협의회'},
+  censor:{img:8,name:'해군성 감시관',role:'왕실 검열국'},
+  diego:{img:9,name:'디에고',role:'늙은 포수'},
+  witness:{img:10,name:'노인',role:'아테네의 환전상'},
+  curio:{img:10,name:'골동품 상인',role:'베이루트의 상점 주인'},
+  gobernador:{img:11,name:'총독',role:'카리브 총독'},
+  guard:{img:12,name:'근위대장',role:'술탄 근위대'},
+  ortega:{img:13,name:'오르테가',role:'왕실 검열관'},
+  yusuf:{img:14,name:'유수프',role:'코난의 부관'}
 };
 // [화자, 대사] · 화자: hero(현재 주인공) · h0~h5(여섯 주인공) · n(나레이션) · VN_NPC 키 · 세 번째 값 = 이 줄부터 배경 전환
 const VN_SCRIPTS={
@@ -4824,8 +4823,8 @@ const VN_SCRIPTS={
   ]}
 };
 function vnSpeaker(s){
-  if(s==='hero'){const j=S.job;return {img:`job-${j}.jpg`,name:HERO_NAMES[j]||'주인공',role:VN_ROLES[j]||''};}
-  if(/^h[0-5]$/.test(s)){const j=+s.slice(1);return {img:`job-${j}.jpg`,name:HERO_NAMES[j],role:VN_ROLES[j]};}
+  if(s==='hero'){const j=S.job;return {img:j,name:HERO_NAMES[j]||'주인공',role:VN_ROLES[j]||''};}
+  if(/^h[0-5]$/.test(s)){const j=+s.slice(1);return {img:j,name:HERO_NAMES[j],role:VN_ROLES[j]};}
   if(s==='n')return {img:'',name:'나레이션',role:'',nar:true};
   const p=VN_NPC[s];
   return p?{img:p.img,name:p.name,role:p.role}:{img:'',name:s,role:'',nar:true};
@@ -4836,12 +4835,39 @@ function vnChapterKey(job,ch){
 }
 let VN=null,vnT=null,vnSeq=0;
 function vnStopTimer(){if(vnT){clearInterval(vnT);vnT=null;}}
-function vnBgSrc(k){return VN_BG[k]||k;}
+function vnBgVal(k){return VN_BG[k]!==undefined?VN_BG[k]:k;}
+function vnPaintBg(el,val){
+  if(!el)return;
+  if(typeof val==='number'){
+    const art=$('vn-art'); const w=(art&&art.clientWidth)||360, h=(art&&art.clientHeight)||203;
+    const sc=Math.max(w/VN_BG_CW,h/VN_BG_CH), cw=VN_BG_CW*sc, ch=VN_BG_CH*sc;
+    const c=val%VN_BG_COLS, r=Math.floor(val/VN_BG_COLS);
+    const ox=-(c*cw+Math.max(0,(cw-w)/2));
+    const oy=-(r*ch+(ch>h?0.44*(ch-h):0));
+    el.style.backgroundImage=`url(${VN_BG_ATLAS})`;
+    el.style.backgroundSize=`${(cw*VN_BG_COLS).toFixed(1)}px ${(ch*VN_BG_ROWS).toFixed(1)}px`;
+    el.style.backgroundPosition=`${ox.toFixed(1)}px ${oy.toFixed(1)}px`;
+  }else{
+    el.style.backgroundImage=`url(${val})`;
+    el.style.backgroundSize='cover';
+    el.style.backgroundPosition='50% 44%';
+  }
+}
+function vnThumbStyle(k){
+  const v=VN_BG[k]!==undefined?VN_BG[k]:k;
+  if(typeof v==='number'){const c=v%VN_BG_COLS,r=Math.floor(v/VN_BG_COLS);return `background-image:url(${VN_BG_ATLAS});background-size:${VN_BG_COLS*100}% ${VN_BG_ROWS*100}%;background-position:${(c*100/(VN_BG_COLS-1)).toFixed(2)}% ${(r*100/(VN_BG_ROWS-1)).toFixed(2)}%`;}
+  return `background-image:url(${v});background-size:cover;background-position:50% 44%`;
+}
+function vnRefitBg(){
+  if(!VN||VN.bgCur==null)return;
+  const a=$('vn-bg-a'),b=$('vn-bg-b'); if(!a||!b)return;
+  const cur=b.classList.contains('on')?b:a; vnPaintBg(cur,vnBgVal(VN.bgCur));
+}
 function vnSetBg(key,immediate){
-  if(!VN||!key)return; if(VN.bgCur===key)return;
+  if(!VN||key==null)return; if(VN.bgCur===key)return;
   const a=$('vn-bg-a'),b=$('vn-bg-b'); if(!a||!b)return;
   const cur=a.classList.contains('on')?a:b, nxt=cur===a?b:a;
-  nxt.src=vnBgSrc(key); nxt.style.zIndex=2; cur.style.zIndex=1;
+  vnPaintBg(nxt,vnBgVal(key)); nxt.style.zIndex=2; cur.style.zIndex=1;
   if(immediate){nxt.style.transition='none'; nxt.classList.add('on'); cur.classList.remove('on'); requestAnimationFrame(()=>{nxt.style.transition='';});}
   else{nxt.classList.add('on'); setTimeout(()=>{if(VN&&VN.bgCur===key)cur.classList.remove('on');},520);}
   VN.bgCur=key;
@@ -4868,8 +4894,8 @@ function playVN(id,opts){
   $('vn-chap').textContent=sc.title;
   $('vn-text').textContent=''; $('vn-name').textContent=''; $('vn-role').textContent='';
   $('vn-frame').classList.remove('out');
-  vnSetBg(sc.bg,true);
   ov.classList.add('on'); document.documentElement.classList.add('vn-open');
+  VN.bgCur=null; vnSetBg(sc.bg,true);
   try{if(typeof playFanfare==='function')playFanfare('story');}catch(e){}
   vnShowLine(0);
   return true;
@@ -4884,7 +4910,8 @@ function vnShowLine(i){
   if(changed){VN.speaker=key;$('vn-panel').classList.toggle('nar',!!sp.nar);$('vn-name').textContent=sp.name;$('vn-role').textContent=sp.role||'';}
   if(!sp.nar){
     const fr=$('vn-frame'),im=$('vn-portrait');
-    const setImg=()=>{if(!VN||VN.seq!==seq)return;if(im.getAttribute('src')!==sp.img){im.src=sp.img;im.alt=sp.name;}fr.classList.remove('out');};
+    const idx=sp.img|0, pc=idx%VN_PT_COLS, pr=Math.floor(idx/VN_PT_COLS);
+    const setImg=()=>{if(!VN||VN.seq!==seq)return;if(im.dataset.cell!==String(idx)){im.dataset.cell=String(idx);im.style.backgroundPosition=`${(pc*100/(VN_PT_COLS-1)).toFixed(3)}% ${(pr*100/(VN_PT_ROWS-1)).toFixed(3)}%`;im.setAttribute('aria-label',sp.name);}fr.classList.remove('out');};
     if(changed&&i>0){fr.classList.add('out');setTimeout(setImg,170);}else setImg();
   }
   vnStopTimer(); VN.full=L[1]; VN.shown=0; VN.typing=true;
@@ -4915,7 +4942,7 @@ function vnGalleryView(back){
   add('prologue',0);
   for(let ch=1;ch<=15;ch++)add(`h${S.job}c${ch}`,ch);
   if(gen>=2){add('heir1',1);add('heir6',6);}
-  const rows=items.map(it=>`<button type="button" class="vn-gal-row${it.unlocked?'':' lock'}" data-vngal="${it.key}" ${it.unlocked?'':'disabled'}><img src="${vnBgSrc(it.sc.bg)}" alt=""><span class="vn-gal-tx"><b>${it.sc.title}</b><small>${it.unlocked?(it.seen?'✔ 감상 완료 · 다시 보기':'▶ 지금 감상하기'):'🔒 스토리 진행 시 개방'}</small></span><span class="vn-gal-go">▶</span></button>`).join('');
+  const rows=items.map(it=>`<button type="button" class="vn-gal-row${it.unlocked?'':' lock'}" data-vngal="${it.key}" ${it.unlocked?'':'disabled'}><span class="vn-thumb" style="${vnThumbStyle(it.sc.bg)}"></span><span class="vn-gal-tx"><b>${it.sc.title}</b><small>${it.unlocked?(it.seen?'✔ 감상 완료 · 다시 보기':'▶ 지금 감상하기'):'🔒 스토리 진행 시 개방'}</small></span><span class="vn-gal-go">▶</span></button>`).join('');
   const html=`<div class="p-head"><h2>🎬 스토리 컷신 다시 보기</h2><span class="p-sub">${JOBS[S.job][0]} · ${Math.min(prog,storyList().length)}/${storyList().length}장</span></div>
    <div class="icard"><small>인물 초상화와 장면 삽화로 감상하는 스토리 컷신 모음입니다. 다시 감상해도 저장·보상은 변하지 않습니다.</small></div>
    ${rows}`;
@@ -4934,6 +4961,8 @@ function bindVnUi(){
   });
 }
 bindVnUi();
+window.addEventListener('resize',()=>{try{vnRefitBg();}catch(e){}});
+window.addEventListener('orientationchange',()=>{setTimeout(()=>{try{vnRefitBg();}catch(e){}},260);});
 
 function storyView(cutIdx){
   const list=storyList();
