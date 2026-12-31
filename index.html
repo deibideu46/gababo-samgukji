@@ -506,6 +506,29 @@ html[data-orient="landscape"] .side{flex:0 0 56%;width:56%;height:100%;max-heigh
   html[data-orient="portrait"] .side{flex:1 1 auto!important;max-height:none!important;height:auto!important}
 }
 
+
+/* v2-23: 세로 타이틀 하단 버튼 무잘림 — 하단 안전여백(앱 하단바 대비)+좁은 화면 컴팩트 */
+.intro-actions{bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 5vh)!important}
+html[data-orient="portrait"] body[data-screen="title"] .side{max-height:none!important}
+html[data-orient="portrait"] body[data-screen="title"] #panel{flex:0 0 auto}
+html[data-orient="portrait"] body[data-screen="title"] .map-box{flex:1 1 auto!important;min-height:0!important}
+@media (max-width:480px){
+  body[data-screen="title"] #panel{padding:5px 6px!important}
+  body[data-screen="title"] #panel .panel-head{margin-bottom:2px!important}
+  body[data-screen="title"] #panel .btn-grid button{min-height:30px;padding:4px 6px!important;font-size:12.5px!important;margin:1px!important}
+  body[data-screen="title"] #title-continue-btn{min-height:32px!important;padding:6px 10px!important;font-size:12.5px!important;margin:0 0 3px!important}
+  body[data-screen="title"] .scene-foot{margin-top:0!important}
+  .intro-actions .continue-btn{padding:11px 16px!important;font-size:1.02rem!important}
+  .intro-actions button{padding:8px 13px!important;font-size:.86rem!important}
+}
+@media (max-height:640px){
+  .intro-actions{gap:6px!important}
+  .intro-actions .continue-btn{padding:9px 14px!important;font-size:.98rem!important}
+  .intro-actions button{padding:7px 12px!important;font-size:.82rem!important}
+  body[data-screen="title"] #panel{padding:4px 6px!important}
+  body[data-screen="title"] #panel .btn-grid button{min-height:28px;padding:3px 6px!important;font-size:12px!important}
+  body[data-screen="title"] #title-continue-btn{min-height:30px!important;padding:5px 10px!important;font-size:12px!important}
+}
 </style><link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#17262f">
 <meta name="mobile-web-app-capable" content="yes">
@@ -551,7 +574,7 @@ html[data-orient="landscape"] .side{flex:0 0 56%;width:56%;height:100%;max-heigh
     <div id="log" title="눌러서 기록 보기"></div>
   </div>
 </div>
-<footer class="footer-bar"><span class="version-tag">v2-22</span><div class="inv-bar" id="inv-bar"></div><button id="reset">처음부터</button></footer>
+<footer class="footer-bar"><span class="version-tag">v2-23</span><div class="inv-bar" id="inv-bar"></div><button id="reset">처음부터</button></footer>
 <div id="shop-modal" role="dialog" aria-modal="true" aria-label="가바보삼국지 상점">
   <div class="shop-card">
     <div class="shop-head"><h2>🛒 군량·책략 상점</h2><button type="button" class="shop-close" id="shop-close">닫기</button></div>
@@ -726,6 +749,7 @@ function confirmOverwrite(proceed,onCancel){
   $('overwrite-modal').classList.add('open');
 }
 function start(){
+  clearToast();
   stopAuto();autoResumeAfterPrisoner=false;prisonerQueue=[];prisonerShowing=false;afterPrisoners=null;closePrisonerModal();me=fight=sel=scene=null;queue=[];found=[];asking=false;hired=new Set();F={'-':['공백','#b9b39a']};G=[];own=C.map(()=>'-');turn=1;logs=[];$('log').innerHTML='';guideStep='';renderGuide();draw();setScreen('title');
   const gWrap=document.createElement('div');gWrap.className='btn-grid';
   SC.forEach((x,i)=>gWrap.append(btn(`${i+1}. ${x[0]} (${x[1]}년)`,()=>load(i))));
@@ -864,6 +888,7 @@ function idle(){
 let tapPage=0,tapCity=null,choosePage=0,duelPickPage=0;
 function tap(i){
   if(!me)return;
+  clearToast(); // v2-23: 다음 클릭 시 이전 토스트 즉시 제거
   if(fight){toast('전투 중에는 지도에서 다른 성을 고를 수 없어요. 아래 전투 화면에서 진행하세요.',2400);return;}
   if(asking||queue?.length){toast('적이 움직이는 중입니다… 잠시만 기다려 주세요',2200);return;}
   if(sel!==null&&adj(sel).includes(i)){target=i;pickd=new Set();choosePage=0;return choose()}
@@ -872,8 +897,8 @@ function tap(i){
     const fromName=C[sel].n,toName=C[i].n;
     if(!mine){
       const owner=own[i]==='-'?'빈 땅':((F[own[i]]&&F[own[i]][0])||own[i]);
-      toast(`⚠️ ${josaEun(toName)} ${fromName}와 인접하지 않아 지금은 공격할 수 없어요. (${owner}) 밝게 표시된 이웃 지역 중에서 고르세요.`,4000);
       draw();setScreen('map');
+      toast(`⚠️ ${josaEun(toName)} ${fromName}와 인접하지 않아 지금은 공격할 수 없어요. (${owner}) 밝게 표시된 이웃 지역 중에서 고르세요.`,4000);
       panel(`<div class="warn-line" id="move-reason">⚠️ ${josaEun(toName)} ${fromName}와 인접하지 않아 공격할 수 없어요. (${toName}: ${owner})<br>밝게 표시된 ${fromName}의 이웃 지역 중에서 고르세요: ${adj(sel).map(k=>C[k].n).join(', ')}</div>`,btn('취소',idle));
       setGuide('target');
       return;
@@ -1035,12 +1060,17 @@ const RETREAT_BLOCK_MSG='주변에 퇴각할 아군/빈 땅 없음';
 function josaRo(name){const ch=name.charCodeAt(name.length-1);const has=(ch>=0xAC00&&ch<=0xD7A3)&&((ch-0xAC00)%28!==0);const rieul=has&&((ch-0xAC00)%28===8);return name+((!has||rieul)?'로':'으로');}
 function josaEul(name){const ch=name.charCodeAt(name.length-1);const has=(ch>=0xAC00&&ch<=0xD7A3)&&((ch-0xAC00)%28!==0);return name+(has?'을':'를');}
 function josaEun(name){const ch=name.charCodeAt(name.length-1);const has=(ch>=0xAC00&&ch<=0xD7A3)&&((ch-0xAC00)%28!==0);return name+(has?'은':'는');}
+function clearToast(){
+  if(window._toastTimer){clearTimeout(window._toastTimer);window._toastTimer=null;}
+  const el=document.getElementById('toast');
+  if(el&&el.classList.contains('show')){el.classList.remove('show');el.textContent='';}
+}
 function toast(msg,ms=3600){
   let el=document.getElementById('toast');
   if(!el){el=document.createElement('div');el.id='toast';el.setAttribute('role','status');document.body.appendChild(el);}
   el.textContent=msg;el.classList.add('show');
   clearTimeout(window._toastTimer);
-  window._toastTimer=setTimeout(()=>el.classList.remove('show'),ms);
+  window._toastTimer=setTimeout(()=>{el.classList.remove('show');window._toastTimer=null;},ms);
 }
 // === 한 줄 초보자 안내 (단계별) ===
 const GUIDE_DONE_KEY='gababo_samgukji_guide_done_v1',GUIDE_OFF_KEY='gababo_samgukji_guide_off_v1';
@@ -1626,7 +1656,7 @@ function finish(){
   const adv=()=>{attacking?enemy():next();};
   if(prisonerQueue.length){afterPrisoners=adv;}else adv();
 }
-function enemy(){fight=sel=null;queue=Object.keys(F).filter(f=>f!=me&&f!='-');next()}
+function enemy(){clearToast();fight=sel=null;queue=Object.keys(F).filter(f=>f!=me&&f!='-');next()}
 function bfsDistToFront(f, startCity, frontSet){
   if(frontSet.has(startCity))return {dist:0,next:startCity};
   const vis=new Set([startCity]);
@@ -1673,6 +1703,7 @@ function runAiBattle(f, A, from, c){
   return null;
 }
 function next(){
+  clearToast(); // v2-23: 턴 전환 시 토스트 즉시 제거
   fight=null;
   if(end())return;
   const f=queue.shift();
@@ -1927,7 +1958,7 @@ let orientPref=(()=>{try{const v=localStorage.getItem(ORIENT_KEY);return (v==='l
 let orientUserSet=!!orientPref;
 let mapZoomed=false;
 function isShort(){return window.innerHeight<=500;}
-function setScreen(s){try{document.body.dataset.screen=s;}catch(e){}}
+function setScreen(s){try{if(document.body.dataset.screen&&document.body.dataset.screen!==s)clearToast();document.body.dataset.screen=s;}catch(e){}}
 function fitMap(){
   const box=document.querySelector('.map-box'),svg=$('map');
   if(!box||!svg)return;
@@ -1997,7 +2028,7 @@ function bindShell(){
   const ot=$('orient-toggle');if(ot)ot.onclick=toggleOrient;
   const mt=$('more-toggle');if(mt)mt.onclick=(e)=>{e.stopPropagation();const m=$('more-menu');if(!m)return;m.hidden=!m.hidden;mt.setAttribute('aria-expanded',m.hidden?'false':'true');};
   const mm=$('more-menu');if(mm)mm.addEventListener('click',(e)=>{if(e.target.closest('button'))setTimeout(closeMoreMenu,30);});
-  document.addEventListener('pointerdown',(e)=>{const m=$('more-menu');if(m&&!m.hidden&&!e.target.closest('#more-menu')&&!e.target.closest('#more-toggle'))closeMoreMenu();});
+  document.addEventListener('pointerdown',(e)=>{clearToast();const m=$('more-menu');if(m&&!m.hidden&&!e.target.closest('#more-menu')&&!e.target.closest('#more-toggle'))closeMoreMenu();},true);
   const mz=$('map-zoom-btn');if(mz)mz.onclick=toggleMapZoom;
   const ho=$('help-open');if(ho)ho.onclick=()=>{closeMoreMenu();const back=(typeof fight!=='undefined'&&fight)?()=>show('도움말을 닫았습니다. 손을 내세요.'):(me?()=>idle():()=>start());help(back);};
   const lo=$('log-open');if(lo)lo.onclick=()=>{closeMoreMenu();openLogModal();};
