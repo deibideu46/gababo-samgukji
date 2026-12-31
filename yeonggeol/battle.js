@@ -4865,8 +4865,12 @@
     // v4.11 — 페이즈 배너를 중간 프레임(0.3s)에서 정지해 화면 검증·스크린샷을 찍을 수 있는 훅 (실제 동작은 0.92s 페이드)
     pauseBanner: function (on) {
       const b = el('bt-phasebanner'); if (!b) return null;
-      if (on) { if (phaseBannerTimer) { clearTimeout(phaseBannerTimer); phaseBannerTimer = null; } b.classList.add('on'); b.style.animationDelay = '-0.30s'; b.style.animationPlayState = 'paused'; }
-      else { b.style.animationDelay = ''; b.style.animationPlayState = ''; b.classList.remove('on'); }
+      if (on) {
+        if (phaseBannerTimer) { clearTimeout(phaseBannerTimer); phaseBannerTimer = null; }
+        b.classList.remove('on'); void b.offsetWidth;   // 애니메이션을 다시 시작해 0.3s 프레임에 정지
+        b.style.animationDelay = '-0.30s'; b.style.animationPlayState = 'paused';
+        b.classList.add('on');
+      } else { b.style.animationDelay = ''; b.style.animationPlayState = ''; b.classList.remove('on'); }
       return b.textContent;
     },
     autoTurnGapBase: function (ms) { if (ms != null) AUTO_TURN_GAP_MS = Math.max(0, Number(ms) || 0); return AUTO_TURN_GAP_MS; },
