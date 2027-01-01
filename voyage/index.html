@@ -5373,14 +5373,23 @@ function tradeQuote(from,g,dest,qty,buyP){
     netMargin:roi.cost>0?roi.netProfit/roi.cost:0,roi,unitRoi:unit,
     days:se.days,units:se.units,supplyCost:se.cost,supplyDays:se.days,supplyUnits:se.units};
 }
+function tradeMaxDays(){return Math.floor(Math.min(num(S.food),num(S.water))/Math.max(0.001,dailySupplyUse()))}
 function bestDestForGood(g,from,buyP,qty){
   from=from!=null?from:S.port;buyP=buyP!=null?num(buyP):tradeCostBasis(from,g);
   const q=Math.max(1,qty!=null?qty:plannedTradeQty(from,g,buyP));
-  let best=null;
+  const maxDays=tradeMaxDays();
+  const pool=[];
   for(const d of reachableDestPorts(from)){
     if((PORTS[d][3]||[]).includes(g))continue; // 그 품목 산지 항구에 되팔면 ×0.8 → 손해 위험, 추천 제외
     const q0=tradeQuote(from,g,d,q,buyP);
     if(q0.unitProfit<=0)continue;
+    pool.push({d,q0});
+  }
+  // v100: 지금 가진 식량·물로 닿을 수 있는 항해일 이내의 목적지를 우선 — 추천 교역 카드와 추천 항로 비교가 같은 목적지를 가리키게 통일(닿을 곳이 없으면 전체로 완화)
+  const fit=pool.filter(x=>x.q0.days<=maxDays);
+  const use=fit.length?fit:pool;
+  let best=null;
+  for(const {d,q0} of use){
     const cand={dest:d,sell:q0.sell,profit:q0.unitProfit,margin:q0.margin,grossPct:q0.grossPct,netPct:q0.netPct,roi:q0.roi,dist:dist(from,d),qty:q,supplyDays:q0.days,supplyUnits:q0.units,supplyCost:q0.supplyCost,netProfit:q0.netProfit,netMargin:q0.netMargin};
     if(!best||cand.netProfit>best.netProfit||(cand.netProfit===best.netProfit&&(cand.netMargin>best.netMargin||(cand.netMargin===best.netMargin&&cand.dist<best.dist))))best=cand;
   }
@@ -5445,10 +5454,14 @@ function bestHeldSaleOption(g){
     if(!best||o.netProfit>best.netProfit||(o.netProfit===best.netProfit&&o.netMargin>best.netMargin))best=o;
   };
   consider(S.port);
+  const maxDays=tradeMaxDays(),near=[];
   for(const d of reachableDestPorts(S.port)){
     if((PORTS[d][3]||[]).includes(g))continue;
-    consider(d);
+    const q0=tradeQuote(S.port,g,d,Math.max(1,n),avg);
+    if(q0.days<=maxDays)near.push(d);
   }
+  const dests=near.length?near:reachableDestPorts(S.port).filter(d=>!(PORTS[d][3]||[]).includes(g));
+  dests.forEach(consider);
   return best;
 }
 // ===== v98: 추천 항로 다변화 — 지금 항구·레벨·자금으로 실제 갈 수 있는 대안 항로 2~3개 비교 =====
@@ -5473,7 +5486,7 @@ function tradeRoutePlan(){
   if(!dests.length)return out;
   const seenMap=S.seen||{};
   // v98: 지금 가진 식량·물로 실제 도달할 수 있는 항해일 안의 항로만 — 짧은 대안이 없을 때 '보급 부족' 루트를 권하지 않는다
-  const maxDays=Math.floor(Math.min(num(S.food),num(S.water))/Math.max(0.001,dailySupplyUse()));
+  const maxDays=tradeMaxDays();
   const cand=[],byKey={};
   goodsHere.forEach(g=>{
     const buyP=tradeCostBasis(pi,g);if(!(buyP>0))return; // v100: 보유 중이면 평단(매입 직후에도 같은 기준)
