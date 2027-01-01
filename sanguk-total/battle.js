@@ -101,6 +101,9 @@ window.ST_BATTLE = (function () {
     MORALE_FORCE_POW: 0.15, // v1.13 출전 병력 우세 → 받는 사기 피해 배율 = (내 총병력/적 총병력)^-MORALE_FORCE_POW
     FORCE_MUL_MIN: 0.86, FORCE_MUL_MAX: 1.15, // v1.13 우세 스케일링 배율 상·하한 (전력비 비례·양측 대칭)
     CMD_MORALE: 0.58,   // v1.13 총대장 부대 사기 피해 배율 — 총대장이 먼저 무너져 전군 연쇄 패주하는 것 완화
+    CMD_LAST_STAND: 6,  // v1.15 총대장 최후선 버팀 — 부대 수·남은 병력 우세일 때 총대장 사기는 이 값 아래로 무너지지 않는다
+    CMD_LAST_STAND_RATIO: 1.8, // v1.15 최후선 버팀 발동 조건 — 남은 병력이 적의 이 배율 이상이고 부대 수가 밀리지 않을 때
+                               //   (1.8배: 219 4v4 우세 승리에서 총대장 패주 0/12 · 1:1 미러와 3v4 열세는 v1.13과 동일 유지)
     OUTNUM_MORALE: 0.22, // v1.13 부대 수 열세 사기 압박 — 살아 있는 부대 수가 적은 쪽은 각개격파 위험(사기 피해 (1+계수×차이), 양측 대칭)
     // v1.13 수동 전술 파라미터 — 자동 지휘는 쓰지 않고 플레이어가 직접 발동할 때만 적용
     DASH_CD: 9,         // 돌격(선택 부대 → 적 클릭) 전군 공용 재사용 대기(초)
@@ -1107,6 +1110,15 @@ window.ST_BATTLE = (function () {
 
   function routSquad(sq) {
     if (sq.routed) return;
+    // v1.15: 총대장 최후선 버팀 — 우세 승리에서 총대장 부대가 먼저 패주하는 어색한 장면 완화(양측 대칭)
+    //   같은 편에 아직 싸우는 다른 부대가 있고, 부대 수·남은 병력 모두 적에게 밀리지 않을 때만 버틴다
+    //   (부대 수가 적거나 전력이 열세면 기존대로 무너져 — 3부대 열세 패배·1:1 미러 균형 유지)
+    if (sq.isCommander && BAL.CMD_LAST_STAND > 0) {
+      const own = B.squads.filter((o) => o.side === sq.side && !o.routed);
+      const foes = B.squads.filter((o) => o.side !== sq.side && !o.routed);
+      const ownMen = own.reduce((a, o) => a + o.men, 0), foeMen = foes.reduce((a, o) => a + o.men, 0);
+      if (own.length >= 2 && own.length >= foes.length && ownMen >= foeMen * (BAL.CMD_LAST_STAND_RATIO || 1)) { sq.morale = Math.max(sq.morale, BAL.CMD_LAST_STAND); return; }
+    }
     sq.routed = true; sq.morale = 0; sq.state = 'rout'; sq.order = { type: 'none' };
     for (const s of sq.soldiers) { s.atk = 0; }
     pushLog(`${sq.name} 부대 패주! ${sq.isCommander ? '총대장이 무너졌다!' : ''}`, sq.side === 'ally' ? 'bad' : 'good');
@@ -1566,7 +1578,7 @@ window.ST_BATTLE = (function () {
     B.freeze = { allyMen: aLeft, enemyMen: eLeft, t: B.t, timeLeft: B.timeLeft, squads: B.squads.map((s) => ({ id: s.id, men: Math.round(s.men), morale: Math.round(s.morale), routed: s.routed })), wall: B.wall ? { hp: Math.max(0, Math.round(B.wall.hp)), maxHp: B.wall.maxHp, lv: B.wall.lv, broken: !!B.wall.broken } : null };
     B.lastRes = res;
     if (winner === 'ally') { ST_AUDIO.playBgm('victory', { fade: 0.5 }); ST_AUDIO.sfx('victory'); ST_AUDIO.sfx('drum2'); }
-    pushLog(winner === 'ally' ? `대승! ${reason}` : `패배... ${reason}`, winner === 'ally' ? 'good' : 'bad');
+    pushLog(winner === 'ally' ? `승리! ${reason}` : `패배... ${reason}`, winner === 'ally' ? 'good' : 'bad');
     updateHUD();
     setTimeout(() => { if (typeof B.onEnd === 'function') B.onEnd(res); }, 1100);
   }

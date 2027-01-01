@@ -118,7 +118,7 @@ window.ST_MAP = (function () {
   // ------------------------------------------------------------
   let canvas, ctx, staticCv;
   let view = { zoom: 1, cx: LW / 2, cy: LH / 2, scale: 1, fit: 1, ox: 0, oy: 0, cw: 0, ch: 0, dpr: 1, inited: false, userMoved: false };
-  let getState = () => null, onSelect = () => {}, onBackground = () => {}, onFocusChange = () => {};
+  let getState = () => null, onSelect = () => {}, onBackground = () => {}, onFocusChange = () => {}, onDeselect = () => {};
   let hoverId = null, t0 = performance.now();
   let marches = [];
   let particles = [];
@@ -238,11 +238,12 @@ window.ST_MAP = (function () {
         c.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
         c.strokeStyle = col; c.lineWidth = w; c.stroke();
       };
-      // v1.14: 강물 — 차가운 딥블루 반투명 수로 톤으로 낮추고 배경 지형 층에 눌러 둔다(도로와 절대 혼동 없게)
-      drawPath(k === 'yellow' ? 15 : 18, 'rgba(3,8,14,0.55)');
-      drawPath(k === 'yellow' ? 10 : 12, 'rgba(13,38,66,0.80)');
-      drawPath(k === 'yellow' ? 6 : 7.5, 'rgba(20,54,90,0.74)');
-      drawPath(1.4, 'rgba(118,172,218,0.14)');
+      // v1.15: 강물 시각 위계 한 단계 더 완화 — 두께·채도·불투명도를 낮춰 배경 지형으로 가라앉힌다
+      //        (거점 마커·포커스 연결선·도로가 가장 먼저 읽히도록)
+      drawPath(k === 'yellow' ? 11.5 : 14, 'rgba(4,9,15,0.38)');
+      drawPath(k === 'yellow' ? 7.5 : 9, 'rgba(14,33,53,0.58)');
+      drawPath(k === 'yellow' ? 4.2 : 5.2, 'rgba(20,43,68,0.50)');
+      drawPath(1.0, 'rgba(118,172,218,0.08)');
       c.restore();
     });
     // forests
@@ -255,7 +256,7 @@ window.ST_MAP = (function () {
     c.fillStyle = 'rgba(232,220,196,0.11)'; c.textAlign = 'center'; c.textBaseline = 'middle';
     REGION_LABELS.forEach(([t, x, y]) => { c.save(); c.translate(x, y); c.fillText(t, 0, 0); c.restore(); });
     c.font = '600 17px "Noto Serif KR","Noto Serif CJK KR",serif';
-    c.fillStyle = 'rgba(130,180,225,0.26)';
+    c.fillStyle = 'rgba(130,180,225,0.19)';
     ['yellow', 'yangtze'].forEach((k) => { const R = RIVERS[k]; c.save(); c.translate(R.lx, R.ly); c.rotate(R.rot); c.fillText(R.label, 0, 0); c.restore(); });
     c.restore();
     // compass (top-right on sea)
@@ -452,6 +453,7 @@ window.ST_MAP = (function () {
       onSelect = callbacks.onSelect || onSelect;
       onBackground = callbacks.onBackground || onBackground;
       onFocusChange = callbacks.onFocusChange || onFocusChange;
+      onDeselect = callbacks.onDeselect || onDeselect;
     }
     if (!staticCv) buildStatic();
     resize();
@@ -530,7 +532,7 @@ window.ST_MAP = (function () {
     const zf = document.getElementById('mz-fit'); if (zf) zf.addEventListener('click', () => fitAll());
     // v1.14: 길 보기 토글 · 연결 강조 해제
     const zr = document.getElementById('mz-road'); if (zr) zr.addEventListener('click', () => { setRoadMode(roadMode === 'only' ? 'all' : 'only'); });
-    const fc = document.getElementById('map-focus-chip'); if (fc) fc.addEventListener('click', (ev) => { ev.stopPropagation(); clearFocus(); });
+    const fc = document.getElementById('map-focus-chip'); if (fc) fc.addEventListener('click', (ev) => { ev.stopPropagation(); clearFocus(); onDeselect(); });
     syncFocusUI();
 
     initParticles('spring');
@@ -1232,7 +1234,7 @@ window.ST_MAP = (function () {
         for (let j = 0; j < 2; j++) {
           const ph = (t * 0.22 + i * 0.13 + j * 0.5 + ki * 0.3) % 1;
           const x = a[0] + (b[0] - a[0]) * ph, y = a[1] + (b[1] - a[1]) * ph + Math.sin(t * 1.6 + i + j) * 2;
-          ctx.strokeStyle = `rgba(150,205,235,${0.07 * Math.sin(Math.PI * ph)})`; ctx.lineWidth = 1.2;
+          ctx.strokeStyle = `rgba(150,205,235,${0.045 * Math.sin(Math.PI * ph)})`; ctx.lineWidth = 1.0;
           ctx.beginPath(); ctx.moveTo(x - 7, y); ctx.lineTo(x + 7, y - 1); ctx.stroke();
         }
       }

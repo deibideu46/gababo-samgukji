@@ -262,7 +262,7 @@
   function boot() {
     MAP.initTitle($('#title-fx'));
     MAP.setStateGetter(() => S);
-    MAP.initMap($('#map-canvas'), { onSelect: onMapSelect, onBackground: onMapBackground, onFocusChange: () => { refreshMapTip(); } });
+    MAP.initMap($('#map-canvas'), { onSelect: onMapSelect, onBackground: onMapBackground, onDeselect: deselectCity, onFocusChange: () => { refreshMapTip(); } });
     BATTLE.init($('#battle-canvas'));
     AU.onChange(updateSoundButtons);
     AU.tryInitialPlay('title');
@@ -557,6 +557,10 @@
     $$('#tabs .tab').forEach((x) => x.classList.toggle('active', x.dataset.tab === S.tab));
     renderAll();
     try { MAP.resetView(); MAP.clearFocus(); } catch (e) {}
+    // v1.15: 저장 시점에 연결 강조가 켜져 있었다면 불러오기 후에도 같은 선택·강조 상태로 복원
+    if (!isNew && S.mapFocus && S.selectedCity && S.cities[S.selectedCity]) {
+      try { MAP.focusCity(S.selectedCity); } catch (e) {}
+    }
     AU.playBgm('map');
     if (isNew) {
       saveGame();
@@ -658,22 +662,34 @@
     }
     return 'other';
   }
+  // v1.15: 칩 표기를 '내 관점 소유자 + 실제 클릭 동작'으로 통일 — 툴팁(title)도 실제 동작과 1:1 대조
+  //   · 내 거점 선택: 내 거점 ⇄(거점 보기) · 공격 ⚔(클릭=출진 화면) · 동맹 🤝(거점 보기)
+  //   · 타 세력 거점 선택: 내 거점(출진) ⇄(클릭=내 거점 보기) · 적/중립/동맹(거점 보기)
   function neighborChipsHTML(cid, cs, neighbors) {
     const my = S.faction;
+    const viewMine = cs.owner === my;
+    const viewRel = viewMine ? 'self' : (((S.rel && S.rel[my]) || {})[cs.owner] || 'neutral');
     const rows = (neighbors || []).map((n) => {
       const ob = n.cs ? n.cs.owner : null;
       const rel = ((S.rel && S.rel[my]) || {})[ob] || 'neutral';
       let cat, tag, ic, title;
-      if (ob === my) { cat = 'move'; tag = '아군'; ic = '⇄'; title = `${n.c.name} — 아군 거점으로 선택 이동`; }
-      else if (rel === 'ally') { cat = 'ally'; tag = '동맹'; ic = '🤝'; title = `${n.c.name} — 동맹 거점 (공격할 수 없음) · 눌러서 선택`; }
-      else {
-        cat = 'attack'; tag = rel === 'war' ? '적' : '중립'; ic = '⚔';
-        title = cs.owner === my ? `출진 — ${n.c.name} 공격` : `${n.c.name} — 눌러서 선택`;
+      if (ob === my) {
+        cat = 'move';
+        if (viewMine) { tag = '내 거점'; ic = '⇄'; title = `${n.c.name} · 내 거점 — 클릭=거점 보기 (선택 이동)`; }
+        else if (viewRel === 'ally') { tag = '내 거점'; ic = '⇄'; title = `${n.c.name} · 내 거점 — 클릭=거점 보기 (동맹 거점에서는 출진할 수 없음)`; }
+        else { tag = '내 거점(출진)'; ic = '⚔'; title = `${n.c.name} · 내 거점 — 클릭=거점 보기 (이 거점에서 출진 가능)`; }
+      } else if (rel === 'ally') {
+        cat = 'ally'; tag = '동맹'; ic = '🤝'; title = `${n.c.name} · 동맹 거점 — 클릭=거점 보기 (공격할 수 없음)`;
+      } else if (viewMine) {
+        cat = 'attack'; tag = '공격'; ic = '⚔'; title = `${n.c.name} · 공격 가능 — 클릭=출진 화면 (${n.c.name} 공격)`;
+      } else {
+        cat = 'other'; tag = rel === 'war' ? '적' : '중립'; ic = ''; title = `${n.c.name} · ${tag} 거점 — 클릭=거점 보기`;
       }
       return `<button class="nb-chip nb-${cat}" data-nb="${n.nid}" data-nb-cat="${cat}" title="${escAttr(title)}"><span class="nb-txt"><b>${n.c.name}</b> · ${tag}${ic ? ' ' + ic : ''}</span></button>`;
     }).join('');
+    const headHint = viewMine ? '공격 칩=출진 화면 · 그 외=거점 보기' : '칩=거점 보기 · 지도 연결 강조';
     return `<div class="nb-box" id="nb-box">
-      <div class="nb-head"><span>🔗 연결 거점 (${(neighbors || []).length}곳)</span><small>칩을 누르면 선택 이동 · 지도 연결 강조</small></div>
+      <div class="nb-head"><span>🔗 연결 거점 (${(neighbors || []).length}곳)</span><small>${headHint}</small></div>
       <div class="nb-chips">${rows}</div>
     </div>`;
   }
@@ -703,7 +719,7 @@
       return;
     }
     selectCityFromChip(nid);
-    if (cat === 'ally' && nc) toast(`${nc.name} — 동맹 거점. 공격할 수 없습니다.`, 'good');
+    if (cat === 'ally' && nc && scs && scs.owner === S.faction) toast(`${nc.name} — 동맹 거점. 공격할 수 없습니다.`, 'good');
   }
   // v1.3: 병영 단계 포함 최대 병력
   function cityB(cs) { return (cs && cs.b) || { farm: 0, market: 0, wall: 0, barracks: 0 }; }
@@ -717,8 +733,18 @@
     const mul = (D.BUILDING_COST_MUL || [1, 1.8, 2.8])[clamp(lv, 0, 2)] || 1;
     return { gold: Math.round(bd.gold * mul), food: Math.round(bd.food * mul) };
   }
+  // v1.15: 선택 없음 상태 — 우측 상세 패널 대기 화면
+  function cityEmptyHTML() {
+    return `<div class="city-empty" id="city-empty">
+      <div class="ce-ico">🗺</div>
+      <div class="ce-title">거점을 선택해 주세요</div>
+      <div class="ce-sub">지도에서 거점을 누르면 상세 정보와 내정·출진 명령이 열립니다.</div>
+      <div class="ce-tip">빈 바탕을 누르거나 <b>✕ 선택 해제</b>를 누르면 이 화면으로 돌아옵니다.</div>
+    </div>`;
+  }
   function cityPanelHTML() {
     const cid = S.selectedCity;
+    if (!cid || !S.cities[cid]) return cityEmptyHTML();
     const c = D.CITIES.find((x) => x.id === cid);
     const cs = S.cities[cid];
     const cb = cityB(cs);
@@ -1070,7 +1096,8 @@
     else if (act === 'dip-peace') doDiplomacy('peace', btn.dataset.fid);
   }
   function floatAtCity(cid, text, bad) {
-    const p = MAP.cityClientPos(cid);
+    if (!cid || !MAP || !MAP.cityClientPos) return;
+    const p = MAP.cityClientPos(cid); if (!p) return;
     floatNumAtClient(p.x, p.y - 26, text, bad);
   }
   function addHeroExp(n) {
@@ -1517,7 +1544,7 @@
   }
   function sortieRuleHTML(d, a) {
     // v1.8: 출전 규칙 — 실제 분배 공식(군주·성주 1.55배 가중)과 문구를 완전히 일치
-    return `<details class="sortie-rule" id="sortie-rule"><summary><b>출전 규칙</b> — 총병력 = 거점 병력 × <span id="sortie-rule-pct">${d.pct}%</span> · 최대 4부대 · <b>군주·성주 부대 1.55배</b> 가중 분배 <span class="sr-more">자세히 ▾</span></summary><div class="sr-body">출전 총병력 = 거점 병력 × <span class="sr-pct">${d.pct}%</span> · 최대 <b>4부대</b>(장수 1명 = 1부대) · 부대별 병력 = 총병력 × (가중치 ÷ 가중치 합계) — <b>군주·성주 부대 가중치 1.55배</b>, 나머지 부대 1.0배(내림 후 소수부가 큰 부대부터 +1명, 합계 = 출전 총병력) · <b>아래 부대별 병력의 합계가 그대로 전투에 투입</b>됩니다 · 선택하지 않은 부대 몫은 거점에 남습니다 · 적 수비대도 최대 4부대, 군주·성주 부대는 1.55배로 분배됩니다.<br><b>전투 후 표시 기준</b> — 점령지 <b>거점 상세</b>의 장수별 병력은 전투 생존 총병력을 그때의 주둔 장수 전원(합류한 포로 포함)에게 같은 1.55배 가중으로 <b>다시 나눈 값</b>입니다. 전투 중 손실·합류·이동으로 장수 수가 바뀌면 1인당 표시가 출전 당시 분배와 달라지며, 합계는 항상 거점 총병력과 일치합니다. 전투 직후의 실제 부대별 잔존 병력은 <b>대승리 결과창</b>에서 확인할 수 있습니다.</div></details>`;
+    return `<details class="sortie-rule" id="sortie-rule"><summary><b>출전 규칙</b> — 총병력 = 거점 병력 × <span id="sortie-rule-pct">${d.pct}%</span> · 최대 4부대 · <b>군주·성주 부대 1.55배</b> 가중 분배 <span class="sr-more">자세히 ▾</span></summary><div class="sr-body">출전 총병력 = 거점 병력 × <span class="sr-pct">${d.pct}%</span> · 최대 <b>4부대</b>(장수 1명 = 1부대) · 부대별 병력 = 총병력 × (가중치 ÷ 가중치 합계) — <b>군주·성주 부대 가중치 1.55배</b>, 나머지 부대 1.0배(내림 후 소수부가 큰 부대부터 +1명, 합계 = 출전 총병력) · <b>아래 부대별 병력의 합계가 그대로 전투에 투입</b>됩니다 · 선택하지 않은 부대 몫은 거점에 남습니다 · 적 수비대도 최대 4부대, 군주·성주 부대는 1.55배로 분배됩니다.<br><b>전투 후 표시 기준</b> — 점령지 <b>거점 상세</b>의 장수별 병력은 전투 생존 총병력을 그때의 주둔 장수 전원(합류한 포로 포함)에게 같은 1.55배 가중으로 <b>다시 나눈 값</b>입니다. 전투 중 손실·합류·이동으로 장수 수가 바뀌면 1인당 표시가 출전 당시 분배와 달라지며, 합계는 항상 거점 총병력과 일치합니다. 전투 직후의 실제 부대별 잔존 병력은 <b>승리 결과창</b>에서 확인할 수 있습니다.</div></details>`;
   }
   function renderSortieModal() {
     const d = sortieDraft; if (!d) return;
@@ -2129,6 +2156,15 @@
     fixGovernor(pp.srcId); fixGovernor(pp.targetId);
     return stay;
   }
+  // v1.15: 손실률 구간에 맞는 승리 문구 — 자동 손실 24%를 '대승리'로 부르던 괴리 해소
+  //   ≤12% 대승리 · 13~28% 승리 · 29~45% 격전 승 · >45% 신승
+  function victoryGrade(lossPct) {
+    const p = Math.max(0, Math.round(lossPct || 0));
+    if (p <= 12) return { key: 'great', title: '⚔ 대승리', big: '대 승 리', mini: '대승리' };
+    if (p <= 28) return { key: 'win', title: '⚔ 승리', big: '승 리', mini: '승리' };
+    if (p <= 45) return { key: 'hard', title: '⚔ 격전 승', big: '격 전 승', mini: '격전 승' };
+    return { key: 'close', title: '⚔ 신승', big: '신 승', mini: '신승' };
+  }
   function openVictoryModal(pp) {
     const tgtCity = D.CITIES.find((c) => c.id === pp.targetId);
     const prevFac = D.FACTIONS[pp.prevOwner];
@@ -2149,6 +2185,7 @@
     const fieldLeft = pp.allyFieldLeft != null ? pp.allyFieldLeft : Math.max(0, committed - lostMen - recMen);
     const rawLost = Math.max(0, committed - fieldLeft);          // 전투 손실(복귀 전) = 전사·패주 이탈
     const lossPct = committed ? Math.round(lostMen / committed * 100) : 0;
+    const grade = victoryGrade(lossPct);
     // v1.9/v1.11: 전투 직후 부대별 잔존 병력 + 부대별 복귀 인원(↩ +N)
     const aUnits = (pp.allyUnits || []).filter((u) => u && u.id);
     let unitBlock = '';
@@ -2185,9 +2222,9 @@
     if (retN) detailBits.push(`🏃 후퇴·탈출 ${retN}명`);
     const hasDetail = detailBits.length > 0;
     const manualLine = manualSummaryHTML(pp);
-    const body = `<div class="result-wrap res-step1" id="res-step1">
-      <div class="result-title">대 승 리</div>
-      <div class="result-sub">${tgtCity.name} 점령 — ${prevFac.name} 격파</div>
+    const body = `<div class="result-wrap res-step1" id="res-step1" data-grade="${grade.key}">
+      <div class="result-title" data-grade="${grade.key}">${grade.big}</div>
+      <div class="result-sub">${tgtCity.name} 점령 — ${prevFac.name} 격파 · 최종 손실 ${lossPct}%</div>
       <div class="res-hero" id="res-hero">
         <div class="result-stats res-kpis">
           <div>총 투입<b>${fmt(committed)}</b></div>
@@ -2205,10 +2242,10 @@
       ${manualLine}
       ${unitBlock}
       <div class="result-note">🏯 <b>${tgtCity.name}</b>${josaTail(tgtCity.name, 'i')} ${D.FACTIONS[S.faction].name}의 영토가 되었다! · 잔존 병력 ${fmt(leftMen)}명이 이 거점에 주둔한다${pp.lootNote ? '<br>' + pp.lootNote : ''}</div>
-      ${hasDetail ? `<div class="res-next" id="res-next">다음 단계 — ${detailBits.join(' · ')}</div>` : ''}
+      ${hasDetail ? `<div class="res-next" id="res-next">다음 단계 — ${detailBits.join(' · ')} <small>(또는 아래 <b>⚡ 바로 적용 · 완료</b>로 기본 설정 그대로 한 번에 마칩니다)</small></div>` : ''}
     </div>
     <div class="res-step2" id="res-step2" hidden>
-      <div class="res-mini" id="res-mini">⚔ 대승리 · <b>${tgtCity.name}</b> 점령 · 잔존 <b>${fmt(leftMen)}</b>/${fmt(committed)} · 최종 손실 <b>${fmt(lostMen)} (${lossPct}%)</b> · 복귀 <b>+${fmt(recMen)}</b> (경상 +${fmt(woundedBack)} · 패주 +${fmt(fledBack)})</div>
+      <div class="res-mini" id="res-mini">${grade.title} · <b>${tgtCity.name}</b> 점령 · 잔존 <b>${fmt(leftMen)}</b>/${fmt(committed)} · 최종 손실 <b>${fmt(lostMen)} (${lossPct}%)</b> · 복귀 <b>+${fmt(recMen)}</b> (경상 +${fmt(woundedBack)} · 패주 +${fmt(fledBack)})</div>
       <div id="stay-sec"></div>
       <div id="retreat-sec"></div>
       <div class="sec-h" style="margin:4px 2px 4px"><span>포로 처우 (${list.length}명)</span><small>등용 · 석방 · 처형</small></div>
@@ -2242,8 +2279,13 @@
     };
     const renderPrisoners = () => {
       const wrap = $('#prisoner-list'); if (!wrap) return;
+      const undN = list.filter((id) => !prState[id]).length;
+      // v1.15: 완료 버튼 문구를 미결정 수에 맞춰 갱신 — 두 번 눌러 확인하던 단계를 없애고 한 번에 안내
+      const okb = $('#btn-victory-ok');
+      if (okb) okb.textContent = undN ? `전장을 거두고 돌아간다 (미결정 ${undN}명 석방)` : '전장을 거두고 돌아간다';
       if (!list.length) { wrap.innerHTML = `<div class="guide-box">포로가 없다.</div>`; return; }
-      wrap.innerHTML = list.map((id) => {
+      const autoNote = undN ? `<div class="pr-auto-note" id="pr-auto-note">남은 포로 <b>${undN}명</b>은 처우를 정하지 않으면 완료 시 자동으로 <b>석방</b>됩니다.</div>` : '';
+      wrap.innerHTML = autoNote + list.map((id) => {
         const d = D.OFFICERS[id], t = D.TYPES[d.t];
         const st = prState[id] || null;
         const info = prisonerRecruitInfo(id, pp);
@@ -2297,10 +2339,10 @@
       });
     };
     const footBtns = hasDetail
-      ? `<button class="btn btn-dark" id="btn-vic-back" hidden>← 결과 요약</button><button class="btn btn-gold" id="btn-vic-next">다음: ${detailBits.join(' · ')} →</button><button class="btn btn-gold" id="btn-victory-ok" hidden>전장을 거두고 돌아간다</button>`
+      ? `<button class="btn btn-dark" id="btn-vic-back" hidden>← 결과 요약</button><button class="btn btn-gold" id="btn-vic-next">다음: ${detailBits.join(' · ')} →</button><button class="btn btn-vic-instant" id="btn-vic-instant" title="기본 거처(자동 잔류)와 미결정 포로 석방을 한 번에 적용하고 전장을 거둡니다">⚡ 바로 적용 · 완료</button><button class="btn btn-gold" id="btn-victory-ok" hidden>전장을 거두고 돌아간다</button>`
       : `<button class="btn btn-gold" id="btn-victory-ok">전장을 거두고 돌아간다</button>`;
     openModal({
-      title: '⚔ 대승리', tag: tgtCity.name + ' 점령', body, closable: false, cls: 'victory-modal',
+      title: grade.title, tag: tgtCity.name + ' 점령', body, closable: false, cls: 'victory-modal',
       foot: footBtns,
       onMount: (b) => {
         renderPrisoners();
@@ -2322,7 +2364,6 @@
         };
         const nx = $('#btn-vic-next'); if (nx) nx.addEventListener('click', () => setStep(2));
         const bk = $('#btn-vic-back'); if (bk) bk.addEventListener('click', () => setStep(1));
-        let okArmed = false;   // v1.6: 미결정 포로가 있으면 한 번 더 확인
         // v1.4: 점령 후 거처 — 모드 선택 / 장수별 잔류·이동 토글
         b.addEventListener('click', (ev) => {
           const modeBtn = ev.target.closest('[data-stay-mode]');
@@ -2381,29 +2422,10 @@
             S.fame = Math.max(0, S.fame - 5); toast(`${josa(d.name, 'eul')} 처형했다 — 명성 -5`, 'bad'); sfx('drum', 0.7);
           }
           renderPrisoners(); renderAll(); saveGame();
-          // v1.6: 포로를 처리하면 미결정 확인 상태를 초기화
-          okArmed = false;
-          const okb = $('#btn-victory-ok'); if (okb) okb.textContent = '전장을 거두고 돌아간다';
-          const w = $('#pr-warn'); if (w) w.remove();
         });
-        $('#btn-victory-ok').addEventListener('click', () => {
-          if (hasDetail && step === 1) { setStep(2); return; }
-          // v1.6: 처우를 정하지 않은 포로가 있으면 확인 경고 — 두 번째 클릭에 자동 석방하고 넘어간다
-          const undecided = list.filter((id) => !prState[id]);
-          if (undecided.length && !okArmed) {
-            okArmed = true;
-            const okBtn = $('#btn-victory-ok');
-            if (okBtn) okBtn.textContent = `⚠ 미결정 ${undecided.length}명 자동 석방하고 계속`;
-            let warn = $('#pr-warn');
-            if (!warn) {
-              warn = document.createElement('div'); warn.id = 'pr-warn'; warn.className = 'pr-warn';
-              const pl = $('#prisoner-list'); if (pl && pl.parentNode) pl.parentNode.insertBefore(warn, pl);
-            }
-            warn.innerHTML = `⚠ 아직 처우를 정하지 않은 포로 <b>${undecided.length}명</b>(${undecided.map((id) => D.OFFICERS[id].name).join(' · ')})이 있다. 이대로 나가면 모두 <b>석방</b>된다. 계속하려면 버튼을 한 번 더 누르세요.`;
-            toast(`미결정 포로 ${undecided.length}명 — 한 번 더 누르면 자동 석방된다`, 'bad');
-            sfx('fail', 0.6);
-            return;
-          }
+        // v1.15: 결과창 단계 단순화 — ① '다음' → ② '전장을 거두고 돌아간다' 2클릭, 또는 '⚡ 바로 적용 · 완료' 1클릭으로 끝낸다
+        //        미결정 포로 자동 석방은 버튼 문구·안내 문구로 미리 알리고 두 번 누르게 하지 않는다
+        const finishVictory = () => {
           applyPostCaptureGarrison(pp);
           resolveRest();
           S.pendingPrisoners = null;
@@ -2414,7 +2436,9 @@
           AU.playBgm('map');
           renderAll(); saveGame();
           checkEnding();
-        });
+        };
+        $('#btn-victory-ok').addEventListener('click', () => { if (hasDetail && step === 1) { setStep(2); return; } finishVictory(); });
+        const instBtn = $('#btn-vic-instant'); if (instBtn) instBtn.addEventListener('click', finishVictory);
       }
     });
     sfx('victory', 0.9);
@@ -3468,6 +3492,8 @@
   function saveGame() {
     if (!S) return false;
     try {
+      // v1.15: 연결 강조(포커스) 상태도 저장 시점 그대로 복원되도록 저장
+      try { const fs0 = MAP.getFocusState ? MAP.getFocusState() : null; S.mapFocus = !!(fs0 && fs0.active && S.selectedCity); } catch (e) { S.mapFocus = false; }
       // v1.6: 진행 중 임시 플래그(busy)는 저장하지 않는다 — 불러오기 후 "다음 달"이 잠기는 일 방지
       const snap = (S.busy === true) ? Object.assign({}, S, { busy: false }) : S;
       localStorage.setItem(LS_KEY, JSON.stringify(snap));
@@ -3612,10 +3638,15 @@
       st.ap = st.maxAp;
       changed = true;
     }
-    if (!st.cities[st.selectedCity]) {
+    // v1.15: 선택 없음(null)도 정상 상태 — 구버전(필드 없음)이나 무효 id만 기본 선택으로 보정
+    if (st.selectedCity === undefined) {
+      st.selectedCity = Object.keys(st.cities).find((id) => st.cities[id].owner === st.faction) || D.CITIES[0].id;
+      changed = true;
+    } else if (st.selectedCity !== null && !st.cities[st.selectedCity]) {
       st.selectedCity = Object.keys(st.cities).find((id) => st.cities[id].owner === st.faction) || D.CITIES[0].id;
       changed = true;
     }
+    if (st.selectedCity === null) st.mapFocus = false;
     st.v = 2; st.version = D.VERSION;
     return changed;
   }
@@ -3720,9 +3751,19 @@
     refreshMapTip();
     try { MAP.focusCity(cid); } catch (e) {}
   }
-  // v1.14: 빈 바탕 클릭 → 연결 강조 해제 (전체 연결로 복귀)
+  // v1.15: 진짜 선택 해제 — 지도 포커스 강조·배지, 상단 선택 칩, 우측 상세 패널을 모두 초기화
+  function deselectCity() {
+    if (!S) return;
+    S.selectedCity = null;
+    try { MAP.clearFocus(); } catch (e) {}
+    renderSidebar();
+    refreshMapTip();
+    try { MAP.syncFocusUI(); } catch (e) {}
+  }
+  // v1.14: 빈 바탕 클릭 → 연결 강조 해제 · v1.15: 선택 자체를 해제(패널·칩·강조 모두 초기화)
   function onMapBackground() {
     const fs = MAP.getFocusState ? MAP.getFocusState() : null;
+    if (S && S.selectedCity != null) { deselectCity(); sfx('click', 0.35); return; }
     if (fs && (fs.active || fs.roadMode === 'only')) { MAP.clearFocus(); sfx('click', 0.35); }
   }
 
@@ -3746,7 +3787,7 @@
     AI_PRESSURE, aiInvasionCap, aiCanInvadePlayer, aiPressureState,
     get mapTipTextNow() { return $('#map-tip') ? $('#map-tip').textContent : ''; },
     // v1.14 검증용 훅
-    neighborCatOf, neighborChipsHTML, onNeighborChip, selectCityFromChip, onMapSelect, onMapBackground,
+    neighborCatOf, neighborChipsHTML, onNeighborChip, selectCityFromChip, onMapSelect, onMapBackground, deselectCity, cityEmptyHTML, victoryGrade,
     get isSortieModal() { const m = $('#modal'); return !!(m && m.classList.contains('sortie-modal') && isModalOpen()); },
     effectiveStay, applyPostCaptureGarrison,
     garrisonPlan, garrisonAlloc, garrisonListHTML, openOfficerModal, officerStatsOf, officerEquipList,
