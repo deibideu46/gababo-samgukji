@@ -1315,8 +1315,9 @@
   function defaultSquadPick(cid) {
     const offs = officersAt(cid, S.faction);
     const sorted = offs.slice().sort((a, b) => D.OFFICERS[b].s[0] - D.OFFICERS[a].s[0]);
-    // v1.8: 장수가 2명 이상이면 기본 편성은 최소 1명을 남긴다 — 의도적 올인(전원 선택)은 경고 배지 + 확인창을 거친다
-    const maxPick = offs.length > 1 ? Math.min(4, offs.length - 1) : 1;
+    // v1.12: 기본 편성은 가용 장수 전원(부대 상한 4부대) — 4번째 장수를 빼고 나가 부대 수 열세로 패배하던 문제를 없앤다.
+    //   전원 출전으로 잔류 장수가 0명이 되면 v1.8의 '잔류 0명' 경고 배지 + 출진 확인 모달이 그대로 뜬다.
+    const maxPick = Math.min(4, offs.length);
     let pick = sorted.slice(0, maxPick);
     if (!pick.some((id) => D.OFFICERS[id].t === 'A')) {
       const archer = sorted.find((id) => D.OFFICERS[id].t === 'A');
@@ -1506,11 +1507,13 @@
     });
     body += `</div></div>`;
     // v1.11: 미출전 장수·부대 수 열세 안내 — 4부대를 채우지 않고 출진하면 불리할 수 있음을 명시
+    // v1.12: 부대 수 열세 경고는 확인 모달과 같은 문구(sortieSquadWarn)를 쓴다
     const unPicked = offs.filter((id) => !d.picked.includes(id));
+    const dis = sortieSquadDisadvantage(d, plan);
     const hintBits = [];
     if (unPicked.length && d.picked.length < 4) hintBits.push(`💡 미출전 장수 ${unPicked.map((id) => D.OFFICERS[id].name).join(' · ')} — 카드를 눌러 부대에 추가(최대 4부대)`);
-    if (plan.list.length > d.picked.length) hintBits.push(`⚠ 부대 수 열세 — 아군 ${d.picked.length}부대 vs 적 ${plan.list.length}부대 · 장수를 더 편성하면 유리합니다`);
-    if (hintBits.length) body += `<div class="sortie-hint" id="sortie-hint">${hintBits.join('<br>')}</div>`;
+    if (dis.enemyN_gt) hintBits.push(`⚠ 부대 수 열세 — 아군 ${dis.allyN}부대 vs 적 ${dis.enemyN}부대 · 장수를 더 편성하면 유리합니다`);
+    if (hintBits.length) body += `<div class="sortie-hint${dis.enemyN_gt ? ' warn-less' : ''}" id="sortie-hint">${hintBits.join('<br>')}</div>`;
     body += `<div class="sortie-sec"><h4>출전 병력 비율 <b id="sortie-commit-lbl">${d.pct}% · ${fmt(commit)}명</b></h4>
       <div class="troop-slider"><span>30%</span><input type="range" min="30" max="100" step="5" value="${d.pct}" id="sortie-pct"><span>100%</span></div>
       <div class="sortie-preview" id="sortie-per-chips" style="margin-top:6px">${sortiePerChipsHTML(d, alloc, al.weights)}</div>
@@ -1520,7 +1523,7 @@
     const apOut = S.ap < 1;
     openModal({
       title: `출진 — ${srcCity.name} → ${tgt.c.name}`, tag: `${tgtFac.name} 공격`, body, closable: true, cls: 'sortie-modal',
-      foot: `${apOut ? '<span class="foot-note bad" id="sortie-ap-note">⚡ 행동력(AP) 부족 — 다음 달에 회복됩니다</span>' : ''}<button class="btn btn-dark" id="btn-sortie-cancel">물러난다</button><button class="btn btn-gold${apOut ? ' ap-locked' : ''}${stay.warns.length ? ' warn-go' : ''}" id="btn-sortie-go" ${d.picked.length === 0 ? 'disabled' : ''} ${apOut ? 'data-ap-lock="1"' : ''}>⚡1 ⚔ 출진한다!</button>`,
+      foot: `${apOut ? '<span class="foot-note bad" id="sortie-ap-note">⚡ 행동력(AP) 부족 — 다음 달에 회복됩니다</span>' : ''}<button class="btn btn-dark" id="btn-sortie-cancel">물러난다</button><button class="btn btn-gold${apOut ? ' ap-locked' : ''}${(stay.warns.length || dis.enemyN_gt) ? ' warn-go' : ''}" id="btn-sortie-go" ${d.picked.length === 0 ? 'disabled' : ''} ${apOut ? 'data-ap-lock="1"' : ''}>⚡1 ⚔ 출진한다!</button>`,
       onMount: (b, f) => {
         b.querySelectorAll('[data-target]').forEach((el) => el.addEventListener('click', () => { d.target = el.dataset.target; sfx('click', 0.6); renderSortieModal(); }));
         b.querySelectorAll('[data-squad]').forEach((el) => el.addEventListener('click', () => {
@@ -1539,7 +1542,8 @@
         $('#btn-sortie-go').addEventListener('click', () => {
           if (!d.picked.length || $('#btn-sortie-go').disabled) return;
           if (S.ap < 1) { toast(AP_EMPTY_MSG, 'bad'); sfx('fail'); return; }
-          if (sortieStayInfo(d).warns.length) { openSortieConfirmModal(d); return; }
+          // v1.12: 잔류 0명 경고(v1.8) 또는 부대 수 열세(아군 부대 < 적 부대)면 출진 전 확인 모달
+          if (sortieStayInfo(d).warns.length || sortieSquadDisadvantage(d).enemyN_gt) { openSortieConfirmModal(d); return; }
           confirmSortie();
         });
       }
@@ -1558,27 +1562,45 @@
     const rp = $('#sortie-rule-pct'); if (rp) rp.textContent = `${d.pct}%`;
     document.querySelectorAll('.sr-pct').forEach((el) => { el.textContent = `${d.pct}%`; });
     const sbox = $('#sortie-stay-box'); if (sbox) sbox.outerHTML = sortieStayHTML(d, stay);
-    const go = $('#btn-sortie-go'); if (go) go.classList.toggle('warn-go', stay.warns.length > 0);
+    const go = $('#btn-sortie-go'); if (go) go.classList.toggle('warn-go', stay.warns.length > 0 || sortieSquadDisadvantage(d).enemyN_gt);
+  }
+  // v1.12: 부대 수 열세 판정 — 아군 부대 수 < 적 수비 부대 수. 출진 모달 안내와 출진 전 확인 모달이 같은 문구를 쓴다
+  function sortieSquadDisadvantage(d, planOpt) {
+    const plan = planOpt || enemyDefensePlan(d.target);
+    const offs = officersAt(d.src, S.faction);
+    const allyN = d.picked.length, enemyN = plan.list.length;
+    const unpicked = offs.filter((id) => !d.picked.includes(id));
+    const enemyN_gt = enemyN > allyN;
+    const unpickedTxt = unpicked.length ? ` (미출전 장수 있음: ${unpicked.map((id) => D.OFFICERS[id].name).join(' · ')})` : '';
+    return { allyN, enemyN, unpicked, enemyN_gt, txt: `부대 수 열세 — 아군 ${allyN}부대 vs 적 ${enemyN}부대${unpickedTxt}` };
   }
   // v1.8: 잔류 0명(장수 또는 병력) 출진 확인창 — 의도적 올인은 확인 후 가능, 실수로 빈 성 만들기 방지
   function openSortieConfirmModal(d) {
     d = d || sortieDraft; if (!d) return;
     const info = sortieStayInfo(d);
+    const dis = sortieSquadDisadvantage(d);
     const srcCity = D.CITIES.find((c) => c.id === d.src), tgt = D.CITIES.find((c) => c.id === d.target);
     const al = sortieAllocation(d);
     const pickedNames = d.picked.map((id) => D.OFFICERS[id].name).join(' · ');
     const leftTxt = [info.noOff ? '장수 <b>0명</b>' : `장수 <b>${info.restOff}명</b>`, info.noTroop ? '병력 <b>0명</b>' : `병력 <b>${fmt(info.restTroops)}명</b>`].join(' · ');
+    // v1.12: 부대 수 열세(아군 < 적)면 확인 모달에 강한 경고를 맨 위에 띄운다
+    const disRow = dis.enemyN_gt ? `<div class="sc-warn-row sc-warn-squad" data-warn="squad-less">⚠ <b>부대 수 열세 — 아군 ${dis.allyN}부대 vs 적 ${dis.enemyN}부대${dis.unpicked.length ? ` (미출전 장수 있음: ${dis.unpicked.map((id) => D.OFFICERS[id].name).join(' · ')})` : ''}</b></div>` : '';
+    const warnNote = info.warns.length
+      ? `이대로 출진하면 <b>${srcCity.name}</b>에 ${leftTxt}만 남습니다. 다음 달 적의 침공이 오면 <b>그대로 함락</b>될 수 있습니다.`
+      : `아군 부대가 적보다 적으면 <b>각개격파</b>당해 우세한 병력으로도 패할 수 있습니다. 미출전 장수를 더 편성하면 유리합니다.`;
+    const title = dis.enemyN_gt ? '⚠ 부대 수 열세 — 정말 이대로 출진할까요?' : '⚠ 잔류 0명 — 정말 이대로 출진할까요?';
     const body = `<div class="sortie-confirm" id="sortie-confirm">
-      <div class="sc-route">⚔ <b>${srcCity.name}</b> → <b>${tgt.name}</b> · 출전 <b>${fmt(al.commit)}</b>명 (${d.picked.length}부대)</div>
+      <div class="sc-route">⚔ <b>${srcCity.name}</b> → <b>${tgt.name}</b> · 출전 <b>${fmt(al.commit)}</b>명 (${d.picked.length}부대 vs 적 ${dis.enemyN}부대)</div>
       <div class="sc-off">출전 장수: ${pickedNames}</div>
       <div class="sc-warn">
+        ${disRow}
         ${info.warns.map((w) => `<div class="sc-warn-row" data-warn="${w.code}">⚠ <b>${w.txt}</b></div>`).join('')}
-        <div class="sc-warn-note">이대로 출진하면 <b>${srcCity.name}</b>에 ${leftTxt}만 남습니다. 다음 달 적의 침공이 오면 <b>그대로 함락</b>될 수 있습니다.</div>
+        <div class="sc-warn-note">${warnNote}</div>
       </div>
-      <div class="guide-box" style="margin-top:8px">의도한 <b>올인</b>이라면 그대로 출진하세요. 실수라면 <b>돌아가서 조정</b>해 부대나 비율을 바꾸세요.</div>
+      <div class="guide-box" style="margin-top:8px">의도한 <b>${dis.enemyN_gt ? '열세 출진·올인' : '올인'}</b>이라면 그대로 출진하세요. 실수라면 <b>돌아가서 조정</b>해 부대나 비율을 바꾸세요.</div>
     </div>`;
     openModal({
-      title: '⚠ 잔류 0명 — 정말 이대로 출진할까요?', tag: `${srcCity.name} → ${tgt.name}`, cls: 'confirm-modal', body, closable: true,
+      title, tag: `${srcCity.name} → ${tgt.name}`, cls: 'confirm-modal', body, closable: true,
       foot: `<button class="btn btn-dark" id="btn-sc-back">↩ 돌아가서 조정</button><button class="btn btn-red" id="btn-sc-go">⚠ 이대로 출진 (⚡1)</button>`,
       onMount: () => {
         $('#btn-sc-back').addEventListener('click', () => { sfx('click', 0.6); renderSortieModal(); });
@@ -1591,8 +1613,8 @@
     const d = sortieDraft; if (!d) return;
     if (isGameEnded()) { blockEndedAction(); return; }
     if ((S.rel[S.faction][S.cities[d.target].owner] || 'neutral') === 'ally') { toast('동맹 세력은 공격할 수 없다', 'bad'); return; }
-    // v1.8: 잔류 0명이면 확인창을 거친다(force=true는 확인창의 '이대로 출진')
-    if (!force && sortieStayInfo(d).warns.length) { openSortieConfirmModal(d); return; }
+    // v1.8: 잔류 0명이면 확인창을 거친다(force=true는 확인창의 '이대로 출진') · v1.12: 부대 수 열세도 확인창
+    if (!force && (sortieStayInfo(d).warns.length || sortieSquadDisadvantage(d).enemyN_gt)) { openSortieConfirmModal(d); return; }
     if (!spendAP(1)) return;
     const srcCs = S.cities[d.src], tgtCs = S.cities[d.target];
     const al = sortieAllocation(d);
@@ -2120,7 +2142,7 @@
       <div class="res-mini" id="res-mini">⚔ 대승리 · <b>${tgtCity.name}</b> 점령 · 잔존 <b>${fmt(leftMen)}</b>/${fmt(committed)} · 최종 손실 <b>${fmt(lostMen)} (${lossPct}%)</b> · 복귀 <b>+${fmt(recMen)}</b> (경상 +${fmt(woundedBack)} · 패주 +${fmt(fledBack)})</div>
       <div id="stay-sec"></div>
       <div id="retreat-sec"></div>
-      <div class="sec-h" style="margin:8px 2px 6px"><span>포로 처우 (${list.length}명)</span><small>등용 · 석방 · 처형</small></div>
+      <div class="sec-h" style="margin:4px 2px 4px"><span>포로 처우 (${list.length}명)</span><small>등용 · 석방 · 처형</small></div>
       <div id="prisoner-list"></div>
     </div>`;
     // v1.4: 점령 후 거처 선택 UI (기본: 최소 1명 본거지 자동 잔류)
@@ -2157,7 +2179,7 @@
         const st = prState[id] || null;
         const info = prisonerRecruitInfo(id, pp);
         const chips = info.reasons.map((r) => `<span class="pr-chip ${r.cls || ''}">${r.text}</span>`).join('');
-        return `<div class="prisoner-row${info.refuse ? ' refuse' : ''}" data-pr="${id}">${ptHTML(d.p, '', d.name)}
+        return `<div class="prisoner-cell"><div class="prisoner-row${info.refuse ? ' refuse' : ''}" data-pr="${id}">${ptHTML(d.p, '', d.name)}
           <div class="pr-main"><b>${d.name}</b> <span style="font-size:10px;color:${t.color}">${t.icon}${t.name}</span>
             <div class="pr-chips">${chips}</div>
             <small>${d.title} · ${statNums(id)} · 등용 확률 <b class="pr-ch">${info.chance}%</b></small></div>
@@ -2166,7 +2188,7 @@
               <button class="btn btn-gold btn-sm" data-pr-act="join" data-id="${id}" ${info.refuse || info.locked ? 'disabled' : ''}>${info.refuse ? '등용 거부 (0%)' : (info.locked ? '등용 불가' : `등용 (${info.chance}%)`)}</button>
               <button class="btn btn-dark btn-sm" data-pr-act="free" data-id="${id}">석방</button>
               <button class="btn btn-red btn-sm" data-pr-act="kill" data-id="${id}">처형</button>`}
-          </div></div>${info.refuse && !st ? `<div class="pr-refuse-note">👑 <b>${d.name}</b>${josaTail(d.name, 'eun')} 군주라 아직 남은 영지가 있다(${info.restN}곳) — "두 주인을 섬기지 않겠소." 등용을 거부한다 · 석방·처형만 가능.</div>` : ''}`;
+          </div></div>${info.refuse && !st ? `<div class="pr-refuse-note">👑 <b>${d.name}</b>${josaTail(d.name, 'eun')} 군주라 아직 남은 영지가 있다(${info.restN}곳) — "두 주인을 섬기지 않겠소." 등용을 거부한다 · 석방·처형만 가능.</div>` : ''}</div>`;
       }).join('');
     };
     // v1.6: 후퇴·도주한 장수 / 탈출(재야 전환) 장수 — 포로 처우와 구분해 따로 보여 준다
@@ -2176,14 +2198,14 @@
       if (!ret.length && !esc.length) { wrap.innerHTML = ''; return; }
       let h = '';
       if (ret.length) {
-        h += `<div class="sec-h" style="margin:8px 2px 6px"><span>🏃 후퇴·도주한 장수 (${ret.length}명)</span><small>남은 거점으로 퇴각</small></div><div class="retreat-list">` +
+        h += `<div class="sec-h" style="margin:4px 2px 4px"><span>🏃 후퇴·도주한 장수 (${ret.length}명)</span><small>남은 거점으로 퇴각</small></div><div class="retreat-list">` +
           ret.map((r) => {
             const d = D.OFFICERS[r.id], t = D.TYPES[d.t];
             return `<div class="retreat-row" data-retreat="${r.id}">${ptHTML(d.p, '', d.name)}<div class="rt-main"><b>${d.name}</b> <span style="font-size:10px;color:${t.color}">${t.icon}${t.name}</span><small>${d.title} · ${statNums(r.id)}</small></div><div class="rt-to">🏯 <b>${r.toName}</b>${josaTail(r.toName, 'ro')} 퇴각</div></div>`;
           }).join('') + '</div>';
       }
       if (esc.length) {
-        h += `<div class="sec-h" style="margin:8px 2px 6px"><span>🌾 탈출 — 재야로 전환 (${esc.length}명)</span><small>세력 멸망 · 재야 은둔</small></div><div class="retreat-list">` +
+        h += `<div class="sec-h" style="margin:4px 2px 4px"><span>🌾 탈출 — 재야로 전환 (${esc.length}명)</span><small>세력 멸망 · 재야 은둔</small></div><div class="retreat-list">` +
           esc.map((r) => {
             const d = D.OFFICERS[r.id], t = D.TYPES[d.t];
             return `<div class="retreat-row escape" data-escape="${r.id}">${ptHTML(d.p, '', d.name)}<div class="rt-main"><b>${d.name}</b> <span style="font-size:10px;color:${t.color}">${t.icon}${t.name}</span><small>${d.title} · ${statNums(r.id)}</small></div><div class="rt-to">재야 · ${r.cityName} 은둔</div></div>`;
@@ -2336,22 +2358,70 @@
     openVictoryModal(S.pendingPrisoners);
     return true;
   }
+  // v1.12: 패배 결과창 정보 통일 — 승리창(1단계)과 같은 구조:
+  //   KPI 4칸(총 투입 / 전투 손실 / 최종 손실(률) / 아군 잔존) · 복귀 분리 스트립(0도 명시) · 부대별 잔존·복귀 칩(↩ +N)
+  //   패배 시 경상 복귀·패주 재집결은 0명이며, 패주·전장 이탈 부대의 병력은 잔존에 포함되지 않는다.
   function openDefeatModal(info) {
     const { res, pb, tgtCity } = info;
-    const lostMen = Math.max(0, (res.allyCommitted || 0) - (res.allyMenLeft || 0));
-    const body = `<div class="result-wrap">
+    const committed = Math.max(0, res.allyCommitted || 0);
+    const leftMen = Math.max(0, res.allyMenLeft || 0);            // 최종 잔존(패배 시 복귀 0 → 전장 생존과 같다)
+    const lostMen = Math.max(0, committed - leftMen);             // 최종 손실
+    const recMen = Math.max(0, res.allyRecovered || 0);            // 패배 시 0
+    const woundedBack = Math.min(recMen, Math.max(0, res.allyRecoveredWounded || 0));
+    const fledBack = Math.max(0, recMen - woundedBack);
+    const fieldLeft = res.allyFieldLeft != null ? Math.max(0, res.allyFieldLeft) : leftMen;
+    const rawLost = Math.max(0, committed - fieldLeft);           // 전투 손실(복귀 전)
+    const lossPct = committed ? Math.round(lostMen / committed * 100) : 0;
+    const aUnits = (res.allyUnits || []).filter((u) => u && u.id);
+    let unitBlock = '';
+    if (aUnits.length) {
+      const shown = aUnits.map((u) => {
+        const menRaw = Math.max(0, Math.round(u.men || 0));
+        const out = !!u.routed || !!u.eliminated;                // 패주·전장 이탈(잔존 집계 제외)
+        return { name: u.name, menRaw, men: out ? 0 : menRaw, out, routed: !!u.routed, eliminated: !!u.eliminated,
+          rec: Math.max(0, Math.round(u.recovered || 0)), recW: Math.max(0, Math.round(u.recoveredWounded || 0)), recF: Math.max(0, Math.round(u.recoveredFled || 0)) };
+      });
+      let sumShown = shown.reduce((a, u) => a + u.men, 0);
+      const diff = leftMen - sumShown;   // 반올림·구세이브 호환 보정(전장 생존 부대에만)
+      if (diff) {
+        let bi = -1;
+        shown.forEach((u, i) => { if (!u.out && (bi < 0 || u.men > shown[bi].men)) bi = i; });
+        if (bi >= 0) { shown[bi].men = Math.max(0, shown[bi].men + diff); sumShown = shown.reduce((a, u) => a + u.men, 0); }
+      }
+      const chipHtml = shown.map((u) => {
+        const recTxt = `<em class="zero">↩ +${fmt(u.rec)}</em>`;
+        if (u.out) {
+          const tip = `패주·전장 이탈 — 잔존 집계 제외 (이탈 병력 ${fmt(u.menRaw)}명 · 복귀 +${fmt(u.rec)})`;
+          return `<span class="ru-chip routed" title="${tip}">${u.name} <b>${u.eliminated && u.menRaw <= 0 ? '전멸' : '패주·이탈'}</b> ${recTxt}</span>`;
+        }
+        const tip = `전장 생존 ${fmt(u.men)} · 복귀 +${fmt(u.rec)}${u.rec > 0 ? ` (경상 +${fmt(u.recW)}${u.recF > 0 ? ` · 패주 +${fmt(u.recF)}` : ''})` : ''}`;
+        return `<span class="ru-chip${u.rec > 0 ? ' returned' : ' zero'}" title="${tip}">${u.name} <b>${fmt(u.men)}</b> ${recTxt}</span>`;
+      }).join('');
+      unitBlock = `<div class="result-units" id="result-units">
+        <div class="ru-h">⚔ 부대별 잔존 · 복귀 <small>출전 분배(${fmt(committed)}) → 전투·복귀 결과 · ↩ = 복귀 인원(패배 시 0)</small></div>
+        <div class="ru-chips">${chipHtml}</div>
+        <div class="ru-note">부대별 전장 생존 합계 <b>${fmt(sumShown)}</b> = 최종 잔존 <b>${fmt(leftMen)}</b>명 ${sumShown === leftMen ? '✓' : '⚠'} · 경상 복귀 <b>+${fmt(woundedBack)}</b> · 패주 재집결 <b>+${fmt(fledBack)}</b> (패배 시 복귀 0명) · 패주·이탈 부대의 병력은 잔존에 포함되지 않습니다.</div>
+      </div>`;
+    }
+    const body = `<div class="result-wrap" id="res-defeat">
       <div class="result-title defeat">패 배</div>
-      <div class="result-sub">${tgtCity.name} 공략 실패</div>
-      <div class="result-stats">
-        <div>총 투입<b>${fmt(res.allyCommitted)}</b></div>
-        <div>아군 잔존<b>${fmt(res.allyMenLeft)}</b></div>
-        <div>아군 손실(전사·패주)<b>${fmt(lostMen)}</b></div>
-        <div>적 잔존<b>${fmt(res.enemyMenLeft)}</b></div>
+      <div class="result-sub">${tgtCity.name} 공략 실패 — 적 잔존 ${fmt(res.enemyMenLeft)}명</div>
+      <div class="res-hero" id="res-hero">
+        <div class="result-stats res-kpis">
+          <div>총 투입<b>${fmt(committed)}</b></div>
+          <div>전투 손실<b>${fmt(rawLost)}</b></div>
+          <div>최종 손실<b>${fmt(lostMen)} <small>${lossPct}%</small></b></div>
+          <div class="stat-left">아군 잔존<b>${fmt(leftMen)}</b></div>
+        </div>
+        <div class="res-recover" id="res-recover">
+          <span class="rr r1">전장 생존 <b>${fmt(fieldLeft)}</b></span><i class="rr-op">+</i><span class="rr r2">경상 복귀 <b>+${fmt(woundedBack)}</b></span><i class="rr-op">+</i><span class="rr r3">패주 재집결 <b>+${fmt(fledBack)}</b></span><i class="rr-op">=</i><span class="rr r4">최종 잔존 <b>${fmt(leftMen)}</b></span>
+        </div>
       </div>
-      <div class="result-note">전열이 무너졌다. 패주한 부대의 병력은 전장을 이탈했다. 병력을 추스려 다시 천하를 도모하라. (명성 -4)</div>
+      ${unitBlock}
+      <div class="result-note">전열이 무너졌다. 패주한 부대의 병력은 전장을 이탈해 잔존에서 빠진다. <b>패배 시에는 경상 복귀·패주 재집결이 0명</b>이다. 병력을 추스려 다시 천하를 도모하라. (명성 -4)</div>
     </div>`;
     openModal({
-      title: '전장에서 물러나다', tag: '패배', body, closable: false,
+      title: '전장에서 물러나다', tag: '패배', body, closable: false, cls: 'defeat-modal',
       foot: `<button class="btn btn-gold" id="btn-defeat-ok">돌아간다</button>`,
       onMount: () => { $('#btn-defeat-ok').addEventListener('click', () => { closeModal(); showScreen('scr-game'); AU.playBgm('map'); renderAll(); saveGame(); }); }
     });

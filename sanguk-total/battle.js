@@ -405,19 +405,16 @@ window.ST_BATTLE = (function () {
   //       가로에서는 상단 HUD·하단 카드에 가리지 않는 범위 안에서 상하로 고르게 분산
   function spreadY(n) {
     if (n <= 1) return [360];
-    let lo, hi;
     if (ORIENT === 'portrait') {
-      lo = n === 2 ? 190 : (n === 3 ? 120 : 70); hi = H - lo;
-    } else {
-      const ins = uiInsets(); const sc = B.view.scale || 1;
-      const top = (ins.top + 12) / sc, bot = (ins.bot + 12) / sc;
-      lo = Math.max(64, top + 44); hi = Math.min(H - 64, H - bot - 44);
-      if (hi - lo < 240) { lo = 92; hi = H - 100; }
-      if (n === 2) { lo += 70; hi -= 70; }
+      const lo = n === 2 ? 190 : (n === 3 ? 120 : 70); const hi = H - lo;
+      const out = []; for (let i = 0; i < n; i++) out.push(Math.round(lo + (hi - lo) * i / (n - 1))); return out;
     }
-    const out = [];
-    for (let i = 0; i < n; i++) out.push(Math.round(lo + (hi - lo) * i / (n - 1)));
-    return out;
+    // v1.12: 가로 전장 레인은 화면 배율·HUD 인셋 측정값과 무관한 고정 베이스 좌표.
+    //   (예전에는 uiInsets()/B.view.scale로 계산해 1536×743과 1280×720에서 레인이 1~4px 달라졌고,
+    //    그 차이로 같은 4,680 vs 3,800 출전의 승패가 갈렸다 — 219 조조 양양→강하 4부대가 1280에서 패배)
+    const L = { 1: [360], 2: [110, 576], 3: [110, 343, 576], 4: [110, 265, 421, 576] };
+    if (L[n]) return L[n].slice();
+    const out = []; for (let i = 0; i < n; i++) out.push(Math.round(110 + (576 - 110) * i / (n - 1))); return out;
   }
 
   // ------------------------------------------------------------
@@ -1576,7 +1573,9 @@ window.ST_BATTLE = (function () {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.fillStyle = '#050604'; c.fillRect(0, 0, B.canvas.width, B.canvas.height);
     if (!B.cfg) return;
-    const shx = B.shake > 0 ? (B.rnd() - 0.5) * B.shake : 0, shy = B.shake > 0 ? (B.rnd() - 0.5) * B.shake * 0.6 : 0;
+    // v1.12: 화면 흔들기 오프셋은 렌더 전용 난수(Math.random) — 전투 시드 난수(B.rnd)를 소비하면
+    //   실시간 전투와 ⏩ 결과(skipToEnd)·simulate()의 결과가 갈라진다(실시간 자동 지휘에서 확인됨)
+    const shx = B.shake > 0 ? (Math.random() - 0.5) * B.shake : 0, shy = B.shake > 0 ? (Math.random() - 0.5) * B.shake * 0.6 : 0;
     applyWorldTransform(c, shx, shy);
     if (B.terrainCv) c.drawImage(B.terrainCv, 0, 0, W, H);
     // river shimmer
@@ -1782,42 +1781,64 @@ window.ST_BATTLE = (function () {
     return { top, bot };
   }
   // v1.4: 부대 라벨 — 모바일(390×844) 기준 콤팩트 1줄(병종 배지 + 장수명 + 병력 숫자).
-  //   높이 20/22px · 폭은 이름 길이에 비례(전장 폭의 ~15~19%) → 유닛을 가리지 않는다.
+  // v1.12: 유닛 스프라이트 점유영역(병사·깃발 포함 bbox)을 기준으로 그 바깥 여백에 배치하고,
+  //   어둡고 또렷한 배지 + 외곽선을 넣어 유닛과 겹치지 않고 선명하게 읽히게 한다.
   function labelMetrics(cw) {
     const small = cw < 560;
     return {
       small,
-      nameFont: small ? '800 10.5px "Noto Serif KR","Noto Serif CJK KR",serif' : '800 12px "Noto Serif KR","Noto Serif CJK KR",serif',
-      troopFont: small ? '700 8.5px "Noto Sans KR","Noto Sans CJK KR",sans-serif' : '700 9.5px "Noto Sans KR","Noto Sans CJK KR",sans-serif',
-      badgeFont: small ? '800 8px "Noto Sans KR","Noto Sans CJK KR",sans-serif' : '800 9px "Noto Sans KR","Noto Sans CJK KR",sans-serif',
-      starFont: small ? '700 7px "Noto Sans KR",sans-serif' : '700 8px "Noto Sans KR",sans-serif',
-      starW: small ? 6 : 7,
-      h: small ? 20 : 22, badge: small ? 11 : 13, padL: small ? 3 : 4, gap: small ? 3 : 4, padR: small ? 4 : 5
+      nameFont: small ? '800 11px "Noto Serif KR","Noto Serif CJK KR",serif' : '800 13px "Noto Serif KR","Noto Serif CJK KR",serif',
+      troopFont: small ? '700 9px "Noto Sans KR","Noto Sans CJK KR",sans-serif' : '700 10px "Noto Sans KR","Noto Sans CJK KR",sans-serif',
+      badgeFont: small ? '800 8px "Noto Sans KR","Noto Sans CJK KR",sans-serif' : '800 9.5px "Noto Sans KR","Noto Sans CJK KR",sans-serif',
+      starFont: small ? '700 7px "Noto Sans KR",sans-serif' : '700 8.5px "Noto Sans KR",sans-serif',
+      starW: small ? 6 : 8,
+      h: small ? 21 : 24, badge: small ? 12 : 14, padL: small ? 3 : 5, gap: small ? 3 : 4, padR: small ? 5 : 6
     };
   }
   function fmtMen(n) { return Math.round(n).toLocaleString('ko-KR'); }
+  // v1.12: 부대 하나의 화면 점유 bbox — 살아있는 병사들의 화면 좌표 + 스프라이트 여유(머리·깃발 위 / 발밑 아래 / 좌우 무기·몸통).
+  //   세로(portrait)에서는 전장이 90° 회전되어 스프라이트의 위쪽이 화면 왼쪽을 향한다.
+  function squadScreenBox(sq) {
+    const v = B.view, sc = v.scale;
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, n = 0;
+    for (const s of sq.soldiers) {
+      if (!s.alive) continue;
+      const q = baseToScreen(s.x, s.y);
+      if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x;
+      if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y;
+      n++;
+    }
+    if (!n) { const p = baseToScreen(sq.x, sq.y); x0 = x1 = p.x; y0 = y1 = p.y; }
+    if (ORIENT === 'portrait') { x0 -= 66 * sc; x1 += 24 * sc; y0 -= 44 * sc; y1 += 44 * sc; }
+    else { x0 -= 44 * sc; x1 += 44 * sc; y0 -= 66 * sc; y1 += 24 * sc; }
+    return { x0, y0, x1, y1 };
+  }
   function layoutSquadLabels() {
     const v = B.view, cw = v.cw, ch = v.ch, ctx = B.ctx;
     const M = labelMetrics(cw);
     const ins = uiInsets();
     const minY = ins.top + 4, maxYEdge = ch - ins.bot - 4;
-    const items = B.squads.filter((s) => !s.routed).map((sq) => ({ sq, p: baseToScreen(sq.x, sq.y) }));
+    const items = B.squads.filter((s) => !s.routed).map((sq) => ({ sq, p: baseToScreen(sq.x, sq.y), box: squadScreenBox(sq) }));
     const pri = (it) => (it.sq.id === B.selected ? 0 : (it.sq.isCommander ? 1 : 2));
     items.sort((a, b) => (pri(a) - pri(b)) || (a.p.y - b.p.y));
-    const unitCircles = items.map((it) => ({ id: it.sq.id, x: it.p.x, y: it.p.y, r: Math.max(14, 11 * US * v.scale) }));
+    const U_GAP = 3, L_GAP = 4, E_GAP = 4;
     const placed = [];
-    const rectHit = (a, b) => a.x < b.x + b.w + 3 && a.x + a.w + 3 > b.x && a.y < b.y + b.h + 3 && a.y + a.h + 3 > b.y;
-    const coversUnit = (r, selfId) => unitCircles.some((u) => u.id !== selfId && u.x > r.x - 3 && u.x < r.x + r.w + 3 && u.y > r.y - 3 && u.y < r.y + r.h + 3);
+    const rectHitL = (a, b, gap) => a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.h + gap && a.y + a.h + gap > b.y;
+    const coversUnit = (r, selfId) => items.some((u) => {
+      if (u.sq.id === selfId) return false;
+      const b = u.box;
+      return r.x < b.x1 + U_GAP && r.x + r.w > b.x0 - U_GAP && r.y < b.y1 + U_GAP && r.y + r.h > b.y0 - U_GAP;
+    });
     const fits = (x, y, w, h, selfId) => {
-      if (x < 3 || y < minY || x + w > cw - 3 || y + h > maxYEdge) return false;
+      if (x < E_GAP || y < minY || x + w > cw - E_GAP || y + h > maxYEdge) return false;
       const r = { x, y, w, h };
-      if (placed.some((p) => rectHit(p, r))) return false;
+      if (placed.some((p) => rectHitL(p, r, L_GAP))) return false;
       if (coversUnit(r, selfId)) return false;
       return true;
     };
     const out = [];
     for (const it of items) {
-      const sq = it.sq, p = it.p, selfId = sq.id;
+      const sq = it.sq, p = it.p, selfId = sq.id, b = it.box;
       const label = sq.name;
       const starW = sq.isCommander ? M.starW : 0;
       const trTxt = fmtMen(sq.men);
@@ -1825,14 +1846,20 @@ window.ST_BATTLE = (function () {
       ctx.font = M.troopFont; const trw = ctx.measureText(trTxt).width;
       const fullW = Math.ceil(M.padL + M.badge + M.gap + tw + starW + 3 + trw + M.padR), fullH = M.h;
       const compW = Math.ceil(M.padL + M.badge + M.gap + tw + starW + M.padR), compH = M.h;
+      const bcx = (b.x0 + b.x1) / 2, bcy = (b.y0 + b.y1) / 2;
       const cands = (w, h) => {
-        const g = M.small ? 15 : 20, c = [];
-        c.push([p.x - w / 2, p.y - g - h], [p.x - w / 2, p.y + g], [p.x + g, p.y - h / 2], [p.x - g - w, p.y - h / 2]);
-        c.push([p.x + g * 0.5, p.y - g * 0.5 - h], [p.x - w - g * 0.5, p.y - g * 0.5 - h], [p.x + g * 0.5, p.y + g * 0.5], [p.x - w - g * 0.5, p.y + g * 0.5]);
-        for (let R = (M.small ? 40 : 58); R <= (M.small ? 128 : 158); R += (M.small ? 18 : 22)) {
+        const g = M.small ? 4 : 5, c = [];
+        // ① 스프라이트 바로 위 → ② 아래 → ③ 좌우 → ④ 대각 → ⑤ 바깥 원형(위쪽 각도부터)
+        c.push([bcx - w / 2, b.y0 - g - h], [bcx - w / 2, b.y1 + g],
+          [b.x1 + g, bcy - h / 2], [b.x0 - g - w, bcy - h / 2]);
+        c.push([b.x1 + g * 0.5, b.y0 - g * 0.5 - h], [b.x0 - g * 0.5 - w, b.y0 - g * 0.5 - h],
+          [b.x1 + g * 0.5, b.y1 + g * 0.5], [b.x0 - g * 0.5 - w, b.y1 + g * 0.5]);
+        const hw = (b.x1 - b.x0) / 2, hh = (b.y1 - b.y0) / 2;
+        for (let R = 1; R <= (M.small ? 4 : 5); R++) {
           for (let k = 0; k < 12; k++) {
-            const a = (k / 12) * 6.283 + R * 0.03;
-            c.push([p.x + Math.cos(a) * R - w / 2, p.y + Math.sin(a) * R * 0.8 - h / 2]);
+            const step = (k + 1) >> 1, sgn = (k % 2 === 0) ? 1 : -1;
+            const a = -Math.PI / 2 + sgn * step * (Math.PI * 2 / 12);
+            c.push([bcx + Math.cos(a) * (hw + (M.small ? 24 : 30) * R) - w / 2, bcy + Math.sin(a) * (hh + (M.small ? 20 : 24) * R) - h / 2]);
           }
         }
         return c;
@@ -1849,20 +1876,21 @@ window.ST_BATTLE = (function () {
         }
       }
       if (!chosen) {
-        // 최후 폴백: 화면 전체에서 가장 가까운 빈 자리 (격자 탐색)
+        // 최후 폴백: 화면 전체에서 가장 가까운 빈 자리 (격자 탐색) — 다른 유닛·라벨과 안 겹치는 자리
         let best = null, bd = 1e9;
         for (let yy = minY; yy <= maxYEdge - compH; yy += 5) {
-          for (let xx = 3; xx <= cw - compW - 3; xx += 5) {
-            const d = Math.hypot(xx + compW / 2 - p.x, yy + compH / 2 - p.y);
+          for (let xx = E_GAP; xx <= cw - compW - E_GAP; xx += 5) {
+            if (coversUnit({ x: xx, y: yy, w: compW, h: compH }, selfId)) continue;
+            if (placed.some((pl) => rectHitL(pl, { x: xx, y: yy, w: compW, h: compH }, L_GAP))) continue;
+            const d = Math.hypot(xx + compW / 2 - bcx, yy + compH / 2 - bcy);
             if (d >= bd) continue;
-            if (placed.some((pl) => rectHit(pl, { x: xx, y: yy, w: compW, h: compH }))) continue;
             bd = d; best = { x: xx, y: yy, w: compW, h: compH, compact: true };
           }
         }
-        chosen = best || { x: clamp(Math.round(p.x - fullW / 2), 3, Math.max(3, cw - fullW - 3)), y: clamp(Math.round(p.y - 10 - fullH), minY, Math.max(minY, maxYEdge - fullH)), w: fullW, h: fullH, compact: false };
+        chosen = best || { x: clamp(Math.round(bcx - fullW / 2), E_GAP, Math.max(E_GAP, cw - fullW - E_GAP)), y: clamp(Math.round(b.y0 - 10 - fullH), minY, Math.max(minY, maxYEdge - fullH)), w: fullW, h: fullH, compact: false };
       }
       placed.push({ x: chosen.x, y: chosen.y, w: chosen.w, h: chosen.h });
-      out.push(Object.assign({ sq, p, label, trTxt }, chosen));
+      out.push(Object.assign({ sq, p, label, trTxt, box: b }, chosen));
     }
     B.lastLabels = out;
     return out;
@@ -1871,17 +1899,22 @@ window.ST_BATTLE = (function () {
     const p = L.p, x = L.x, y = L.y, w = L.w, h = L.h;
     const M = labelMetrics(B.view.cw);
     c.save();
-    // 지시선: 라벨이 부대에서 멀어졌으면 가는 선으로 연결
-    const nx = clamp(p.x, x, x + w), ny = clamp(p.y, y, y + h);
-    const dd = Math.hypot(nx - p.x, ny - p.y);
-    if (dd > 24) {
-      c.strokeStyle = sq.side === 'ally' ? 'rgba(150,240,190,0.55)' : 'rgba(255,150,120,0.55)';
-      c.lineWidth = 1.2; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(nx, ny); c.stroke();
+    // 지시선: 라벨이 유닛 스프라이트에서 멀어졌으면 가는 선으로 연결 (가장 가까운 bbox 지점 → 라벨 가장자리)
+    const b = L.box || { x0: p.x - 30, y0: p.y - 30, x1: p.x + 30, y1: p.y + 30 };
+    const ux = clamp(x + w / 2, b.x0, b.x1), uy = clamp(y + h / 2, b.y0, b.y1);
+    const nx = clamp(ux, x, x + w), ny = clamp(uy, y, y + h);
+    const dd = Math.hypot(ux - nx, uy - ny);
+    if (dd > 14) {
+      c.strokeStyle = sq.side === 'ally' ? 'rgba(150,240,190,0.5)' : 'rgba(255,150,120,0.5)';
+      c.lineWidth = 1.2; c.beginPath(); c.moveTo(ux, uy); c.lineTo(nx, ny); c.stroke();
     }
     const isSel = B.selected === sq.id;
-    c.fillStyle = 'rgba(10,8,5,0.88)'; SK_MAP_RR(c, x, y, w, h, 6); c.fill();
-    c.strokeStyle = isSel ? '#ffe6a8' : (sq.side === 'ally' ? hexA(sq.light, 0.9) : hexA(sq.light, 0.8));
-    c.lineWidth = isSel ? 1.8 : 1.15; SK_MAP_RR(c, x, y, w, h, 6); c.stroke();
+    // 반투명 다크 배지 + 그림자 + 또렷한 테두리 — 유닛 위에서도 글자가 또렷하게 읽힌다
+    c.shadowColor = 'rgba(0,0,0,0.7)'; c.shadowBlur = 5; c.shadowOffsetY = 1.5;
+    c.fillStyle = 'rgba(9,7,4,0.86)'; SK_MAP_RR(c, x, y, w, h, 6); c.fill();
+    c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
+    c.strokeStyle = isSel ? '#ffe6a8' : (sq.side === 'ally' ? hexA(sq.light, 0.95) : hexA(sq.light, 0.85));
+    c.lineWidth = isSel ? 1.9 : 1.3; SK_MAP_RR(c, x, y, w, h, 6); c.stroke();
     // 병종 배지 (왼쪽 작은 사각형)
     const bx = x + M.padL, bs = M.badge, by = y + (h - bs) / 2;
     c.fillStyle = sq.color; SK_MAP_RR(c, bx, by, bs, bs, 3); c.fill();
@@ -1890,7 +1923,7 @@ window.ST_BATTLE = (function () {
     // 장수명 + (지휘관 별)
     const nx0 = bx + bs + M.gap;
     c.font = M.nameFont; c.textAlign = 'left'; c.textBaseline = 'middle';
-    c.fillStyle = isSel ? '#fff2cf' : '#f6ead0';
+    c.fillStyle = isSel ? '#fff2cf' : '#f8eed6';
     c.fillText(L.label, nx0, y + h / 2 + (L.compact ? 0.5 : -0.5));
     if (sq.isCommander) {
       const nw = c.measureText(L.label).width;

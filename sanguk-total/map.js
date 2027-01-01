@@ -619,32 +619,59 @@ window.ST_MAP = (function () {
     const attackSet = attackableSet(st);
     const pri = (it) => (it.c.id === st.selectedCity ? 0 : (it.c.id === hoverId ? 1 : (it.mine ? 2 : (attackSet[it.c.id] ? 3 : (it.cs.capital ? 4 : 5)))));
     const order = items.slice().sort((a, b) => (pri(a) - pri(b)) || (a.sy - b.sy) || (a.sx - b.sx));
-    const obstacles = items.map((it) => ({ x: it.sx - it.rs - 2, y: it.sy - it.rs - 2, w: it.rs * 2 + 4, h: it.rs * 2 + 4 }));
+    const obstacles = items.map((it) => ({ x: it.sx - it.rs - 3, y: it.sy - it.rs - 3, w: it.rs * 2 + 6, h: it.rs * 2 + 6 }));
     const placed = [];
     const out = [];
-    const fits = (r, it) => {
+    // v1.12: 밀집 구간 라벨 여유 — 판 사이 최소 8px 간격(서로 달라붙지 않게), 거점 마커와는 2.5px 여유.
+    const GAP = 8;
+    const dRectTo = (mx, my, r) => { const qx = clamp(mx, r.x, r.x + r.w), qy = clamp(my, r.y, r.y + r.h); return Math.hypot(mx - qx, my - qy); };
+    const fits = (r, it, gapReq) => {
       if (r.x < EDGE || r.y < EDGE || r.x + r.w > cw - EDGE || r.y + r.h > ch - EDGE) return false;
-      if (placed.some((p) => rectHit(p, r))) return false;
+      const G = gapReq == null ? GAP : gapReq;
+      const ex = { x: r.x - G, y: r.y - G, w: r.w + G * 2, h: r.h + G * 2 };
+      if (placed.some((p) => rectHit(p, ex))) return false;
       if (obstacles.some((o) => rectHit(o, r))) return false;
       if (domObs.some((o) => rectHit(o, r))) return false;
-      if (items.some((o) => (o !== it) && circleRectHit(o.sx, o.sy, o.rs + 1.5, r))) return false;
+      if (items.some((o) => (o !== it) && circleRectHit(o.sx, o.sy, o.rs + 2.5, r))) return false;
       if (circleRectHit(it.sx, it.sy, it.rs + 0.5, r)) return false;
       return true;
     };
+    // 후보 위치: 위 → 아래 → 좌우 → 대각 → 거리를 키운 원형 탐색(위쪽 각도부터)
     const ringCands = (w, h, it, maxR) => {
       const out2 = [];
-      const gap = it.rs + 3;
-      out2.push([it.sx - w / 2, it.sy + gap], [it.sx - w / 2, it.sy - gap - h],
+      const gap = it.rs + 4;
+      out2.push([it.sx - w / 2, it.sy - gap - h], [it.sx - w / 2, it.sy + gap],
         [it.sx + gap, it.sy - h / 2], [it.sx - gap - w, it.sy - h / 2]);
-      const d = it.rs * 0.62 + 2;
-      out2.push([it.sx + d, it.sy + d], [it.sx - d - w, it.sy + d], [it.sx + d, it.sy - d - h], [it.sx - d - w, it.sy - d - h]);
-      for (let R = it.rs + 9; R <= maxR; R += 7) {
-        for (let k = 0; k < 16; k++) {
-          const a = (k / 16) * Math.PI * 2 + R * 0.05;
-          out2.push([it.sx + Math.cos(a) * R - w / 2, it.sy + Math.sin(a) * R * 0.85 - h / 2]);
+      const gd = gap * 0.7;
+      out2.push([it.sx + gd, it.sy + gd], [it.sx - gd - w, it.sy + gd], [it.sx + gd, it.sy - gd - h], [it.sx - gd - w, it.sy - gd - h]);
+      for (let R = it.rs + gap + Math.max(w, h) * 0.34; R <= maxR; R += 6) {
+        for (let k = 0; k < 24; k++) {
+          // 위(−90°)부터 시계·반시계로 번갈아 — 가까운 자리를 먼저
+          const step = (k + 1) >> 1;
+          const sgn = (k % 2 === 0) ? 1 : -1;
+          const a = -Math.PI / 2 + sgn * step * (Math.PI * 2 / 24);
+          out2.push([it.sx + Math.cos(a) * R * 1.12 - w / 2, it.sy + Math.sin(a) * R * 0.94 - h / 2]);
         }
       }
       return out2;
+    };
+    // 가장 가까운 유효 자리 선택 — 다른 거점 마커가 자기 마커보다 가까우면 감점(라벨이 다른 거점 것으로 오인되는 것 방지)
+    //  반올림 오차로 옆 후보가 "더 가깝다"고 뽑히지 않도록 반올림 전 좌표로 거리를 재고, 같으면 후보 순서(위→아래→좌우→대각) 우선
+    const pickBest = (w, h, it, maxR, gapReq) => {
+      let best = null;
+      const cands = ringCands(w, h, it, maxR);
+      for (let ci = 0; ci < cands.length; ci++) {
+        const [x0, y0] = cands[ci];
+        const r = { x: Math.round(x0), y: Math.round(y0), w, h };
+        if (!fits(r, it, gapReq)) continue;
+        const raw = { x: x0, y: y0, w, h };
+        const dSelf = dRectTo(it.sx, it.sy, raw);
+        let dOther = 1e9;
+        for (const o of items) { if (o === it) continue; const dd = dRectTo(o.sx, o.sy, raw); if (dd < dOther) dOther = dd; }
+        const score = dSelf + ci * 0.02 + (dOther < dSelf + 2 ? 26 : 0);
+        if (!best || score < best.score) best = { r, score };
+      }
+      return best ? best.r : null;
     };
     for (const it of order) {
       // 1) 기본 판(이름 + 병력 배지) — 내 거점은 ★ 접두
@@ -657,19 +684,14 @@ window.ST_MAP = (function () {
       const tw = ctx.measureText(trTxt).width;
       const fullW = Math.max(50, Math.ceil(Math.max(nw + 20, tw + 16))), fullH = PLATE_H;
       let rect = null, compact = false, labelTxt = nameTxt;
-      for (const [x0, y0] of ringCands(fullW, fullH, it, it.rs + 34)) {
-        const r = { x: Math.round(x0), y: Math.round(y0), w: fullW, h: fullH };
-        if (fits(r, it)) { rect = r; break; }
-      }
+      rect = pickBest(fullW, fullH, it, it.rs + 66, GAP) || pickBest(fullW, fullH, it, it.rs + 66, 4);
       // 2) 축약 알약(세력 색 점 + 이름) — 좁은 화면·전체 보기용
       ctx.font = FONT_PILL;
       const pillTxt = (it.mine ? '★ ' : '') + it.c.name;
       const pillW = Math.ceil(ctx.measureText(pillTxt).width + 22);
       if (!rect) {
-        for (const [x0, y0] of ringCands(pillW, PILL_H, it, 120)) {
-          const r = { x: Math.round(x0), y: Math.round(y0), w: pillW, h: PILL_H };
-          if (fits(r, it)) { rect = r; compact = true; labelTxt = pillTxt; break; }
-        }
+        rect = pickBest(pillW, PILL_H, it, 132, GAP) || pickBest(pillW, PILL_H, it, 132, 2);
+        if (rect) { compact = true; labelTxt = pillTxt; }
       }
       // 3) 최후 폴백: 화면 전체에서 가장 가까운 빈 자리 (격자 탐색) — 가장자리 여백 EDGE 유지
       if (!rect) {
@@ -679,7 +701,7 @@ window.ST_MAP = (function () {
             const d = Math.hypot(xx + pillW / 2 - it.sx, yy + PILL_H / 2 - it.sy);
             if (d >= bd) continue;
             const r = { x: xx, y: yy, w: pillW, h: PILL_H };
-            if (fits(r, it)) { bd = d; best = r; }
+            if (fits(r, it, 0)) { bd = d; best = r; }
           }
         }
         if (best) { rect = best; compact = true; labelTxt = pillTxt; }
