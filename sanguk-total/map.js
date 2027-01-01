@@ -837,7 +837,7 @@ window.ST_MAP = (function () {
     // 2) 모래색 본선 — 균일한 두께의 실선
     ctx.strokeStyle = 'rgba(222,204,164,0.66)'; ctx.lineWidth = px(2.9);
     for (const e of edges) { path(e); ctx.stroke(); }
-    // 3) 내 거점 ↔ 인접 공격 가능 거점(동맹 제외) 도로는 붉은빛으로 — 어디를 칠 수 있는지 한눈에
+    // 3) v1.9: 내 거점 ↔ 인접 공격 가능 거점(동맹 제외) 도로 — 어두운 케이싱 + 붉은 발광 점선으로 '어디를 칠 수 있는지' 한눈에
     if (myFac) {
       for (const e of edges) {
         const oa = e.sa ? e.sa.owner : null, ob = e.sb ? e.sb.owner : null;
@@ -847,9 +847,16 @@ window.ST_MAP = (function () {
         if (!other || other === myFac) continue;
         const rel = (st.rel && st.rel[myFac] && st.rel[myFac][other]) || 'neutral';
         if (rel === 'ally') continue;
-        ctx.strokeStyle = rel === 'war' ? 'rgba(255,120,92,0.78)' : 'rgba(255,176,92,0.62)';
-        ctx.lineWidth = px(3.1);
+        const hot = rel === 'war';
+        ctx.save();
+        ctx.strokeStyle = 'rgba(38,6,3,0.9)'; ctx.lineWidth = px(6.6);
         path(e); ctx.stroke();
+        ctx.shadowColor = hot ? 'rgba(255,72,44,0.95)' : 'rgba(255,120,60,0.9)'; ctx.shadowBlur = 9;
+        ctx.strokeStyle = hot ? 'rgba(255,92,62,0.98)' : 'rgba(255,138,76,0.95)';
+        ctx.lineWidth = px(3.5);
+        ctx.setLineDash([px(13), px(8)]); ctx.lineDashOffset = -t * 26 / (sc || 1);
+        path(e); ctx.stroke();
+        ctx.restore();
       }
     }
     // 4) 선택 거점 연결선 강조 — 굵은 금색 + 발광
@@ -988,8 +995,28 @@ window.ST_MAP = (function () {
         ctx.strokeStyle = 'rgba(8,6,4,0.82)'; ctx.lineWidth = 5.8; ctx.beginPath(); ctx.arc(0, 0, r + 5.5, 0, 6.283); ctx.stroke();
         ctx.strokeStyle = 'rgba(96,226,218,0.98)'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(0, 0, r + 5.5, 0, 6.283); ctx.stroke();
       } else if (isAtk) {
-        ctx.strokeStyle = 'rgba(255,106,85,0.95)'; ctx.lineWidth = 2.1; ctx.setLineDash([6, 4]);
-        ctx.beginPath(); ctx.arc(0, 0, r + 5.5, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+        // v1.9: '공격 가능' 붉은 링 — 굵은 점선 + 어두운 케이싱 + 적열 속선 + 발광 + 펄스 (한눈에 띄도록)
+        const adjSel = !!(selected && st.cities[selected] && st.cities[selected].owner === myFac && (D.CITY_NEIGHBORS[selected] || []).includes(c.id));
+        const pulse = 0.5 + 0.5 * Math.sin(t * 4.6 + c.x * 0.03);
+        const rr = r + 9 + pulse * 2.2 + (adjSel ? 2 : 0);
+        ctx.save();
+        ctx.lineCap = 'round';
+        // 1) 어두운 케이싱 점선 — 어떤 세력 색 위에서도 대비 확보
+        ctx.shadowColor = 'rgba(255,58,30,0.95)'; ctx.shadowBlur = (adjSel ? 22 : 15) + pulse * 10;
+        ctx.strokeStyle = 'rgba(26,2,0,0.96)'; ctx.lineWidth = 8.4; ctx.setLineDash([13, 6]); ctx.lineDashOffset = -t * 22;
+        ctx.beginPath(); ctx.arc(0, 0, rr, 0, 6.283); ctx.stroke();
+        // 2) 굵은 붉은 점선 — 펄스에 따라 밝아진다
+        ctx.strokeStyle = `rgb(255,${Math.round(74 + pulse * 42)},${Math.round(44 + pulse * 26)})`; ctx.lineWidth = 5.0;
+        ctx.beginPath(); ctx.arc(0, 0, rr, 0, 6.283); ctx.stroke();
+        ctx.restore();
+        // 3) 적열 속선 — 점선 사이까지 이어지는 밝은 실선으로 링을 또렷하게
+        ctx.strokeStyle = `rgba(255,${Math.round(196 + pulse * 40)},${Math.round(150 + pulse * 40)},${(0.72 + pulse * 0.24).toFixed(3)})`; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(0, 0, rr, 0, 6.283); ctx.stroke();
+        // 4) 바깥 펄스 파문 — 링이 살아 움직이며 '칠 수 있다' 신호
+        const wr = r + 15.5 + pulse * 6.5;
+        ctx.strokeStyle = `rgba(255,92,56,${(0.68 - pulse * 0.56).toFixed(3)})`; ctx.lineWidth = adjSel ? 3.4 : 2.6;
+        ctx.beginPath(); ctx.arc(0, 0, wr, 0, 6.283); ctx.stroke();
+        if (adjSel) { ctx.strokeStyle = `rgba(255,150,110,${(0.34 - pulse * 0.26).toFixed(3)})`; ctx.lineWidth = 2.0; ctx.beginPath(); ctx.arc(0, 0, r + 23 + pulse * 6, 0, 6.283); ctx.stroke(); }
       }
       // 그림자
       ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.ellipse(1.5, r * 0.78, r * 1.0, r * 0.4, 0, 0, 6.283); ctx.fill();
@@ -1022,9 +1049,9 @@ window.ST_MAP = (function () {
       ctx.fillStyle = fac.light || fac.color; ctx.beginPath(); ctx.moveTo(r * 0.82, -r - 15); ctx.lineTo(r * 0.82 + 11 + ff, -r - 11); ctx.lineTo(r * 0.82 + 9 + ff, -r - 4); ctx.lineTo(r * 0.82, -r - 7); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = 'rgba(10,8,6,0.75)'; ctx.lineWidth = 1; ctx.stroke();
       // 관계 배지: 내 거점 ★ / 동맹 🤝 / 공격 가능 ⚔
-      const badge = isMine ? { txt: '★', bg: '#ffd96a', fg: '#2a1c05', fs: 10 } : (isAlly ? { txt: '🤝', bg: '#134c4a', fg: '#d8fffb', fs: 9 } : (isAtk ? { txt: '⚔', bg: '#8c2416', fg: '#ffe3d6', fs: 9 } : null));
+      const badge = isMine ? { txt: '★', bg: '#ffd96a', fg: '#2a1c05', fs: 10 } : (isAlly ? { txt: '🤝', bg: '#134c4a', fg: '#d8fffb', fs: 9 } : (isAtk ? { txt: '⚔', bg: '#cf2f1b', fg: '#fff2ea', fs: 10, br: 8.4 } : null));
       if (badge) {
-        const bx = -r * 0.86, by = -r * 0.86, br = 7.8;
+        const bx = -r * 0.86, by = -r * 0.86, br = badge.br || 7.8;
         ctx.fillStyle = badge.bg; ctx.strokeStyle = 'rgba(8,6,4,0.92)'; ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.283); ctx.fill(); ctx.stroke();
         ctx.fillStyle = badge.fg; ctx.font = '700 ' + badge.fs + 'px "Noto Sans KR","Noto Sans CJK KR",sans-serif';

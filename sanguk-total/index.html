@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0907">
 <title>삼국 패권전 : 천하의 서막</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=1.8">
+<link rel="stylesheet" href="style.css?v=1.9">
 </head>
 <body>
 <div id="app">
@@ -29,7 +29,7 @@
         <span>🗺 중원 전략</span><span>⚔ 실시간 진형 전투</span><span>🐉 일기토</span><span>🤝 의형제</span><span>🎵 5색 오케스트라</span>
       </div>
     </div>
-    <div class="title-corner">v1.8 · 시나리오 7시대(184~227) · 장수 162명 · 전략 지도 가독성 개편</div>
+    <div class="title-corner">v1.9 · 시나리오 7시대(184~227) · 장수 162명 · 공격 가능 링 강조 · 전투 2×/4×/결과 바로 보기</div>
     <button id="btn-sound-title" class="btn btn-dark btn-sm" style="position:absolute;right:14px;top:12px;z-index:6">♪ 터치하여 소리 켜기</button>
   </section>
 
@@ -128,9 +128,10 @@
         </div>
       </div>
       <div class="b-ctrl-top">
-        <button id="b-speed" class="b-chip">1×</button>
+        <button id="b-speed" class="b-chip" title="배속 — 1× / 2× / 4×">2×</button>
         <button id="b-pause" class="b-chip">⏸</button>
         <button id="b-auto" class="b-chip">🤖 자동</button>
+        <button id="b-skip" class="b-chip b-skip" title="결과 바로 보기 — 남은 전투를 즉시 시뮬레이션해 결과를 확정합니다">⏩ 결과</button>
       </div>
       <div id="b-wall" class="b-wall" hidden>
         <div class="bw-head">
@@ -223,10 +224,10 @@
   <div id="fade"></div>
 </div>
 
-<script src="data.js?v=1.8"></script>
-<script src="audio.js?v=1.8"></script>
-<script src="map.js?v=1.8"></script>
-<script src="battle.js?v=1.8"></script>
-<script src="game.js?v=1.8"></script>
+<script src="data.js?v=1.9"></script>
+<script src="audio.js?v=1.9"></script>
+<script src="map.js?v=1.9"></script>
+<script src="battle.js?v=1.9"></script>
+<script src="game.js?v=1.9"></script>
 </body>
 </html>

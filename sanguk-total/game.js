@@ -304,6 +304,7 @@
     $('#b-speed').addEventListener('click', () => { BATTLE.setSpeed(); sfx('click', 0.6); });
     $('#b-pause').addEventListener('click', () => { BATTLE.togglePause(); sfx('click', 0.6); });
     $('#b-auto').addEventListener('click', () => { BATTLE.toggleAuto(); sfx('click', 0.6); });
+    const bSkip = $('#b-skip'); if (bSkip) bSkip.addEventListener('click', () => { if (BATTLE.skipToEnd()) sfx('drum2', 0.7); });
     $('#b-duel').addEventListener('click', () => { if (BATTLE.tryDuel()) sfx('gong', 0.8); });
     $$('.cmd-btn.fm').forEach((b) => b.addEventListener('click', () => { BATTLE.setFormation(b.dataset.fm); }));
     // v1.6: 천하통일 엔딩 컨트롤 — 스킵 / 다시 보기 / 새 게임 시작 / 타이틀로
@@ -662,6 +663,7 @@
     const maxT = cityMaxT(cid);
     const fac = D.FACTIONS[cs.owner];
     const mine = cs.owner === S.faction;
+    const ownerRel = mine ? 'self' : (((S.rel && S.rel[S.faction]) || {})[cs.owner] || 'neutral');
     const govId = cs.governor && S.officers[cs.governor] && S.officers[cs.governor].faction === cs.owner ? cs.governor : null;
     const gov = govId ? D.OFFICERS[govId] : null;
     const freeHere = S.officers && Object.keys(S.officers).filter((id) => S.officers[id].faction === 'free' && S.officers[id].city === cid && S.officers[id].alive);
@@ -672,7 +674,7 @@
     h += `<div class="city-head">
       <div class="city-emblem" style="background:linear-gradient(160deg, ${fac.color}, ${fac.dark})">${fac.emblem}</div>
       <div class="city-title"><div class="ct-name">${c.name} <span style="font-size:13px;color:var(--muted);font-family:var(--sans);font-weight:400">${c.hanzi}</span></div>
-      <div class="ct-sub"><span class="chip owner" style="background:${fac.color}">${fac.name}</span><span>${c.terrain}</span>${cs.capital ? '<span class="chip" style="color:#ffe08a;border-color:#b98a32">수도</span>' : ''}${mine ? '' : '<span class="chip" style="color:#ff9c86;border-color:#8c3a2a">적 거점</span>'}</div></div>
+      <div class="ct-sub"><span class="chip owner" style="background:${fac.color}">${fac.name}</span><span>${c.terrain}</span>${cs.capital ? '<span class="chip" style="color:#ffe08a;border-color:#b98a32">수도</span>' : ''}${mine ? '' : (ownerRel === 'ally' ? '<span class="chip" style="color:#9fe6c4;border-color:#2f6b58">🤝 동맹 거점</span>' : '<span class="chip" style="color:#ff9c86;border-color:#8c3a2a">적 거점</span>')}</div></div>
     </div>`;
     if (gov) h += `<div class="city-gov">${ptHTML(gov.p, '', gov.name)}<div class="cg-txt">성주 · <b>${gov.name}</b> <span style="color:var(--gold)">${gov.title}</span><br>${statNums(govId)}</div></div>`;
     // v1.5: 거점 내 주둔 장수 전체 목록 (성주 배지·초상화·이름·무/지/통·병력·상태) — 카드 탭 → 장수 상세 정보 모달
@@ -722,7 +724,7 @@
       h += `</div>`;
       h += `<div class="city-foot">월 수입 예상 — 금화 +${fmt(calcIncome().gold)}, 군량 ${calcIncome().food >= 0 ? '+' : ''}${fmt(calcIncome().food)} · 월 행동력 <b>⚡${S.maxAp}</b>점 — 공식 <b>${AP_FORMULA_TXT}</b> (현재 거점 ${myCityCount}곳) · 개발·건설 <b>⚡0</b> · 징병·등용·이동·교유·외교·출진 <b>⚡1</b>.</div>`;
     } else {
-      h += `<div class="guide-box">이곳은 <b>${fac.name}</b>의 거점. 아군 거점을 선택하면 내정과 출진을 펼칠 수 있습니다.<br>인접 거점: ${neighbors.map((n) => `${n.c.name}(${D.FACTIONS[n.cs.owner] ? D.FACTIONS[n.cs.owner].short : '?'})`).join(' · ')}</div>`;
+      h += `<div class="guide-box">이곳은 <b>${fac.name}</b>의 거점.${ownerRel === 'ally' ? ' <b>동맹 거점</b> — 공격할 수 없습니다.' : ''} 아군 거점을 선택하면 내정과 출진을 펼칠 수 있습니다.<br>인접 거점: ${neighbors.map((n) => `${n.c.name}(${D.FACTIONS[n.cs.owner] ? D.FACTIONS[n.cs.owner].short : '?'})`).join(' · ')}</div>`;
     }
     return h;
   }
@@ -732,16 +734,20 @@
   }
 
   // ---------- v1.5: 거점 주둔 장수 목록 · 장수 상세 정보 모달 ----------
+  // v1.9: 거점 주둔 장수별 병력 표시값 — 장수별로 따로 저장된 병력이 아니라 '현재 거점 총병력(cs.troops)'을
+  //       주둔 장수 전원에게 가중치(군주·성주 1.55배)로 나눈 값이다. 합계는 항상 거점 총병력과 정확히 일치하며,
+  //       장수가 합류(등용)·이동하면 같은 총병력이라도 1인당 표시가 다시 나뉜다. (출전 당시 분배와는 기준이 다름)
   function garrisonAlloc(cid, fid) {
     const cs = S.cities[cid];
+    const total = Math.max(0, Math.round(cs.troops || 0));
     const ids = officersAt(cid, fid);
     const fac = D.FACTIONS[fid] || {};
     const ws = ids.map((id) => ((id === fac.ruler || id === cs.governor) ? 1.55 : 1.0));
     const sw = ws.reduce((a, b) => a + b, 0) || 1;
-    const raw = ws.map((w) => cs.troops * w / sw);
+    const raw = ws.map((w) => total * w / sw);
     const alloc = raw.map((v) => Math.floor(v));
-    let rem = cs.troops - alloc.reduce((a, b) => a + b, 0);
-    raw.map((v, i) => ({ i, f: v - Math.floor(v) })).sort((a, b) => b.f - a.f).forEach((o) => { if (rem > 0) { alloc[o.i]++; rem--; } });
+    let rem = total - alloc.reduce((a, b) => a + b, 0);
+    raw.map((v, i) => ({ i, f: v - Math.floor(v) })).sort((a, b) => (b.f - a.f) || (a.i - b.i)).forEach((o) => { if (rem > 0) { alloc[o.i]++; rem--; } });
     return ids.map((id, i) => ({ id, men: alloc[i] }));
   }
   function garrisonListHTML(cid, fid, mine) {
@@ -751,20 +757,26 @@
     if (!rows.length) return mine ? '' : `<div class="guide-box">주둔 장수 없음 — 무주지.</div>`;
     const fac = D.FACTIONS[fid] || {};
     const rulerId = fac.ruler;
+    const total = Math.max(0, Math.round(cs.troops || 0));
+    const sumMen = rows.reduce((a, r) => a + r.men, 0);
+    const cmdN = rows.filter((r) => r.id === cs.governor || r.id === rulerId).length;
     let h = `<div class="sec-h gar-h"><span>${mine ? '🏯 주둔 장수' : '🔭 정찰 — 주둔 장수'} <b class="gar-cnt">${rows.length}</b>명</span><small>${mine ? '눌러서 상세 정보' : '적 정보 공개'}</small></div>`;
+    // v1.9: 표시 기준 명시 — 전투 직후 등 장수 수가 바뀌면 1인당 숫자가 달라지는 이유를 바로 보이게
+    h += `<div class="gar-basis" id="gar-basis" title="출전 당시의 부대별 분배가 아니라, 현재 거점 총병력 ${fmt(total)}을 주둔 장수 ${rows.length}명에게 군주·성주 1.55배 가중으로 재분배한 표시값입니다.">📌 <b>표시 기준 — 거점 총병력 ${fmt(total)} 재분배</b> · 주둔 장수 ${rows.length}명${cmdN ? `(★군주·성주 ${cmdN}명 ×1.55배)` : ''} 합계 <b>${fmt(sumMen)}</b> = 병력 ${fmt(total)}${sumMen === total ? ' ✓' : ' ⚠'}<br><span>전투 후에는 생존 총병력이 그때의 주둔 장수(합류·이동 포함) 수로 다시 나뉘므로, 출전 당시 분배와 숫자가 달라 보일 수 있습니다.</span></div>`;
     h += `<div class="gar-list">`;
     rows.forEach(({ id, men }) => {
       const d = D.OFFICERS[id], o = S.officers[id], t = D.TYPES[d.t];
       const isGov = cs.governor === id;
       const isRuler = rulerId === id;
+      const isCmd = isGov || isRuler;
       const stats = officerStatsOf(id);
       const duty = isGov ? '성주 · 성벽 수비 지휘' : (isRuler ? '군주 · 친정 대기' : '주둔 대기');
-      h += `<button class="gar-off${isGov || isRuler ? ' cmd' : ''}" data-officer="${id}" data-gar-city="${cid}">
+      h += `<button class="gar-off${isCmd ? ' cmd' : ''}" data-officer="${id}" data-gar-city="${cid}">
         <span class="gar-pt">${ptHTML(d.p, '', d.name)}</span>
         <span class="gar-main">
           <span class="gar-top"><b>${d.name}</b>${isGov ? '<span class="gar-badge gov">성주</span>' : ''}${isRuler ? '<span class="gar-badge ruler">군주</span>' : ''}<span class="gar-type" style="color:${t.color};border-color:${t.color}">${t.icon}${t.name}</span>${o.bonded ? '<span class="gar-badge ally">🤝</span>' : ''}</span>
           <span class="gar-stats"><span>무 <b>${stats.wuli}</b>${stats.wuli !== d.s[0] ? `<small class="stat-b">(${d.s[0]}+${stats.wuli - d.s[0]})</small>` : ''}</span><span>지 <b>${stats.zhili}</b>${stats.zhili !== d.s[1] ? `<small class="stat-b">(${d.s[1]}+${stats.zhili - d.s[1]})</small>` : ''}</span><span>통 <b>${stats.tongsu}</b>${stats.tongsu !== d.s[2] ? `<small class="stat-b">(${d.s[2]}+${stats.tongsu - d.s[2]})</small>` : ''}</span></span>
-          <span class="gar-duty">병력 <b>${fmt(men)}</b> · ${duty}</span>
+          <span class="gar-duty" title="현재 거점 총병력 ${fmt(total)}을 주둔 장수 ${rows.length}명에게 가중 분배한 표시값">병력 <b>${fmt(men)}</b>${isCmd ? ' <em class="gar-cmd">★1.55배</em>' : ''} · ${duty}</span>
         </span>
         <span class="gar-more">›</span></button>`;
     });
@@ -1355,9 +1367,10 @@
   }
   function sortieAllocation(d) {
     const srcCs = S.cities[d.src];
-    const commit = Math.round(srcCs.troops * d.pct / 100);
+    const total = Math.max(0, Math.round(srcCs.troops || 0));   // v1.9: 정수 병력 기준 — 합계 오차 0
+    const commit = Math.round(total * d.pct / 100);
     const n = d.picked.length;
-    if (!n) return { commit: 0, alloc: [], rest: srcCs.troops, weights: [] };
+    if (!n) return { commit: 0, alloc: [], rest: total, weights: [] };
     const cs = S.cities[d.src] || {};
     const rulerId = D.FACTIONS[S.faction] ? D.FACTIONS[S.faction].ruler : null;
     const govId = cs.governor;
@@ -1367,7 +1380,7 @@
     const alloc = raw.map((v) => Math.floor(v));
     let rem = commit - alloc.reduce((a, b) => a + b, 0);
     raw.map((v, i) => ({ i, f: v - Math.floor(v) })).sort((a, b) => (b.f - a.f) || (a.i - b.i)).forEach((o) => { if (rem > 0) { alloc[o.i]++; rem--; } });
-    return { commit, alloc, rest: srcCs.troops - commit, weights };
+    return { commit, alloc, rest: total - commit, weights };
   }
   // v1.8: 잔류 현황 — 잔류 장수 수 / 잔류 병력 수와 경고(0명) 여부
   function sortieStayInfo(d) {
@@ -1427,11 +1440,13 @@
   }
   function sortiePerChipsHTML(d, alloc, weights) {
     const ws = weights || d.picked.map(() => 1.0);
-    return d.picked.map((id, i) => `<span class="pv-chip${ws[i] > 1 ? ' cmd' : ''}">${D.OFFICERS[id].name} <b>${fmt(alloc[i] || 0)}</b> ${D.TYPES[D.OFFICERS[id].t].icon}${ws[i] > 1 ? ' <em class="cmd-star">★×1.55</em>' : ''}</span>`).join('');
+    const sum = d.picked.reduce((a, id, i) => a + (alloc[i] || 0), 0);
+    const basis = `<div class="alloc-basis" id="sortie-alloc-basis">📌 <b>출전 당시 분배</b> — 출전 총병력 <b>${fmt(sum)}</b>을 출전 ${d.picked.length}부대에 가중 분배(합계 ${fmt(sum)} ✓). 전투 후 거점 상세의 장수별 병력은 생존 총병력을 그때의 주둔 장수 수로 <b>재분배</b>한 값이라 달라 보일 수 있음</div>`;
+    return basis + d.picked.map((id, i) => `<span class="pv-chip${ws[i] > 1 ? ' cmd' : ''}">${D.OFFICERS[id].name} <b>${fmt(alloc[i] || 0)}</b> ${D.TYPES[D.OFFICERS[id].t].icon}${ws[i] > 1 ? ' <em class="cmd-star">★×1.55</em>' : ''}</span>`).join('');
   }
   function sortieRuleHTML(d, a) {
     // v1.8: 출전 규칙 — 실제 분배 공식(군주·성주 1.55배 가중)과 문구를 완전히 일치
-    return `<details class="sortie-rule" id="sortie-rule"><summary><b>출전 규칙</b> — 총병력 = 거점 병력 × <span id="sortie-rule-pct">${d.pct}%</span> · 최대 4부대 · <b>군주·성주 부대 1.55배</b> 가중 분배 <span class="sr-more">자세히 ▾</span></summary><div class="sr-body">출전 총병력 = 거점 병력 × <span class="sr-pct">${d.pct}%</span> · 최대 <b>4부대</b>(장수 1명 = 1부대) · 부대별 병력 = 총병력 × (가중치 ÷ 가중치 합계) — <b>군주·성주 부대 가중치 1.55배</b>, 나머지 부대 1.0배(내림 후 소수부가 큰 부대부터 +1명, 합계 = 출전 총병력) · <b>아래 부대별 병력의 합계가 그대로 전투에 투입</b>됩니다 · 선택하지 않은 부대 몫은 거점에 남습니다 · 적 수비대도 최대 4부대, 군주·성주 부대는 1.55배로 분배됩니다.</div></details>`;
+    return `<details class="sortie-rule" id="sortie-rule"><summary><b>출전 규칙</b> — 총병력 = 거점 병력 × <span id="sortie-rule-pct">${d.pct}%</span> · 최대 4부대 · <b>군주·성주 부대 1.55배</b> 가중 분배 <span class="sr-more">자세히 ▾</span></summary><div class="sr-body">출전 총병력 = 거점 병력 × <span class="sr-pct">${d.pct}%</span> · 최대 <b>4부대</b>(장수 1명 = 1부대) · 부대별 병력 = 총병력 × (가중치 ÷ 가중치 합계) — <b>군주·성주 부대 가중치 1.55배</b>, 나머지 부대 1.0배(내림 후 소수부가 큰 부대부터 +1명, 합계 = 출전 총병력) · <b>아래 부대별 병력의 합계가 그대로 전투에 투입</b>됩니다 · 선택하지 않은 부대 몫은 거점에 남습니다 · 적 수비대도 최대 4부대, 군주·성주 부대는 1.55배로 분배됩니다.<br><b>전투 후 표시 기준</b> — 점령지 <b>거점 상세</b>의 장수별 병력은 전투 생존 총병력을 그때의 주둔 장수 전원(합류한 포로 포함)에게 같은 1.55배 가중으로 <b>다시 나눈 값</b>입니다. 전투 중 손실·합류·이동으로 장수 수가 바뀌면 1인당 표시가 출전 당시 분배와 달라지며, 합계는 항상 거점 총병력과 일치합니다. 전투 직후의 실제 부대별 잔존 병력은 <b>대승리 결과창</b>에서 확인할 수 있습니다.</div></details>`;
   }
   function renderSortieModal() {
     const d = sortieDraft; if (!d) return;
@@ -1724,7 +1739,10 @@
       return un;
     });
     const allyUnits = picked.map((id) => unitDesc(id));
-    if (allyUnits.length) allyUnits[0].isCommander = true;
+    // v1.9: 지휘관 표시를 분배 가중치(군주·성주 1.55배)와 동일한 기준으로 맞춘다 — 예전에는 무조건 picked[0]만 ★
+    const allyRulerId = allyFac.ruler, allySrcGovId = S.cities[srcId] ? S.cities[srcId].governor : null;
+    allyUnits.forEach((u) => { u.isCommander = (u.id === allyRulerId || u.id === allySrcGovId); });
+    if (allyUnits.length && !allyUnits.some((u) => u.isCommander)) allyUnits[0].isCommander = true;
     // 아군 부대별 병력: 출진 화면에서 보여 준 분배를 그대로 전달
     const aAlloc = (allyAlloc && allyAlloc.length === allyUnits.length) ? allyAlloc.slice() : null;
     const config = {
@@ -1759,7 +1777,9 @@
       }
       tgtCs.owner = S.faction; tgtCs.troops = Math.max(0, res.allyMenLeft); tgtCs.capital = false;
       tgtCs.o = clamp(tgtCs.o - 10, 0, 100);
-      tgtCs.governor = pb.picked[0];
+      // v1.9: 점령지 성주 = 출전 부대 중 지휘관(군주·성주 가중치 1.55배와 같은 기준), 없으면 picked[0]
+      const capRulerId = D.FACTIONS[S.faction].ruler;
+      tgtCs.governor = pb.picked.find((id) => id === capRulerId || id === srcCs.governor) || pb.picked[0];
       // v1.4: 출진 장수의 점령지 이동은 "점령 후 거처" 선택(기본: 최소 1명 본거지 자동 잔류)으로 결정한다.
       //   → pendingPrisoners에 picked/srcId를 보관하고 아래 applyPostCaptureGarrison로 배치
       fixGovernor(pb.srcId); fixGovernor(pb.targetId);
@@ -1818,6 +1838,7 @@
         targetId: pb.targetId, prevOwner, ids: prisoners.slice(), srcId: pb.srcId, done: {},
         retreated: retreated.slice(), escaped: escaped.slice(),
         allyMenLeft: res.allyMenLeft, allyCommitted: res.allyCommitted, enemyLost: res.enemyLost,
+        allyUnits: (res.allyUnits || []).map((u) => ({ id: u.id, name: u.name, men: u.men, maxMen: u.maxMen, routed: !!u.routed })),
         lootGold, lootFood, lootNote,
         picked: pb.picked.slice(), stayMode: 'auto', stayIds: [], srcName: srcCityObj ? srcCityObj.name : '',
         tgtName: tgtCity.name
@@ -2003,6 +2024,31 @@
     const markDone = (id, st) => { prState[id] = st; pp.done = pp.done || {}; pp.done[id] = st; };
     const heroData = D.OFFICERS[S.heroId];
     const lostMen = Math.max(0, (pp.allyCommitted || 0) - (pp.allyMenLeft || 0));
+    // v1.9: 전투 직후 부대별 잔존 병력(전투 기준) — 거점 상세의 '재분배 표시'와 기준이 다름을 결과창에서 바로 안내
+    const aUnits = (pp.allyUnits || []).filter((u) => u && u.id);
+    let unitBlock = '';
+    if (aUnits.length) {
+      const survUnits = aUnits.filter((u) => !u.routed);
+      const shown = survUnits.map((u) => ({ name: u.name, men: Math.max(0, Math.round(u.men || 0)) }));
+      let sumShown = shown.reduce((a, u) => a + u.men, 0);
+      const diff = (pp.allyMenLeft || 0) - sumShown;   // 반올림 오차 보정 — 부대별 합계 = 거점 주둔 총병력
+      if (diff && shown.length) {
+        let bi = 0; shown.forEach((u, i) => { if (u.men > shown[bi].men) bi = i; });
+        shown[bi].men = Math.max(0, shown[bi].men + diff);
+        sumShown = shown.reduce((a, u) => a + u.men, 0);
+      }
+      let si = -1;
+      const chipHtml = aUnits.map((u) => {
+        if (u.routed) return `<span class="ru-chip routed">${u.name} <b>패주·이탈</b></span>`;
+        si++;
+        return `<span class="ru-chip">${u.name} <b>${fmt(shown[si].men)}</b></span>`;
+      }).join('');
+      unitBlock = `<div class="result-units" id="result-units">
+        <div class="ru-h">⚔ 전투 직후 부대별 잔존 병력 <small>전투 기준 — 출전 당시 분배(${fmt(pp.allyCommitted)})로 싸운 결과</small></div>
+        <div class="ru-chips">${chipHtml}</div>
+        <div class="ru-note">합계 <b>${fmt(sumShown)}</b> = 아군 잔존 <b>${fmt(pp.allyMenLeft)}</b>명${aUnits.some((u) => u.routed) ? ' · 패주한 부대는 전장 이탈로 합계에서 빠짐' : ''}.<br>점령지 <b>거점 상세</b>의 장수별 병력은 이 생존 총병력을 점령 후 주둔 장수 전원(합류한 포로 포함)에게 1.55배 가중으로 <b>다시 나눈 표시값</b>이라 출전 당시 분배·위 부대별 숫자와 달라질 수 있습니다(합계는 항상 거점 총병력과 일치).</div>
+      </div>`;
+    }
     const body = `<div class="result-wrap">
       <div class="result-title">대 승 리</div>
       <div class="result-sub">${tgtCity.name} 점령 — ${prevFac.name} 격파</div>
@@ -2015,6 +2061,7 @@
         <div>노획 군량<b>+${fmt(pp.lootFood)}</b></div>
       </div>
       <div class="result-note">🏯 <b>${tgtCity.name}</b>${josaTail(tgtCity.name, 'i')} ${D.FACTIONS[S.faction].name}의 영토가 되었다! · 명성 +14 · ${heroData.name} 경험 +110 · 잔존 병력 ${fmt(pp.allyMenLeft)}명이 이 거점에 주둔한다${pp.lootNote ? '<br>' + pp.lootNote : ''}</div>
+      ${unitBlock}
       <div id="stay-sec"></div>
       <div id="retreat-sec"></div>
       <div class="sec-h" style="margin:8px 2px 6px"><span>포로 처우 (${list.length}명)</span><small>등용 · 석방 · 처형</small></div>
@@ -2785,25 +2832,31 @@
   }
 
   // v1.8: AI 침공 압박 상한 — 한 달에 플레이어 거점을 노리는 침공 수 제한 + 동일 거점 연속 피격 쿨다운 + 시작 완충
-  //  · 시작 직후 2개월(턴 1~2)은 완충 기간 — 플레이어 침공 없음
-  //  · 초반(턴 3~7): 월 최대 1건 · 중반 이후(턴 8~): 월 최대 2건
-  //  · 같은 거점은 연속 2개월 연속으로 피격되지 않는다(쿨다운 2개월)
-  const AI_PRESSURE = { graceTurns: 2, earlyMax: 1, midMax: 2, midTurn: 8, repeatCooldown: 2 };
+  //  · 일반 거점: 시작 직후 2개월(턴 1~2) 완충 · 초반(턴 3~7) 월 최대 1건 · 중반 이후(턴 8~) 월 최대 2건 · 같은 거점 쿨다운 2개월
+  // v1.9: 무방비(병력 0) 거점 기민 대응 — 일반 거점 완충은 유지하되, 병력 0 거점은 1개월(턴 1)만 완충 후
+  //       월 상한 +1 · 재침공 쿨다운 1개월 · 침공 최소 병력 500으로 낮춰 기회를 놓치지 않는다
+  const AI_PRESSURE = { graceTurns: 2, earlyMax: 1, midMax: 2, midTurn: 8, repeatCooldown: 2,
+    undefGraceTurns: 1, undefNeed: 500, undefCooldown: 1, undefCapBonus: 1, undefWarChance: 0.75 };
   function aiPressureState() {
     const F = S.flags;
     if (!F.aiPressure || F.aiPressure.turn !== S.turn) F.aiPressure = { turn: S.turn, count: 0 };
     if (!F.aiLastHit) F.aiLastHit = {};
     return F.aiPressure;
   }
-  function aiInvasionCap(turn) {
-    if (turn <= AI_PRESSURE.graceTurns) return 0;
-    return turn < AI_PRESSURE.midTurn ? AI_PRESSURE.earlyMax : AI_PRESSURE.midMax;
+  function aiInvasionCap(turn, undef) {
+    const base = turn <= AI_PRESSURE.graceTurns ? 0 : (turn < AI_PRESSURE.midTurn ? AI_PRESSURE.earlyMax : AI_PRESSURE.midMax);
+    if (!undef) return base;
+    if (turn <= AI_PRESSURE.undefGraceTurns) return 0;
+    return base + AI_PRESSURE.undefCapBonus;
   }
-  function aiCanInvadePlayer(nid) {
+  function aiCanInvadePlayer(nid, opts) {
+    const undef = !!(opts && opts.undef);
+    if (undef && S.turn <= AI_PRESSURE.undefGraceTurns) return false;
     const ps = aiPressureState();
-    if (ps.count >= aiInvasionCap(S.turn)) return false;
+    if (ps.count >= aiInvasionCap(S.turn, undef)) return false;
     const last = S.flags.aiLastHit[nid];
-    if (last != null && (S.turn - last) < AI_PRESSURE.repeatCooldown) return false;
+    const cd = undef ? AI_PRESSURE.undefCooldown : AI_PRESSURE.repeatCooldown;
+    if (last != null && (S.turn - last) < cd) return false;
     return true;
   }
   function aiNotePlayerInvasion(nid) {
@@ -2882,29 +2935,36 @@
         if (adjPlayer.length && relOf(fid, S.faction) === 'neutral') {
           let wNid = adjPlayer[0], wScore = 1e9, wUndef = false;
           adjPlayer.forEach((nid) => {
-            const cs2 = S.cities[nid], undef = officersAt(nid, S.faction).length === 0;
+            const cs2 = S.cities[nid], undef = officersAt(nid, S.faction).length === 0 || cs2.troops <= 0;
             const score = cs2.troops / (undef ? 2.5 : 1);
             if (score < wScore) { wScore = score; wNid = nid; wUndef = undef; }
           });
           const atkPower = my.reduce((a, c2) => a + S.cities[c2].troops, 0);
           const defPower = S.cities[wNid].troops;
           const weak = wUndef || atkPower > defPower * 1.15;
-          const chance = wUndef ? 0.5 : (weak ? 0.2 : (S.turn >= 6 ? 0.08 : 0.04));
+          // v1.9: 무방비(주둔 0명 또는 병력 0) 거점은 선전포고 확률 0.75 — 기회 포착 시 바로 전쟁 선포(같은 달 침공으로 이어짐)
+          const chance = wUndef ? AI_PRESSURE.undefWarChance : (weak ? 0.2 : (S.turn >= 6 ? 0.08 : 0.04));
           if (srnd() < chance) {
             setRel(fid, S.faction, 'war');
             logs.push({ text: `⚔ ${josa(D.FACTIONS[fid].name, 'i')} ${D.FACTIONS[S.faction].name}에 선전포고했다${wUndef ? ` — 무방비 거점 ${josa(D.CITIES.find((x) => x.id === wNid).name, 'eul')} 노린다` : ''}`, cls: 'bad' });
           }
         }
       }
-      // 전쟁 수행 (개전 첫 달은 정비 — 3턴부터 본격 공세)
-      for (const fromId of (S.turn >= 3 ? my : [])) {
+      // 전쟁 수행 — v1.9: 일반 거점은 기존처럼 3턴부터, 무방비(병력 0) 거점은 1개월 완충 후(2턴부터) 기민하게 노린다
+      const canInvadeGeneral = S.turn >= 3;
+      for (const fromId of (canInvadeGeneral || S.turn > AI_PRESSURE.undefGraceTurns ? my : [])) {
         const fcs = S.cities[fromId];
-        if (fcs.troops < 900) continue;
-        // v1.6: 공격 후보 정렬 — 플레이어의 무방비·병력 열세 거점을 최우선으로 노린다
+        // 무방비 거점이 인접해 있으면 소규모 수비대(500+)도 출동, 아니면 기존대로 900+ 이상만
+        const adjUndefPlayer = relOf(fid, S.faction) === 'war' && D.CITY_NEIGHBORS[fromId].some((n) => { const ncs = S.cities[n]; return ncs.owner === S.faction && ncs.troops <= 0; });
+        if (fcs.troops < (adjUndefPlayer ? AI_PRESSURE.undefNeed : 900)) continue;
+        // v1.6: 공격 후보 정렬 — 플레이어의 무방비·병력 열세 거점을 최우선으로 노린다 (v1.9: 병력 0 거점을 최우선)
+        const zeroT = (c2) => { const x = S.cities[c2]; return x.owner === S.faction && x.troops <= 0 ? 0 : 1; };
         const nbs = D.CITY_NEIGHBORS[fromId].slice().sort((a, b) => {
           const sa = S.cities[a], sb = S.cities[b];
           const pa = sa.owner === S.faction ? 0 : 1, pb = sb.owner === S.faction ? 0 : 1;
           if (pa !== pb) return pa - pb;
+          const ta = zeroT(a), tb = zeroT(b);
+          if (ta !== tb) return ta - tb;
           const ua = sa.owner === S.faction && officersAt(a, S.faction).length === 0 ? 0 : 1;
           const ub = sb.owner === S.faction && officersAt(b, S.faction).length === 0 ? 0 : 1;
           if (ua !== ub) return ua - ub;
@@ -2915,11 +2975,15 @@
           if (toCs.owner === fid) continue;
           if (relOf(fid, toCs.owner) !== 'war') continue;
           const isPlayerTgt = toCs.owner === S.faction;
-          // v1.8: 월간 침공 상한·동일 거점 쿨다운에 걸리면 이 거점은 건너뛴다(다른 거점·다른 세력 공격은 계속)
-          if (isPlayerTgt && !aiCanInvadePlayer(nid)) continue;
-          const undefTgt = isPlayerTgt && officersAt(nid, S.faction).length === 0;
+          const undefTroop = isPlayerTgt && toCs.troops <= 0;   // v1.9: 병력 0 무방비 거점
+          if (isPlayerTgt) {
+            if (!canInvadeGeneral && !undefTroop) continue;      // 일반 거점은 기존 완충 유지
+            if (!aiCanInvadePlayer(nid, { undef: undefTroop })) continue;
+          } else if (!canInvadeGeneral) continue;               // AI끼리는 기존처럼 3턴부터
+          const noOff = isPlayerTgt && officersAt(nid, S.faction).length === 0;
           // v1.6: 플레이어 거점은 더 낮은 문턱에서도 침공 (무방비 900 · 열세 1.2×+200 · AI끼리는 기존 1.5×+250)
-          const need = isPlayerTgt ? (undefTgt ? 900 : toCs.troops * 1.2 + 200) : (toCs.troops * 1.5 + 250);
+          // v1.9: 병력 0 거점은 500 이상이면 침공 — 병력이 없어 저항 자체가 불가능한 기회를 놓치지 않는다
+          const need = isPlayerTgt ? (undefTroop ? AI_PRESSURE.undefNeed : (noOff ? 900 : toCs.troops * 1.2 + 200)) : (toCs.troops * 1.5 + 250);
           if (fcs.troops > need) {
             const commit = Math.round(fcs.troops * 0.72);
             if (toCs.owner === S.faction) {
@@ -3417,7 +3481,7 @@
       h += `<span class="lg-item rel-${rel}${fid === S.faction ? ' me' : ''}" data-fid="${fid}" style="--fc:${f.color}"><i></i>${fid === S.faction ? '★' : ''}${f.short || f.name} <b>${present[fid]}</b></span>`;
     });
     if (small && fids.length > shownF.length) h += `<span class="lg-item">+${fids.length - shownF.length}</span>`;
-    h += `<span class="lg-key"><i class="k gold"></i>내 거점</span><span class="lg-key"><i class="k war"></i>공격 가능</span><span class="lg-key"><i class="k ally"></i>동맹</span>`;
+    h += `<span class="lg-keys"><span class="lg-key"><i class="k gold"></i>내 거점</span><span class="lg-key atk"><i class="k war"></i>공격 가능</span><span class="lg-key"><i class="k ally"></i>동맹</span></span>`;
     el.innerHTML = h; el.hidden = false;
   }
   function onMapSelect(cid) {

@@ -1,7 +1,7 @@
 /* ============================================================
    《삼국 패권전》 — 실시간 진형 전장 (Canvas 2D)
    부대 = 개별 병사 8~16명 스쿼드 · 진형 4종 · 상성 · 지형 · 사기/패주
-   화살비 · 기병 돌격 · 일기토 컷인 · 1×/2× · 일시정지 · 자동 지휘
+   화살비 · 기병 돌격 · 일기토 컷인 · 1×/2×/4× · 결과 바로 보기(스킵) · 일시정지 · 자동 지휘
    ============================================================ */
 window.ST_BATTLE = (function () {
   'use strict';
@@ -31,7 +31,7 @@ window.ST_BATTLE = (function () {
   const B = {
     canvas: null, ctx: null, dpr: 1, view: { scale: 1, ox: 0, oy: 0, cw: 0, ch: 0, orient: 'landscape', worldW: 1280, worldH: 720 },
     phase: 'idle', // idle | intro | fight | duel | over
-    t: 0, timeLeft: 100, speed: 1, paused: false, auto: false,
+    t: 0, timeLeft: 100, speed: 2, paused: false, auto: false, ff: false,
     squads: [], byId: {}, selected: null, hoverEnemy: null,
     projectiles: [], stuck: [], particles: [], rings: [], floats: [],
     terrainCv: null, zones: null, rnd: Math.random,
@@ -44,6 +44,7 @@ window.ST_BATTLE = (function () {
   };
   const TYPES = D.TYPES, COUNTER = D.CMD_COUNTER;
   const BASE_SPEED = { I: 58, S: 56, C: 96, A: 52 };
+  const SPEED_STEPS = [1, 2, 4];   // v1.9: 배속 단계 — 기본 2×, 최고 4×, 결과 바로 보기(스킵) 별도
   const RADIUS = { I: 42, S: 42, C: 50, A: 34 };
   const SOLDIERS = { I: 8, S: 8, C: 4, A: 6 };
   const RANGE = { I: 999, S: 999, C: 999, A: 200 };
@@ -282,7 +283,7 @@ window.ST_BATTLE = (function () {
     const seed = config.seed || 20261230;
     B.curSeed = seed;
     B.rnd = mulberry(seed);
-    B.t = 0; B.timeLeft = config.timeLimit || 100; B.speed = 1; B.paused = false; B.auto = false;
+    B.t = 0; B.timeLeft = config.timeLimit || 100; B.speed = 2; B.paused = false; B.auto = false; B.ff = false;
     B.squads = []; B.byId = {}; B.selected = null; B.hoverEnemy = null;
     B.projectiles = []; B.stuck = []; B.particles = []; B.rings = []; B.floats = [];
     B.shake = 0; B.duelCd = 4; B.volleyCd = 0; B.logList = []; B.cardRefs = {};
@@ -336,10 +337,10 @@ window.ST_BATTLE = (function () {
     const logEl = document.getElementById('b-log'); if (logEl) logEl.innerHTML = '';
     buildCards();
     setLog(config.mode === 'defense' ? '방어전 개시! 성벽이 버티는 동안 활로 적을 쏟아부어라.' : '전투 개시! 적을 격파하라.', 'good');
-    updateHUD();
+    updateHUD(); updateTopButtons();
     B.phase = 'intro';
     const hint = document.getElementById('b-hint'); if (hint) { hint.style.opacity = '1'; setTimeout(() => { hint.style.opacity = '0'; }, 7000); }
-    setTimeout(() => { if (B.phase === 'intro') { B.phase = 'fight'; flushLog(); } }, 420);
+    setTimeout(() => { if (B.phase === 'intro') { B.phase = 'fight'; flushLog(); updateTopButtons(); } }, 420);
   }
   // v1.3: 가로(레인)를 전장 전체로 넓게 사용 — 세로 전장에서는 화면 좌우 끝까지,
   //       가로에서는 상단 HUD·하단 카드에 가리지 않는 범위 안에서 상하로 고르게 분산
@@ -1124,14 +1125,44 @@ window.ST_BATTLE = (function () {
     spawnRing(x, y, 20, '#ffe6a8');
     return true;
   }
-  function setSpeed() { B.speed = B.speed === 1 ? 2 : 1; updateTopButtons(); return B.speed; }
+  // v1.9: 배속 1× → 2× → 4× 순환 (기본 2× · 최고 4×)
+  function nextSpeed(cur) { const i = SPEED_STEPS.indexOf(cur); return SPEED_STEPS[(i < 0 ? 0 : i + 1) % SPEED_STEPS.length]; }
+  function setSpeed(v) {
+    B.speed = (v != null && SPEED_STEPS.includes(v)) ? v : nextSpeed(B.speed);
+    updateTopButtons(); return B.speed;
+  }
   function togglePause() { B.paused = !B.paused; updateTopButtons(); updateHUD(); return B.paused; }
   function toggleAuto() { B.auto = !B.auto; if (B.auto) for (const s of B.squads) if (s.side === 'ally' && !s.routed) s.order = { type: 'auto' }; updateTopButtons(); return B.auto; }
   function updateTopButtons() {
-    const sp = document.getElementById('b-speed'); if (sp) sp.textContent = B.speed === 2 ? '2×' : '1×';
-    const sp2 = document.getElementById('b-speed'); if (sp2) sp2.classList.toggle('on', B.speed === 2);
+    const sp = document.getElementById('b-speed');
+    if (sp) { sp.textContent = B.speed + '×'; sp.classList.toggle('on', B.speed > 1); sp.title = `배속 ${B.speed}× — 누르면 ${nextSpeed(B.speed)}×`; }
     const pa = document.getElementById('b-pause'); if (pa) { pa.textContent = B.paused ? '▶' : '⏸'; pa.classList.toggle('on', B.paused); }
     const au = document.getElementById('b-auto'); if (au) au.classList.toggle('on', B.auto);
+    const sk = document.getElementById('b-skip');
+    if (sk) { const can = !B.ended && (B.phase === 'fight' || B.phase === 'intro'); sk.disabled = !can; sk.classList.toggle('off', !can); }
+  }
+  // v1.9: 결과 바로 보기(스킵) — 현재 전장 상태에서 남은 전투를 즉시 시뮬레이션해 결과를 확정한다
+  //   · 1/60초 고정 스텝(0.033)으로 B.timeLeft가 0이 되거나 한쪽이 궤멸·패주할 때까지 진행 → 실제 전투와 같은 규칙·같은 결과
+  //   · 자동 지휘(🤖 자동) 중이면 그대로, 수동 명령 중이면 현재 명령을 유지한 채 끝까지 진행
+  function skipToEnd() {
+    if (B.ended) return false;
+    if (B.phase === 'intro') B.phase = 'fight';
+    if (B.phase !== 'fight') return false;
+    const dt = 0.033;
+    const maxSteps = Math.ceil((Math.max(0, B.timeLeft) + 2) / dt) + 120;
+    let n = 0;
+    B.ff = true;
+    if (window.ST_AUDIO && ST_AUDIO.holdSfx) ST_AUDIO.holdSfx(true);
+    try {
+      while (!B.ended && B.phase === 'fight' && n < maxSteps) { stepSim(dt); n++; }
+      if (!B.ended) endBattle(allyMen() >= enemyMen() ? 'ally' : 'enemy', '시간 종료');
+    } finally {
+      B.ff = false;
+      if (window.ST_AUDIO && ST_AUDIO.holdSfx) ST_AUDIO.holdSfx(false);
+    }
+    flushLog(); updateHUD(); updateTopButtons();
+    if (B.lastRes && window.ST_AUDIO) ST_AUDIO.sfx(B.lastRes.winner === 'ally' ? 'victory' : 'fail', 0.85);
+    return true;
   }
   // v1.3: 일기토 조건 — 무명 수비 부대도 "수비대"를 적 지휘관(수장)으로 세우므로 일기토 가능.
   //   가능/불가 이유를 버튼 옆(#b-duel-reason)에 짧게 표시한다.
@@ -1308,8 +1339,8 @@ window.ST_BATTLE = (function () {
     }
     if (B.particles.length > 320) B.particles.splice(0, B.particles.length - 320);
   }
-  function spawnRing(x, y, r, color) { B.rings.push({ x, y, r0: r * 0.3, r1: r, t: 0, life: 0.6, color: color || '#ffe6a8' }); }
-  function addFloat(x, y, text, kind, small) { const last = B.floats[B.floats.length - 1]; if (last && last.text === text && last.t < 0.28) return; B.floats.push({ x, y, text, kind, small: !!small, t: 0 }); }
+  function spawnRing(x, y, r, color) { B.rings.push({ x, y, r0: r * 0.3, r1: r, t: 0, life: 0.6, color: color || '#ffe6a8' }); if (B.rings.length > 80) B.rings.shift(); }
+  function addFloat(x, y, text, kind, small) { const last = B.floats[B.floats.length - 1]; if (last && last.text === text && last.t < 0.28) return; B.floats.push({ x, y, text, kind, small: !!small, t: 0 }); if (B.floats.length > 40) B.floats.shift(); }
   function updateAmbient(dt) {
     if (B.wall) { if (B.wall.hitFlash > 0) B.wall.hitFlash = Math.max(0, B.wall.hitFlash - dt); if (B.wall.broken) B.wall.breakT += dt; }
     B.shake = Math.max(0, B.shake - dt * 26);
@@ -1436,7 +1467,7 @@ window.ST_BATTLE = (function () {
   function pushLog(text, cls) {
     B.logList.push({ text, cls, t: B.t });
     if (B.logList.length > 3) B.logList.shift();
-    flushLog();
+    if (!B.ff) flushLog();   // v1.9: 스킵 시뮬레이션 중에는 DOM 갱신을 미루고 종료 후 한 번에
   }
   function flushLog() {
     const el = document.getElementById('b-log'); if (!el) return;
@@ -1983,7 +2014,7 @@ window.ST_BATTLE = (function () {
   // ------------------------------------------------------------
   return {
     init, start, resize, squadClientPos, simulate, stepSim,
-    selectSquad, setFormation, orderAttack, orderMove, setSpeed, togglePause, toggleAuto, tryDuel,
+    selectSquad, setFormation, orderAttack, orderMove, setSpeed, togglePause, toggleAuto, tryDuel, skipToEnd, SPEED_STEPS,
     duelReady, duelStatus, B, W, H, FM_NAME, US, SEP_SAME, SEP_ENEMY, ENGAGE_PAD, get orient() { return ORIENT; }, get baseW() { return W; },
     getLayout() {
       const v = B.view;

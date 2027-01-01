@@ -194,7 +194,11 @@ window.ST_AUDIO = (function () {
     node.connect(g); g.connect(dest || sfxBus);
     s.start(t0); s.stop(t0 + dur + 0.08);
   }
+  // v1.9: 결과 바로 보기(스킵) 등 빠른 시뮬레이션 중에는 효과음을 잠시 억제한다
+  let sfxHold = 0;
+  function holdSfx(on) { sfxHold = Math.max(0, sfxHold + (on ? 1 : -1)); }
   function sfx(name, vol) {
+    if (sfxHold > 0) return;
     if (!ctx || ctx.state !== 'running' || !soundOn) return;
     const v = (vol == null ? 1 : vol);
     const t = ctx.currentTime + 0.005;
@@ -280,5 +284,5 @@ window.ST_AUDIO = (function () {
   }
   bindUnlock();
 
-  return { playBgm, tryInitialPlay, sfx, setSound, toggleSound, unlock, state, onChange, get ctx() { return ctx; } };
+  return { playBgm, tryInitialPlay, sfx, holdSfx, setSound, toggleSound, unlock, state, onChange, get ctx() { return ctx; } };
 })();
