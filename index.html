@@ -323,7 +323,8 @@ main#app{height:100dvh!important;width:100%!important;max-width:none!important;m
 .map-box{flex:1 1 auto;min-height:0;min-width:0;width:auto!important;height:auto!important;display:flex;align-items:center;justify-content:center;overflow:hidden!important;max-height:none!important;position:relative}
 #map{display:block;flex:0 0 auto;margin:0!important;max-width:none!important;max-height:none!important;border-radius:8px;border:2px solid #9d8247;box-shadow:0 4px 14px rgba(0,0,0,.38);background:#18588f}
 .side{flex:0 0 auto;display:flex;flex-direction:column;min-width:0;min-height:0;gap:3px;overflow:hidden}
-#panel{background:var(--panel-bg,#17262f)!important;color:#f4eedb!important;border:2px solid #b8943f!important;border-radius:10px!important;padding:7px 8px!important;margin:0!important;overflow:hidden!important;font-size:13px;line-height:1.32;min-height:0;flex:0 1 auto}
+/* v2-27: 패널 내용이 남은 높이를 넘으면 잘려버리지 않고 패널 내부 스크롤로 모두 닿게 한다 */
+#panel{background:var(--panel-bg,#17262f)!important;color:#f4eedb!important;border:2px solid #b8943f!important;border-radius:10px!important;padding:7px 8px!important;margin:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;font-size:13px;line-height:1.32;min-height:0;flex:0 1 auto}
 #panel p{margin:2px 0}
 #panel h2{margin:0 0 2px!important;font-size:15px!important;color:#ffd76a!important}
 #panel b{color:#fff3cf}
@@ -343,7 +344,8 @@ html[data-orient="portrait"] #panel{flex:0 1 auto}
 /* v2-24: 세로 모드 지도 최대화 — 지도를 화면 폭 100%(좌우 여백 0)로 꽉 채워 헤더 바로 아래 붙이고, 지도 비율(360:400) 높이를 확보한 뒤 남는 세로 공간은 하단 패널이 채운다 */
 html[data-orient="portrait"] main#app{padding-left:0!important;padding-right:0!important}
 html[data-orient="portrait"] .appbar,html[data-orient="portrait"] .side,html[data-orient="portrait"] .footer-bar{margin-left:6px;margin-right:6px}
-html[data-orient="portrait"] .map-box{flex:0 1 auto!important;width:100%!important;height:auto!important;aspect-ratio:360/400;min-height:0}
+/* v2-27: 세로 모드 지도 높이 상한 — 넓은 화면에서 세로 모드일 때 지도가 aspect-ratio로 화면을 다 먹고 하단 패널을 0px로 압착하던 문제 방지 */
+html[data-orient="portrait"] .map-box{flex:0 1 auto!important;width:100%!important;height:auto!important;aspect-ratio:360/400;min-height:0;max-height:54dvh!important}
 html[data-orient="portrait"] #map{border-left:none;border-right:none;border-radius:0;box-shadow:none}
 html[data-orient="portrait"] .side{flex:1 1 auto!important;max-height:none!important;min-height:0;width:100%}
 html[data-orient="portrait"] #panel{flex:1 1 auto;min-height:0;overflow-y:auto}
@@ -554,6 +556,13 @@ html[data-orient="portrait"] body[data-screen="title"] .map-box{flex:0 1 auto!im
 html[data-orient="portrait"] body[data-screen="choose"] .map-box{flex:0 0 auto!important;height:clamp(150px,28dvh,420px)!important;aspect-ratio:auto!important;max-height:none!important}
 html[data-orient="portrait"] body[data-screen="choose"] #map{height:100%!important;width:auto!important;max-width:100%!important;max-height:100%!important;border-left:none!important;border-right:none!important;border-radius:0!important}
 html[data-orient="portrait"] .side{width:auto!important}
+/* v2-27: 낮은 세로 화면(390×620 등)에서는 지도를 줄여 타이틀·세력 선택·인재 발견 패널이 스크롤 없이 다 보이게 */
+@media (max-height:700px){
+  html[data-orient="portrait"] .map-box{max-height:44dvh!important}
+}
+/* v2-27: 세로 모드에서 남는 높이를 지도가 다 차지해도 .side가 최소한 제 내용을 가질 수 있게 한다 */
+html[data-orient="portrait"] .stage{min-height:0}
+html[data-orient="portrait"] .side{min-height:0}
 /* ===== v2-26: 일기토 동패(무승부) 판정 기준 — 가위바위보 선택 버튼 직상단 안내 + 결과 근거 표시 ===== */
 .duel-rule{margin:4px 0 0;padding:4px 8px;border-radius:8px;background:rgba(255,209,102,.10);border:1px solid rgba(255,209,102,.48);text-align:center;line-height:1.35;font-size:12.5px;color:#f3ecd6}
 .duel-rule .dr-tag{color:#ffd97a;font-weight:800}
@@ -563,11 +572,11 @@ html[data-orient="portrait"] .side{width:auto!important}
 @media (max-height:500px){
   .duel-rule{margin:1px 0 0!important;padding:1px 6px!important;font-size:10.5px!important;line-height:1.2!important}
   .duel-rule .dr-sub{display:none!important}
-  .clash-reason{margin:0 0 1px!important;padding:1px 6px!important;font-size:11px!important;line-height:1.2!important}
+  .clash-reason{margin:0 0 1px!important;padding:1px 5px!important;font-size:10.5px!important;line-height:1.15!important}
   .duel-arena{margin:1px 0!important}
-  .clash-bar{margin:0!important}
+  .clash-bar{margin:0!important;min-height:20px!important}
   .retreat-note{margin-top:0!important}
-  .mon-bar{margin:1px 0!important}
+  .mon-bar{margin:0!important}
 }
 /* 낮은 세로 화면: 자동 전투 바를 한 줄로 압축해 동패 안내·결과 근거가 생겨도 하단 버튼이 가려지지 않게 */
 @media (max-height:700px) and (min-height:501px){
@@ -577,11 +586,35 @@ html[data-orient="portrait"] .side{width:auto!important}
   .speed-btn{padding:1px 6px!important;font-size:11.5px!important;white-space:nowrap!important}
   .duel-rule{margin:2px 0 0!important;padding:2px 6px!important;font-size:11px!important;line-height:1.28!important}
   .duel-rule .dr-sub{font-size:10.5px!important;margin-top:0!important}
-  .clash-reason{margin:0 0 2px!important;padding:2px 6px!important;font-size:11.5px!important}
+  .clash-reason{margin:0 0 2px!important;padding:2px 6px!important;font-size:11px!important;line-height:1.2!important}
+  /* v2-27: 390×620 같은 낮은 세로 화면에서도 일기토 결과 근거 줄이 생긴 뒤 퇴각·천리안 등 하단 버튼이 스크롤 없이 보이게 압축 */
+  .battle-stage{height:56px!important}
+  .fighter{padding:3px 6px!important}
+  .reserve-tag{display:none!important}
+  .clash-bar{min-height:28px!important;padding:2px 8px!important}
+  .auto-bar.prominent{padding:0!important}
+  .auto-btn{min-height:28px!important}
+  .speed-btn{min-height:26px!important}
+  .mon-bar{margin:1px 0!important}
+  .mon-btn{min-height:26px!important;padding:1px 6px!important}
+  .rps button{min-height:36px!important}
+  #panel button{min-height:30px!important}
 }
 /* 아주 낮은 가로 화면(높이 380px 이하): 32px 그림 띠를 빼고 그 높이를 동패 안내·결과 근거·버튼에 내어준다 */
 @media (max-height:380px){
   .battle-stage{display:none!important}
+}
+/* v2-27: 844×390 등 매우 낮은 가로 화면 — 결과 근거 두 줄이 추가도 하단 버튼이 스크롤 없이 유지되게 미세 압축 */
+@media (max-height:500px){
+  .battle-stage{height:28px!important}
+  .duel-rule{margin:0!important;padding:1px 6px!important}
+  .mon-bar{margin:1px 0!important}
+}
+/* v2-27: 좁은 폭(390px)에서 가로 모드를 강제한 경우 — 전투 화면은 지도를 접고 패널이 전체 폭을 쓰게, 자동 전투 바는 줄바꿈 허용 */
+@media (max-width:520px){
+  html[data-orient="landscape"] .auto-bar{flex-wrap:wrap!important}
+  html[data-orient="landscape"] body[data-screen="battle"] .map-box{display:none!important}
+  html[data-orient="landscape"] body[data-screen="battle"] .side{flex:1 1 100%!important;width:100%!important}
 }
 </style><link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#17262f">
@@ -628,7 +661,7 @@ html[data-orient="portrait"] .side{width:auto!important}
     <div id="log" title="눌러서 기록 보기"></div>
   </div>
 </div>
-<footer class="footer-bar"><span class="version-tag">v2-26</span><div class="inv-bar" id="inv-bar"></div><button id="reset">처음부터</button></footer>
+<footer class="footer-bar"><span class="version-tag">v2-27</span><div class="inv-bar" id="inv-bar"></div><button id="reset">처음부터</button></footer>
 <div id="shop-modal" role="dialog" aria-modal="true" aria-label="가바보삼국지 상점">
   <div class="shop-card">
     <div class="shop-head"><h2>🛒 군량·책략 상점</h2><button type="button" class="shop-close" id="shop-close">닫기</button></div>
@@ -1447,6 +1480,25 @@ const DUEL_SKILLS={
   '안량':'하북의 창','문추':'하북의 격','화웅':'서량 참격','손견':'강동의 맹호'
 };
 const getDuelSkill=g=>g&&g.m>=90?(DUEL_SKILLS[g.n]||'일격 필살'):null;
+// v2-27: 일기토 결과 근거 — 동패(무승부·우위 판정)와 회심 모두 무력 수치·확률·판정·실제 HP 차감을 결과 아래에 그대로 표시
+function duelReason(fx){
+  if(!fx||!fx.duel||fx.rawP===undefined)return '';
+  const ep=edgeProb(fx.myM,fx.foeM),tiePct=Math.round(ep.tieP*100),revPct=Math.round(ep.revP*100);
+  const base=`양측 무력 (${fx.myN} ${fx.myM} vs ${fx.foeN} ${fx.foeM})`;
+  const hp=who=>{const h=who==='me'?fx.hpMe:fx.hpFoe;return h?`${h.b}→${h.a}`:'';};
+  const winner=fx.p==1?fx.myN:fx.foeN,loser=fx.p==1?fx.foeN:fx.myN;
+  const lh=fx.p==1?fx.hpFoe:fx.hpMe,loss=lh?lh.b-lh.a:0;
+  const lossTxt=loss>0?` · ${loser} HP ${fx.p==1?hp('foe'):hp('me')} (-${loss})`:(fx.dmg?` · ${loser} HP -${fx.dmg}`:'');
+  if(fx.rawP===0){
+    if(!fx.adj){
+      if(fx.myM===fx.foeM)return `${base} 동률 → 무승부 판정 · 양쪽 HP -${fx.dmg} (${fx.myN} ${hp('me')} / ${fx.foeN} ${hp('foe')})`;
+      return `${base} · 우위 확률 ${tiePct}% → 무승부 판정(우위 확률 미발동) · 양쪽 HP -${fx.dmg} (${fx.myN} ${hp('me')} / ${fx.foeN} ${hp('foe')})`;
+    }
+    return `${base} · 우위 확률 ${tiePct}% → 우위 판정! ${winner} 우위${lossTxt}`;
+  }
+  if(fx.adj==='회심')return `${base} · 약자 승 → 회심 확률 ${revPct}% 적중! ${winner} 우위${lossTxt}`;
+  return '';
+}
 // v2-26: 비김→우위·약자 승→회심으로 판정이 뒤집혔을 때 결과 옆에 보여줄 근거 문구
 function edgeReason(fx){
   if(!fx||!fx.adj)return '';
@@ -1523,8 +1575,8 @@ function show(msg){
     const tieTxt=`비김! 양측 -${lastFx.dmg||1}${lastFx.wallHit?' · 성벽 -1':''}`;
     const label=lastFx.p==1?`승리!${lastFx.dmg?` -${lastFx.dmg}`:''}${adjTxt}`:lastFx.p==2?`패배!${lastFx.dmg?` -${lastFx.dmg}`:''}${adjTxt}`:tieTxt;
     clash=`<div class="clash-bar"><span class="clash-hand">${lastFx.myH}</span><span class="clash-badge ${resCls}">${label}</span><span class="clash-hand">${lastFx.foeH}</span></div>`;
-    // v2-26: 우위/회심으로 뒤집혔을 때는 근거 숫자를 결과 바로 아래에 표시
-    const why=edgeReason(lastFx);if(why)clash+=`<div class="clash-reason" id="clash-reason">${why}</div>`;
+    // v2-27: 일기토 동패는 판정 여부와 무관하게 근거(무력·확률·판정·HP 차감)를 결과 바로 아래에 항상 표시
+    const why=(lastFx.duel&&lastFx.rawP!==undefined)?duelReason(lastFx):edgeReason(lastFx);if(why)clash+=`<div class="clash-reason" id="clash-reason">${why}</div>`;
   }else{
     clash=`<div class="clash-bar"><span class="clash-badge info">${msg}</span></div>`;
   }
@@ -1535,12 +1587,17 @@ function show(msg){
     let p=(i-j+3)%3;const rawAllyP=p,r0=p&&!attacking?3-p:p;
     const wasDuel=!!fight.duel,wallBefore=fight.wall;
     const powMe=wasDuel?0:armyPow(attacking?fight.A:fight.D),powFoe=wasDuel?0:armyPow(attacking?fight.D:fight.A);
+    // v2-27: 실제 HP 차감을 보여주기 위해 일기토 양측 HP를 결과 전후로 기록
+    const ud=wasDuel?fight.duel:null,udPre=ud?{ha:ud.ha,hd:ud.hd}:null;
     fight.hit=0;const f0=fight;resolve(r0);
     // 무력·병력 우위 보정이 반영된 최종 결과(lastP)로 승패 연출
     const ap=(f0.lastP===undefined?r0:f0.lastP);p=attacking?ap:(ap?3-ap:0);
     const dmg=f0.hit||0;
-    f0.lastFx={myH:h,foeH:hands[j],p,dmg,adj:f0.lastAdj||null,wallHit:p==0&&!wasDuel&&wallBefore>0,rawP:rawAllyP,duel:wasDuel,myN:me_.n,foeN:foe.n,myM:me_.m,foeM:foe.m,powMe,powFoe};
-    const m=`나 ${h} 적 ${hands[j]}: ${p==1?'승리':p==2?'패배':'비김'}${f0.lastAdj?` (${f0.lastAdj}!)`:''}${dmg?`, 피해 ${dmg}`:''}${edgeReason(f0.lastFx)?` · ${edgeReason(f0.lastFx)}`:''};`;
+    const hpMe=udPre?{b:attacking?udPre.ha:udPre.hd,a:attacking?ud.ha:ud.hd}:null;
+    const hpFoe=udPre?{b:attacking?udPre.hd:udPre.ha,a:attacking?ud.hd:ud.ha}:null;
+    f0.lastFx={myH:h,foeH:hands[j],p,dmg,adj:f0.lastAdj||null,wallHit:p==0&&!wasDuel&&wallBefore>0,rawP:rawAllyP,duel:wasDuel,myN:me_.n,foeN:foe.n,myM:me_.m,foeM:foe.m,powMe,powFoe,hpMe,hpFoe};
+    const whyM=(f0.lastFx.duel&&f0.lastFx.rawP!==undefined)?duelReason(f0.lastFx):edgeReason(f0.lastFx);
+    const m=`나 ${h} 적 ${hands[j]}: ${p==1?'승리':p==2?'패배':'비김'}${f0.lastAdj?` (${f0.lastAdj}!)`:''}${dmg?`, 피해 ${dmg}`:''}${whyM?` · ${whyM}`:''};`;
     (over1()&&!f0.duelEnd)?(stopAuto(),say(m),finish()):show(m);
   });b.setAttribute('aria-label',['가위','바위','보'][i]);box.append(b)});
   const wise=(attacking?A:D).filter(g=>WIT[g.n]).sort((p,q)=>WIT[q.n]-WIT[p.n])[0];
