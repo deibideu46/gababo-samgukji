@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>가바보대항해</title>
-<!-- 가바보대항해 v100 — 추천 수치 단일 계산(매입 전 추천=매입 직후=실판매 일치)·컷신 나레이션 라벨/서사 스타일·마지막 줄 안내 유지·맥락별 버튼(계속/닫기)·데스크톱 세로 모드 컬럼 전환·가로 항로 카드행형/항구 라벨 겹침 완화/하단 메뉴 글자 확대 · (v99)  스토리 비주얼 노벨 컷신: 메인 프롤로그 + 여섯 주인공 핵심 스토리 장(1·2·5·10·15장) + 2세대 계승 장(1·6장) 총 33편에 장면 삽화 · 금테 초상화 · 화자 이름/직함 · 타자기 대사 · "탭해서 계속 ▾" 대화창을 연결. 초상화 교체 시 페이드 전환, 배경 크로스페이드, 건너뛰기, 마지막 줄 계속 버튼. 이미 클리어한 장은 스토리/정보(기타 탭)의 🎬 스토리 컷신 다시 보기 도감에서 재감상(저장·보상 불변). 기존 퀘스트 진행/보상/voyage5 세이브 100% 보존 · (이전 v98) 출항 목록 해역 잠금 배지·추천 항로 다변화·초반 해적 보호 경계 정리 -->
+<!-- 가바보대항해 v101 — (지도) 구글어스풍 위성지도 world-v101.jpg(위성 원본 선명 업스케일+딥네이비 바다, 항해 마스크 NAV와 해안선 일치)에 기존 도시 아이콘·라벨·해협 항로 그대로 접목 · (스토리 버그) storyView 비목표 화면 focusPanel 버튼 인자 오류(📍 버튼이 lone surrogate ""·빈 버튼으로 막히던 문제) 수정 + focusPanel 버튼 방어 + 컷신 타자기 서로게이트 분리 방지 + 구세이브 storyStep/job 보정 · (사운드) 웹오디오 오케스트라 엔진(현악 앙상블·금관·목관·하프시코드/류트/우드·팀파니/타악·콘볼루션 리버브·마스터 컴프레서/리미터) + 13개 도시권(문화권)별 고유 테마 BGM·항해/해전 테마·크로스페이드 전환 · (v100) 추천 수치 단일 계산(매입 전 추천=매입 직후=실판매 일치)·컷신 나레이션 라벨/서사 스타일·마지막 줄 안내 유지·맥락별 버튼(계속/닫기)·데스크톱 세로 모드 컬럼 전환·가로 항로 카드행형/항구 라벨 겹침 완화/하단 메뉴 글자 확대 · (v99)  스토리 비주얼 노벨 컷신: 메인 프롤로그 + 여섯 주인공 핵심 스토리 장(1·2·5·10·15장) + 2세대 계승 장(1·6장) 총 33편에 장면 삽화 · 금테 초상화 · 화자 이름/직함 · 타자기 대사 · "탭해서 계속 ▾" 대화창을 연결. 초상화 교체 시 페이드 전환, 배경 크로스페이드, 건너뛰기, 마지막 줄 계속 버튼. 이미 클리어한 장은 스토리/정보(기타 탭)의 🎬 스토리 컷신 다시 보기 도감에서 재감상(저장·보상 불변). 기존 퀘스트 진행/보상/voyage5 세이브 100% 보존 · (이전 v98) 출항 목록 해역 잠금 배지·추천 항로 다변화·초반 해적 보호 경계 정리 -->
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#10273c">
 <meta name="claude:search" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
 <meta name="description" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
@@ -883,7 +883,7 @@ html[data-orient="landscape"] #bottom-nav button span{font-size:19px}
     <p id="intro-sub">바람을 타고 세계의 항구를 누비세요</p>
   </div>
   <div id="intro-content">
-    <div id="intro-ver">버전 v100</div>
+    <div id="intro-ver">버전 v101</div>
     <div id="audio-hint" aria-live="polite">🔈 터치하면 음악이 시작돼요</div>
     <button id="btn-continue" class="intro-btn primary">이어하기</button>
     <button id="btn-new-start" class="intro-btn secondary">새 게임 시작</button>
@@ -1196,6 +1196,11 @@ function normalizeS(o){
   if(o.voyages==null)o.voyages=0;                 // v97: 완료한 항해 수(초반 해적 보호 판정)
   if(o.pirateCoolUntil==null)o.pirateCoolUntil=0;  // v97: 해적 조우 쿨다운(게임 내 일수)
   if(!o.vnSeen||typeof o.vnSeen!=='object')o.vnSeen={}; // v99: 감상한 스토리 컷신(추가 전용·기존 세이브 호환)
+  // v101: 스토리 진행 값 보정 — job/gen/storyStep이 없거나 문자열·범위 밖인 구세이브도 전 장 진입·완료 가능
+  if(!(o.job>=0&&o.job<6))o.job=(Number.isFinite(+o.job)&&+o.job>=0&&+o.job<6)?+o.job:0;
+  if(!(o.gen>=2))o.gen=1;
+  {const _sl=o.gen>=2?6:15;let _ss=Math.floor(+o.storyStep||0);if(!(_ss>=0))_ss=0;if(_ss>_sl)_ss=_sl;o.storyStep=_ss;}
+  if(Array.isArray(o.vnSeen)===false&&typeof o.vnSeen==='object'){for(const k in o.vnSeen){if(!o.vnSeen[k])delete o.vnSeen[k];}}
   if(o.lastSupply===undefined)o.lastSupply=null;   // v97: 도착 시 실제 보급비 측정 결과
   if(o.voyageSnap===undefined)o.voyageSnap=null;   // v97: 출항 시점 보급 스냅샷
   if(!o.bag||typeof o.bag!=='object')o.bag={};
@@ -1374,14 +1379,14 @@ const R=n=>Math.floor(Math.random()*n),wd=d=>((d+540)%360)-180,far=(a,b)=>Math.h
 // 지형: NASA Blue Marble 위성 지도 (경도 -180~180, 위도 북위 75°~남위 59.29° 정밀 크롭)
 const worldImg=new Image();let worldReady=false;
 worldImg.onload=()=>{worldReady=true;if(!B&&me)draw()};
-function paint(){worldImg.src='world-v93.jpg'}
+function paint(){worldImg.src='world-v101.jpg'}
 // 리얼 선박 스프라이트 (투명 PNG)
 const SHIP_IMGS={};
 ['player','ally','merchant','pirate'].forEach(k=>{const im=new Image();im.src=`ship-${k}.png`;SHIP_IMGS[k]=im});
-// ===== v94: 실제 지도 아트(world-v93.jpg) 픽셀에서 추출한 '항해 가능 바다' 마스크(0.5° 격자 720×376) =====
+// ===== v94: 실제 지도 아트 픽셀에서 추출한 '항해 가능 바다' 마스크(0.5° 격자 720×376) · v101 위성지도(world-v101.jpg)도 이 마스크 해안선과 100% 일치 =====
 // 기존 손그림 육지 다각형(LAND)은 아트 해안선과 어긋나 소코트라·아덴 주변에서 배가 땅을 뚫었음 → 아트 픽셀 기준 마스크로 전면 교체
 // ===== v97: 전수 감사 — 아트의 해안선 테두리(진한 윤곽선) 때문에 좁은 해협이 '육지'로 잘못 판정돼 배가 대륙을 돌아가던 곳을 개통 =====
-// 개통 6곳: 도버 해협(영국 해협, 런던↔칼레/암스테르담) · 메시나 해협(이탈리아↔시칠리아) · 싱가포르 해협(말라카 남단) · 쓰가루 해협(혼슈↔홋카이도) · 북해협(영국↔아일랜드) · 순다 해협(수마트라↔자바). 지도 아트(world-v93.jpg)도 같은 셀을 바다색으로 보정했다.
+// 개통 6곳: 도버 해협(영국 해협, 런던↔칼레/암스테르담) · 메시나 해협(이탈리아↔시칠리아) · 싱가포르 해협(말라카 남단) · 쓰가루 해협(혼슈↔홋카이도) · 북해협(영국↔아일랜드) · 순다 해협(수마트라↔자바). 지도 아트도 같은 셀을 바다색으로 보정했다(v101 위성지도 world-v101.jpg는 이 마스크를 그대로 따라 해안을 합성).
 const GW=360,GH=188;                       // 기존 논리 좌표계(경도 1° = 1, 위도 1° = 1.4)
 const MW=720,MH=376;                        // 마스크 해상도(0.5° = 1셀)
 const SEA_B64='/////////////////////+AH////AAAAAH//////+AAAAAAAAAAAAB////////////////////////4Af///////wAAAAAAAAAAAAAAAAAAZ/gP///////////////////////////4B//B////3gAYBx////////AAAAAAAAAAAAD////////////////////////wB////////gAAAAAAAAAAAAAAAAAA///////////////////////////////4AAf/////HwA///////////AAAAAAAAAAAAP////////////////////////wH////////gAAAAAAAAAAAAAAAAAAP//////////////////////////////4AAH//wfgDgB8Dxg///////AAAAAAAAAAAAP////////////////////////AP///////AAAAAAAAAAAAAAAAAAAAB//////////////////////////////4AAA//AfgBADwAAAH//////gAAAAAAAAAAAf///////////////////////+Af///x//+AAAAAAAAAAAAAAAAAAAAB//////////////////////////////wAAAHGA+AAAHgAAAD//////gAAAAAAAAAAD////////////////////////4B////g+fmAAAAAAAAAAAAAAAAAAAAB//////////////////////////////gAAAAAA8AAAPgAAAD//////wAAAAAAAAAAD////////////////////////4B////AOMGAAAAAAAAAAAAAAAAAAAAAH/////////////////////////////gAAAAAA/AAB/AAAAA//////wAAAAAAAAAAD////////////////////////wH///+AGAAAAAAAAAAAAAAAAAAAAAAAAB////////////////////////////gAwAAAAf4AD/AAAAAP/////wAAAAAAAAAAD////////////////////////gD///+AAAAAAAAAAAAAAAAAAAAAAAAAAAf/////////H/////////////////4BwAAAAf8AB/AAAAAA/////wAAAAAAAAAAD////////////////////////gD///4AAAAAAAAAAAAAAAAAAAAAAAAAAAH////////+B//////8f/////////+H4AAAAP/eA/AAAAAAP////+AAAAAAAAAAB////////////////////////wB///wAAAAAAAAAAAAAAAAAAAAAAAAAAAD8///////8D/////8AAP//////////4AAAAD/+AfgAAAAAB////+AAAAAAAAAAB//////////////4AB///////4Af//gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/////4//////wAAAD/////8H//8AAAAB/+APwAAAAAAP///8AAAAAAAAAAB//////////////wAAP///////gd//gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///////////8AAAAAAH//+AD3/+AAAAAP+AH4AAAAAAH///8AAAAAAAAAAD/////////////gAAAP////////4//gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///////////4AAAAAAAf+AABjH+AAAAAHgAH/4AAAAAD///8AAAAAAAAAAP/////////////AAAAA////////4AfgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD6+EAA//////wAAAAAAAAgAAAAAfAAAAAPAAB/4AAAAAD///+CAAAAAAAAAf////////////8AAAAAP////j//+ADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAB/////gAAAAAAAAAAAAAABAAAAAAAAAH4AAAAAD////+AAAAAAAAD/////////////AAAAAAAP///B//4AAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH///4AAAAAAAAAAAAAAAAAAAAAAAAADwAAAAAH////wAAAAAAAAP////////////+AAAAAAAD///D4AAAAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA///4AAAAAAAAAAAAAAAAAAAAAAAAABwA4AAAD////gAAAAAAAD/////////////4AAAAAAAA/4H+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//8AAAAAAAAAAAAAAAAAAAAAAAAAAAB8AAAAP///AAAAAAAB//////////////wAAAAAAAAH8DwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///AAAAAAAAAAAAAAAAAAAAAAAAAAAB8AAAAD///AAAAAAAf//////////////+AAAAAAAAD4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB///wAAAAAAAAAAAAAAAAAAAAAAAAAAA8AAAAA///AAAAAAB///////////////8AAAAAAAAB4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB//wAAAAAAAAAAAAAAAAAAAAAAAAAAB8AAAAAH//AAAAAAD///////////////wAAAAAAAAB8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/+AAAAAAAAAAAAAAAAAAAAAAAAAAAD8AAAAAH//AAAAAAH///////////////gAAAAAAAADMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAP+AAAAAH//AAAAAAP///j/w/////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAAAAAAAAAAAAAAf+AAADAP//AAAAAA///+BAAf///////+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfAAAAAAAAAAAAAAAAAAAAAAAAAAAAf+AAADg///gAAAAf///+AAAH///////+AAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfwD/gAAAAAAAAAAAAAAAAAAAAAAAAAAgP+AAABx///wAAAB/////gAAH///////+AAAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wD/4AAAAAAAAAAAAAAAAAAAAAAAAAAgH+AAAAf///4AAAH/////AAAH///////4AAAfgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/+H/4AAAAAAAAAAAAAAAAAAAAAAAAABgB+AAAAP///4AAAH/////4AAP///////wAAAfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD////4AAAAAAAAAAAAAAAAAAAAAAAAADAA/DwAAH///4AAAH/////4AC////////gAAAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//+f8AAAAAAAAAAAAAAAAAAAAAAAAAeAYfP8AAD///8AAAH/////4AP///////+AAAA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//8D8AAAAAAAAAAAAAAAAAAAAAAAAA/w++P/AAD///+AAAP//////s////////8AAADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB///z8AAAAAAAAAAAAAAAAAAAAAAAAB//////AAH////AAAf///////////////wAAAPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB////4AAAAAAAAAAAAAAAAAAAAAAAAD//D//vgBn////gAA////////////////AAAAfMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////wAAAAAAAAAAAAAAAAAAAAAAAAP//H2AB+A/////wAA///////////5///8AAAA/IAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAR////wAAAAAAAAAAAAAAAAAAAAAAAAf///mAA/4f////wAA///////////5///4AAAB/YAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////wAAAAAAAAAAAAAAAAAAAAAAAB////3AAf/n////4AB///////////////4AAAB/QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAf/////gAAAAAAAAAAAAAAAAAAAAAAAB/////AAP//////8AB///////////////4AAAB/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPgAAAB//////gAAAAAAAAAAAAAAAAAAAAAAAD/////AAB//////+AB///////////////4AAAB/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfwAAAH//////AAAAAAAAAAAAAAAAAAAAAAAAH/////AAB///////4D/////////////7/4AAAAdgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/6AAAP//////AAAAAAA4AAAAAAAAAAAAAAAAH/////AAB/j/////+D/////////////7/4AAAAJAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/+AB4///////gAAAAQZ+8AAAAAAAAAAAAAAAH/////AAA/j//////H///////////////8AAAAHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH/4AT9///////zwAAAx///gAAAAAAAAAAAAAAH/////AAA/B//////////////////////8AAAAH/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAB/wH//////////+AABz///8AAAAAAAAAAAAAAH////+AAA/A///////////////////+f/8AAAAP4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wB/gA//////////+AAB/////AAAAAAAAAAAAAAA////8AAAMAf//////////////////8f/8AMAAfwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//6//AJ///////////OADP////gAAAAAAAAAAAAAAf///+AAAAAf/////////////////8g//+A8AB/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf////+Af////////////wGP////wAAAAAAAAAAAAAAf////AAAAAP/////////////////4A///h8AD/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////4AP////////////wAP////4AAAAAAAAAAAAAAP////wAAAAH/////////////////4AP///2ADPgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB/////gAH////////////gwf////8AAAAAAAAAAAAAAA////wAAAAH/////////////////4AH//++ADPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////gAH///////////+Bw/////8AAAAAAAAAAAAAAAP///wAAAAD/////////////////+AP//8DADfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/////AAP///////////8D5/////+AAAAAAAAAAAAAAAD//zwAAAAD/////////////////+AP//8DgD/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf////+AAH///////////wP///////AAAAAAAAAAAAAAAA//xwAAAAD/////////////////+AP//8DgH/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////+AAH//////////+Af///////wAAAAAAAAAAAAAAAP/zgAAAAB/////////////////+AP//8AwP/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB/////+AAf//////////8D////////wAAAAAAAAAAAAAAAD//AAAAAA//////////////////wD//8AR//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/////+AA///////////8H////////4AAAAAAAAAAAAAAAAD+AAAAAAH////////////////gQD//8Af/+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG/////+AA///////////h/////////8AAAAAAAAAAAAAAAADwAAAAAAB////////////////AQD//8Af8YAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////+AA///////////f//////////wAAAAAAAAAAAAAAADwAAAAAAB///////////////8AcA//8ADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////+AA/////////////////////8wAAAAAAAAAAAAAAAD4AAAAAAA///////////////4AeA//8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB7///+AH//////////z//////////4YAAAAAAAAAAAAAAAD4AAAAAAAP//////////////4A+Af/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAx///+AP/////////+P//////////8YAAAAAAAAAAAAAAAA4AAAAAAAH//////////////4A4Af8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB////AP/////////9///////////8cAAAAAAAAAAAAAAAAcAAAAAAAH//////////////8AwAH4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB////Af/////////////////////+eAAAAAAAAAAAAAAAAcAAAAAAAH//////////////8A4AD4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB////A///////////////////////vAAAAAAAAAAAAAAAAcAAAAAAAH//////////////4A4ADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB////A////////P///////////////gAAAAAAAAAAAAAAAYAAAAAAAH//////////////4DgADgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB////h////////f///////////////wAAAAAAAAAAAAAAAAAAAAAAAH//////////////4PgADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB////h////////////////////////wAAAAAAAAAAAAAAAAAAAAAAAH////////////////4AOAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAw////n////////////////////////gAAAAAAAAAAAAAAAAAAAAAAGH////////////////wAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAw////P////////////////////////gAAAAAAAAAAAAAAAAAAAAAAOP////////////////gF4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABw///+f////////////////////////wAAAAAAAAAAAAAAAAAAAAAAcP////////////////h/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABw///8/////////////////////////4AAAAAAAAAAAAAAAAAAAB4f8H//////////////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABwf////////////////////////////8AAAAAAAAAAAAAAAAAAAD8P4Af////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABwf/////////////////////////////AAAAAAAAAAAAAAAAAAAAGP4Af////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABwf/////////////////////////////gAAAAAAAAAAAAAAAAAAAD/wAP///////////////4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABz//////////////////////////////wAAAAAAAAAAAAAAAAAAAD/wAP///////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADz//////////////////////////////wAAAAAAAAAAAAAAAAAAAH/gAP///////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADz//////////////////////////////4AAAAAAAAAAAAAAAAAAAH/gAH///////////////4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHz//////////////////////////////4AAAAAAAAAAAAAAAAAAAH//wH///////////////+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPz//////////////////////////////4AAAAAAAAAAAAAAAAAAAD9/yH////////////////gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPh//////////////////////////////4AAAAAAAAAAAAAAAAAAAA4///////////////////gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfh//////////////////////////////8AAAAAAAAAAAAAAAAAAAAI///////////////////wAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfl//////////////////////////////8AAAAAAAAAAAAAAAAAAAAAf//////////////////4AAAAAAAAAAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////////////////////////////////8AAAAAAAAAAAAAAAAAAAAA///////////////////4AAAAAAAAAA+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB///7////////////////////////////8AAAAAAAAAAAAAAAAAAAAD///////////////////4AAAAIAAAAA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/n/n////////////////////////////8AAAAAAAAAAAAAAAAAAAAP///////////////////4AAAAYAAAAA/hwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/j/P////////////////////////////4AAAAAAAAAAAAAAAAAACA////////////////////4AAAAeAAAAB/n4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH/h//////////////////////////////4AAAAAAAAAAAAAAAAAAOD////////////////////4AAAAPAAAAD//+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/gD/////////////////////////////4AAAAAAAAAAAAAAAAAA+H//////////////////zf4AADwHgAAAD///AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf/AD/////////////////////////////4AAAAAAAAAAAAAAAAAD////////////////////AAAAAPwDwAAAH///gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf/AH/////////////////////////////4AAAAAAAAAAAAAAAAAH///////////////////+AAAAeP4D4AAAP///wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB/8AH/////////////////////////////4AAAAAAAAAAAAAAAAAH///////////////////+AAAA//cD+AAAP///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAABj/4A//////////////////////////////4AAAAAAAAAAAAAAAAAH////////////////////AAAAf+MB/AAAP///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//4B//////////////////////////////4AAAAAAAAAAAAAAAAAD////////////////////AAAAf+eAfwAAP+B/+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAH///5//////////////////////////////4AAAAAAAAAAAAAAAAAD////////////////////AAAA/+fAPwAAP4Af8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//8///////////////////////////////4AAAAAAAAAAAAAAAAAD////////////////////AAAB/+fgHwAAIAAD4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//8f//////////////////////////////4AAAAAAAAAAAAAAAAA/////////////////////AAAP/8f8BwAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//8f//////////////////////////////4AAAAAAAAAAAAAAAAD/////////////////////AAAf/8P+AwAcwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf//8P//////////////////////////////4AAAAAAAAAAAAAAAAP/////////////////////AAAf/8P/CYA9gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA///4P//////////////////////////////8AAAAAAAAAAAAAAAAP////////////////////+AAA//+P/jYD/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB///4P//////////////////////////////8AAAAAAAAAAAAAAAAP////////////////////+AAA//+P/z4B8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQD///8P//////////////////////////////8AAAAAAAAAAAAAAAAf////////////////////+AAA//+f/x8B8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4D///4P//////////////////////////////8AAAAAAAAAAAAAAAAf////////////////////+AAA/////z+A8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4B///4P//////////////////////////////+AAAAAAAAAAAAAAAA/////////////////////+AAA//////+AcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP4B///wf///////////////////////////////AAAAAAAAAAAAAAAA//////////////////////AAB////gH/AeAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP4A///gf///////////////////////////////gAAAAAAAAAAAAAAA//////////////////////AAB////gf/A+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8Af//gf///////////////////////////////gAAAAAAAAAAAAAAB//////////////////////AAH///vwf/h/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+Af/5Af///////////////////////////////gAAAAAAAAAAAAAAB//////////////////////0AP/zED8f/h/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/Af/4A////////////////////////////////wAAAAAAAAAAAAAAB//////////////////////+BfwAAD+//z/gIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB/Af/4A////////////////////////////////wAAAAAAAAAAAAAAB///////////////////////f/gAAH/////kcPAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/Af/wA////////////////////////////////4AAAAAAAAAAAAAAB////////////////////////+AAAD///////+AAAAAAAAAAAAAAAAAAAAAAAAAAAAf/Af/wA////////////////////////////////4AAAAAAAAAAAAAAB///////////////////////P4AAAD///+///+AAAAAAAAAAAAAAAAAAAAAAAAAAAAf/AfgAA////////////////////////////////8AAAAAAAAAAAAAAB//////////////////////+AQAAAD////D/+PAAAAAAAAAAAAAAAAAAAAAAAAAAAA//AfAAB////////////////////////////////+AAAAAAAAAAAAAAD//////////////////////+AAAAAD////3/+OAAAAAAAAAAAAAAAAAAAAAAAAAAAA//A+AAH////////////////////////////////+AAAAAAAAAAAAAAH//////////////////////+AAAAAH///////+AAAAAAAAAAAAAAAAAAAAAAAAAAAAf/D8AB//////////////////////////////////gAAAAAAAAAAAAAf//////////////////////8AAAAAP///////+AAAAAAAAAAAAAAAAAAAAAAAAAAAAP/H4AD//////////////////////////////////4AAAAAAAAAAAAA///////////////////////4AAAAAD///////+AAAAAAAAAAAAAAAAAAAAAAAAAAAAD//wAH//////////////////////////////////8AAAAAAAAAAAAB///////////////////////gAAAAAB///////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAD//gBv//////////////////////////////////+AAAAAAAAAAAAD///////////////////////AAAAAAA///////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAD//AH///////////////////////////////////+AAAAAAAAAAAAD///////////////////////AAAAAAAB/+D///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAD//gP///////////////////////////////////+AAAAAAAAAAAAP//////////////////////+AAAAAAAAf8B///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAD//w/////////////////////////////////////AAAAAAAAAAAAf//////////////////////+AAAAAAAAf8AP//4AAAAAAAAAAAAAAAAAAAAAAAAAAAAB//w/////////////////////////////////////AAAAAAAAAAAAf//////////////////////8AAAAAAAAf8AB/h4AAAAAAAAAAAAAAAAAAAAAAAAAAAAB//x/////////////////////////////////////gAAAAAAAAAAA///////////////////////8AAAAAAAAD8AAOBwAAAAAAAAAAAAAAAAAAAAAAAAAAAAB//x/////////////////////////////////////gAAAAAAAAAAA///////////////////////8AAAAAAAAA8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//7/////////////////////////////////////wAAAAAAAAAAA///////////////////////8AAAAAAAAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////////////////////////////////////////wAAAAAAAAAAA///////////////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////////////////////////////////////////wAAAAAAAAHwA///////////////////////8AAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAB////////////////////////////////////////4AAAAAADAP/g///////////////////////4AAAAAAAAAAAAAAAAAAAOAAAAAAAAAAAAAAAAAAAAAAAB////////////////////////////////////////8AAAAAAHwP/gf//////////////////////4AAAAAAAAAAAAAAAAAAAeAAAAAAAAAAAAAAAAAAAAAAAB////////////////////////////////////////+AAAAAAP///wf//////////////////////wAAAAAAAAAAAAAAAAAAAfAAAAAAAAAAAAAAAAAAAAAAAD/////////////////////////////////////////GAAAAAf///wf////////////////////7/gAAAAAAAAAAAAAAAAAAAfAAAAAAAAAAAAAAAAAAAAAAAD////////////////////////////////////////+GAAAAB////wf////////////////////88AAAAAAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAAAAAAAAAD////////////////////////////////////////8HgAAAD////wP/////////////////////4AAAAAAAAAAAAAAAGAAAAHgAAAAAAAAAAAAAAAAAAAAAAH////////////////////////////////////////+DgAAAD////wP/////////////////////4AAAAAAAAAAAAAAAOAAAAH4AAAAAAAAAAAAAAAAAAAAAAP/////////////////////////////////////////DwAAAD////4M/////////////////////4AAAAAAAAAAAAAAAPAAAAD8AAAAAAAAAAAAAAAAAAAAAAP/////////////////////////////////////////h4AAAD////4MP////////////////////wAAAAAAAAAAAAAAAPAAAAB/DAAAAAAAAAAAAAAAAAAAAAf/////////////////////////////////////////x4AAAD////8Pv////////////////////gAAAAAAAAAAAAAAAHgAAAA//gAAAAAAAAAAAAAAAAAAAA//////////////////////////////////////////44AAAD////8P/////////////////////gAAAAAAAAAAAAAAAHgAAAAf9AAAAAAAAAAAAAAAAAAAAA//////////////////////////////////////////84AAAD////8Pf////////////////////AAAAAAAAAAAAAAAADgAAAAf5wAAAAAAAAAAAAAAAAAAAA//////////////////////////////////////////8eAAAH////8Of////////////////////AAAAAAAAAAAAAAAADwAAAAPx/gDgAAAAAAAAAAAAAAAAAz/////////////////////////////////////////4eAAAH////+eH////////////////////AAAAAAAAAAAAAAAADwAAAADh///gAAAAAAAAAAAAAAAABj/////////////////////////////////////////8fAAAH/////+H///////////////////+AAAAAAAAAAAAAAAAB4AAAAAA///wAAAAAAAAAAAAAAAADj/////////////////////////////////////////+PgAAH//////P///////////////////+AAAAAAAAAAAAAAAAB4AAAAAA///wAAAAAAAAAAAAAAAAHD//////////////////////////////////////////HwAAH//////P///////////////////8AAAAAAAAAAAAAAAAB8AAAAAAH//4AAAAAAAAAAAAAAAAPD//////////////////////////////////////////nwAAH//////////////////////////8AAAAAAAAAAAAAAAAB+AAAAAAD//8AAAAAAAAAAAAAAAAfH//////////////////////////////////////////n4AAH////gH////////////////////4AAAAAAAAAAAAAAAAA+AAAAAAB//+AAAAAAAAAAAAAAAA/H///////////////////////////////////////////8AAH///+AC////////////////////4AAAAAAAAAAAAAAAAAfAAAAAAB//+AAAAAAAAAAAAAAAB/H///////////////////////////////////////////8AAH///+AAf///////////////////4AAAAAAAAAAAAAAAAAfAAAAAAA//+AAAAAAAAAAAAAAAP/P///////////////////////////////////////////8AAH///8AAP///////////////////wAAAAAAAAAAAAAAAAAPAAAAAAA///AAAAAAAAAAAAAAA//////////////////////////////////////////////+AAD//w/hwP///////////////////wAAAAAAAAAAAAAAAAAPAAAAAAB///gAAAAAAAAAAAAAB//////////////////////////////////////////////+AAD/+Af/8D///////////////////wAAAAAAAAAAAAAAAAAHAAAAAAB///gAAAAAB4AAAAAQf//////////////////////////////////////////////+AAD/+Af/8A///////////////////wAAAAAAAAAAAAAAAAAHAAAAAAD///wAAAAAf8AAAAB4///////////////////////////////////////////////+AAB/8Af/+AP//////////////////wAAAAAAAAAAAAAAAAAHgAAAAAD///8AAAAAf+AAAAD5///////////////////////////////f///////////////8AAB/8A///AP//////////////////wAAAAAAAAAAAAAAAAAHwAAAAAL////AAAAA/+AAAAD4///////////////////////////////P///////////////+AAA/8A///AYD/////////////////wAAAAAAAAAAAAAAAAAH4AAAAAP////gAAAB//AAAAHw///////////////////////////////P///////////////+AAA/8B////8B/////////////////wAAAAAAAAAAAAAAAAAH8AAAAAP////gAAAH//AAAAPw///////////////////////////////P////////////////AAAf4B////8Af////////////////4AAAAAAAAAAAAAAAAAH8AAAAAP////gAAAP//gAAAPg////////////////////////////////////////////////gAAPAB////sAf////////////////4AAAAAAAAAAAAAAAAAD8AAAAA/////gAAAf//gAAAPh////////////////////////////////////////////////wAAAAB//+HgAIf///////////////8AAAAAAAAAAAAAAAAAB+AAAAA/////wAAAf//wAAAHh///B////////////////////////////////////////////4AAAAD//+H0H4f///////////////8AAAAAAAAAAAAAAAAAB+AAAAB/////wAAA///wAAAH////B/////////////////////////////////////////////AAAAD///n/v/////////////////8AAAAAAAAAAAAAAAAAA/AAAAH/////wAAB///4AAAH////h/////////////////////////////////////////////gAAAD///////////////////////4AAAAAAAAAAAAAAAAAA/AAAAH/////wAAB///4AAAD////h/////////////////////////////////////////////wAAAD///////////////////////4AAAAAAAAAAAAAAAAAA+AAAAP/////wAAD///4AAAB////B/////////////////////////////////////////////8AAAD///////////////////////4AAAAAAAAAAAAAAAAAAfAAAD//////wAAH///wAAAB////B//////////////////////////////////////////////AAAD///////////////////////4AAAAAAAAAAAAAAAAAAPgAAH//////wAAP///wYAAAf//+B//////////////////////////////////////////////wIAAB//////////////////////4AAAAAAAAAAAAAAAAAAHgAAH//////4AAf///44AAAf//+D///////////////////////////////////////////////+AAAf/////////////////////wAAAAAAAAAAAAAAAAAAHgAAH//////4AA/////4AAAP//+D///////////////////////////////////////////////+AAAP/////////////////////wAAAAAAAAAAAAAAAAAAHgAAf//////8AD/////4AAAP///D////////////////////////////////////////////////AAAP/////////////////////gAAAAAAAAAAAAAAAAAADwAB///////8AD/////4AAAP///D////////////////////////////////////////////////gAAP/////////////////////wAAAAAAAAAAAAAAAAAABwAH///////8AD/////4AAAH///D////////////////////////////////////////////////wAAP/////////////////////wAAAAAAAAAAAAAAAAAABwAP///////8AD/////8AAAH///gf///////////////////////////////////////////////4AAP/////////////////////wAAAAAAAAAAAAAAAAAAAwA////////+AB/////8AAAH///gH////////////////////////////////////////////////AAf/////////////////////wAAAAAAAAAAAAAAAAAAAYD////////+AB/////8AAAH///gP////////////////////////////////////////////////wAf/////////////////////wAAAAAAAAAAAAAAAAAAAIf////////+AB/////8AAAH///nH////////////////////////////////////////////////8Af/////////////////////wAAAAAAAAAAAAAAAAAAAI//+f/////+AB///+/8AAAH///jD////////////////////////////////////////////////+Af///P/////////////////wAAAAAAAAAAAAAAAAAAAP//+f//////AD/////8OAAH///zB/////////////////////////////////////////////////Af//+J/////////////////wAAAAAAAAAAAAAAAAAAAH/+////////AD///+/8PAAH////B/////////////////////////////////////////////////gf//8I/////////////////wAAAAAAAAAAAAAAAAAAAH/8f///////AD/////8PgAH///8B/////////////////////////////////////////////////wf//gAf////////////////wAAAAAAAAAAAAAAAAAAAH/Af///////gD/////8PwAP///8A/////////////////////////////////////////////////wf/+AAP57//////////////8AAAAAAAAAAAAAAAAAAADsAf///////gD/////8fwAf//88B/////////////////////////////////////////////////wP/+AAAYD//////////////+AAAAAAAAAAAAAAAAAAABAAf///////wD/////8fwA///88B/////////////////////////////////////////////////wP/+AAAAD///////////////AAAAAAAAAAAAAAAAAAAAAA////////wB/////8f4B///9+B/////////////////////////////////////////////////wH/8AAAAD///////////////gAAAAAAAAAAAAAAAAAAAAA////////wB/////8f+D///7+D/////////////////////////////////////////////////8Dx8AAAAB///////////////wAAAAAAAAAAAAAAAAAAAAA////////wB/////8P+D///z+A//////////////////////////////////////////////////BAYAAAAA///////////////4AAAAAAAAAAAAAAAAAAAAA////////4A/////8P+H///n+Af/////////////////////////////////////////////////AAAAAAAAf//////////////4AAAAAAAAAAAAAAAAAAAAB////////4Yf////8H+f///P/Af/////////////////////////////////////////////////gEAAAAAAP//////////////4AAAAAAAAAAAAAAAAAAAAB////////4Yf////8H///////Af/////////////////////////////////////////////////wOAAAAAAH//////////////4AAAAAAAAAAAAAAAAAAAAD////////94f////8H//////8Af/////////////////////////////////////////////////8OAAAAAAH//////////////4AAAAAAAAAAAAAAAAAAAAD/////////4P////+H//////8AP/////////////////////////////////////////////////+PAAAAAAD//////////////8AAAAAAAAAAAAAAAAAAAAD/////////4P/////D//////8QP///////////////////////////////////////////////////AAAAAAB///////////////AAAAAAAAAAAAAAAAAAAAH/////////4P/////h////+f9wf///////////////////////////////////////////////////gAAAAAA///////////////gAAAAAAAAAAAAAAAAAAAH/////////4P/////g////+P/wf///////////////////////////////////////////////////gAAAAAAQ//////////////wAAAAAAAAAAAAAAAAAAAP/////////8P/////wf///8P/w////////////////////////////////////////////////////gAAAAAAAf/////////////4AAAP4AAAAAAAAAAAAAAP/////////8//////wP///4H/w////////////////////////////////////////////////////gAAAAAAAP/////////////8AAA/8AAAAAAAAAAAAAAP//////////////8/wH///4D//////////////////////////////////////////////////////gAAAAAAAD/////////////+AAB/8AAAAAAAAAAAAAAf//////////////8DwH///wB//////////////////////////////////////////////////////gAAAAAAAB/////////////+A/n/8AAAAAAAAAAAAAAf//////////////8DwH///AD//////////////////////////////////////////////////////gAAAAAAAA//////////////j///+AAAAAAAAAAAAAA///////////////+BwH///AD//////////////////////////////////////////////////////gAAAAAAAA///////////////////PAAAAAAAAAAAAA///////////////+A4H//+AH//////////////////////////////////////////////////////gAAAAAAAA////////////////////gAAAAAAAAAAAB////////////////AYH//+AP//////////////////////////////////////////////////////gAAAAAAAAf///////////////////gAAAAAAAAAAAD////////////////wP///8AP//////////////////////////////////////////////////////AAAAAAAAAf///////////////////gAAAAAAAAAAAD////////////////wEH//wAP/////////////////////////////////////////////////////+AAAAAAAAAP///////////////////gAAAAAAAAAAAH////////////////4AD//AAP/////////////////////////////////////////////////////+AAAAAAAAAH///////////////////gAAAAAAAAAAAP////////////////4AD//AAH//8//////////////////////////////////////////////////8AAAAAAAAAD///////////////////gAAAAAAAAAAAf////////////////8AB/7AAH//5//////////////////////////////////////////////////8AAAAAAAAAD///////////////////gAAAAAAAAAAA/////////////////+AB/wAAH/55//////////////////////////////////////////////////4AAAAAAAAAB///////////////////gAAAAAAAAAAB/////////////////yAA/wAADjx4//////////////////////////////////////////////////wAAAAAAAAAB///////////////////AAAAAAAAAAAD/////////////////zAA/gAADAD4//////////////////////////////////////////////////wAAAAAAAAAA///////////////////AAAAAAAAAAAH//////////////////AA/gAAPAD4//////////////////////////////////////////////////wAAAAAAAAAA///////////////////AAAAAAAAAAAH//////////////////AA/gAAOPP5//////////////////////////////////////////////9///gAAAAAAAAAAf//////////////////AAAAAAAAAAAP//////////////////gA/wAAOf/z5/////////////////////////////////////////////5///gAAAAAAAAAAH/////////////////+AAAAAAAAAAAf//////////////////gA/wAAOcfx4H////////////////////////////////////////////5///AAAAAAAAAAAB/////////////////+AAAAAAAAAAAf//////////////////wAfwAAMYfx4Bv///////////////////////////////////////////////AAAAAAAAAAAAf////////////////+AAAAAAAAAAA//////////////////+QAfwAAcAf74Bn///////////////////////////////////////////////AAAAAAAAAAAAf/////////////////AAAAAAAAAAA//////////////////+YAH4AA8AZ5wB0f//////////////////////////////////////////////AAAAAAAAAAAAP/////////////////AAAAAAAAAAB///////////////////4AH4AA8D5/mBwH//////////////////////////////////////////////AAAAAAAAAAAAD/////////////////gAAAAAAAAAB///////////////////4AH8AA8D///BwB//////////////////////////////////////////////gAAAAAAAAAAAAf////////////////gAAAAAAAAAD///////////////////8ACcAA4B///BwAf//P//////////////////////////////////////////gAAAAAAAAAAAAB////////////////wAAAAAAAAAH///////////////////8AAcAB4B/sHAgAH//3//////////////////////////////////////////gAAAAAAAAAAAAAf///////////////4AAAAAAAAAH///////////////////+AH+AB4B/ADgAAB/////////////////////////////////////////////AAAAAAAAAAAAAAf///////////////8AAAAAAAAAP////////////////////AH//B8A/FzgAAAf////////////////////////////////////////////AAAAAAAAAAAAAAP///////////////8AAAAAAAAAP////////////////////AH//n+Q///wAAAP/8/////////////////////////////////////////+AAAAAAAAAAAAAAH///////////////+AAAAAAAAAP////////////////////gP///+Yf//+AAAH/4/////////////////////////////////////////+AAAAAAAAAAAAAAD///////////////+AAAAAAAAAf////////////////////wP///+Yf///wAAD/4//////////////////////////////////////////AAAAAAAAAAAAAAAf///////////////AAAAAAAAAf////////////////////4P///8Yf///8AAD/x//////////////////////////////////////////AAAAAAAAAAAAAAAP///////////////AAAAAAAAAf/////////////////////////8c///8+AABwD7/////////////////////////////////////////AAAAAAAAAAAAAAAP///////////////AAAAAAAAAf////////////////////+B////f///8/AAAYH5/////////////////////////////////////////AAAAAAAAAAAAAAAP///////////////AAAAAAAAAf/////////////////////gf///////8/AAAMP4/////////////////////////////////////////gAAAAAAAAAAAAAAH///////////////AAAAAAAAAf/////////////////////gOf//////8/AAAP/8/////////////////////////////////////////wAAAAAAAAAAAAAAH///////////////gAAAAAAAAP/////////////////////gAAf///////AAAf/+/////////////////////////////////////////4AAAAAAAAAAAAAAH///////////////gAAAAAAAAP/////////////////////wAA/////8/+AAAf///////////////////////////////////////////4AAAAAAAAAAAAAAH///////////////wAAAAAAAAP/////////////////////4AAf///P8/8AAAP//+////////////////////////////////////////4AAAAAAAAAAAAAAH///////////////wAAAAAAAAP//////////////////////4AH///f9/4AAAP//2f///////////////////////////////////////8AAAAAAAAAAAAAAH///////////////wAAAAAAAAf//////////////////////+AAAAAH//8AAcH//zP///////////////////////////////////////8AAAAAAAAAAAAAAP///////////////wAAAAAAAAP///////////////////////+QCA4H///+A8D///7///////////////////////////////////////+AAAAAAAAAAAAAAP///////////////wAAAAAAAAP////////////////////////+P/wf///+A+B///5///////////////////////////////////////+AAAAAAAAAAAAAAP///////////////wAAAAAAAAP/////////////////////////8fh/////B+AP//h///////////////////////////////////////+AAAAAAAAAAAAAAf///////////////wAAAAAAAAP/////////////////////////8Pj///////AP//j////////////////////////////////////////AAAAAAAAAAAAAA////////////////wAAAAAAAAH//////////////////////////Pj///////gP///////////////////////////////////////////AAAAAAAAAAAAAA////////////////4AAAAAAAAD///////////////////////////////////+f///////////////////////////////////////////AAAAAAAAAAAAAB////////////////4AAAAAAAAD/////////////////////////////////z//////////////////////////////////////////////gAAAAAAAAAAAAD////////////////4AAAAAAAAD/////////////////////////////wP//z//////////////////////////////////////////////gAAAAAAAAAAAAD////////////////4AAAAAAAAD/////////////////////////////wB//j//////////////////////////////////////////////gAAAAAAAAAAAAH////////////////4AAAAAAAAD/////////////////////////////wAD/h//////////////////////////////////////////////wAAAAAAAAAAAAH////////////////4AAAAAAAAD//3//////////////////////////4AD/h//////////////////////////////////////////////wAAAAAAAAAAAAH////////////////wAAAAAAAAD//j//////////////////////////wAD/h//////////////////////////////////////////////4AAAAAAAAAAAAP////////////////wAAAAAAAAD//j//////////////////////////wAD/g//////////////////////////////////////////////4AAAAAAAAAAAAf////////////////gAAAAAAAAD//D//////////////////////////gAH/g//////////////////////////////////////////////4AAAAAAAAAAAAf////////////////gAAAAAAAAD/+B/////////////////////////ngAD/A//////////////////////////////////////////////4AAAAAAAAAAAAf////////////////gAAAAAAAAD/+B////////////////////////+DAAD/Af/////////////////////////////////////////////8AAAAAAAAAAAA/////////////////gAAAAAAAAD/+B////////////////////////8AAAD/gP/////////////////////////////////////////////8AAAAAAAAAAAA/////////////////AAAAAAAAAD/8B////////////////////////8AAAP/gH/////////////////////////////////////////////+AAAAAAAAAAAAf////////////////AAAAAAAAAD/4B////////////////////////4AAAH/AH//////5///////////////////////////////////////AAAAAAAAAAAAf////////////////AAAAAAAAAD/wB////////////////////////wAAAD/AH//////5///////////////////////////////////////gAAAAAAAAAAAf///////////////+AAAAAAAAAH/AB////////////////////////gAAAB/AH//////////////////////////////////////////////wAAAAAAAAAAAf///////////////+AAAAAAAAAH8AD///////////////////////+AAAAA7AH//////////8///////////////////////////////////8AAAAAAAAAAA////////////////+AAAAAAAAAP8AD///////////////////////+AAAAASAD//////////4///////////////////////////////////+AAAAAAAAAAA////////////////+AAAAAAAAAf8AD///////////////////////8AAAAACAD//////////4////////////////////////////////////gAAAAAAAAAA////////////////+AAAAAAAAA/4AD///////////////////////8AAAAAAAB//////////n////////////////////////////////////gAAAAAAAAAA////////////////+AAAAAAAAD/4AH///////////////////////8AAAAAAAB//////////D////////////////////////////////////wAAAAAAAAAA////////////////+AAAAAAAAH/4AH///////////////////////8AAAAAAAB//////////D////////////////////////////////////4AAAAAAAAAA/////////////////AAAAAAAAP/4AH///////////////////////4AAAAAAAB//////////n////////////////////////////////////4AAAAAAAAAB/////////////////AAAAAAAAP/8AH///////////////////////4AAAAAAAB///////////////////////////////////////////////4AAAAAAAAAB/////////////////gAAAAAAAf/8AH///////////////////////4AAAAAAAA///////////////////////////////////////////////4AAAAAAAAAB/////////////////gAAAAAAA//8AP///////////////////////gAAAAAAAAP//////////////////////////////////////////////8AAAAAAAAAB/////////////////gAAAAAAB//8AP//////////////////////9AAAAAAAAAP//////////////////////////////////////////////8AAAAAAAAAD/////////////////wAAAAAAD//8AP//////////////////////4AAAAAAAAAD////9/////////////////////////////////////////8AAAAAAAAAD/////////////////wAAAAAAD//8AP/////////////////////+AAAAAAAAAAD////8/////////////////////////////////////////8AAAAAAAAAD/////////////////4AAAAAAB//4Af/////////////////////4AAAAAAAAAAB////8f////////////////////////////////////////8AAAAAAAAAH/////////////////4AAAAAAB//4Af/////////////////////wAAAAAAAAAAB////+P////////////////////////////////////////8AAAAAAAAAH/////////////////8AAAAAAB//4Af/////////////////////gAAAAAAAAAAA/////H////////////////////////////////////////4AAAAAAAAAH/////////////////8AAAAAAA//4Af/////////////////////AAAAAAAAAAAAf////j////////////////////////////////////////4AAAAAAAAAP/////////////////8AAAAAAB//wA/////////////////////+AAAAAAAAAAAAP////z////////////////////////////////////////4AAAAAAAAAf/////////////////+AAAAAAB//wA/////////////////////+AAAAAAAAAAAAP/////////////////////////////////////////////4AAAAAAAAA//////////////////+AAAAAAB//wA/////////////////////+AAAAAAAAAAAAP/////////////////////////////////////////////4AAAAAAAAf//////////////////+AAAAAAB//4A/////////////////////+AAAAAAAAAAAAH/////////////////////////////////////////////4AAAAAAAA///////////////////+AAAAAAB//4A/////////////////////+AAAAAAAAAAAAH/////////////////////////////////////////////4AAAAAAAD///////////////////+AAAAAAB//4A/////////////////////+AAAAAAAAAAAAD/////////////////////////////////////////////4AAAAAAAH///////////////////+AAAAAAB//4B/////////////////////+AAAAAAAAAAAAB/////////////////////////////////////////////4AAAAAAAP///////////////////+AAAAAAD//4B/////////////////////+AAAAAAAAAAAAA/////////////////////////////////////////////4AAAAAAAf///////////////////+AAAAAAP//8D/////////////////////8AAAAAAAAAAAAAf////////////////////////////////////////////4AAAAAAA////////////////////+AAAAAAf///P/////////////////////8AAAAAAAAAAAAAf////////////////////////////////////////////4AAAAAAA/////////////////////AAAAAA//////////////////////////8AAAAAAAAAAAAAf////////////////////////////////////////////wAAAAAAB/////////////////////AAAAAA//////////////////////////8AAAAAAAAAAAAAf////////////////////////////////////////////wAAAAAAB/////////////////////AAAAAA//////////////////////////+AAAAAAAAAAAAAf////////////////////////////////////////////wAAAAAAB/////////////////////AAAAAA//////////////////////////+AAAAAAAAAAAAAf////////////////////////////////////////////wAAAAAAA/////////////////////AAAAAA//////////////////////////+AAAAAAAAAAAAAf////////////////////////////////////////////wAAAAAAA/////////////////////gAAAAA///////////////////////////AAAAAAAAAAAAAf////////////////////////////////////////////wAAAAAAB/////////////////////gAAAAA///////////////////////////AAAAAAAAAAAAAf////////////////////////////////////////////gAAAAAAB/////////////////////wAAAAB///////////////////////////AAAAAAAAAAAAAf////////////////////////////////////////////gAAAAAAB/////////////////////4AAAAB///////////////////////////gAAAAAAAAAAAAP////////////////////////////////////////////gAAAAAAD/////////////////////4AAAAD///////////////////////////gAAAAAAAAAAAAf////////////////////////////////////////////gAAAAAAH/////////////////////8AAAAH///////////////////////////gAAAAAAAAAAAAf////////////////////////////////////////////gAAAAAAH/////////////////////8AAAAH///////////////////////////wAAAAAAAAAAAAf////////////////////////////////////////////gAAAAAAP/////////////////////8AAAAP///////////////////////////wAAAAAAAAAAAAf////////////////////////////////////////////AAAAAAAP/////////////////////+AAAAP///////////////////////////wAAAAAAAAAAAAf////////////////////////////////////////////AAAAAAAf/////////////////////+AAAAf///////////////////////////wAAAAAAAAAAAA/////////////////////////////////////////////AAAAAAAf/////////////////////+AAAAf///////////////////////////wAAAAAAAAAAAA/////////////////////////////////////////////AAAAAAA///////////////////////AAAA////////////////////////////4AAAAAAAAAAAA/////////////////////////////////////////////AAAAAAB///////////////////////AAAB////////////////////////////4AAAA+AAAAAAA/////////////////////////////////////////////AAAAAAD///////////////////////AAAD////////////////////////////4AAAD/wAAAAAA/////////////////////////////////////////////AAAAAAD///////////////////////AAAD////////////////////////////4AAB//4AAAAAB/////////////////////////////////////////////AAAAAAH///////////////////////AAAH////////////////////////////4AAD//8AAAAAD/////////////////////////////////////////////AAAAAAH///////////////////////AAAP////////////////////////////4AAH//+AAAAAD/////////////////////////////////////////////AAAAAAP///////////////////////AAA/////////////////////////////wAAP//+AAAAAH/////////////////////////////////////////////AAAAAAP///////////////////////gAH/////////////////////////////gAcf///AAAAAH/////////////////////////////////////////////AAAAAAf///////////////////////gP//////////////////////////////wB/////AAAAAP////////////////////////////////////////////+AAAAAA////////////////////////5///////////////////////////////8D/////oAAAAP//////8/////////////////////////////////////+AAAAAP////////////////////////////////////////////////////////+P/////8AAAAP//////8f////////////////////////////////////8AAAAAf///////////////////////////////////////////////////////////////8AAAAf//////8f////////////////////////////////////8AAAAAf///////////////////////////////////////////////////////////////4AAAAf//////+P////////////////////////////////////8AAAAAf////////////////////////////////////////////////////////////////wAAAf//////+P////////////////////////////////////4AAAAAf////////////////////////////////////////////////////////////////4AAA////////D////////////////////////////////////4AAAAAf////////////////////////////////////////////////////////////////4AAA////////D////////////////////////////////////wAAAAAf////////////////////////////////////////////////////////////////4AAA////////j////////////////////////////////////wAAAAA/////////////////////////////////////////////////////////////////8AAA////////hn///////////////////////////////////4AAAAA/////////////////////////////////////////////////////////////////+AAH////////gH///////////////////////////////////4AAAAB//////////////////////////////////////////////////////////////////AAf////////gH///////////////////////////////////4AAAAH//////////////////////////////////////////////////////////////////4w/////////AH///////////////////////////////////4AAAAf///////////////////////////////////////////////////////////////////9/////////AP///////////////////////////////////4AAAD/////////////////////////////////////////////////////////////////////////////+Af///////////////////////////////////4AAAH//////////////////////////////////////////////////////////////////////////////A////////////////////////////////////wAAAH//////////////////////////////////////////////////////////////////////////////g////////////////////////////////////wAAAH/////////////////////////////////////////////////////////////////////////////7w////////////////////////////////////wAAAP////////////////////////////////////////////////////////////////////jP///////wh////////////////////////////////////wAAGf////////////////////////////////////////////////////////////////////gH///////wD////////////////////////////////////wAAP/////////////////////////////////////////////////////////////////////gH///////gD////////////////////////////////////wAAH/////////////////////////////////////////////////////////////////////wH///////gf////////////////////////////////////gAAB/////////////////////////////////////////////////////////////////////wH///////A/////////////////////////////////////gAAB/////////////////////////////////////////////////////////////////////wP//////+B/////////////////////////////////////gAAD/////////////////////////////////////////////////////////////////////4P//////8B/////////////////////////////////////gAAH/////////////////////////////////////////////////////////////////////4f//////8D/////////////////////////////////////4AAP/////////////////////////////////////////////////////////////////////////////wD/////////////////////////////////////gAAP/////////////////////////////////////////////////////////////////////////////gH/////////////////////////////////////gAAP/////////////////////////////////////////////////////////////////////////////Af/////////////////////////////////////gAAf////////////////////////////////////////////////////////////////////////////+Af/////////////////////////////////////gAA/////////////////////////////////////////////////////////////////////////////8A//////////////////////////////////////AAD/////////////////////////////////////////////////////////////////////////////4A//////////////////////////////////////AAD/////////////////////////////////////////////////////////////////////////////4A/////////////////////////////////////+AAH/////////////////////////////////////////////////////////////////////////////4B/////////////////////////////////////+AAD/////////////////////////////////////////////////////////////////////////////+D//////////////////////////////////////AAAf////////////////////////////////////////////////////////////////////////////////////////////////////////////////////gAAf////////////////////////////////////////////////////////////////////////////////////////////////////////////////////AAAP///////////////////////////////////////////////////////////////////////////////////////////////////////////////////+AAAf///////////////////////////////////////////////////////////////////////////////////////////////////////////////////+AAAf///////////////////////////////////////////////////////////////////////////////////////////////////////////////////8AAB////////////////////////////////////////////////////////////////////////////////////////////////////////////////////+AAD////////////////////////////////////////////+H//////////////////////////////////////////////////////////////////////+AAD////////////////////////////////////////////+H//////////////////////////////////////////////////////////////////////+AAD////////////////////////////////////////////////////////////////////////////////////////////////////////////////////+AAH////////////////////////////////////////////////////////////////////////////////////////////////////////////////////+AAP/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////AAf/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////AAf/+D//////////////////////////////////////////////////////////////////////////////////////////////////////////////////AAP/8D//////////////////////////////////////////////////////////////////////////////////////////////////////////////////AAP/8D//////////////////////////////////////////////////////////////////////////////////////////////////////////////////AAP/+H//////////////////////////////////////////////////////////////////////////////////////////////////////////////////gAH/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////gAH/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////wAH/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////4AD/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////8AB/////////7///////////////////////////////////////////////////////////////////////////////////////////////////////////8AAf////////8////////////////////////////////////////////////////////////////////////////////////////////////////////////gAP/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////wA//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////+D//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////';
@@ -1838,13 +1843,32 @@ function focusFit(){
   while(over()&&guard<2){ p.classList.add(guard===0?'fx-tight':'fx-tight2'); guard++; }
   try{if(fitMap())_redrawAll();}catch(e){}
 }
+// v101: 버튼 라벨 정규화 — null/undefined·lone surrogate(이모지 잘림)로 빈 버튼·깨진 문자가 생기지 않게
+function fxBtnLabel(t){
+  if(t==null)return '';
+  let s=String(t);
+  if(/[\uD800-\uDFFF]/.test(s)){ // 짝이 맞는 서로게이트 쌍은 보존, 홀수 서로게이트만 제거
+    let out='';for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);
+      if(c>=0xD800&&c<=0xDBFF){const d=s.charCodeAt(i+1);if(d>=0xDC00&&d<=0xDFFF){out+=s[i]+s[i+1];i++;}continue;}
+      if(c>=0xDC00&&c<=0xDFFF)continue;out+=s[i];}
+    s=out;
+  }
+  return s;
+}
 function focusPanel(artHtml, mainHtml, btns, opts){
   const p=$('panel'); if(!p) return p;
-  opts=opts||{};
+  // v101: [라벨,함수] 한 개만 넘어온 경우·4번째 인자로 버튼이 넘어온 경우까지 정상 버튼 목록으로 보정
+  if(Array.isArray(opts)){ btns=[...(Array.isArray(btns)&&Array.isArray(btns[0])?btns:(btns?[btns]:[])),opts]; opts=arguments[4]; }
+  if(btns&&!Array.isArray(btns[0])) btns=[btns];
+  opts=(opts&&typeof opts==='object')?opts:{};
   p.className='fx'+(opts.cls?' '+opts.cls:''); p.style.minHeight='';
   p.innerHTML='<div class="fx-grid"><div class="fx-art">'+artHtml+'</div><div class="fx-side"><div class="fx-main">'+mainHtml+'</div><div class="fx-btns"></div></div></div>';
   const pb=p.querySelector('.fx-btns');
-  (btns||[]).forEach(b=>{const t=b[0],f=b[1],off=b[2],wide=b[3];const el=document.createElement('button');el.type='button';el.textContent=t;el.onclick=f;el.disabled=!!off;if(wide)el.className='fx-wide';pb.append(el);});
+  (btns||[]).forEach(b=>{
+    if(!Array.isArray(b))b=[b];
+    const t=fxBtnLabel(b[0]),f=b[1],off=b[2],wide=b[3];
+    const el=document.createElement('button');el.type='button';el.textContent=t;el.onclick=f;el.disabled=!!off;if(wide)el.className='fx-wide';pb.append(el);
+  });
   panelKeyCur=panelKeyOf(p);
   FOCUS_MODE=true; de.classList.add('focus-view'); const sd=$('side'); if(sd) sd.classList.add('focus');
   if(!SHEET_HOLD)openSheet();
@@ -1884,10 +1908,10 @@ function renderHud(){
   const el=$('stat');if(!el)return;
   const chip=(ic,val,cls)=>`<span class="chip${cls?' '+cls:''}"><span class="ic">${ic}</span><span class="val">${val}</span></span>`;
   if(typeof S==='undefined'||!S||!S.stats){
-    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v100</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
+    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v101</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
   }
   const c=cargoParts();
-  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v100</span>`
+  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v101</span>`
     +chip('💰',fmtG(S.gold))
     +chip('🍞',Math.max(0,Math.ceil(num(S.food))))
     +chip('💧',Math.max(0,Math.ceil(num(S.water))))
@@ -3602,7 +3626,7 @@ function info(back, tab){
     btns.push(['📜 발견물 보고',()=>sponsorView()]);
   }else{
     html+=`<div class="icard"><h3>🎯 직업 목표 (추가 보상)</h3><div class="goal-line">${goalSummaryHtml()}</div></div>`;
-    html+=`<div class="icard"><div class="istat"><span>버전 <b>v100</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
+    html+=`<div class="icard"><div class="istat"><span>버전 <b>v101</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
     btns.push(['🎒 가방·장비 장착',()=>equipView(()=>info(back,'etc'))]);
     if(nextClaimableGoal()>=0)btns.push([`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back,'etc'))]);
     btns.push((S.titleEndingSeen||S.admiralEnded||nobleTitle()==='대제독')?['👑 작위 엔딩 다시 보기',()=>openEnding('title',()=>info(back,'etc'))]:['👑 작위 엔딩 (대제독 달성 시)',()=>{},true]);
@@ -4966,7 +4990,7 @@ function playVN(id,opts){
   const sc=VN_SCRIPTS[id]; const ov=$('vn-overlay'); if(!sc||!ov)return false;
   opts=opts||{}; vnStopTimer();
   if(S){if(!S.vnSeen||typeof S.vnSeen!=='object')S.vnSeen={}; if(!opts.replay||!S.vnSeen[id]){S.vnSeen[id]=1;save();}}
-  VN={id,sc,lines:sc.lines.slice(),i:-1,typing:false,full:'',shown:0,opts,seq:++vnSeq,bgCur:null,speaker:null,ended:false};
+  VN={id,sc,lines:sc.lines.slice(),i:-1,typing:false,full:'',chars:[],shown:0,opts,seq:++vnSeq,bgCur:null,speaker:null,ended:false};
   $('vn-chap').textContent=sc.title;
   $('vn-text').textContent=''; $('vn-name').textContent=''; $('vn-role').textContent='';
   $('vn-frame').classList.remove('out');
@@ -4990,13 +5014,13 @@ function vnShowLine(i){
     const setImg=()=>{if(!VN||VN.seq!==seq)return;if(im.dataset.cell!==String(idx)){im.dataset.cell=String(idx);im.style.backgroundPosition=`${(pc*100/(VN_PT_COLS-1)).toFixed(3)}% ${(pr*100/(VN_PT_ROWS-1)).toFixed(3)}%`;im.setAttribute('aria-label',sp.name);}fr.classList.remove('out');};
     if(changed&&i>0){fr.classList.add('out');setTimeout(setImg,170);}else setImg();
   }
-  vnStopTimer(); VN.full=L[1]; VN.shown=0; VN.typing=true;
+  vnStopTimer(); VN.full=L[1]; VN.chars=Array.from(VN.full); VN.shown=0; VN.typing=true; // v101: 코드포인트 단위 타자기(이모지 서로게이트 페어가 중간에 잘려 깨지지 않게)
   const el=$('vn-text'); el.textContent=''; el.scrollTop=0;
   vnFoot(false);
   vnT=setInterval(()=>{
     if(!VN){clearInterval(vnT);vnT=null;return;}
-    VN.shown=Math.min(VN.full.length,VN.shown+1); el.textContent=VN.full.slice(0,VN.shown);
-    if(VN.shown>=VN.full.length){vnStopTimer();VN.typing=false;vnFoot(true);}
+    VN.shown=Math.min(VN.chars.length,VN.shown+1); el.textContent=VN.chars.slice(0,VN.shown).join('');
+    if(VN.shown>=VN.chars.length){vnStopTimer();VN.typing=false;vnFoot(true);}
   },26);
 }
 function vnAdvance(){
@@ -5117,8 +5141,8 @@ function storyView(cutIdx){
   }
   focusPanel(sceneArt,
     `${castHtml}<h2>📖 ${cur.title}</h2><div class="fx-lines">진행 단계: <b>${st+1} / ${list.length}장</b><br>다음 목적지: <b>${PORTS[cur.port][0]}</b> 항구${meetTag}<br><small>※ 지도 위 <b>📍 목적지</b> 버튼을 누르면 스토리 항구 위치가 바로 표시됩니다!</small></div>`,
-    [`📍 ${PORTS[cur.port][0]} 위치 보기`,()=>{destPortIdx=cur.port;cam=P(cur.port).slice();if(Z<15)Z=15;destPulse=Date.now()+2600;say(`📍 스토리 목적지: ${PORTS[cur.port][0]}`);draw();let t=0;const iv=setInterval(()=>{t++;if(B||Date.now()>destPulse||t>32){clearInterval(iv);if(!B)draw();return}draw()},80);town();}],
-    ['항구로',town]
+    [[`📍 ${PORTS[cur.port][0]} 위치 보기`,()=>{destPortIdx=cur.port;cam=P(cur.port).slice();if(Z<15)Z=15;destPulse=Date.now()+2600;say(`📍 스토리 목적지: ${PORTS[cur.port][0]}`);draw();let t=0;const iv=setInterval(()=>{t++;if(B||Date.now()>destPulse||t>32){clearInterval(iv);if(!B)draw();return}draw()},80);town();}],
+    ['항구로',town]],{kind:'story'}
   );
 }
 // === v82: 엔딩 3컷 슬라이드 (작위 엔딩 · 퀘스트 엔딩) — 어떤 엔딩을 봐도 항해는 그대로 이어집니다 ===
@@ -6361,135 +6385,594 @@ function startJob(i){
   if(typeof playVN==='function'&&VN_SCRIPTS.prologue)playVN('prologue',{onEnd:town});
 }
 function start(){stop();B=null;busy=true;openCharSelect()}
-// 3종 실제 BGM + Web Audio 해역별 오케스트라 신스(7개 해역 항구·스토리·발견물·작위 팡파르!)
+// ===== v101: 웹오디오 오케스트라 BGM 엔진 =====
+// 현악 앙상블(디튠 바이올린·첼로) · 금관(호른·트럼펫) · 목관(플루트·네이·팬플루트) · 하프시코드/류트/기타/우드/시타르/코토/하프
+// · 마림바/칼림바 · 팀파니/대북/프레임드럼/다르부카/종/심벌 → 콘볼루션 리버브(콘서트홀) → 마스터 컴프레서 → 리미터 → 출력
+// 13개 도시권(문화권)별 고유 테마 + 항해(파도 앰비언스) + 해전. 테마 전환 시 1.2초 크로스페이드.
+let currentBgmRegion='',currentBgmName='';
+const ORCH=new WeakMap(); // AudioContext → 그래프
+const _noiseCache=new WeakMap();
+function midiOf(s){if(typeof s==='number')return s;const m=/^([A-G])([#b]?)(-?\d)$/.exec(s);if(!m)return 60;const b={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0);return b+12*(+m[3]+1);}
+const mHz=m=>440*Math.pow(2,(m-69)/12);
+function orchNoise(ac){
+  let b=_noiseCache.get(ac);if(b)return b;
+  const len=Math.floor(ac.sampleRate*2);b=ac.createBuffer(1,len,ac.sampleRate);const d=b.getChannelData(0);let x=0;
+  for(let i=0;i<len;i++){const n=Math.random()*2-1;x=x*0.35+n*0.65;d[i]=n*0.6+x*0.4;}
+  _noiseCache.set(ac,b);return b;
+}
+function _env(ac,t,a,dur,peak,rel){
+  const gn=ac.createGain(),p=Math.max(0.0002,peak);
+  a=Math.max(0.004,Math.min(a,Math.max(0.02,dur*0.55)));
+  const tend=t+Math.max(a+0.02,dur);
+  gn.gain.setValueAtTime(0.0001,t);
+  gn.gain.exponentialRampToValueAtTime(p,t+a);
+  gn.gain.exponentialRampToValueAtTime(Math.max(0.0002,p*0.72),tend);
+  gn.gain.exponentialRampToValueAtTime(0.0001,tend+rel);
+  gn._end=tend+rel;
+  return gn;
+}
+// ---- 현악 앙상블: 디튠한 톱니/삼각파 3성부 + 저역 통과 필터(현악기 바디) ----
+function orchStrings(ac,dest,t,midi,dur,vel,solo){
+  const f=mHz(midi),durS=Math.max(0.1,dur);
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(solo?5200:3200,(solo?1500:900)+f*2.1);lp.Q.value=solo?0.9:0.5;
+  const gn=_env(ac,t,solo?0.09:Math.min(0.4,Math.max(0.1,durS*0.42)),durS,vel*(solo?0.62:0.32),Math.min(0.5,0.16+durS*0.22));
+  lp.connect(gn);gn.connect(dest);
+  const voices=solo?[['sawtooth',-5,0.55],['sawtooth',5,0.45],['triangle',0,0.35]]:[['sawtooth',-8,0.5],['sawtooth',6,0.42],['triangle',0,0.34]];
+  voices.forEach(([ty,dt,w])=>{
+    const o=ac.createOscillator();o.type=ty;o.frequency.value=f;o.detune.value=dt;
+    const og=ac.createGain();og.gain.value=w;o.connect(og);og.connect(lp);
+    o.start(t);o.stop(gn._end+0.1);
+  });
+  if(solo){ // 솔로 바이올린 비브라토
+    const lfo=ac.createOscillator();lfo.frequency.value=5.4;const lg=ac.createGain();lg.gain.value=6;
+    lfo.connect(lg);lg.connect(lp.detune);lfo.start(t);lfo.stop(gn._end+0.1);
+  }
+}
+function orchLowStrings(ac,dest,t,midi,dur,vel){
+  const f=mHz(midi),durS=Math.max(0.14,dur);
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(1300,420+f*2.0);lp.Q.value=0.6;
+  const gn=_env(ac,t,Math.min(0.28,Math.max(0.05,durS*0.28)),durS,vel*0.36,0.24);
+  lp.connect(gn);gn.connect(dest);
+  [['sawtooth',-4,0.5],['triangle',0,0.55],['sawtooth',6,0.3]].forEach(([ty,dt,w])=>{
+    const o=ac.createOscillator();o.type=ty;o.frequency.value=f;o.detune.value=dt;
+    const og=ac.createGain();og.gain.value=w;o.connect(og);og.connect(lp);o.start(t);o.stop(gn._end+0.1);
+  });
+}
+// ---- 금관: 부드러운 어택 + 필터 개방(밝아졌다가 가라앉는 브라스) ----
+function orchBrass(ac,dest,t,midi,dur,vel,soft){
+  const f=mHz(midi),durS=Math.max(0.14,dur),a=soft?0.12:0.06;
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.Q.value=0.9;
+  lp.frequency.setValueAtTime(Math.min(1100,f*1.1),t);
+  lp.frequency.linearRampToValueAtTime(Math.min(soft?2200:3800,f*(soft?4.2:5.6)),t+a+0.05);
+  lp.frequency.linearRampToValueAtTime(Math.min(soft?1700:2800,f*(soft?3.2:3.6)),t+Math.max(a+0.14,durS*0.8));
+  const gn=_env(ac,t,a,durS,vel*(soft?0.34:0.36),Math.min(0.36,0.14+durS*0.2));
+  lp.connect(gn);gn.connect(dest);
+  (soft?[['triangle',0,0.55],['sawtooth',-3,0.35]]:[['sawtooth',-4,0.5],['sawtooth',5,0.42],['triangle',0,0.26]]).forEach(([ty,dt,w])=>{
+    const o=ac.createOscillator();o.type=ty;o.frequency.value=f;o.detune.value=dt;
+    const og=ac.createGain();og.gain.value=w;o.connect(og);og.connect(lp);o.start(t);o.stop(gn._end+0.1);
+  });
+}
+function orchHorn(ac,dest,t,midi,dur,vel){orchBrass(ac,dest,t,midi,dur,vel,true);}
+// ---- 목관: 플루트/네이/팬플루트 (사인+배음+비브라토) ----
+function orchWind(ac,dest,t,midi,dur,vel,bright){
+  const f=mHz(midi),durS=Math.max(0.1,dur);
+  const gn=_env(ac,t,0.05,durS,vel*0.3,0.14);gn.connect(dest);
+  const o=ac.createOscillator();o.type='sine';o.frequency.value=f;o.connect(gn);
+  const o2=ac.createOscillator();o2.type='triangle';o2.frequency.value=f*2;const g2=ac.createGain();g2.gain.value=bright?0.2:0.1;o2.connect(g2);g2.connect(gn);
+  const lfo=ac.createOscillator();lfo.frequency.value=5.1;const lg=ac.createGain();lg.gain.value=bright?7:5;lfo.connect(lg);lg.connect(o.detune);lg.connect(o2.detune);
+  const end=gn._end+0.1;o.start(t);o2.start(t);lfo.start(t);o.stop(end);o2.stop(end);lfo.stop(end);
+}
+// ---- 뜯는 악기: 하프시코드·류트·기타·우드·시타르·코토·하프 ----
+const PLUCK_CFG={
+  harpsi:{osc:[['sawtooth',0,0.5],['square',7,0.42]],hp:260,lp:4600,dec:0.26,peak:0.085},
+  lute:{osc:[['triangle',0,0.6],['sawtooth',4,0.24]],hp:120,lp:2300,dec:0.4,peak:0.13},
+  guitar:{osc:[['sawtooth',-3,0.38],['triangle',0,0.5]],hp:130,lp:1900,dec:0.55,peak:0.11},
+  oud:{osc:[['sawtooth',0,0.42],['triangle',-4,0.4]],hp:110,lp:1500,dec:0.4,peak:0.12},
+  sitar:{osc:[['sawtooth',0,0.5],['sawtooth',8,0.3]],hp:220,lp:2900,dec:0.6,peak:0.075},
+  koto:{osc:[['sawtooth',0,0.4],['triangle',0,0.45]],hp:240,lp:2400,dec:0.6,peak:0.1},
+  harp:{osc:[['triangle',0,0.6],['sine',0,0.5]],hp:140,lp:3200,dec:0.85,peak:0.13}
+};
+function orchPluck(ac,dest,t,midi,dur,vel,kind){
+  const cfg=PLUCK_CFG[kind]||PLUCK_CFG.lute,f=mHz(midi);
+  const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=cfg.hp;
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(cfg.lp,Math.max(900,f*4.5));lp.Q.value=0.8;
+  const gn=ac.createGain();const dt=t+Math.min(2.6,Math.max(0.16,cfg.dec+dur*0.3));
+  gn.gain.setValueAtTime(0.0001,t);gn.gain.exponentialRampToValueAtTime(Math.max(0.0004,vel*cfg.peak),t+0.006);
+  gn.gain.exponentialRampToValueAtTime(0.0001,dt);
+  hp.connect(lp);lp.connect(gn);gn.connect(dest);
+  cfg.osc.forEach(([ty,dtc,w])=>{
+    const o=ac.createOscillator();o.type=ty;o.frequency.value=f;o.detune.value=dtc;
+    const og=ac.createGain();og.gain.value=w;o.connect(og);og.connect(hp);o.start(t);o.stop(dt+0.08);
+  });
+}
+function orchMallet(ac,dest,t,midi,dur,vel,kind){
+  const f=mHz(midi);
+  const gn=ac.createGain();const dec=(kind==='kalimba'?0.8:0.46)+Math.min(0.6,dur*0.3);
+  gn.gain.setValueAtTime(0.0001,t);gn.gain.exponentialRampToValueAtTime(Math.max(0.0004,vel*0.36),t+0.004);
+  gn.gain.exponentialRampToValueAtTime(0.0001,t+dec);gn.connect(dest);
+  (kind==='kalimba'?[[1,1,dec],[2.76,0.26,dec*0.4],[5.4,0.1,dec*0.2]]:[[1,1,dec],[3.93,0.26,dec*0.35],[9.2,0.05,dec*0.12]]).forEach(([r,w,d])=>{
+    const o=ac.createOscillator();o.type='sine';o.frequency.value=f*r;const g=ac.createGain();g.gain.value=w;o.connect(g);g.connect(gn);o.start(t);o.stop(t+d+0.08);
+  });
+}
+function orchBell(ac,dest,t,midi,dur,vel){
+  const f=mHz(midi);const gn=ac.createGain();
+  gn.gain.setValueAtTime(0.0001,t);gn.gain.exponentialRampToValueAtTime(Math.max(0.0004,vel*0.13),t+0.006);
+  gn.gain.exponentialRampToValueAtTime(0.0001,t+1.9);gn.connect(dest);
+  [[1,1],[2.0,0.5],[2.76,0.36],[5.4,0.18]].forEach(([r,w])=>{
+    const o=ac.createOscillator();o.type='sine';o.frequency.value=f*r;const g=ac.createGain();g.gain.value=w;o.connect(g);g.connect(gn);o.start(t);o.stop(t+2.0);
+  });
+}
+function _noiseShot(ac,dest,t,dur,f,type,Q,vel){
+  const src=ac.createBufferSource();src.buffer=orchNoise(ac);src.loop=true;
+  const fl=ac.createBiquadFilter();fl.type=type||'bandpass';fl.frequency.value=f;fl.Q.value=Q||1;
+  const gn=ac.createGain();gn.gain.setValueAtTime(0.0001,t);gn.gain.exponentialRampToValueAtTime(Math.max(0.0004,vel),t+0.004);gn.gain.exponentialRampToValueAtTime(0.0001,t+Math.max(0.02,dur));
+  src.connect(fl);fl.connect(gn);gn.connect(dest);src.start(t);src.stop(t+dur+0.05);
+}
+// ---- 타악기: 팀파니·대북·프레임드럼·다르부카·심벌 ----
+function orchTimp(ac,dest,t,midi,vel){
+  const f=mHz(midi);vel=vel||0.8;
+  const o=ac.createOscillator();o.type='sine';o.frequency.setValueAtTime(f*1.5,t);o.frequency.exponentialRampToValueAtTime(f,t+0.06);
+  const gn=ac.createGain();gn.gain.setValueAtTime(0.0001,t);gn.gain.exponentialRampToValueAtTime(vel*0.5,t+0.006);gn.gain.exponentialRampToValueAtTime(0.0001,t+1.05);
+  o.connect(gn);gn.connect(dest);o.start(t);o.stop(t+1.1);
+  _noiseShot(ac,dest,t,0.08,240,'lowpass',0.7,vel*0.2);
+}
+function orchTaiko(ac,dest,t,vel){
+  vel=vel||0.8;
+  const o=ac.createOscillator();o.type='sine';o.frequency.setValueAtTime(105,t);o.frequency.exponentialRampToValueAtTime(46,t+0.07);
+  const gn=ac.createGain();gn.gain.setValueAtTime(0.0001,t);gn.gain.exponentialRampToValueAtTime(vel*0.5,t+0.005);gn.gain.exponentialRampToValueAtTime(0.0001,t+0.42);
+  o.connect(gn);gn.connect(dest);o.start(t);o.stop(t+0.46);
+  _noiseShot(ac,dest,t,0.1,260,'lowpass',0.8,vel*0.26);
+}
+function orchDrum(ac,dest,t,kind,vel){
+  vel=vel||0.8;
+  if(kind==='D'||kind==='d'){ // 낮은 북(둠)
+    const low=kind==='d';const o=ac.createOscillator();o.type='sine';o.frequency.setValueAtTime(low?140:118,t);o.frequency.exponentialRampToValueAtTime(low?84:66,t+0.04);
+    const gn=ac.createGain();gn.gain.setValueAtTime(0.0001,t);gn.gain.exponentialRampToValueAtTime(vel*0.34,t+0.004);gn.gain.exponentialRampToValueAtTime(0.0001,t+(low?0.2:0.26));
+    o.connect(gn);gn.connect(dest);o.start(t);o.stop(t+0.3);
+    _noiseShot(ac,dest,t,0.06,420,'lowpass',0.7,vel*0.12);
+  }else if(kind==='t'||kind==='k'){ // 높은 테크(테/카)
+    const hi=kind==='k';
+    _noiseShot(ac,dest,t,hi?0.045:0.07,hi?3400:2300,'bandpass',hi?2.2:1.3,vel*(hi?0.2:0.26));
+    const o=ac.createOscillator();o.type='sine';o.frequency.value=hi?520:380;const gn=ac.createGain();
+    gn.gain.setValueAtTime(0.0001,t);gn.gain.exponentialRampToValueAtTime(vel*0.07,t+0.003);gn.gain.exponentialRampToValueAtTime(0.0001,t+0.06);
+    o.connect(gn);gn.connect(dest);o.start(t);o.stop(t+0.08);
+  }
+}
+function orchCym(ac,dest,t,vel){
+  const src=ac.createBufferSource();src.buffer=orchNoise(ac);src.loop=true;
+  const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=5200;
+  const gn=ac.createGain();gn.gain.setValueAtTime(0.0001,t);gn.gain.exponentialRampToValueAtTime((vel||0.7)*0.11,t+0.02);gn.gain.exponentialRampToValueAtTime(0.0001,t+2.2);
+  src.connect(hp);hp.connect(gn);gn.connect(dest);src.start(t);src.stop(t+2.3);
+}
+function orchPlay(ac,dest,t,inst,midi,dur,vel){
+  midi=midiOf(midi);vel=vel==null?0.7:vel;
+  switch(inst){
+    case 'strings':return orchStrings(ac,dest,t,midi,dur,vel,false);
+    case 'violin':return orchStrings(ac,dest,t,midi,dur,vel,true);
+    case 'brass':return orchBrass(ac,dest,t,midi,dur,vel,false);
+    case 'horn':return orchHorn(ac,dest,t,midi,dur,vel);
+    case 'flute':return orchWind(ac,dest,t,midi,dur,vel,true);
+    case 'ney':return orchWind(ac,dest,t,midi,dur,vel,false);
+    case 'panflute':return orchWind(ac,dest,t,midi,dur,vel,true);
+    case 'harpsi':case 'lute':case 'guitar':case 'oud':case 'sitar':case 'koto':case 'harp':return orchPluck(ac,dest,t,midi,dur,vel,inst);
+    case 'marimba':case 'kalimba':return orchMallet(ac,dest,t,midi,dur,vel,inst);
+    case 'bell':return orchBell(ac,dest,t,midi,dur,vel);
+    default:return orchStrings(ac,dest,t,midi,dur,vel,false);
+  }
+}
+// ---- 신호 그래프: 트랙 → 마스터 컴프레서 → 리미터 → 출력(0.72) · 리버브 센드 → 콘볼루션 ----
+function orchBuildGraph(ac){
+  const g={ac};
+  g.masterIn=ac.createGain();g.masterIn.gain.value=0.9;
+  g.conv=ac.createConvolver();
+  // 콘서트홀 임펄스 응답: 시간이 갈수록 어두워지는 2차 저역 노이즈 감쇠 + 22ms 프리딜레이 (금속성 히스 없이 부드러운 잔향)
+  const len=Math.floor(ac.sampleRate*2.6),ir=ac.createBuffer(2,len,ac.sampleRate),pre=Math.floor(ac.sampleRate*0.022);
+  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let lp1=0,lp2=0;
+    for(let i=pre;i<len;i++){const x=(i-pre)/(len-pre),env=Math.pow(1-x,2.3)*(x<0.004?x/0.004:1);const n=Math.random()*2-1;
+      const c=0.40*Math.pow(1-x,1.6)+0.035;lp1+=(n-lp1)*c;lp2+=(lp1-lp2)*c;d[i]=lp2*env;}}
+  g.conv.buffer=ir;
+  g.wet=ac.createGain();g.wet.gain.value=0.55;g.conv.connect(g.wet);g.wet.connect(g.masterIn);
+  g.comp=ac.createDynamicsCompressor();g.comp.threshold.value=-20;g.comp.knee.value=22;g.comp.ratio.value=3.2;g.comp.attack.value=0.012;g.comp.release.value=0.28;
+  g.lim=ac.createDynamicsCompressor();g.lim.threshold.value=-7;g.lim.knee.value=3;g.lim.ratio.value=16;g.lim.attack.value=0.002;g.lim.release.value=0.12;
+  g.out=ac.createGain();g.out.gain.value=0.72;
+  g.masterIn.connect(g.comp);g.comp.connect(g.lim);g.lim.connect(g.out);
+  return g;
+}
+function orchNewTrack(ac,g){
+  const t={out:ac.createGain(),send:ac.createGain()};
+  t.out.gain.value=0.0001;t.send.gain.value=0.5;
+  t.out.connect(g.masterIn);t.out.connect(t.send);t.send.connect(g.conv);
+  return t;
+}
+function orchWaveStart(ac,track,t0){
+  const src=ac.createBufferSource();src.buffer=orchNoise(ac);src.loop=true;
+  const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=140;
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=430;lp.Q.value=0.4;
+  const gn=ac.createGain();gn.gain.value=0.05;
+  const lfo=ac.createOscillator();lfo.frequency.value=0.11;const lg=ac.createGain();lg.gain.value=0.028;lfo.connect(lg);lg.connect(gn.gain);
+  src.connect(hp);hp.connect(lp);lp.connect(gn);gn.connect(track.out);
+  src.start(t0||0);lfo.start(t0||0);
+  track.wave={src,lfo,gn};
+}
+// ---- 한 마디 예약 ----
+function orchScheduleBar(ac,g,track,th,bar,t0){
+  const spb=60/th.bpm,beats=th.beats,barDur=spb*beats,ib=bar%th.prog.length;
+  const pr=th.prog[ib],bass=pr[0],chord=pr[1];
+  const dyn=(th.dyn&&th.dyn[ib]!=null)?th.dyn[ib]:1;
+  const out=track.out;
+  if(th.padV)for(const m of chord)orchStrings(ac,out,t0,midiOf(m),barDur*0.96,th.padV*dyn,false);
+  if(th.lowV)orchLowStrings(ac,out,t0,midiOf(bass),barDur*0.97,th.lowV*dyn);
+  if(th.choirV)for(let i=0;i<Math.min(2,chord.length);i++)orchWind(ac,out,t0,midiOf(chord[chord.length-1-i])+12,barDur*0.95,th.choirV*dyn,false);
+  if(th.drone){orchLowStrings(ac,out,t0,midiOf(th.drone.midi),barDur*0.99,th.drone.v*dyn);orchWind(ac,out,t0,midiOf(th.drone.midi)+12,barDur*0.99,th.drone.v*0.55,false);}
+  if(th.bassPat){for(const [bt,du,vv] of th.bassPat){const tb=t0+bt*spb;if(tb<t0+barDur-0.03)orchLowStrings(ac,out,tb,midiOf(bass),du*spb,vv*dyn);}}
+  if(th.arp){const a=th.arp,step=a.step||0.5,n=Math.round(beats/step);
+    for(let i=0;i<n;i++){const idx=a.pat[i%a.pat.length];if(idx<0)continue;let m=midiOf(chord[idx%chord.length])+(a.oct||0);
+      const tb=t0+i*step*spb+(a.strum?(i%2)*0.004:0);
+      if(a.strum){for(let k=0;k<chord.length;k++)orchPlay(ac,out,tb+k*0.014,a.inst,midiOf(chord[k])+(a.oct||0),step*spb*(a.durMul||2.2),a.v*dyn);break;}
+      orchPlay(ac,out,tb,a.inst,m,step*spb*(a.durMul||1.7),a.v*dyn);}}
+  if(th.brass&&th.brass.beats){const b=th.brass;for(const bt of b.beats){const tb=t0+bt*spb;if(tb>=t0+barDur-0.02)continue;
+      const notes=[chord[0],chord[chord.length-1]];if(chord.length>2)notes.push(chord[Math.floor(chord.length/2)]);
+      for(const m of notes)orchBrass(ac,out,tb,midiOf(m),Math.min(b.durBeats||1.6,beats-bt)*spb,b.v*dyn,!!b.soft);}}
+  if(th.melody){for(const ev of th.melody){if(ev[0]!==ib)continue;const [_,bt,m,du,vv]=ev;
+      orchPlay(ac,out,t0+bt*spb,th.melInst||'strings',m,du*spb,(vv==null?(th.melV||0.8):vv)*dyn);}}
+  if(th.harmony){for(const ev of th.harmony){if(ev[0]!==ib)continue;const [_,bt,m,du,vv]=ev;
+      orchPlay(ac,out,t0+bt*spb,th.harmInst||'horn',m,du*spb,(vv==null?(th.harmV||0.58):vv)*dyn);}}
+  const pc=th.perc||{};
+  if(pc.timp&&pc.timp.beats)for(const bt of pc.timp.beats)orchTimp(ac,out,t0+bt*spb,midiOf(bass)+(pc.timp.oct||0),pc.timp.v||0.72);
+  if(pc.taiko&&pc.taiko.beats)for(const bt of pc.taiko.beats)orchTaiko(ac,out,t0+bt*spb,pc.taiko.v||0.72);
+  if(pc.frame){const step=pc.frame.step||0.5,n=Math.round(beats/step);
+    for(let i=0;i<n;i++){const ch=pc.frame.pat[i%pc.frame.pat.length];if(ch&&ch!=='.')orchDrum(ac,out,t0+i*step*spb,ch,pc.frame.v||0.72);}}
+  if(pc.darb){const step=pc.darb.step||0.5,n=Math.round(beats/step);
+    for(let i=0;i<n;i++){const ch=pc.darb.pat[i%pc.darb.pat.length];if(ch&&ch!=='.')orchDrum(ac,out,t0+i*step*spb,ch,pc.darb.v||0.8);}}
+  if(pc.bell&&pc.bell.bars&&pc.bell.bars.includes(ib))orchBell(ac,out,t0,midiOf(chord[chord.length-1])+(pc.bell.off==null?12:pc.bell.off),barDur,pc.bell.v||0.6);
+  if(pc.cym&&pc.cym.bars&&pc.cym.bars.includes(ib))orchCym(ac,out,t0,pc.cym.v||0.7);
+}
+// ---- 실시간 재생(크로스페이드) ----
+const ORCH_LIVE={ac:null,g:null,track:null,key:''};
+const AUDIO_CTX_OK=!!(window.AudioContext||window.webkitAudioContext);
+function engEnsure(){
+  const ac=ensureACtx();if(!ac)return null;
+  let g=ORCH.get(ac);
+  if(!g){g=orchBuildGraph(ac);g.out.connect(ac.destination);
+    try{g.analyser=ac.createAnalyser();g.analyser.fftSize=2048;g.out.connect(g.analyser);}catch(e){}
+    ORCH.set(ac,g);}
+  ORCH_LIVE.ac=ac;ORCH_LIVE.g=g;return g;
+}
+function orchStopTrack(fade){
+  const tr=ORCH_LIVE.track;if(!tr)return;
+  clearInterval(tr.timer);ORCH_LIVE.track=null;
+  const ac=ORCH_LIVE.ac;if(!ac)return;
+  const f=fade==null?1.3:fade,now=ac.currentTime;
+  try{
+    tr.out.gain.cancelScheduledValues(now);
+    tr.out.gain.setValueAtTime(Math.max(0.0001,tr.out.gain.value),now);
+    tr.out.gain.exponentialRampToValueAtTime(0.0001,now+f);
+    setTimeout(()=>{try{tr.out.disconnect()}catch(e){}},Math.round((f+2.4)*1000));
+  }catch(e){}
+}
+function orchTick(track){
+  const ac=ORCH_LIVE.ac;if(!ac||ORCH_LIVE.track!==track)return;
+  if(muted||ac.state!=='running')return; // 제스처로 resume 되기 전에는 예약하지 않음(오토플레이 정책)
+  const th=track.theme,barDur=60/th.bpm*th.beats;
+  if(track.nextTime<ac.currentTime-0.25){const k=Math.ceil((ac.currentTime-track.nextTime)/barDur);track.nextBar+=k;track.nextTime+=k*barDur;}
+  let guard=0;
+  while(track.nextTime<ac.currentTime+0.5&&guard<4){
+    try{orchScheduleBar(ac,ORCH_LIVE.g,track,th,track.nextBar,track.nextTime);}catch(e){console.error(e);}
+    track.nextBar++;track.nextTime+=barDur;guard++;
+  }
+}
+function orchStartTrack(key){
+  if(!AUDIO_CTX_OK)return;
+  const th=ORCH_THEMES[key];if(!th)return;
+  const g=engEnsure();if(!g)return;
+  const ac=ORCH_LIVE.ac;
+  if(ORCH_LIVE.track&&ORCH_LIVE.key===key)return;
+  orchStopTrack(1.3);
+  const track=orchNewTrack(ac,g);
+  track.theme=th;track.key=key;track.nextBar=0;track.nextTime=ac.currentTime+0.12;
+  ORCH_LIVE.track=track;ORCH_LIVE.key=key;
+  track.out.gain.setValueAtTime(0.0001,ac.currentTime);
+  track.out.gain.exponentialRampToValueAtTime(1,ac.currentTime+1.2);
+  if(th.wave)orchWaveStart(ac,track,ac.currentTime);
+  track.timer=setInterval(()=>orchTick(track),60);
+  orchTick(track);
+  currentBgmRegion=key;currentBgmName=th.name;
+}
+// ---- 팡파르(발견·승급·스토리·승리) — 마스터 체인으로 보내 리미터 보호 ----
+function playFanfare(kind){
+  if(muted)return;
+  const ac=ensureACtx();if(!ac)return;
+  const g=engEnsure();if(!g)return;
+  const now=ac.currentTime+0.02,dest=g.masterIn;
+  if(kind==='discovery'){
+    [76,79,84,88].forEach((m,i)=>orchPluck(ac,dest,now+i*0.11,m,0.7,0.55,'harp'));
+    [60,67,72].forEach(m=>orchStrings(ac,dest,now+0.45,m,1.1,0.3,false));
+  }else if(kind==='rankup'){
+    [67,67,67,72,76,79].forEach((m,i)=>orchBrass(ac,dest,now+[0,0.2,0.4,0.62,0.86,1.12][i],m,i===5?1.0:0.22,0.55,false));
+    [55,60,67].forEach(m=>orchStrings(ac,dest,now+1.05,m,1.2,0.3,false));
+  }else if(kind==='story'){
+    [62,65,69].forEach((m,i)=>orchStrings(ac,dest,now+i*0.18,m,0.9,0.34,true));
+  }else if(kind==='win'){
+    [67,71,74,79].forEach((m,i)=>orchBrass(ac,dest,now+i*0.12,m,0.7,0.5,false));
+  }
+}
+// ---- 13개 도시권(문화권)별 오케스트라 테마 ----
+const ORCH_THEMES={
+  // 1) 유럽 지중해 — 르네상스: 하프시코드 아르페지오 + 류트·현악 앙상블 + 호른 스웰 + 팀파니 (D 도리안)
+  med:{name:'베네치아의 르네상스',bpm:96,beats:4,
+    prog:[[38,[50,57,62,65]],[36,[48,55,60,64]],[43,[55,59,62,67]],[45,[57,60,64,69]],[38,[50,57,62,65]],[41,[53,57,60,65]],[43,[55,59,62,67]],[45,[57,61,64,69]]],
+    padV:0.26,lowV:0.3,choirV:0.14,melInst:'violin',melV:0.8,
+    melody:[[0,0,74,1.5],[0,1.5,76,0.5],[0,2,77,1],[0,3,76,1],
+            [1,0,76,1],[1,1,74,1],[1,2,72,2],
+            [2,0,74,1],[2,1,67,1],[2,2,71,1],[2,3,74,1],
+            [3,0,72,1.5],[3,1.5,71,0.5],[3,2,69,2],
+            [4,0,77,1.5],[4,1.5,76,0.5],[4,2,74,1],[4,3,69,1],
+            [5,0,72,1],[5,1,77,1],[5,2,76,1],[5,3,74,1],
+            [6,0,71,1],[6,1,74,1],[6,2,79,1.5],[6,3.5,77,0.5],
+            [7,0,76,1],[7,1,73,1],[7,2,69,2]],
+    arp:{inst:'harpsi',step:0.5,pat:[0,1,2,3,2,1,2,3],oct:12,v:0.3,durMul:1.4},
+    brass:{beats:[0],v:0.4,durBeats:2,soft:true},
+    perc:{timp:{beats:[0],v:0.62},frame:{step:0.5,pat:'k.k.k.k.',v:0.42},cym:{bars:[0,4],v:0.4}}},
+
+  // 2) 이베리아·대서양 — 스페인 황금시대: 기타 스트럼 + 트럼펫 멜로디 + 금관 화음 (A 단조)
+  iberia:{name:'이베리아의 황금 함대',bpm:104,beats:4,
+    prog:[[45,[57,60,64,69]],[43,[55,59,62,67]],[41,[53,57,60,65]],[40,[52,56,59,64]],[45,[57,60,64,69]],[43,[55,59,62,67]],[41,[53,57,60,65]],[40,[52,56,59,62]]],
+    padV:0.24,lowV:0.3,melInst:'brass',melV:0.62,
+    melody:[[0,0,69,1],[0,1,72,0.5],[0,1.5,76,1.5],[0,3,74,1],
+            [1,0,71,2],[1,2,74,1],[1,3,79,1],
+            [2,0,77,1.5],[2,1.5,76,0.5],[2,2,72,1],[2,3,69,1],
+            [3,0,71,1],[3,1,68,1],[3,2,64,2],
+            [4,0,69,1],[4,1,72,0.5],[4,1.5,76,1],[4,2.5,81,1.5],
+            [5,0,79,2],[5,2,77,1],[5,3,74,1],
+            [6,0,72,1.5],[6,1.5,74,0.5],[6,2,76,1],[6,3,77,1],
+            [7,0,76,1.5],[7,1.5,74,0.5],[7,2,71,1],[7,3,68,1]],
+    arp:{inst:'guitar',step:0.5,pat:[0,1,2,1,2,1,2,1],oct:12,v:0.26,durMul:1.5,strum:true},
+    brass:{beats:[0],v:0.5,durBeats:2,soft:false},
+    perc:{timp:{beats:[0,2],v:0.66},frame:{step:0.25,pat:'t.k.t.k.t.k.t.k.t.k.t.k.t.k.t.k.',v:0.34}}},
+
+  // 3) 북유럽 — 대항해 교향곡: 금관 코랄 + 저음 현악 오스티나토 + 호른 멜로디 + 팀파니 (D 장조)
+  north:{name:'북해의 대항해 교향곡',bpm:86,beats:4,
+    prog:[[38,[50,57,62,66]],[45,[57,61,64,69]],[47,[59,62,66,71]],[43,[55,59,62,67]],[38,[50,57,62,66]],[45,[57,61,64,69]],[43,[55,59,62,67]],[45,[57,61,64,69]]],
+    padV:0.28,lowV:0.3,melInst:'horn',melV:0.9,
+    melody:[[0,0,66,2],[0,2,69,1],[0,3,74,1],
+            [1,0,73,2],[1,2,76,1],[1,3,69,1],
+            [2,0,74,1.5],[2,1.5,71,0.5],[2,2,66,2],
+            [3,0,71,1],[3,1,67,1],[3,2,71,1],[3,3,74,1],
+            [4,0,78,2],[4,2,76,1],[4,3,74,1],
+            [5,0,76,1.5],[5,1.5,73,0.5],[5,2,69,2],
+            [6,0,71,1],[6,1,74,1],[6,2,79,1.5],[6,3.5,78,0.5],
+            [7,0,76,1],[7,1,73,1],[7,2,69,1],[7,3,64,1]],
+    harmony:[[4,0,66,2],[4,2,64,1],[4,3,62,1],[5,0,64,2],[6,0,67,2],[6,2,71,2],[7,0,69,2],[7,2,64,2]],harmInst:'brass',harmV:0.42,
+    bassPat:[[0,0.55,0.5],[1,0.55,0.36],[2,0.55,0.46],[3,0.55,0.36]],
+    brass:{beats:[0],v:0.56,durBeats:3,soft:true},
+    perc:{timp:{beats:[0,2],v:0.72},taiko:{beats:[0,2],v:0.6},cym:{bars:[0,4],v:0.55}}},
+
+  // 4) 북아프리카·중동 — 프리지안/히자즈 선법(♭2) 현악·우드·다르부카·드론 (D 히자즈)
+  maghreb:{name:'사하라의 히자즈',bpm:100,beats:4,
+    prog:[[38,[50,57,62,66]],[39,[51,58,63,67]],[36,[48,55,60,63]],[38,[50,57,62,66]],[38,[50,57,62,66]],[39,[51,58,63,67]],[36,[48,55,60,63]],[38,[50,57,62,66]]],
+    padV:0.24,lowV:0.28,drone:{midi:38,v:0.2},melInst:'ney',melV:0.85,
+    melody:[[0,0,69,1.5],[0,1.5,70,0.5],[0,2,69,1],[0,3,67,0.5],[0,3.5,66,0.5],
+            [1,0,67,1],[1,1,66,0.5],[1,1.5,63,0.5],[1,2,62,2],
+            [2,0,72,1],[2,1,70,0.5],[2,1.5,69,0.5],[2,2,67,1],[2,3,63,1],
+            [3,0,66,0.5],[3,0.5,67,0.5],[3,1,69,1],[3,2,74,2],
+            [4,0,69,1],[4,1,72,1],[4,2,70,1],[4,3,69,1],
+            [5,0,70,1],[5,1,67,1],[5,2,63,2],
+            [6,0,67,1],[6,1,66,0.5],[6,1.5,63,0.5],[6,2,72,2],
+            [7,0,74,1],[7,1,72,0.5],[7,1.5,70,0.5],[7,2,69,1],[7,3,66,1]],
+    arp:{inst:'oud',step:0.5,pat:[0,1,2,1,3,1,2,1],oct:0,v:0.3,durMul:1.4},
+    perc:{darb:{step:0.5,pat:'D.tkt.k.',v:0.8},frame:{step:0.5,pat:'..t...k.',v:0.5},timp:{beats:[0],v:0.5}}},
+
+  // 5) 동지중해 오스만 — 히자즈 선법 장엄 행진: 메흐테르 북·현악·합창·호른 (D 히자즈)
+  ottoman:{name:'오스만의 장엄한 행진',bpm:84,beats:4,
+    prog:[[38,[50,57,62,66]],[38,[50,57,62,66]],[39,[51,58,63,67]],[38,[50,57,62,66]],[36,[48,55,60,63]],[39,[51,58,63,67]],[38,[50,57,62,66]],[38,[50,57,62,66]]],
+    padV:0.3,lowV:0.32,choirV:0.2,melInst:'horn',melV:0.9,
+    melody:[[0,0,62,2],[0,2,66,1],[0,3,69,1],
+            [1,0,70,1.5],[1,1.5,69,0.5],[1,2,67,1],[1,3,66,1],
+            [2,0,63,2],[2,2,67,1],[2,3,70,1],
+            [3,0,69,3],[3,3,66,1],
+            [4,0,72,1.5],[4,1.5,70,0.5],[4,2,69,1],[4,3,67,1],
+            [5,0,63,1],[5,1,66,1],[5,2,67,1],[5,3,70,1],
+            [6,0,69,2],[6,2,67,1],[6,3,66,1],
+            [7,0,62,3.5]],
+    arp:{inst:'oud',step:0.5,pat:[0,1,2,1,3,1,2,1],oct:0,v:0.28,durMul:1.5},
+    brass:{beats:[0],v:0.5,durBeats:2.5,soft:true},
+    perc:{timp:{beats:[0,2],v:0.66},taiko:{beats:[0,1.5,2,3.5],v:0.56},darb:{step:0.5,pat:'t.k.t.k.',v:0.6},bell:{bars:[0],off:12,v:0.5},cym:{bars:[0,4],v:0.45}}},
+
+  // 6) 아프리카 대륙 — 마림바·칼림바 오스티나토 + 말하는 북 + 합창 패드 + 현악 (F 장조)
+  africa:{name:'황금 해안의 마림바',bpm:112,beats:4,
+    prog:[[41,[53,57,60,65]],[38,[50,53,57,62]],[46,[53,58,62,65]],[36,[48,55,60,64]],[41,[53,57,60,65]],[38,[50,53,57,62]],[36,[48,55,60,64]],[36,[48,55,58,64]]],
+    padV:0.22,lowV:0.28,choirV:0.16,melInst:'marimba',melV:0.78,
+    melody:[[0,0,72,0.5],[0,0.5,77,0.5],[0,1,81,1],[0,2,79,0.5],[0,2.5,77,0.5],[0,3,72,1],
+            [1,0,74,0.5],[1,0.5,77,0.5],[1,1,81,1],[1,2,79,0.5],[1,2.5,77,0.5],[1,3,74,1],
+            [2,0,74,0.5],[2,0.5,77,0.5],[2,1,82,1],[2,2,81,1],[2,3,77,1],
+            [3,0,76,0.5],[3,0.5,79,0.5],[3,1,72,1],[3,2,76,0.5],[3,2.5,79,0.5],[3,3,76,1],
+            [4,0,81,1],[4,1,84,0.5],[4,1.5,81,0.5],[4,2,77,1],[4,3,72,1],
+            [5,0,77,1],[5,1,81,1],[5,2,74,1],[5,3,77,1],
+            [6,0,79,1],[6,1,76,1],[6,2,72,0.5],[6,2.5,76,0.5],[6,3,79,1],
+            [7,0,76,1],[7,1,74,1],[7,2,72,2]],
+    arp:{inst:'kalimba',step:0.5,pat:[0,2,1,2,3,2,1,2],oct:12,v:0.26,durMul:1.5},
+    perc:{darb:{step:0.5,pat:'D.tDt.k.',v:0.78},taiko:{beats:[0,2],v:0.56},bell:{bars:[0,4],off:24,v:0.5}}},
+
+  // 7) 카리브해 — 3박자 왈츠: 기타 아르페지오 + 트럼펫 + 현악 + 캐스터네츠 (A 단조)
+  caribbean:{name:'카리브의 황금 왈츠',bpm:126,beats:3,
+    prog:[[45,[57,60,64,69]],[45,[57,60,64,69]],[50,[57,62,65,69]],[40,[56,59,64,68]],[45,[57,60,64,69]],[50,[57,62,65,69]],[40,[56,59,64,68]],[45,[57,60,64,69]]],
+    padV:0.24,lowV:0.28,melInst:'brass',melV:0.58,
+    melody:[[0,0,76,1],[0,1,81,1],[0,2,79,1],
+            [1,0,76,1.5],[1,1.5,72,0.5],[1,2,69,1],
+            [2,0,77,1],[2,1,81,1],[2,2,79,1],
+            [3,0,76,2],[3,2,68,1],
+            [4,0,81,1],[4,1,84,1],[4,2,83,1],
+            [5,0,81,1.5],[5,1.5,77,0.5],[5,2,74,1],
+            [6,0,76,1],[6,1,77,1],[6,2,80,1],
+            [7,0,81,3]],
+    arp:{inst:'guitar',step:0.5,pat:[0,1,2,3,2,1],oct:12,v:0.28,durMul:1.6},
+    bassPat:[[0,1.1,0.48],[1.5,0.5,0.34],[2,0.7,0.4]],
+    brass:{beats:[0],v:0.4,durBeats:1.6,soft:true},
+    perc:{frame:{step:0.5,pat:'t.k.tk',v:0.62},bell:{bars:[0,4],off:12,v:0.5}}},
+
+  // 8) 신대륙(남미·태평양) — 안데스 팬플루트 + 차랑고 기타 + 현악 + 봄보 북 (E 단조)
+  newworld:{name:'신대륙의 팬플루트',bpm:104,beats:4,
+    prog:[[40,[52,59,64,67]],[36,[48,55,60,64]],[43,[55,59,62,67]],[38,[50,57,62,66]],[40,[52,59,64,67]],[36,[48,55,60,64]],[38,[50,57,62,66]],[40,[52,59,64,67]]],
+    padV:0.24,lowV:0.3,choirV:0.14,melInst:'panflute',melV:0.95,
+    melody:[[0,0,76,1.5],[0,1.5,79,0.5],[0,2,81,1],[0,3,83,1],
+            [1,0,81,1],[1,1,79,1],[1,2,76,2],
+            [2,0,74,1],[2,1,76,0.5],[2,1.5,79,0.5],[2,2,83,1],[2,3,81,1],
+            [3,0,78,1],[3,1,81,1],[3,2,74,2],
+            [4,0,83,1.5],[4,1.5,81,0.5],[4,2,79,1],[4,3,76,1],
+            [5,0,79,1],[5,1,76,1],[5,2,72,1],[5,3,76,1],
+            [6,0,74,1],[6,1,78,1],[6,2,81,1.5],[6,3.5,79,0.5],
+            [7,0,76,2],[7,2,74,1],[7,3,76,1]],
+    arp:{inst:'guitar',step:0.5,pat:[0,2,1,3,2,1,2,1],oct:12,v:0.28,durMul:1.6},
+    perc:{frame:{step:0.5,pat:'D.t.t.D.',v:0.62},taiko:{beats:[0,2],v:0.42},bell:{bars:[0],off:12,v:0.42},cym:{bars:[4],v:0.4}}},
+
+  // 9) 인도 — 라가풍: 시타르 아르페지오 + 탄푸라 드론 + 플루트 + 타블라 + 종 (D 카피/도리안)
+  india:{name:'인도양의 라가',bpm:92,beats:4,
+    prog:[[38,[50,57,62,65]],[36,[48,55,60,64]],[46,[46,53,58,62]],[38,[50,57,62,65]],[38,[50,57,62,65]],[36,[48,55,60,64]],[46,[46,53,58,62]],[38,[50,57,62,65]]],
+    padV:0.22,lowV:0.26,drone:{midi:38,v:0.2},melInst:'ney',melV:0.88,
+    melody:[[0,0,69,1],[0,1,71,0.5],[0,1.5,72,0.5],[0,2,74,1.5],[0,3.5,72,0.5],
+            [1,0,69,1],[1,1,67,1],[1,2,65,1],[1,3,64,1],
+            [2,0,65,0.5],[2,0.5,67,0.5],[2,1,69,1],[2,2,72,1],[2,3,69,1],
+            [3,0,74,2],[3,2,72,0.5],[3,2.5,71,0.5],[3,3,69,1],
+            [4,0,74,1],[4,1,76,1],[4,2,77,1],[4,3,79,1],
+            [5,0,76,1.5],[5,1.5,74,0.5],[5,2,72,1],[5,3,69,1],
+            [6,0,70,1],[6,1,69,1],[6,2,67,1],[6,3,65,1],
+            [7,0,67,1],[7,1,69,1],[7,2,62,2]],
+    arp:{inst:'sitar',step:0.5,pat:[0,1,2,1,3,1,2,1],oct:0,v:0.3,durMul:1.5},
+    perc:{darb:{step:0.5,pat:'D.tDt.k.',v:0.74},frame:{step:0.5,pat:'t.k.t.k.',v:0.5},bell:{bars:[0,4],off:24,v:0.5}}},
+
+  // 10) 동남아시아 — 슬렌드로 펜타토닉: 종소리 가멜란 + 플루트 + 현악 + 켄당 북 (D 단조 펜타토닉)
+  seasia:{name:'남중국해의 가멜란',bpm:96,beats:4,
+    prog:[[38,[50,57,62,65]],[41,[53,57,60,65]],[36,[48,55,60,64]],[38,[50,57,62,65]],[38,[50,57,62,65]],[41,[53,57,60,65]],[36,[48,55,60,64]],[38,[50,57,62,65]]],
+    padV:0.26,lowV:0.28,melInst:'flute',melV:0.82,
+    melody:[[0,0,74,1],[0,1,77,0.5],[0,1.5,79,0.5],[0,2,81,1],[0,3,79,1],
+            [1,0,77,1],[1,1,74,1],[1,2,72,1],[1,3,74,1],
+            [2,0,79,1],[2,1,81,0.5],[2,1.5,84,0.5],[2,2,81,1],[2,3,79,1],
+            [3,0,77,1],[3,1,74,2],[3,3,72,1],
+            [4,0,81,1],[4,1,84,1],[4,2,81,1],[4,3,79,1],
+            [5,0,77,1.5],[5,1.5,79,0.5],[5,2,81,2],
+            [6,0,72,1],[6,1,74,1],[6,2,77,1],[6,3,79,1],
+            [7,0,74,3]],
+    arp:{inst:'kalimba',step:0.5,pat:[0,2,1,3,2,1,2,3],oct:12,v:0.26,durMul:1.6},
+    perc:{frame:{step:0.5,pat:'t.k.t.k.',v:0.6},darb:{step:0.5,pat:'D..k..t.',v:0.5},bell:{bars:[0,2,4,6],off:12,v:0.55},taiko:{beats:[0],v:0.46}}},
+
+  // 11) 동아시아 — 궁·상·각·치·우 5음계: 코토 뜯기 + 대금 플루트 + 현악 + 대북 + 종 (D 궁 모드)
+  eastasia:{name:'동방의 궁상각치우',bpm:88,beats:4,
+    prog:[[38,[50,57,62,66]],[47,[59,62,66,71]],[45,[57,64,69,71]],[38,[50,57,62,66]],[38,[50,57,62,66]],[47,[59,62,66,71]],[45,[57,64,69,71]],[38,[50,57,62,66]]],
+    padV:0.26,lowV:0.3,choirV:0.14,melInst:'flute',melV:0.8,
+    melody:[[0,0,78,1.5],[0,1.5,81,0.5],[0,2,83,1],[0,3,81,1],
+            [1,0,78,1],[1,1,76,1],[1,2,74,2],
+            [2,0,69,1],[2,1,71,1],[2,2,74,1],[2,3,76,1],
+            [3,0,78,1.5],[3,1.5,76,0.5],[3,2,74,2],
+            [4,0,83,1],[4,1,86,1],[4,2,83,1],[4,3,81,1],
+            [5,0,78,1],[5,1,81,1],[5,2,83,2],
+            [6,0,81,1],[6,1,78,1],[6,2,76,1],[6,3,69,1],
+            [7,0,74,4]],
+    arp:{inst:'koto',step:0.5,pat:[0,1,2,1,3,1,2,1],oct:12,v:0.3,durMul:1.6},
+    perc:{taiko:{beats:[0],v:0.62},frame:{step:0.5,pat:'k...k...',v:0.44},bell:{bars:[0,4],off:12,v:0.6},cym:{bars:[0],v:0.42}}},
+
+  // 12) 항해 중(바다) — 파도 앰비언스 + 웅장한 모험 오케스트라: 현악 오스티나토·호른·금관·팀파니·합창 (D 장조)
+  sea:{name:'대항해의 모험',bpm:100,beats:4,wave:true,
+    prog:[[38,[50,57,62,66]],[43,[55,59,62,67]],[47,[59,62,66,71]],[45,[57,61,64,69]],[38,[50,57,62,66]],[43,[55,59,62,67]],[45,[57,61,64,69]],[38,[50,57,62,66]]],
+    padV:0.3,lowV:0.32,choirV:0.18,melInst:'horn',melV:0.92,
+    melody:[[0,0,62,1],[0,1,66,1],[0,2,69,1.5],[0,3.5,74,0.5],
+            [1,0,71,2],[1,2,69,1],[1,3,67,1],
+            [2,0,66,1],[2,1,71,1],[2,2,74,1.5],[2,3.5,73,0.5],
+            [3,0,76,2],[3,2,73,1],[3,3,69,1],
+            [4,0,74,1],[4,1,78,1],[4,2,76,1],[4,3,74,1],
+            [5,0,71,1.5],[5,1.5,74,0.5],[5,2,79,1.5],[5,3.5,78,0.5],
+            [6,0,76,1],[6,1,73,1],[6,2,69,1],[6,3,73,1],
+            [7,0,74,2],[7,2,69,2]],
+    harmony:[[0,0,50,4],[1,0,55,4],[2,0,59,4],[3,0,57,4],[4,0,62,4],[5,0,67,4],[6,0,69,4],[7,0,62,4]],harmInst:'strings',harmV:0.4,
+    bassPat:[[0,0.55,0.5],[1,0.55,0.34],[2,0.55,0.46],[3,0.55,0.34]],
+    arp:{inst:'strings',step:0.5,pat:[0,1,2,3,2,1,2,3],oct:0,v:0.24,durMul:0.8},
+    brass:{beats:[0],v:0.55,durBeats:3,soft:false},
+    perc:{timp:{beats:[0,2],v:0.72},taiko:{beats:[0],v:0.5},cym:{bars:[0,4],v:0.6}}},
+
+  // 13) 해전 — 긴박한 오케스트라: 16분 현악 스타카토 + 금관 함성 + 대북·팀파니·심벌 (D 단조)
+  battle:{name:'격전의 포격',bpm:132,beats:4,
+    prog:[[38,[50,57,62,65]],[38,[50,57,62,65]],[46,[46,53,58,62]],[36,[48,55,60,64]],[38,[50,57,62,65]],[41,[53,57,60,65]],[46,[46,53,58,62]],[45,[57,61,64,69]]],
+    padV:0.26,lowV:0.24,melInst:'brass',melV:0.68,
+    melody:[[0,0,74,1],[0,1,74,0.5],[0,1.5,77,0.5],[0,2,76,1],[0,3,74,1],
+            [1,0,69,1.5],[1,1.5,72,0.5],[1,2,74,1],[1,3,76,1],
+            [2,0,77,1],[2,1,74,1],[2,2,70,1],[2,3,74,1],
+            [3,0,76,1.5],[3,1.5,72,0.5],[3,2,67,1],[3,3,72,1],
+            [4,0,74,1],[4,1,77,1],[4,2,81,1.5],[4,3.5,79,0.5],
+            [5,0,81,1],[5,1,77,1],[5,2,72,1],[5,3,77,1],
+            [6,0,82,1],[6,1,81,0.5],[6,1.5,79,0.5],[6,2,77,1],[6,3,74,1],
+            [7,0,76,1],[7,1,73,1],[7,2,69,1],[7,3,64,1]],
+    harmony:[[0,0,50,4],[1,0,50,4],[2,0,46,4],[3,0,48,4],[4,0,50,4],[5,0,53,4],[6,0,46,4],[7,0,45,4]],harmInst:'brass',harmV:0.45,
+    bassPat:[[0,0.4,0.55],[0.5,0.4,0.34],[1,0.4,0.5],[1.5,0.4,0.34],[2,0.4,0.55],[2.5,0.4,0.34],[3,0.4,0.5],[3.5,0.4,0.34]],
+    arp:{inst:'strings',step:0.25,pat:[0,0,1,0,2,0,1,0,3,0,2,0,1,0,2,1],oct:0,v:0.26,durMul:0.75},
+    brass:{beats:[0,2],v:0.55,durBeats:0.8,soft:false},
+    perc:{timp:{beats:[0,1,2,3],v:0.62},taiko:{beats:[0,1.5,2,3.5],v:0.5},darb:{step:0.5,pat:'D.tDt.tD',v:0.5},cym:{bars:[0,2,4,6],v:0.6}}}
+};
+// 도시권(항구) → 음악 테마: 유럽(0)은 지중해(르네상스)와 이베리아·대서양을 분리, 나머지는 13개 해역 문화권별
+const PORT_THEME_OVERRIDE={'리스본':'iberia','세비야':'iberia','포르투':'iberia','히혼':'iberia','말라가':'iberia','발렌시아':'iberia','바르셀로나':'iberia','보르도':'iberia','낭트':'iberia'};
+const REGION_MUSIC_THEME=['med','north','maghreb','ottoman','africa','africa','africa','caribbean','newworld','maghreb','india','seasia','eastasia'];
+function portMusicTheme(pi){
+  const r=(typeof portRegion==='function')?portRegion(pi):0,nm=(PORTS[pi]&&PORTS[pi][0])||'';
+  if(r===0)return PORT_THEME_OVERRIDE[nm]||'med';
+  return REGION_MUSIC_THEME[r]||'med';
+}
+// ---- 기존 3종 MP3 (AudioContext 미지원 구버전 WebView 전용 폴백) ----
 const BGM={sea:new Audio('bgm-sea.mp3'),battle:new Audio('bgm-battle.mp3'),port:new Audio('bgm-port.mp3')};
-Object.entries(BGM).forEach(([k,a])=>{a.loop=true;a.volume=0.52;a.preload='auto';a.playsInline=true;a.setAttribute('playsinline','');a.setAttribute('webkit-playsinline','');if(k==='sea'){a.autoplay=true;a.setAttribute('autoplay','')}});
-let muted=false,curMode='',audioUnlocked=false,actx=null,synthTimer=null,synthStep=0,curTrack='';
+Object.entries(BGM).forEach(([k,a])=>{a.loop=true;a.volume=0.45;a.preload='auto';a.playsInline=true;a.setAttribute('playsinline','');a.setAttribute('webkit-playsinline','');});
+let muted=false,curMode='',audioUnlocked=false,actx=null;
 function showAudioHint(){const h=$('audio-hint');if(!h)return;if(muted||audioUnlocked)h.classList.remove('on');else h.classList.add('on');}
 function hideAudioHint(){const h=$('audio-hint');if(h)h.classList.remove('on');}
 function ensureACtx(){
   const AC=window.AudioContext||window.webkitAudioContext;
   if(!AC)return null;
   if(!actx)actx=new AC();
-  if(actx.state==='suspended')actx.resume().catch(()=>{});
+  if(actx.state==='suspended'){try{const p=actx.resume();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
   return actx;
 }
-function stopSynth(){if(synthTimer){clearInterval(synthTimer);synthTimer=null;}curTrack='';}
-// 7개 해역별 스케일·템포·음색 정의 (유럽=기존 MP3 + 6개 해역 실시간 오케스트라 신스!)
-const REG_THEMES={
-  1:{name:'카리브 왈츠',bpm:116,scale:[261.63,293.66,329.63,392.00,440.00,523.25],bass:[130.81,164.81,196.00,146.83],wave:'triangle',pad:'sine'},
-  2:{name:'신대륙 안데스',bpm:96,scale:[293.66,349.23,392.00,440.00,523.25,587.33],bass:[146.83,110.00,130.81,146.83],wave:'sine',pad:'triangle'},
-  3:{name:'아프리카 드럼&마림바',bpm:122,scale:[220.00,261.63,293.66,329.63,392.00,440.00],bass:[110.00,110.00,130.81,146.83],wave:'triangle',pad:'sine',drum:true},
-  4:{name:'아라비아 히자즈',bpm:102,scale:[293.66,311.13,369.99,392.00,440.00,466.16,554.37],bass:[146.83,110.00,146.83,130.81],wave:'sawtooth',pad:'triangle',soft:0.06},
-  5:{name:'인도·동남아 라가',bpm:92,scale:[261.63,293.66,329.63,370.00,392.00,440.00,493.88],bass:[130.81,130.81,196.00,130.81],wave:'sine',pad:'sine',drone:true},
-  6:{name:'동아시아 궁상각치우',bpm:88,scale:[261.63,293.66,329.63,392.00,440.00,523.25],bass:[130.81,146.83,164.81,196.00],wave:'sine',pad:'triangle'}
-};
-function playNote(freq,dur,type,vol,when){
-  const ac=ensureACtx();if(!ac||muted)return;
-  const t=when||ac.currentTime;
-  const o=ac.createOscillator(),g=ac.createGain();
-  o.type=type||'triangle';o.frequency.setValueAtTime(freq,t);
-  g.gain.setValueAtTime(0.0001,t);
-  g.gain.exponentialRampToValueAtTime(vol,t+0.04);
-  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  o.connect(g);g.connect(ac.destination);
-  o.start(t);o.stop(t+dur+0.05);
-}
-function startSynthTheme(key){
-  if(curTrack===key&&synthTimer)return;
-  stopSynth();
-  const th=REG_THEMES[key];if(!th)return;
-  const _ac=ensureACtx();if(_ac&&_ac.state==='running'){audioUnlocked=true;hideAudioHint();}
-  curTrack=key;synthStep=0;
-  const ms=Math.round(60000/th.bpm/2);
-  synthTimer=setInterval(()=>{
-    if(muted||document.hidden)return;
-    const ac=ensureACtx();if(!ac)return;
-    const now=ac.currentTime, s=synthStep++;
-    const idx=(s*3 + (s%4===0?1:0) + (Math.floor(s/8)%2)) % th.scale.length;
-    if(s%2===0||Math.random()<0.45){
-      playNote(th.scale[idx],(ms/1000)*1.8,th.wave,th.soft||0.08,now);
-    }
-    if(s%4===0){
-      const b=th.bass[(s/4)%th.bass.length];
-      playNote(b,(ms/1000)*3.8,th.pad,0.09,now);
-      playNote(b*1.5,(ms/1000)*3.4,'sine',0.045,now);
-    }
-    if(th.drum&&(s%4===0||s%4===2))playNote(78,0.12,'triangle',0.11,now);
-    if(th.drone&&s%8===0)playNote(th.bass[0]*0.5,2.2,'sine',0.05,now);
-  },ms);
-}
-function playFanfare(kind){
-  if(muted)return;
-  const ac=ensureACtx();if(!ac)return;
-  const now=ac.currentTime;
-  if(kind==='discovery'){
-    // Sparkling harp + brass discovery chime!
-    [523.25,659.25,783.99,1046.5].forEach((f,i)=>playNote(f,0.65,'triangle',0.11,now+i*0.11));
-    [261.63,392.00,523.25].forEach(f=>playNote(f,1.2,'sine',0.06,now+0.45));
-  }else if(kind==='rankup'){
-    // Regal noble ceremony brass fanfare!
-    [392,392,392,523.25,659.25,783.99].forEach((f,i)=>playNote(f,i===5?1.1:0.25,'sawtooth',0.055,now+[0,0.2,0.4,0.62,0.86,1.12][i]));
-    [196,261.63,392].forEach(f=>playNote(f,1.3,'triangle',0.07,now+1.1));
-  }else if(kind==='story'){
-    // Dramatic minor strings cue for story cut!
-    [293.66,349.23,440.00].forEach((f,i)=>playNote(f,0.9,'triangle',0.07,now+i*0.18));
-  }else if(kind==='win'){
-    [392,493.88,587.33,783.99].forEach((f,i)=>playNote(f,0.75,'triangle',0.10,now+i*0.12));
-  }
-}
-function updateSndBtns(){
-  const t=muted?'🔇 음악 켜기':'🔊 음악 끄기';
-  const b1=$('snd'),b2=$('intro-snd');
-  if(b1){b1.textContent=muted?'🔇':'🔊';b1.title=t;b1.setAttribute('aria-label',t);}
-  if(b2)b2.textContent=muted?'🔇 소리 켜기':'🔊 소리 끄기';
-}
-function desiredMode(){
+function desiredMode(){ // v101: 현재 재생해야 할 BGM 테마 키
   const introOpen=$('intro-overlay').style.display!=='none';
   const charOpen=$('char-overlay').style.display!=='none';
   if(introOpen||charOpen)return 'sea';
   if(B)return 'battle';
-  if(!timer&&me&&!me.path.length&&S&&far(me.pos,A(S.port))<1){
-    const reg=portRegion(S.port);const th=REG_THEME[reg]||0;
-    return th===0?'port':`reg_${th}`;
-  }
+  if(!timer&&me&&!me.path.length&&S&&far(me.pos,A(S.port))<1)return portMusicTheme(S.port);
   return 'sea';
 }
 function syncMusic(force){
   const m=desiredMode();
-  if(muted){Object.values(BGM).forEach(a=>a.pause());stopSynth();curMode=m;hideAudioHint();return}
-  if(!force&&m===curMode){
-    if(!m.startsWith('reg_')&&BGM[m]&&BGM[m].paused){
-      const rp=BGM[m].play();
-      if(rp&&typeof rp.then==='function')rp.then(()=>{audioUnlocked=true;hideAudioHint()}).catch(()=>{showAudioHint()});
-    }
+  if(muted){if(ORCH_LIVE.track)orchStopTrack(0.4);Object.values(BGM).forEach(a=>a.pause());curMode=m;hideAudioHint();return;}
+  if(!AUDIO_CTX_OK){ // 폴백: MP3 3종(구버전 WebView)
+    const mk=(m==='battle'||m==='sea')?m:'port';
+    if(!force&&mk===curMode&&BGM[mk]&&!BGM[mk].paused)return;
+    curMode=mk;currentBgmRegion=m;currentBgmName=(ORCH_THEMES[m]&&ORCH_THEMES[m].name)||'';
+    Object.entries(BGM).forEach(([k,a])=>{if(k!==mk){a.pause();a.currentTime=0}});
+    const p=BGM[mk].play();if(p&&p.catch)p.catch(()=>{if(!muted)showAudioHint()});else{audioUnlocked=true;hideAudioHint();}
     return;
   }
+  if(!force&&m===curMode&&ORCH_LIVE.track)return;
   curMode=m;
-  if(m.startsWith('reg_')){
-    Object.values(BGM).forEach(a=>{a.pause();a.currentTime=0;a.autoplay=false});
-    startSynthTheme(Number(m.slice(4)));
-    return;
+  orchStartTrack(m);
+  const ac=ORCH_LIVE.ac;
+  if(ac){
+    if(ac.state==='running'){audioUnlocked=true;hideAudioHint();}
+    else{const p=ac.resume&&ac.resume();if(p&&p.catch)p.catch(()=>{});}
   }
-  stopSynth();
-  Object.entries(BGM).forEach(([k,a])=>{if(k!==m){a.pause();a.currentTime=0;a.autoplay=false}});
-  const p=BGM[m].play();
-  if(p&&typeof p.then==='function'){p.then(()=>{audioUnlocked=true;hideAudioHint()}).catch(()=>{if(!muted)showAudioHint()})}
+  if(!audioUnlocked)showAudioHint();
 }
-setInterval(()=>{if(!muted&&!document.hidden)syncMusic(false)},600);
-// v83: 터치 없이 바로 재생 시도(페이지 로드·타이틀 진입) + 막히면 '어느 첫 입력'이든 즉시 언락
+setInterval(()=>{
+  if(muted||document.hidden)return;
+  if(ORCH_LIVE.ac&&ORCH_LIVE.ac.state==='running'&&!audioUnlocked){audioUnlocked=true;hideAudioHint();}
+  syncMusic(false);
+},600);
 function tryBootMusic(){if(muted)return;ensureACtx();syncMusic(true);}
 let _gestureUnlocked=false;
 function unlockOnFirstTouch(){
-  if(muted)return;                         // 사용자가 직접 음소거한 경우는 존중
-  ensureACtx();                            // AudioContext 생성·resume()
-  if(_gestureUnlocked&&audioUnlocked)return;
+  if(muted)return;                       // 사용자가 직접 음소거한 경우는 존중
+  ensureACtx();                          // AudioContext 생성·resume()
+  if(_gestureUnlocked&&audioUnlocked&&ORCH_LIVE.track)return;
   _gestureUnlocked=true;
-  syncMusic(true);                         // 문서 전역 첫 제스처에서 즉시 BGM 재생(오토플레이 차단 대비 원샷 언락)
+  syncMusic(true);                       // 문서 전역 첫 제스처에서 즉시 BGM 재생(오토플레이 차단 대비 원샷 언락)
 }
 ['pointerdown','pointerup','touchstart','touchend','mousedown','click','keydown'].forEach(ev=>document.addEventListener(ev,unlockOnFirstTouch,{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){Object.values(BGM).forEach(a=>a.pause());stopSynth();}
+  if(document.hidden){if(ORCH_LIVE.track)orchStopTrack(0.15);Object.values(BGM).forEach(a=>a.pause());}
   else if(!muted)tryBootMusic();
 });
 window.addEventListener('load',tryBootMusic);
@@ -6497,9 +6980,32 @@ window.addEventListener('focus',tryBootMusic);
 window.addEventListener('pageshow',tryBootMusic);
 function toggleSound(){
   muted=!muted;updateSndBtns();
-  if(muted){Object.values(BGM).forEach(a=>a.pause());stopSynth();hideAudioHint();}
-  else{ensureACtx();syncMusic(true);}
+  if(muted){if(ORCH_LIVE.track)orchStopTrack(0.15);Object.values(BGM).forEach(a=>a.pause());hideAudioHint();}
+  else{ensureACtx();curMode='';syncMusic(true);}
 }
+function updateSndBtns(){
+  const t=muted?'🔇 음악 켜기':'🔊 음악 끄기';
+  const b1=$('snd'),b2=$('intro-snd');
+  if(b1){b1.textContent=muted?'🔇':'🔊';b1.title=t;b1.setAttribute('aria-label',t);}
+  if(b2)b2.textContent=muted?'🔇 소리 켜기':'🔊 소리 끄기';
+}
+// ---- 오프라인 렌더(검증용): 같은 그래프·같은 편곡을 OfflineAudioContext로 렌더해 피크·클리핑 측정 ----
+async function orchRenderOffline(key,seconds){
+  const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  const th=ORCH_THEMES[key];if(!OAC||!th)return null;
+  const sr=44100,oc=new OAC(2,Math.ceil(sr*(seconds||12)),sr);
+  const g=orchBuildGraph(oc);g.out.connect(oc.destination);
+  const track=orchNewTrack(oc,g);track.out.gain.value=1;
+  if(th.wave)orchWaveStart(oc,track,0);
+  const barDur=60/th.bpm*th.beats;let n=0;
+  for(let t=0.05;t<(seconds||12)-0.05;t+=barDur){orchScheduleBar(oc,g,track,th,n,t);n++;}
+  const buf=await oc.startRendering();
+  const L=buf.getChannelData(0),R=buf.getChannelData(1);
+  let peak=0,sum=0,clip=0;
+  for(let i=0;i<L.length;i++){const a=Math.max(Math.abs(L[i]),Math.abs(R[i]));if(a>peak)peak=a;if(a>=0.999)clip++;sum+=L[i]*L[i]+R[i]*R[i];}
+  return {key,name:th.name,peak:+peak.toFixed(4),rms:+Math.sqrt(sum/(L.length*2)).toFixed(4),clipped:clip,bars:n,seconds:seconds||12};
+}
+
 $('intro-snd').onclick=e=>{e.stopPropagation();toggleSound()};
 const _sndBtn=$('snd'); if(_sndBtn)_sndBtn.onclick=e=>{if(e)e.stopPropagation();toggleSound();}; // v94: 지도 위 🔊 버튼에도 음악 켜기/끄기 연결
 paint();input();
