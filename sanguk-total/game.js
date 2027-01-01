@@ -1838,7 +1838,8 @@
         targetId: pb.targetId, prevOwner, ids: prisoners.slice(), srcId: pb.srcId, done: {},
         retreated: retreated.slice(), escaped: escaped.slice(),
         allyMenLeft: res.allyMenLeft, allyCommitted: res.allyCommitted, enemyLost: res.enemyLost,
-        allyUnits: (res.allyUnits || []).map((u) => ({ id: u.id, name: u.name, men: u.men, maxMen: u.maxMen, routed: !!u.routed })),
+        allyRecovered: res.allyRecovered || 0, allyFieldLeft: res.allyFieldLeft != null ? res.allyFieldLeft : res.allyMenLeft,
+        allyUnits: (res.allyUnits || []).map((u) => ({ id: u.id, name: u.name, men: u.men, maxMen: u.maxMen, routed: !!u.routed, eliminated: !!u.eliminated, recovered: u.recovered || 0 })),
         lootGold, lootFood, lootNote,
         picked: pb.picked.slice(), stayMode: 'auto', stayIds: [], srcName: srcCityObj ? srcCityObj.name : '',
         tgtName: tgtCity.name
@@ -2024,12 +2025,16 @@
     const markDone = (id, st) => { prState[id] = st; pp.done = pp.done || {}; pp.done[id] = st; };
     const heroData = D.OFFICERS[S.heroId];
     const lostMen = Math.max(0, (pp.allyCommitted || 0) - (pp.allyMenLeft || 0));
+    // v1.10: 전투 손실 → 경상·패주 복귀 → 최종 손실 — 결과창에 복귀 인원을 명확히 안내
+    const recMen = Math.max(0, pp.allyRecovered || 0);
+    const fieldLeft = pp.allyFieldLeft != null ? pp.allyFieldLeft : Math.max(0, (pp.allyCommitted || 0) - lostMen - recMen);
+    const rawLost = Math.max(0, (pp.allyCommitted || 0) - fieldLeft);
+    const lossPct = pp.allyCommitted ? Math.round(lostMen / pp.allyCommitted * 100) : 0;
     // v1.9: 전투 직후 부대별 잔존 병력(전투 기준) — 거점 상세의 '재분배 표시'와 기준이 다름을 결과창에서 바로 안내
     const aUnits = (pp.allyUnits || []).filter((u) => u && u.id);
     let unitBlock = '';
     if (aUnits.length) {
-      const survUnits = aUnits.filter((u) => !u.routed);
-      const shown = survUnits.map((u) => ({ name: u.name, men: Math.max(0, Math.round(u.men || 0)) }));
+      const shown = aUnits.map((u) => ({ name: u.name, men: Math.max(0, Math.round(u.men || 0)), routed: !!u.routed, eliminated: !!u.eliminated }));
       let sumShown = shown.reduce((a, u) => a + u.men, 0);
       const diff = (pp.allyMenLeft || 0) - sumShown;   // 반올림 오차 보정 — 부대별 합계 = 거점 주둔 총병력
       if (diff && shown.length) {
@@ -2037,16 +2042,16 @@
         shown[bi].men = Math.max(0, shown[bi].men + diff);
         sumShown = shown.reduce((a, u) => a + u.men, 0);
       }
-      let si = -1;
-      const chipHtml = aUnits.map((u) => {
-        if (u.routed) return `<span class="ru-chip routed">${u.name} <b>패주·이탈</b></span>`;
-        si++;
-        return `<span class="ru-chip">${u.name} <b>${fmt(shown[si].men)}</b></span>`;
+      let anyBack = false;
+      const chipHtml = shown.map((u) => {
+        if ((u.routed || u.eliminated) && u.men <= 0) return `<span class="ru-chip routed">${u.name} <b>${u.eliminated ? '전멸' : '패주·이탈'}</b></span>`;
+        if (u.routed || u.eliminated) { anyBack = true; return `<span class="ru-chip returned">${u.name} <b>${fmt(u.men)}</b> <em>↩ 복귀</em></span>`; }
+        return `<span class="ru-chip">${u.name} <b>${fmt(u.men)}</b></span>`;
       }).join('');
       unitBlock = `<div class="result-units" id="result-units">
-        <div class="ru-h">⚔ 전투 직후 부대별 잔존 병력 <small>전투 기준 — 출전 당시 분배(${fmt(pp.allyCommitted)})로 싸운 결과</small></div>
+        <div class="ru-h">⚔ 전투 후 부대별 잔존 병력 <small>출전 당시 분배(${fmt(pp.allyCommitted)}) → 전투·복귀 결과</small></div>
         <div class="ru-chips">${chipHtml}</div>
-        <div class="ru-note">합계 <b>${fmt(sumShown)}</b> = 아군 잔존 <b>${fmt(pp.allyMenLeft)}</b>명${aUnits.some((u) => u.routed) ? ' · 패주한 부대는 전장 이탈로 합계에서 빠짐' : ''}.<br>점령지 <b>거점 상세</b>의 장수별 병력은 이 생존 총병력을 점령 후 주둔 장수 전원(합류한 포로 포함)에게 1.55배 가중으로 <b>다시 나눈 표시값</b>이라 출전 당시 분배·위 부대별 숫자와 달라질 수 있습니다(합계는 항상 거점 총병력과 일치).</div>
+        <div class="ru-note">전장 생존 <b>${fmt(fieldLeft)}</b>명${recMen > 0 ? ` + 경상·패주 복귀 <b>+${fmt(recMen)}</b>명` : ''} = 아군 잔존 <b>${fmt(pp.allyMenLeft)}</b>명${anyBack ? ' · 패주·전멸한 부대도 경상자·재집결 병력이 돌아와 부대원으로 복귀' : ''}.<br>점령지 <b>거점 상세</b>의 장수별 병력은 이 생존 총병력을 점령 후 주둔 장수 전원(합류한 포로 포함)에게 1.55배 가중으로 <b>다시 나눈 표시값</b>이라 출전 당시 분배·위 부대별 숫자와 달라질 수 있습니다(합계는 항상 거점 총병력과 일치).</div>
       </div>`;
     }
     const body = `<div class="result-wrap">
@@ -2055,7 +2060,9 @@
       <div class="result-stats">
         <div>총 투입<b>${fmt(pp.allyCommitted)}</b></div>
         <div>아군 잔존<b>${fmt(pp.allyMenLeft)}</b></div>
-        <div>전사·패주<b>${fmt(lostMen)}</b></div>
+        <div>전투 손실<b>${fmt(rawLost)}</b></div>
+        <div class="stat-rec">경상·패주 복귀<b>+${fmt(recMen)}</b></div>
+        <div>최종 손실<b>${fmt(lostMen)} <small>${lossPct}%</small></b></div>
         <div>적 섬멸<b>${fmt(pp.enemyLost)}</b></div>
         <div>노획 금화<b>+${fmt(pp.lootGold)}</b></div>
         <div>노획 군량<b>+${fmt(pp.lootFood)}</b></div>
@@ -2657,6 +2664,7 @@
       <div class="result-stats">
         <div>아군 투입<b>${fmt(res.allyCommitted)}</b></div>
         <div>아군 잔존<b>${fmt(res.allyMenLeft)}</b></div>
+        ${(res.allyRecovered || 0) > 0 ? `<div class="stat-rec">경상·패주 복귀<b>+${fmt(res.allyRecovered)}</b></div>` : ''}
         <div>적 섬멸<b>${fmt(res.enemyLost)}</b></div>
         <div>성벽<b>${res.wallBroken ? '붕괴' : (res.wallHpLeft != null ? fmt(res.wallHpLeft) + ' HP' : '-')}</b></div>
       </div>

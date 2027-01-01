@@ -69,6 +69,39 @@ window.ST_BATTLE = (function () {
   const WALL_ARROW_MULT = 1.0; // v1.6: 성벽 위 활 → 공격군 피해 배율 (v1.5 1.25 → 1.0)
   const WALL_SHOT_RANGE = 520; // 성벽 위 활 사거리
   const WALL_TYPE_K = 0.35;    // v1.6: 비궁병 수비 병종의 성벽 활 보너스 (v1.5 0.58 → 0.35)
+  // v1.10: 승리 손실 밸런스 — ① 부대 규모에 따른 근접 피해를 순수 병력 비례로(작은 부대에 붙던 +0.36 고정 보너스 제거)
+  //   v1.9까지는 피해가 (병력/1000 + 0.36)에 비례해 작은 부대가 과하게 강했고, 2,800명 1부대가 710명 부대를 순차 격멸했다
+  // ② 교전선의 부대가 여럿이면 화력을 나누어 적용 ③ 승리 후 경상자·패주병 일부 복귀
+  const BAL = {
+    MEN_K: 1.02,        // menFactor = MEN_K × 병력/1000  (v1.9: 병력/1000 + 0.36)
+    REC_WOUND: 0.21,    // 승리 후 전사 처리된 병력 중 경상자 복귀 비율
+    REC_FLEE: 0.70,     // 승리 후 패주 부대의 생존 병력 중 재집결 복귀 비율
+    SPLIT_DMG: 1        // 1이면 교전 중인 다른 적 부대에도 근접 피해를 분산(접전선 화력 분배)
+  };
+  function menFactor(men) { return BAL.MEN_K * Math.max(0, men || 0) / 1000; }
+  // 승리 후 복귀 인원 배분 — 경상 복귀는 부대별 피해 비례, 패주 복귀는 패주 생존 병력 비례(최대잔여 배분으로 합계 정확)
+  //  · 전장에 남은 부대(비패주)는 그대로 유지, 패주한 부대는 생존자 일부(REC_FLEE)만 재집결해 돌아오고, 전사 처리된 병력의 REC_WOUND는 경상자로 복귀
+  function recoveryShares(units) {
+    const aliveOf = units.map((s) => Math.max(0, Math.round(s.men)));
+    const killedOf = units.map((s) => Math.max(0, s.maxMen - Math.max(0, Math.round(s.men))));
+    const fledOf = units.map((s, i) => (s.routed && !s.eliminated ? aliveOf[i] : 0));
+    const killed = killedOf.reduce((a, b) => a + b, 0), fled = fledOf.reduce((a, b) => a + b, 0);
+    const woundedBack = Math.min(killed, Math.round(killed * BAL.REC_WOUND));
+    const fledBack = Math.min(fled, Math.round(fled * BAL.REC_FLEE));
+    const total = woundedBack + fledBack;
+    const shares = units.map(() => 0);
+    const distribute = (weights, amount) => {
+      const sw = weights.reduce((a, b) => a + b, 0); if (!sw || !amount) return;
+      const raw = weights.map((w) => amount * w / sw);
+      const base = raw.map((v) => Math.floor(v)); let rem = amount - base.reduce((a, b) => a + b, 0);
+      raw.map((v, i) => ({ i, f: v - Math.floor(v) })).sort((a, b) => (b.f - a.f) || (a.i - b.i)).forEach((o) => { if (rem > 0) { base[o.i]++; rem--; } });
+      base.forEach((v, i) => { shares[i] += v; });
+    };
+    distribute(killedOf, woundedBack);
+    distribute(fledOf, fledBack);
+    const keep = units.map((s, i) => (s.routed ? shares[i] : aliveOf[i] + shares[i]));
+    return { total, wounded: woundedBack, fled: fledBack, shares, keep };
+  }
 
   function mulberry(seed) { let a = seed >>> 0; return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
@@ -765,10 +798,27 @@ window.ST_BATTLE = (function () {
     const hgt = inHill(sq.x, sq.y) && !inHill(tgt.x, tgt.y) ? 1.15 : 1.0;
     const bond = sq.bond ? 1.15 : 1.0;
     const terr = inForest(tgt.x, tgt.y) ? 0.9 : 1.0;
-    let dmg = 21 * (sq.men / 1000 + 0.36) * statM * cMult * fmAtk * flank * hgt * bond * terr * (0.86 + B.rnd() * 0.28);
+    let dmg = 21 * menFactor(sq.men) * statM * cMult * fmAtk * flank * hgt * bond * terr * (0.86 + B.rnd() * 0.28);
     if (dmg < 2) dmg = 2;
-    const applied = damageSquad(tgt, dmg, sq, { melee: true, flank: flank > 1.2 });
+    // v1.10: 부대가 교전 중인 적이 둘 이상이면(접전선) 화력을 그 적들에게 나누어 적용 — 큰 부대가 작은 부대를 순차 격멸하지 못하게
+    let extraFoes = [];
+    if (BAL.SPLIT_DMG > 0) {
+      for (const o of B.squads) {
+        if (o === tgt || o === sq || o.side === sq.side || o.routed) continue;
+        const dd = Math.hypot(o.x - sq.x, o.y - sq.y);
+        if (dd <= RADIUS[sq.type] + RADIUS[o.type] + ENGAGE_PAD + 26) extraFoes.push(o);
+      }
+    }
+    const splitN = 1 + extraFoes.length;
+    const applied = damageSquad(tgt, dmg / splitN, sq, { melee: true, flank: flank > 1.2 });
     tgt.lastHurt = B.t; tgt.hitFlash = 0.22;
+    for (const o of extraFoes) {
+      const c2 = COUNTER[sq.type][o.type];
+      let d2 = 21 * menFactor(sq.men) * statM * c2 * fmAtk * hgt * bond * (0.86 + B.rnd() * 0.28);
+      if (d2 < 2) d2 = 2;
+      damageSquad(o, d2 / splitN, sq, { melee: true });
+      o.lastHurt = B.t; o.hitFlash = 0.22;
+    }
     // soldier attack anims
     sq.soldiers.forEach((s) => { if (s.alive && B.rnd() < 0.5) s.atk = 1; });
     // fx
@@ -954,7 +1004,7 @@ window.ST_BATTLE = (function () {
   function wallMeleeHit(sq) {
     const fmAtk = sq.formation === 'hakik' ? 1.16 : (sq.formation === 'bangwon' ? 0.95 : (sq.formation === 'bongsi' ? 1.04 : 1.0));
     const statM = 0.72 + (officerAtk(sq) / 200) * 0.55;
-    let dmg = 21 * (sq.men / 1000 + 0.36) * statM * fmAtk * WALL_MELEE_MULT * (0.86 + B.rnd() * 0.28);
+    let dmg = 21 * menFactor(sq.men) * statM * fmAtk * WALL_MELEE_MULT * (0.86 + B.rnd() * 0.28);
     if (sq.formation === 'bongsi' && sq.chargeCd <= 0 && B.rnd() < 0.5) {
       sq.chargeCd = 7; dmg *= 1.9;
       addFloat(sq.x - 30 + (B.rnd() - 0.5) * 60, sq.y - 40, '돌격!', 'bad', true);
@@ -1298,15 +1348,20 @@ window.ST_BATTLE = (function () {
     const ally = B.squads.filter((s) => s.side === 'ally');
     const enemy = B.squads.filter((s) => s.side === 'enemy');
     const aCom = Math.round(totalMen('ally')), eCom = Math.round(totalMen('enemy'));
-    const aLeft = Math.round(allyMen()), eLeft = Math.round(enemyMen());
+    const aField = Math.round(allyMen()), eField = Math.round(enemyMen());
+    // v1.10: 승리 후 경상자·패주병 일부 복귀 — 승리한 아군(플레이어)에 한해. 패주 부대도 복귀 인원이 있으면 거점으로 돌아온다
+    const rec = winner === 'ally' ? recoveryShares(ally) : { total: 0, wounded: 0, fled: 0, shares: ally.map(() => 0), keep: ally.map((s) => Math.max(0, Math.round(s.men))) };
+    if (winner === 'ally') ally.forEach((s, i) => { s.men = Math.min(s.maxMen, rec.keep[i] || 0); });
+    const aLeft = Math.min(aCom, aField + rec.total), eLeft = eField;
     const res = {
       winner, reason,
       allyCommitted: aCom, enemyCommitted: eCom,
       allyMenLeft: aLeft, enemyMenLeft: eLeft,
+      allyFieldLeft: aField, allyRecovered: rec.total, allyRecoveredWounded: rec.wounded, allyRecoveredFled: rec.fled,
       allyLost: Math.max(0, aCom - aLeft), enemyLost: Math.max(0, eCom - eLeft),
       allyRoutedMen: Math.round(ally.filter((s) => s.routed && !s.eliminated).reduce((a, s) => a + s.men, 0)),
       enemyRoutedMen: Math.round(enemy.filter((s) => s.routed && !s.eliminated).reduce((a, s) => a + s.men, 0)),
-      allyUnits: ally.map((s) => ({ id: s.officer.id, name: s.name, men: Math.max(0, Math.round(s.men)), maxMen: s.maxMen, routed: s.routed, killed: Math.round(s.killed) })),
+      allyUnits: ally.map((s, i) => ({ id: s.officer.id, name: s.name, men: Math.max(0, Math.round(s.men)), maxMen: s.maxMen, routed: s.routed, eliminated: !!s.eliminated, killed: Math.round(s.killed), recovered: rec.shares[i] || 0 })),
       enemyUnits: enemy.map((s) => ({ id: s.officer.id, name: s.name, men: Math.max(0, Math.round(s.men)), maxMen: s.maxMen, routed: s.routed, isCommander: s.isCommander, killed: Math.round(s.killed) })),
       duration: Math.round((B.cfg.timeLimit || 100) - Math.max(0, B.timeLeft)),
       mode: B.mode,
@@ -2015,7 +2070,7 @@ window.ST_BATTLE = (function () {
   return {
     init, start, resize, squadClientPos, simulate, stepSim,
     selectSquad, setFormation, orderAttack, orderMove, setSpeed, togglePause, toggleAuto, tryDuel, skipToEnd, SPEED_STEPS,
-    duelReady, duelStatus, B, W, H, FM_NAME, US, SEP_SAME, SEP_ENEMY, ENGAGE_PAD, get orient() { return ORIENT; }, get baseW() { return W; },
+    duelReady, duelStatus, B, W, H, FM_NAME, US, SEP_SAME, SEP_ENEMY, ENGAGE_PAD, BAL, menFactor, get orient() { return ORIENT; }, get baseW() { return W; },
     getLayout() {
       const v = B.view;
       const worldW = ORIENT === 'portrait' ? H : W, worldH = ORIENT === 'portrait' ? W : H;
