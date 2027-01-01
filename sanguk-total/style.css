@@ -989,9 +989,27 @@ img, svg { display:block; }
 .retreat-row.escape .rt-to { color:#bfe0b0; }
 
 /* 일제사격 쿨다운 배지 */
-.cmd-btn.fm.cooling { position:relative; overflow:hidden; opacity:.62; filter:none; }
-.cmd-btn.fm.cooling::after { content:""; position:absolute; left:0; bottom:0; height:2px; width:var(--cdp, 0%); background:linear-gradient(90deg,#d9b25f,#ffe9a8); }
-.cmd-btn.fm.ready { box-shadow:0 0 10px rgba(240,190,90,.25); }
+.cmd-btn.fm.cooling, .cmd-btn.skill.cooling { position:relative; overflow:hidden; opacity:.62; filter:none; }
+.cmd-btn.fm.cooling::after, .cmd-btn.skill.cooling::after { content:""; position:absolute; left:0; bottom:0; height:2px; width:var(--cdp, 0%); background:linear-gradient(90deg,#d9b25f,#ffe9a8); }
+.cmd-btn.fm.ready, .cmd-btn.skill.ready { box-shadow:0 0 10px rgba(240,190,90,.25); animation:pulseGoldBtn 1.6s ease-in-out infinite; }
+@keyframes pulseGoldBtn { 0%,100% { box-shadow:0 0 0 0 rgba(240,190,90,.55), 0 0 8px rgba(240,190,90,.22); } 50% { box-shadow:0 0 0 6px rgba(240,190,90,0), 0 0 14px rgba(240,190,90,.45); } }
+/* v1.13: 수동 전술 버튼(화계·고무) */
+.cmd-btn.skill { font-size:12.5px; }
+.cmd-btn.skill.fire { border-color:rgba(255,140,70,.6); color:#ffd9b8; background:linear-gradient(180deg, rgba(88,32,12,.95), rgba(30,12,6,.95)); }
+.cmd-btn.skill.fire:hover { border-color:#ffb27a; color:#fff0dc; }
+.cmd-btn.skill.inspire { border-color:rgba(240,210,110,.6); color:#fff0c0; background:linear-gradient(180deg, rgba(84,62,16,.95), rgba(30,22,8,.95)); }
+.cmd-btn.skill.inspire:hover { border-color:#ffe27a; color:#fff8de; }
+.cmd-btn.skill:disabled { opacity:.42; filter:grayscale(.35); animation:none; }
+/* v1.13: 돌격 전술 준비된 아군 부대 카드 — 은은한 금색 펄스 */
+.b-card.dash-rdy { box-shadow:0 0 0 1px rgba(240,200,100,.45), inset 0 0 10px rgba(240,190,90,.10); }
+.b-card.insp { border-color:rgba(255,220,120,.8); }
+/* v1.13: 결과창 수동 전술 요약 줄 */
+.res-manual { display:block; margin:0 0 8px; padding:5px 9px; border-radius:8px; font-size:11.5px; line-height:1.5; text-align:center; word-break:keep-all; }
+.res-manual.used { color:#ffe9b8; background:rgba(80,58,20,.42); border:1px solid rgba(240,190,90,.5); }
+.res-manual.used b { color:#fff2cc; font-family:var(--serif); font-size:13px; }
+.res-manual.used small { color:#e6c987; }
+.res-manual.none { color:#c9bda4; background:rgba(0,0,0,.28); border:1px dashed rgba(217,178,95,.28); }
+.res-manual.none b { color:#e8d6a8; }
 #btn-endturn.ended { filter:grayscale(.4); opacity:.75; }
 
 /* v1.6: 모달이 열려 있는 동안 토스트는 상단으로 비켜 모달 버튼을 가리지 않는다 */
@@ -1294,7 +1312,7 @@ details.sortie-rule .sr-body { margin-top:6px; padding-top:6px; border-top:1px d
 }
 
 /* ============================================================
-   v1.12 — 출진 부대 수 열세 경고 · 패배 결과창 · 승리 2단계 컴팩트 · 전투 이름표
+   v1.13 — 우세 손실 완화 밸런스 · 지도 라벨 클릭·리더선 · 수동 전술(화계·고무) · 결과창 수동 전술 요약
    ============================================================ */
 .sortie-hint.warn-less { color:#ffd2bd; background:rgba(110,28,18,.34); border-color:rgba(240,96,72,.7); }
 .sc-warn-row.sc-warn-squad { font-size:13.5px; padding:6px 8px; border-radius:8px; background:rgba(150,34,20,.55); border:1px solid rgba(255,130,100,.85);
@@ -1324,4 +1342,11 @@ details.sortie-rule .sr-body { margin-top:6px; padding-top:6px; border-top:1px d
   .modal.victory-modal .prisoner-row .pr-btns { gap: 3px; }
   .modal.victory-modal .prisoner-row .pr-btns .btn { padding: 3px 7px; font-size: 11px; }
   .modal.victory-modal .pr-refuse-note { margin: 3px 0 0; font-size: 10px; }
+}
+
+/* v1.13: 좁은 화면 결과창 수동 전술 요약 줄 컴팩트 */
+@media (max-width: 420px) {
+  .res-manual { font-size:10px; padding:4px 6px; margin-bottom:6px; line-height:1.4; }
+  .res-manual.used b { font-size:11px; }
+  .res-rewards { margin-bottom:6px; }
 }

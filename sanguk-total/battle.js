@@ -35,7 +35,8 @@ window.ST_BATTLE = (function () {
     squads: [], byId: {}, selected: null, hoverEnemy: null,
     projectiles: [], stuck: [], particles: [], rings: [], floats: [],
     terrainCv: null, zones: null, rnd: Math.random,
-    selectedFx: null, shake: 0, duelCd: 0, volleyCd: 0, lastRes: null,
+    selectedFx: null, shake: 0, duelCd: 0, volleyCd: 0, fireCd: 0, inspireCd: 0, dashCd: 0, lastRes: null,
+    manual: { uses: { dash: 0, fire: 0, inspire: 0, volley: 0, duel: 0 }, dmg: 0, mitigated: 0, total: 0 },
     cfg: null, onEnd: null, ended: false,
     logList: [], sfxT: 0, hudT: 0, cardRefs: {},
     mouse: { x: 0, y: 0 },
@@ -54,8 +55,10 @@ window.ST_BATTLE = (function () {
   const VOLLEY_RANGE_MULT = 1.25;
   const VOLLEY_DMG_MULT = 1.15;
   const VOLLEY_SKILL_CD = 10;      // 일제사격 스킬 재사용 대기(초)
-  const VOLLEY_SKILL_DMG = 1.3;  // 스킬 즉시 일제사격 피해 배율
+  const VOLLEY_SKILL_DMG = 1.5;  // v1.13: 수동 전술 보상 — 일제사격 스킬 즉시 일제사격 피해 배율 (1.3 → 1.5)
   const VOLLEY_STANCE_T = 5;      // 일제사격 사격 대형 유지 시간(초) — 끝나면 학익진으로 복귀
+  // v1.13: 수동 전술(돌격·화계·고무·일제사격·일기토) — 자동 지휘는 쓰지 않고, 직접 누를 때만 발동
+  //   (파라미터는 아래 BAL에 모아 두어 밸런스 검증에서 런타임 조정이 가능하다)
   // v1.4: 교전 이격 — 부대 진형 반폭을 고려해 접촉 거리를 넓히고(14 → 46) 부대 간 최소 이격을 강제
   const ENGAGE_PAD = 46;
   const SEP_SAME = 132;   // 같은 편 부대 간 최소 중심 거리 (기존 78)
@@ -74,8 +77,8 @@ window.ST_BATTLE = (function () {
   // ② 교전선의 부대가 여럿이면 화력을 나누어 적용 ③ 승리 후 경상자·패주병 일부 복귀
   const BAL = {
     MEN_K: 1.02,        // menFactor = MEN_K × 병력/1000  (v1.9: 병력/1000 + 0.36)
-    REC_WOUND: 0.21,    // 승리 후 전사 처리된 병력 중 경상자 복귀 비율
-    REC_FLEE: 0.70,     // 승리 후 패주 부대의 생존 병력 중 재집결 복귀 비율
+    REC_WOUND: 0.34,    // v1.13 승리 후 전사 처리된 병력 중 경상자 복귀 비율 (0.21 → 0.34)
+    REC_FLEE: 0.88,     // v1.13 승리 후 패주 부대의 생존 병력 중 재집결 복귀 비율 (0.70 → 0.88)
     SPLIT_DMG: 1,       // 1이면 교전 중인 다른 적 부대에도 근접 피해를 분산(접전선 화력 분배)
     // v1.11: 사기(패주 임계) 조정 — 모든 값을 BAL에서 읽는다(밸런스 검증용)
     MORALE_DMG_K: 0.62, // 받은 피해 비율(피해/최대병력)에 비례한 사기 감소
@@ -91,9 +94,36 @@ window.ST_BATTLE = (function () {
     TGT_FAV_ADD: -250,
     TGT_AVOID_ADD: 250,
     TGT_CMD_ADD: 0,
-    LANE_W: 0.45        // 같은 레인(y 차이) 가중 — 클수록 옆 레인으로 건너가지 않고 가까운 레인 적과 싸운다
+    LANE_W: 0.45,       // 같은 레인(y 차이) 가중 — 클수록 옆 레인으로 건너가지 않고 가까운 레인 적과 싸운다
+    // v1.13: 구조적 밸런스 — ① 근접 피해 기본값(피해 템포) ② 출전 총병력 우세 스케일링(양측 대칭) ③ 우세 사기 안정
+    MELEE_BASE: 19,     // v1.13 근접 1회 타격 기본 피해 (21 → 19: 교전 피해 템포 완화)
+    FORCE_POW: 0.30,    // v1.13 출전 병력 우세 → 피해량 배율 = (내 총병력/적 총병력)^FORCE_POW (양측 대칭)
+    MORALE_FORCE_POW: 0.15, // v1.13 출전 병력 우세 → 받는 사기 피해 배율 = (내 총병력/적 총병력)^-MORALE_FORCE_POW
+    FORCE_MUL_MIN: 0.86, FORCE_MUL_MAX: 1.15, // v1.13 우세 스케일링 배율 상·하한 (전력비 비례·양측 대칭)
+    CMD_MORALE: 0.58,   // v1.13 총대장 부대 사기 피해 배율 — 총대장이 먼저 무너져 전군 연쇄 패주하는 것 완화
+    OUTNUM_MORALE: 0.22, // v1.13 부대 수 열세 사기 압박 — 살아 있는 부대 수가 적은 쪽은 각개격파 위험(사기 피해 (1+계수×차이), 양측 대칭)
+    // v1.13 수동 전술 파라미터 — 자동 지휘는 쓰지 않고 플레이어가 직접 발동할 때만 적용
+    DASH_CD: 9,         // 돌격(선택 부대 → 적 클릭) 전군 공용 재사용 대기(초)
+    DASH_BASE: 42, DASH_K: 0.06, DASH_MORALE: 12, // 돌격 분사 피해 = (기본 + 병력×K)×상성·진형·무력, 대상 사기 -N
+    FIRE_CD: 17, FIRE_RANGE: 320, FIRE_BURN_T: 4, // 화계 재사용 대기·사거리·불길 지속(초)
+    FIRE_BASE: 32, FIRE_K: 0.02, // 화계 1틱 피해 = 기본 + 최대병력×K (주 대상, 인접 적은 절반)
+    INSPIRE_CD: 17, INSPIRE_T: 6, INSPIRE_MORALE: 21, // 고무 재사용 대기·지속(초)·즉시 사기 회복
+    INSPIRE_ATK: 1.18, INSPIRE_DEF: 0.85 // 고무 중 가하는 피해 배율·받는 피해 배율
   };
   function menFactor(men) { return BAL.MEN_K * Math.max(0, men || 0) / 1000; }
+  // v1.13: 출전 총병력(부대 편성 시 투입) 비율 — 양측 대칭. 병력 우세가 화력·사기 안정으로 이어지는 구조적 스케일링
+  function forceRatio(side) {
+    const own = totalMen(side) || 1, foe = totalMen(side === 'ally' ? 'enemy' : 'ally') || 1;
+    return own / foe;
+  }
+  function forceMul(side) {
+    if (!BAL.FORCE_POW) return 1;
+    return clamp(Math.pow(forceRatio(side), BAL.FORCE_POW), BAL.FORCE_MUL_MIN, BAL.FORCE_MUL_MAX);
+  }
+  function forceMoraleMul(side) {
+    if (!BAL.MORALE_FORCE_POW) return 1;
+    return clamp(Math.pow(forceRatio(side), -BAL.MORALE_FORCE_POW), 0.75, 1.30);
+  }
   // 승리 후 복귀 인원 배분 — 경상 복귀는 부대별 피해 비례, 패주 복귀는 패주 생존 병력 비례(최대잔여 배분으로 합계 정확)
   //  · 전장에 남은 부대(비패주)는 그대로 유지, 패주한 부대는 생존자 일부(REC_FLEE)만 재집결해 돌아오고, 전사 처리된 병력의 REC_WOUND는 경상자로 복귀
   function recoveryShares(units) {
@@ -191,6 +221,7 @@ window.ST_BATTLE = (function () {
       routed: false, eliminated: false, killed: 0, speed: 0,
       meleeTimer: 0.4 + rnd0() * 0.3, volleyTimer: 1.2 + rnd0() * 0.8,
       chargeCd: 0, hitFlash: 0, lastHurt: 0, volleyFlash: 0, volleyStanceT: 0,
+      dashCd: 0, inspireT: 0, burnT: 0, burnTickT: 0, burnDmg: 0, burnOwner: null,
       color, light, dark,
       soldiers: [], baseCount: n,
       bond: !!u.bonded, weaponAtk: u.weaponAtk || 0, chargeBonus: u.chargeBonus || 0,
@@ -238,12 +269,7 @@ window.ST_BATTLE = (function () {
         if (clicked.side === 'ally') { selectSquad(clicked.id); window.ST_AUDIO && ST_AUDIO.sfx('click'); }
         else if (B.selected) {
           const sel = B.byId[B.selected];
-          if (sel && !sel.routed) {
-            sel.order = { type: 'attack', targetId: clicked.id }; sel.targetId = clicked.id;
-            pushLog(`${sel.name} → ${clicked.name} 돌격!`, 'good');
-            ST_AUDIO.sfx('horn', 0.6);
-            spawnRing(clicked.x, clicked.y, 34, '#ff9c86');
-          }
+          if (sel && !sel.routed) issueAttackOrder(sel, clicked);
         }
         return;
       }
@@ -342,7 +368,8 @@ window.ST_BATTLE = (function () {
     B.t = 0; B.timeLeft = config.timeLimit || 100; B.speed = 2; B.paused = false; B.auto = false; B.ff = false; B.acc = 0;
     B.squads = []; B.byId = {}; B.selected = null; B.hoverEnemy = null;
     B.projectiles = []; B.stuck = []; B.particles = []; B.rings = []; B.floats = [];
-    B.shake = 0; B.duelCd = 4; B.volleyCd = 0; B.logList = []; B.cardRefs = {};
+    B.shake = 0; B.duelCd = 4; B.volleyCd = 0; B.fireCd = 0; B.inspireCd = 0; B.dashCd = 0; B.logList = []; B.cardRefs = {};
+    B.manual = { uses: { dash: 0, fire: 0, inspire: 0, volley: 0, duel: 0 }, dmg: 0, mitigated: 0, total: 0 };
     // v1.5: 방어 성벽 상태 초기화 (방어전 config.mode === 'defense')
     B.mode = config.mode || 'assault';
     B.wall = null;
@@ -623,6 +650,9 @@ window.ST_BATTLE = (function () {
     B.t += dt; B.timeLeft -= dt;
     B.duelCd = Math.max(0, B.duelCd - dt);
     B.volleyCd = Math.max(0, B.volleyCd - dt);
+    B.fireCd = Math.max(0, B.fireCd - dt);
+    B.inspireCd = Math.max(0, B.inspireCd - dt);
+    B.dashCd = Math.max(0, B.dashCd - dt);
     // update squads
     for (const sq of B.squads) {
       if (sq.eliminated) { sq.soldiers.forEach((s) => { if (!s.alive && s.deadT > 0 && s.deadT < 6) s.deadT += dt; }); continue; }
@@ -630,7 +660,25 @@ window.ST_BATTLE = (function () {
       if (sq.hitFlash > 0) sq.hitFlash -= dt;
       if (sq.volleyFlash > 0) sq.volleyFlash -= dt;
       if (sq.chargeCd > 0) sq.chargeCd -= dt;
+      if (sq.dashCd > 0) sq.dashCd -= dt;
+      if (sq.inspireT > 0) sq.inspireT -= dt;
       if (sq.men <= 0) { eliminate(sq); continue; }
+      // v1.13: 화계 불길 — 1초마다 지속 피해 + 사기 잠식(수동 전술 직접 피해로 집계)
+      if (sq.burnT > 0) {
+        sq.burnT -= dt; sq.burnTickT -= dt;
+        if (sq.burnTickT <= 0) {
+          sq.burnTickT = 1.0;
+          const bapplied = damageSquad(sq, sq.burnDmg, sq.burnOwner, { burn: true });
+          if (bapplied > 0) {
+            B.manual.dmg += bapplied;
+            addFloat(sq.x + (B.rnd() - 0.5) * 26, sq.y - 36, `🔥 불길 -${Math.round(bapplied)}`, 'bad', true);
+            spawnSpark(sq.x, sq.y, 5, '#ff9c3a');
+          }
+          sq.lastHurt = B.t;
+        }
+        if (sq.routed) { updateRout(sq, dt); continue; }
+        if (sq.men <= 0) { eliminate(sq); continue; }
+      }
       // v1.5: 성벽 생존 중 — 공격측은 성벽만 타격, 방어측은 성벽 뒤에서 활만 쏜다
       if (isWallUp()) {
         if (sq.hitFlash > 0) sq.hitFlash -= dt;
@@ -751,7 +799,9 @@ window.ST_BATTLE = (function () {
         } else {
           const tgt = B.byId[p.targetId];
           if (tgt && !tgt.routed) {
-            damageSquad(tgt, p.dmg, p.owner, { ranged: true, arrow: true });
+            const app = damageSquad(tgt, p.dmg, p.owner, { ranged: true, arrow: true });
+            // v1.13: 수동 일제사격 스킬의 추가 피해 부분을 전술 피해로 집계
+            if (p.skillExtra) B.manual.dmg += app * p.skillExtra;
             B.stuck.push({ x: p.x1, y: p.y1, a: p.ang, t: 0 });
             if (B.stuck.length > 90) B.stuck.shift();
             spawnDust(p.x1, p.y1, 2, '#c9b58a');
@@ -787,7 +837,7 @@ window.ST_BATTLE = (function () {
     const cMult = COUNTER[sq.type][tgt.type];
     const fm = sq.formation === 'bongsi' ? 1.6 : 1;
     const bonus = (sq.type === 'C' ? 1.0 : 0.55) * fm * cMult * (1 + sq.chargeBonus);
-    const dmg = (18 + sq.men * 0.022) * bonus * (0.8 + (sq.officer.wuli / 100) * 0.5);
+    const dmg = (18 + sq.men * 0.022) * bonus * forceMul(sq.side) * (sq.inspireT > 0 ? BAL.INSPIRE_ATK : 1) * (0.8 + (sq.officer.wuli / 100) * 0.5);
     damageSquad(tgt, dmg, sq, { charge: true });
     tgt.morale -= 9 + (sq.type === 'C' ? 5 : 0);
     tgt.lastHurt = B.t; tgt.hitFlash = 0.35;
@@ -820,7 +870,8 @@ window.ST_BATTLE = (function () {
     const hgt = inHill(sq.x, sq.y) && !inHill(tgt.x, tgt.y) ? 1.15 : 1.0;
     const bond = sq.bond ? 1.15 : 1.0;
     const terr = inForest(tgt.x, tgt.y) ? 0.9 : 1.0;
-    let dmg = 21 * menFactor(sq.men) * statM * cMult * fmAtk * flank * hgt * bond * terr * (0.86 + B.rnd() * 0.28);
+    const fmul = forceMul(sq.side) * (sq.inspireT > 0 ? BAL.INSPIRE_ATK : 1);
+    let dmg = BAL.MELEE_BASE * menFactor(sq.men) * statM * cMult * fmAtk * flank * hgt * bond * terr * fmul * (0.86 + B.rnd() * 0.28);
     if (dmg < 2) dmg = 2;
     // v1.10: 부대가 교전 중인 적이 둘 이상이면(접전선) 화력을 그 적들에게 나누어 적용 — 큰 부대가 작은 부대를 순차 격멸하지 못하게
     let extraFoes = [];
@@ -836,7 +887,7 @@ window.ST_BATTLE = (function () {
     tgt.lastHurt = B.t; tgt.hitFlash = 0.22;
     for (const o of extraFoes) {
       const c2 = COUNTER[sq.type][o.type];
-      let d2 = 21 * menFactor(sq.men) * statM * c2 * fmAtk * hgt * bond * (0.86 + B.rnd() * 0.28);
+      let d2 = BAL.MELEE_BASE * menFactor(sq.men) * statM * c2 * fmAtk * hgt * bond * fmul * (0.86 + B.rnd() * 0.28);
       if (d2 < 2) d2 = 2;
       damageSquad(o, d2 / splitN, sq, { melee: true });
       o.lastHurt = B.t; o.hitFlash = 0.22;
@@ -865,7 +916,13 @@ window.ST_BATTLE = (function () {
       applyWallDamage(dmg * (opts.charge ? 1.5 : 1), owner, { melee: opts.melee, charge: opts.charge });
       return 0;
     }
-    let d = dmg * defenseMods(tgt, opts.charge ? 'charge' : (opts.ranged ? 'ranged' : 'melee'));
+    let d = dmg * (opts.burn ? 1 : defenseMods(tgt, opts.charge ? 'charge' : (opts.ranged ? 'ranged' : 'melee')));
+    // v1.13: 고무 중 받는 피해 -12% (줄어든 만큼을 수동 전술 피해 감소로 집계)
+    if (tgt.inspireT > 0 && !opts.burn) {
+      const beforeD = d;
+      d *= BAL.INSPIRE_DEF;
+      if (tgt.side === 'ally') B.manual.mitigated += (beforeD - d);
+    }
     // weather/dmg clamp
     d = Math.max(0, Math.min(tgt.men, d));
     tgt.men -= d;
@@ -873,30 +930,40 @@ window.ST_BATTLE = (function () {
     // morale
     const resil = 1.15 - tgt.officer.tongsu / 320;
     // v1.6: 원거리 화살의 고정 사기 타격을 대폭 축소(0.9 → 0.35) — 다수 화살 한 방에 사기가 무너지던 문제
-    let ml = (d / tgt.maxMen) * 100 * BAL.MORALE_DMG_K * resil + (opts.ranged ? BAL.MORALE_RANGED : BAL.MORALE_MELEE);
+    let ml = (d / tgt.maxMen) * 100 * BAL.MORALE_DMG_K * resil + (opts.burn ? 3.2 : (opts.ranged ? BAL.MORALE_RANGED : BAL.MORALE_MELEE));
     if (opts.flank) ml += BAL.MORALE_FLANK;
     if (opts.charge) ml += BAL.MORALE_CHARGE;
     if (tgt.men < tgt.maxMen * 0.35) ml += BAL.MORALE_LOW;
     if (tgt.officer.bonded && tgt.side === 'ally') ml *= 0.82;
+    if (tgt.isCommander && BAL.CMD_MORALE !== 1) ml *= BAL.CMD_MORALE;
+    ml *= forceMoraleMul(tgt.side);
+    // v1.13: 부대 수 열세 사기 압박(양측 대칭) — 부대 수가 적은 쪽은 여러 적에게 둘러싸여 각개격파된다
+    if (BAL.OUTNUM_MORALE) {
+      const ownN = B.squads.reduce((a, s) => a + (s.side === tgt.side && !s.routed ? 1 : 0), 0);
+      const foeN = B.squads.reduce((a, s) => a + (s.side !== tgt.side && !s.routed ? 1 : 0), 0);
+      if (ownN < foeN) ml *= 1 + BAL.OUTNUM_MORALE * Math.min(2, foeN - ownN);
+    }
     tgt.morale = Math.max(0, tgt.morale - ml);
     if (tgt.morale <= 0) routSquad(tgt);
     return d;
   }
-  function fireVolley(sq, tgt, mult) {
+  function fireVolley(sq, tgt, mult, manual) {
     const n = Math.min(10, Math.max(4, sq.soldiers.filter((s) => s.alive).length));
     const vol = (sq.formation === 'volley' ? VOLLEY_DMG_MULT : 1.0) * (mult || 1);
     const cMult = COUNTER.A[tgt.type];
     const statM = 0.62 + (officerAtk(sq) / 200) * 0.6;
     const hgt = inHill(sq.x, sq.y) && !inHill(tgt.x, tgt.y) ? 1.15 : 1.0;
-    const dmgBase = 4.4 * statM * cMult * vol * hgt;
+    const dmgBase = 4.4 * statM * cMult * vol * hgt * forceMul(sq.side) * (sq.inspireT > 0 ? BAL.INSPIRE_ATK : 1);
+    const skillExtra = manual ? (1 - 1 / VOLLEY_SKILL_DMG) : 0;
     const shooters = sq.soldiers.filter((s) => s.alive).slice(0, n);
     shooters.forEach((s, i) => {
       const tx = tgt.x + (B.rnd() - 0.5) * 66 + (tgt.x - sq.x) * 0.06, ty = tgt.y + (B.rnd() - 0.5) * 58 + (tgt.y - sq.y) * 0.06;
-      B.projectiles.push({ x0: s.x, y0: s.y - 16, x1: tx, y1: ty, t: 0, dur: 0.62 + B.rnd() * 0.2, h: 62 + B.rnd() * 46, dmg: dmgBase, owner: sq, targetId: tgt.id, ang: Math.atan2(ty - s.y, tx - s.x) });
+      B.projectiles.push({ x0: s.x, y0: s.y - 16, x1: tx, y1: ty, t: 0, dur: 0.62 + B.rnd() * 0.2, h: 62 + B.rnd() * 46, dmg: dmgBase, owner: sq, targetId: tgt.id, ang: Math.atan2(ty - s.y, tx - s.x), skillExtra });
       s.atk = 1;
     });
     sq.volleyFlash = 0.5;
-    tgt.morale = Math.max(0, tgt.morale - BAL.MORALE_VOLLEY);
+    tgt.morale = Math.max(0, tgt.morale - BAL.MORALE_VOLLEY * (manual ? 1.6 : 1));
+    tgt.lastHurt = B.t;
     if (tgt.morale <= 0) routSquad(tgt);
     ST_AUDIO.sfx('arrow', sq.side === 'ally' ? 0.9 : 0.55);
     spawnDust(sq.x, sq.y, 2, '#e0d2a8');
@@ -1026,7 +1093,7 @@ window.ST_BATTLE = (function () {
   function wallMeleeHit(sq) {
     const fmAtk = sq.formation === 'hakik' ? 1.16 : (sq.formation === 'bangwon' ? 0.95 : (sq.formation === 'bongsi' ? 1.04 : 1.0));
     const statM = 0.72 + (officerAtk(sq) / 200) * 0.55;
-    let dmg = 21 * menFactor(sq.men) * statM * fmAtk * WALL_MELEE_MULT * (0.86 + B.rnd() * 0.28);
+    let dmg = BAL.MELEE_BASE * menFactor(sq.men) * statM * fmAtk * forceMul(sq.side) * WALL_MELEE_MULT * (0.86 + B.rnd() * 0.28);
     if (sq.formation === 'bongsi' && sq.chargeCd <= 0 && B.rnd() < 0.5) {
       sq.chargeCd = 7; dmg *= 1.9;
       addFloat(sq.x - 30 + (B.rnd() - 0.5) * 60, sq.y - 40, '돌격!', 'bad', true);
@@ -1161,10 +1228,16 @@ window.ST_BATTLE = (function () {
       }
       ready.forEach(({ s, target }) => {
         applyFormation(s, 'volley', true); s.volleyStanceT = VOLLEY_STANCE_T;
-        fireVolley(s, target, VOLLEY_SKILL_DMG); s.volleyTimer = VOLLEY_CADENCE;
+        fireVolley(s, target, VOLLEY_SKILL_DMG, true); s.volleyTimer = VOLLEY_CADENCE;
+        // v1.13: 수동 일제사격 연출 — 부대 위 팝업·링·피해 표기
+        spawnRing(s.x, s.y, 86, '#ffe27a');
+        for (let i = 0; i < 8; i++) spawnSpark(s.x + (B.rnd() - 0.5) * 50, s.y - 20 + (B.rnd() - 0.5) * 30, 1, '#ffd98a');
+        addFloat(s.x, s.y - 60, `🏹 일제사격! ×${VOLLEY_SKILL_DMG}`, 'gold');
+        addFloat(target.x, target.y - 42, '화살 세례! 사기↓', 'bad', true);
       });
       B.volleyCd = VOLLEY_SKILL_CD;
-      pushLog(`궁병대 일제사격! (재사용 ${VOLLEY_SKILL_CD}초)`, 'good');
+      B.manual.uses.volley++; B.manual.total++;
+      pushLog(`🏹 궁병대 일제사격! (피해 ×${VOLLEY_SKILL_DMG} · 재사용 ${VOLLEY_SKILL_CD}초)`, 'good');
       ST_AUDIO.sfx('arrow', 0.9);
       ST_AUDIO.sfx('drum', 0.8);
       refreshCards(); updateHUD();
@@ -1181,13 +1254,98 @@ window.ST_BATTLE = (function () {
     refreshCards();
     return true;
   }
+  // v1.13: 수동 전술 — 돌격(선택 부대 → 적 지정). 직접 지정할 때만 발동하고 자동 지휘는 쓰지 않는다
+  //   전군 공용 재사용 대기(BAL.DASH_CD)가 돌아오면 지정하는 순간 돌격 분사 피해 + 대상 사기 타격 + 넉백 연출이 터진다
+  function issueAttackOrder(sel, tgt) {
+    if (!sel || !tgt || sel.routed || tgt.routed || tgt.side === sel.side) return false;
+    sel.order = { type: 'attack', targetId: tgt.id }; sel.targetId = tgt.id;
+    spawnRing(tgt.x, tgt.y, 34, '#ff9c86');
+    if (sel.side === 'ally' && (B.dashCd || 0) <= 0 && B.phase === 'fight' && !B.paused) doManualDash(sel, tgt);
+    else { pushLog(`${sel.name} → ${tgt.name} 돌격!`, 'good'); ST_AUDIO.sfx('horn', 0.6); }
+    return true;
+  }
+  function doManualDash(sel, tgt) {
+    B.dashCd = BAL.DASH_CD;
+    const cMult = COUNTER[sel.type][tgt.type];
+    const fm = sel.formation === 'bongsi' ? 1.25 : 1.0;
+    const insp = sel.inspireT > 0 ? BAL.INSPIRE_ATK : 1;
+    const bonus = (sel.type === 'C' ? 1.0 : 0.62) * fm * cMult * (1 + (sel.chargeBonus || 0));
+    const dmg = (BAL.DASH_BASE + sel.men * BAL.DASH_K) * bonus * insp * forceMul(sel.side) * (0.8 + (sel.officer.wuli / 100) * 0.5);
+    const applied = damageSquad(tgt, dmg, sel, { charge: true });
+    B.manual.uses.dash++; B.manual.total++; B.manual.dmg += applied;
+    tgt.morale = Math.max(0, tgt.morale - BAL.DASH_MORALE);
+    tgt.lastHurt = B.t; tgt.hitFlash = 0.35;
+    const a = Math.atan2(tgt.y - sel.y, tgt.x - sel.x);
+    tgt.x = clamp(tgt.x + Math.cos(a) * 22, 44, W - 44); tgt.y = clamp(tgt.y + Math.sin(a) * 22, 46, H - 46);
+    for (let i = 0; i < 16; i++) spawnDust(tgt.x + (B.rnd() - 0.5) * 74, tgt.y + (B.rnd() - 0.5) * 46, 1, '#cdb98d');
+    spawnSpark(tgt.x, tgt.y, 12, '#ffd27a');
+    spawnRing(tgt.x, tgt.y, 78, '#ffe6a8'); spawnRing(tgt.x, tgt.y, 46, '#ff9c86');
+    addFloat(tgt.x, tgt.y - 52, `⚡돌격! -${Math.round(applied)}`, 'gold');
+    addFloat(sel.x, sel.y - 58, `${sel.name} 돌격!`, 'gold', true);
+    B.shake = Math.max(B.shake, 9);
+    ST_AUDIO.sfx('horse'); ST_AUDIO.sfx('clash', 0.8);
+    pushLog(`⚡ ${sel.name}의 돌격! ${josa(tgt.name, 'i')} 밀렸다 — 피해 ${Math.round(applied)} · 사기 -${BAL.DASH_MORALE}`, 'good');
+    if (tgt.morale <= 0) routSquad(tgt);
+    refreshCards(); updateHUD();
+  }
   function orderAttack(id) {
     if (B.phase !== 'fight' || !B.selected) return false;
     const sel = B.byId[B.selected], tgt = B.byId[id];
     if (!sel || !tgt || sel.routed || tgt.routed || tgt.side === 'ally') return false;
-    sel.order = { type: 'attack', targetId: id }; sel.targetId = id;
-    pushLog(`${sel.name} → ${tgt.name} 돌격!`, 'good');
-    ST_AUDIO.sfx('horn', 0.6);
+    issueAttackOrder(sel, tgt);
+    return true;
+  }
+  // v1.13: 수동 전술 화계 — 가장 가까운 적 부대에 불을 질러 주 대상·반경 140px 내 적 부대를 연소시킨다
+  function useFire() {
+    if (B.phase !== 'fight' || B.paused) return false;
+    if (B.fireCd > 0) { pushLog(`화계 재사용 대기 ${Math.ceil(B.fireCd)}초`, 'bad'); ST_AUDIO.sfx('fail', 0.5); return false; }
+    const allies = B.squads.filter((s) => s.side === 'ally' && !s.routed);
+    if (!allies.length) return false;
+    const sel = B.selected ? B.byId[B.selected] : null;
+    const src = (sel && !sel.routed) ? [sel] : allies;
+    let target = null, bd = 1e9;
+    for (const o of B.squads) {
+      if (o.side !== 'enemy' || o.routed) continue;
+      for (const a of src) { const d = Math.hypot(o.x - a.x, o.y - a.y); if (d < bd) { bd = d; target = o; } }
+    }
+    if (!target || bd > BAL.FIRE_RANGE) { pushLog(`화계 — 사거리(${BAL.FIRE_RANGE}) 안에 적이 없다`, 'bad'); ST_AUDIO.sfx('fail', 0.5); return false; }
+    const hitList = B.squads.filter((o) => o.side === 'enemy' && !o.routed && Math.hypot(o.x - target.x, o.y - target.y) <= 140);
+    hitList.forEach((o) => {
+      const main = o === target;
+      o.burnT = BAL.FIRE_BURN_T; o.burnTickT = 0.55;
+      o.burnDmg = Math.round(((main ? BAL.FIRE_BASE : BAL.FIRE_BASE * 0.5) + o.maxMen * (main ? BAL.FIRE_K : BAL.FIRE_K * 0.5)) * forceMul('ally'));
+      o.burnOwner = src[0];
+      o.morale = Math.max(0, o.morale - (main ? 8 : 4)); o.lastHurt = B.t;
+      spawnRing(o.x, o.y, main ? 84 : 56, '#ff9c3a');
+      for (let i = 0; i < (main ? 18 : 9); i++) spawnSpark(o.x + (B.rnd() - 0.5) * 64, o.y + (B.rnd() - 0.5) * 42, 1, i % 2 ? '#ff8a2a' : '#ffd05a');
+      addFloat(o.x, o.y - 54, main ? '🔥 화계! 불길이 번진다' : '🔥 연소!', 'gold', !main);
+      if (o.morale <= 0) routSquad(o);
+    });
+    B.fireCd = BAL.FIRE_CD; B.shake = Math.max(B.shake, 9); B.manual.uses.fire++; B.manual.total++;
+    ST_AUDIO.sfx('thunder', 0.6); ST_AUDIO.sfx('arrow', 0.5);
+    pushLog(`🔥 화계! 아군이 ${target.name} 부대에 불을 질렀다 — 적 ${hitList.length}부대 연소`, 'good');
+    refreshCards(); updateHUD();
+    return true;
+  }
+  // v1.13: 수동 전술 고무 — 아군 전군 사기 +18, 6초간 공격 +15% · 받는 피해 -12%
+  function useInspire() {
+    if (B.phase !== 'fight' || B.paused) return false;
+    if (B.inspireCd > 0) { pushLog(`고무 재사용 대기 ${Math.ceil(B.inspireCd)}초`, 'bad'); ST_AUDIO.sfx('fail', 0.5); return false; }
+    const allies = B.squads.filter((s) => s.side === 'ally' && !s.routed);
+    if (!allies.length) return false;
+    allies.forEach((s) => {
+      const before = s.morale;
+      s.morale = Math.min(s.maxMorale, s.morale + BAL.INSPIRE_MORALE);
+      s.inspireT = BAL.INSPIRE_T; s.lastHurt = Math.min(s.lastHurt, B.t - 0.01);
+      spawnRing(s.x, s.y, 96, '#ffe27a'); spawnRing(s.x, s.y, 60, '#ffd05a');
+      const gain = Math.round(s.morale - before);
+      addFloat(s.x, s.y - 64, gain > 0 ? `📯 고무! 사기 +${gain}` : '📯 고무! 사기 충만', 'gold');
+    });
+    B.inspireCd = BAL.INSPIRE_CD; B.manual.uses.inspire++; B.manual.total++;
+    B.shake = Math.max(B.shake, 5);
+    ST_AUDIO.sfx('horn', 0.8); ST_AUDIO.sfx('drum2', 0.7); ST_AUDIO.sfx('shout', 0.5);
+    pushLog(`📯 고무! 아군 전군 사기 +${BAL.INSPIRE_MORALE} · ${BAL.INSPIRE_T}초 공격 +${Math.round((BAL.INSPIRE_ATK - 1) * 100)}% · 받는 피해 -${Math.round((1 - BAL.INSPIRE_DEF) * 100)}%`, 'good');
+    refreshCards(); updateHUD();
     return true;
   }
   function orderMove(x, y) {
@@ -1272,6 +1430,7 @@ window.ST_BATTLE = (function () {
     const r = duelReady(); if (!r) return false;
     const { sel, cmd } = r;
     B.phase = 'duel'; B.duelCd = 24;
+    B.manual.uses.duel++; B.manual.total++;
     // compute outcome
     const bonusL = (sel.bond ? 8 : 0) + (sel.weaponAtk || 0) * 0.5 + (sel.officer.level || 1) * 2;
     const bonusR = (cmd.weaponAtk || 0) * 0.5;
@@ -1281,7 +1440,9 @@ window.ST_BATTLE = (function () {
     runDuelCutscene(sel.officer, cmd.officer, win, () => {
       if (B.ended) return;
       if (win) {
+        const duelCut = Math.round(cmd.men * 0.42);
         cmd.men = Math.max(1, cmd.men * 0.58);
+        B.manual.dmg += duelCut;
         cmd.morale = Math.max(0, cmd.morale - 42);
         for (const o of B.squads) if (o.side === 'enemy' && !o.routed) { o.morale = Math.max(0, o.morale - 22); }
         sel.morale = Math.min(100, sel.morale + 18);
@@ -1394,7 +1555,12 @@ window.ST_BATTLE = (function () {
       mode: B.mode,
       wallBroken: B.wall ? !!B.wall.broken : null,
       wallHpLeft: B.wall ? Math.max(0, Math.round(B.wall.hp)) : null,
-      wall: B.wall ? { lv: B.wall.lv, maxHp: B.wall.maxHp, hp: Math.max(0, Math.round(B.wall.hp)), broken: !!B.wall.broken, dmgTaken: Math.round(B.wall.dmgTaken), hits: B.stats.wallHits, arrows: B.stats.wallArrows } : null
+      wall: B.wall ? { lv: B.wall.lv, maxHp: B.wall.maxHp, hp: Math.max(0, Math.round(B.wall.hp)), broken: !!B.wall.broken, dmgTaken: Math.round(B.wall.dmgTaken), hits: B.stats.wallHits, arrows: B.stats.wallArrows } : null,
+      // v1.13: 수동 전술 요약 — 발동 횟수·전술별 횟수·추정 피해 절감(직접 타격 + 고무 피해 감소)
+      manualUses: B.manual.total,
+      manualBreakdown: Object.assign({}, B.manual.uses),
+      manualDmg: Math.round(B.manual.dmg), manualMitigated: Math.round(B.manual.mitigated),
+      manualSaved: Math.max(0, Math.round(B.manual.dmg + B.manual.mitigated))
     };
     // 동결 스냅샷: 결과 모달이 떠 있는 동안 HUD·상태가 이 값에서 절대 변하지 않는다
     B.freeze = { allyMen: aLeft, enemyMen: eLeft, t: B.t, timeLeft: B.timeLeft, squads: B.squads.map((s) => ({ id: s.id, men: Math.round(s.men), morale: Math.round(s.morale), routed: s.routed })), wall: B.wall ? { hp: Math.max(0, Math.round(B.wall.hp)), maxHp: B.wall.maxHp, lv: B.wall.lv, broken: !!B.wall.broken } : null };
@@ -1508,7 +1674,10 @@ window.ST_BATTLE = (function () {
       r.el.classList.toggle('sel', B.selected === sq.id);
       r.el.classList.toggle('rout', sq.routed && !sq.eliminated);
       r.el.classList.toggle('dead', sq.eliminated);
-      r.fm.textContent = FM_NAME[sq.formation];
+      // v1.13: 돌격 전술 준비 표시 — 쿨다운이 돌아온 아군 부대 카드에 은은한 펄스
+      r.el.classList.toggle('dash-rdy', !sq.routed && !sq.eliminated && (B.dashCd || 0) <= 0 && B.phase === 'fight' && !B.paused);
+      r.el.classList.toggle('insp', sq.inspireT > 0);
+      r.fm.textContent = sq.inspireT > 0 ? FM_NAME[sq.formation] + ' · 고무' : FM_NAME[sq.formation];
     });
     // command buttons
     document.querySelectorAll('.cmd-btn.fm').forEach((b) => {
@@ -1528,6 +1697,20 @@ window.ST_BATTLE = (function () {
         b.style.setProperty('--cdp', cd > 0 ? ((cd / VOLLEY_SKILL_CD) * 100).toFixed(0) + '%' : '0%');
       } else b.disabled = false;
     });
+    // v1.13: 수동 전술 버튼(화계·고무) — 재사용 대기·준비 펄스·일시정지 잠금
+    const setSkillBtn = (id, cd, maxCd, label) => {
+      const el = document.getElementById(id); if (!el) return;
+      const readyNow = cd <= 0 && B.phase === 'fight' && !B.paused;
+      el.disabled = !readyNow;
+      el.classList.toggle('cooling', cd > 0);
+      el.classList.toggle('ready', readyNow);
+      el.classList.toggle('paused-lock', !!B.paused && cd <= 0);
+      const txt = cd > 0 ? `${label} ${Math.ceil(cd)}s` : `${label}`;
+      if (el.textContent !== txt) el.textContent = txt;
+      el.style.setProperty('--cdp', cd > 0 ? ((cd / maxCd) * 100).toFixed(0) + '%' : '0%');
+    };
+    setSkillBtn('b-fire', B.fireCd || 0, BAL.FIRE_CD, '🔥 화계');
+    setSkillBtn('b-inspire', B.inspireCd || 0, BAL.INSPIRE_CD, '📯 고무');
     const dbtn = document.getElementById('b-duel');
     const dwhy = document.getElementById('b-duel-reason');
     if (dbtn) {
@@ -2105,12 +2288,28 @@ window.ST_BATTLE = (function () {
     const dt = opts.dt || 0.033;
     const maxT = (config.timeLimit || 100) + 2;
     let nextClick = opts.spamEvery ? 0 : 1e9;
+    let nextManual = opts.manual ? 0 : 1e9;
     let wallBreakT = null;
     let skillUses = 0;
     while (!B.ended && B.t < maxT) {
       if (B.phase === 'fight' && B.t >= nextClick) {
         if (setFormation('volley') === true) skillUses++;
         nextClick = B.t + (opts.spamEvery || 1e9);
+      }
+      // v1.13: 수동 전술 정책(검증용) — 자동 지휘와 같은 타깃 선정 위에 수동 전술을 쿨마다 직접 사용
+      if (opts.manual && B.phase === 'fight' && B.t >= nextManual) {
+        nextManual = B.t + 0.25;
+        const mp = opts.manual === true ? { dash: 1, fire: 1, inspire: 1, volley: 1 } : opts.manual;
+        if (mp.inspire && B.inspireCd <= 0) useInspire();
+        if (mp.fire && B.fireCd <= 0) useFire();
+        if (mp.volley && B.volleyCd <= 0 && B.squads.some((s) => s.side === 'ally' && s.type === 'A' && !s.routed)) setFormation('volley');
+        if (mp.dash && (B.dashCd || 0) <= 0) {
+          for (const sq of B.squads) {
+            if (sq.side !== 'ally' || sq.routed) continue;
+            const tgt = pickTarget(sq);
+            if (tgt) { issueAttackOrder(sq, tgt); break; }
+          }
+        }
       }
       stepSim(dt);
       if (B.wall && B.wall.broken && wallBreakT == null) wallBreakT = B.t;
@@ -2133,6 +2332,7 @@ window.ST_BATTLE = (function () {
   return {
     init, start, resize, squadClientPos, simulate, stepSim,
     selectSquad, setFormation, orderAttack, orderMove, setSpeed, togglePause, toggleAuto, tryDuel, skipToEnd, SPEED_STEPS,
+    useFire, useInspire, issueAttackOrder,
     duelReady, duelStatus, B, W, H, FM_NAME, US, SEP_SAME, SEP_ENEMY, ENGAGE_PAD, BAL, menFactor, get orient() { return ORIENT; }, get baseW() { return W; },
     getLayout() {
       const v = B.view;
@@ -2154,10 +2354,12 @@ window.ST_BATTLE = (function () {
       const frz = B.ended && B.freeze ? B.freeze : null;
       return {
         phase: B.phase, ended: B.ended, frozen: !!frz, timeLeft: frz ? frz.timeLeft : B.timeLeft, speed: B.speed, paused: B.paused, auto: B.auto, selected: B.selected,
-        duelCd: B.duelCd, volleyCd: B.volleyCd || 0, allyMen: frz ? frz.allyMen : Math.round(allyMen()), enemyMen: frz ? frz.enemyMen : Math.round(enemyMen()), orient: ORIENT, mode: B.mode,
+        duelCd: B.duelCd, volleyCd: B.volleyCd || 0, fireCd: B.fireCd || 0, inspireCd: B.inspireCd || 0, dashCd: B.dashCd || 0,
+        manualUses: B.manual.total, manualBreakdown: Object.assign({}, B.manual.uses), manualSaved: Math.max(0, Math.round(B.manual.dmg + B.manual.mitigated)),
+        allyMen: frz ? frz.allyMen : Math.round(allyMen()), enemyMen: frz ? frz.enemyMen : Math.round(enemyMen()), orient: ORIENT, mode: B.mode,
         wall: B.wall ? { lv: B.wall.lv, hp: Math.round(B.wall.hp), maxHp: B.wall.maxHp, broken: !!B.wall.broken, dmgTaken: Math.round(B.wall.dmgTaken), hits: B.stats.wallHits, arrows: B.stats.wallArrows, x: B.wall.x } : null,
         wallStats: B.stats ? { wallHits: B.stats.wallHits, wallDmgAbsorbed: Math.round(B.stats.wallDmgAbsorbed), wallArrows: B.stats.wallArrows } : null,
-        squads: B.squads.map((s) => ({ id: s.id, side: s.side, name: s.name, type: s.type, men: Math.round(s.men), maxMen: s.maxMen, morale: Math.round(s.morale), routed: s.routed, eliminated: s.eliminated, formation: s.formation, isCommander: s.isCommander, x: Math.round(s.x), y: Math.round(s.y), aliveSoldiers: s.soldiers.filter((x) => x.alive).length }))
+        squads: B.squads.map((s) => ({ id: s.id, side: s.side, name: s.name, type: s.type, men: Math.round(s.men), maxMen: s.maxMen, morale: Math.round(s.morale), routed: s.routed, eliminated: s.eliminated, formation: s.formation, isCommander: s.isCommander, x: Math.round(s.x), y: Math.round(s.y), dashCd: s.dashCd, inspireT: s.inspireT || 0, burnT: s.burnT || 0, aliveSoldiers: s.soldiers.filter((x) => x.alive).length }))
       };
     }
   };

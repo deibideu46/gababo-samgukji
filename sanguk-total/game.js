@@ -307,6 +307,9 @@
     const bSkip = $('#b-skip'); if (bSkip) bSkip.addEventListener('click', () => { if (BATTLE.skipToEnd()) sfx('drum2', 0.7); });
     $('#b-duel').addEventListener('click', () => { if (BATTLE.tryDuel()) sfx('gong', 0.8); });
     $$('.cmd-btn.fm').forEach((b) => b.addEventListener('click', () => { BATTLE.setFormation(b.dataset.fm); }));
+    // v1.13: 수동 전술 버튼 — 화계 · 고무
+    const bFire = $('#b-fire'); if (bFire) bFire.addEventListener('click', () => { if (BATTLE.useFire()) sfx('click', 0.5); });
+    const bInsp = $('#b-inspire'); if (bInsp) bInsp.addEventListener('click', () => { if (BATTLE.useInspire()) sfx('click', 0.5); });
     // v1.6: 천하통일 엔딩 컨트롤 — 스킵 / 다시 보기 / 새 게임 시작 / 타이틀로
     const eSkip = $('#end-skip'), eReplay = $('#end-replay'), eNew = $('#end-new'), eTitle = $('#end-title');
     if (eSkip) eSkip.addEventListener('click', () => { sfx('click', 0.7); if (endingFinal) return; showEndingFinal(); });
@@ -1517,7 +1520,7 @@
     body += `<div class="sortie-sec"><h4>출전 병력 비율 <b id="sortie-commit-lbl">${d.pct}% · ${fmt(commit)}명</b></h4>
       <div class="troop-slider"><span>30%</span><input type="range" min="30" max="100" step="5" value="${d.pct}" id="sortie-pct"><span>100%</span></div>
       <div class="sortie-preview" id="sortie-per-chips" style="margin-top:6px">${sortiePerChipsHTML(d, alloc, al.weights)}</div>
-      <div class="guide-box" style="margin-top:8px">상성: <b>창병 > 기병 > 궁병 > 창병</b> · 고지대 공격 <b>+15%</b> · 숲 방어 <b>+</b> · 측면 기습 시 사기 급락 → <b>패주</b>(패주한 부대 병력은 전장 이탈) · 전투 중 부대를 골라 진형(학익·방원·봉시)을 바꾸고 <b>일기토</b>를 걸 수 있습니다. · 궁병의 <b>일제사격</b>은 쿨다운 스킬입니다.</div>
+      <div class="guide-box" style="margin-top:8px">상성: <b>창병 > 기병 > 궁병 > 창병</b> · 고지대 공격 <b>+15%</b> · 숲 방어 <b>+</b> · 측면 기습 시 사기 급락 → <b>패주</b>(패주한 부대 병력은 전장 이탈) · 전투 중 부대를 골라 진형(학익·방원·봉시)을 바꾸고 적을 누르면 <b>돌격</b>(재사용 10초) · <b>화계·고무·일제사격·일기토</b>는 직접 누를 때만 발동하는 수동 전술입니다(자동 지휘는 쓰지 않으며, 결과창에 발동 횟수·추정 피해 절감이 표시됩니다).</div>
     </div>`;
     body += sortieStayHTML(d, stay);
     const apOut = S.ap < 1;
@@ -1886,6 +1889,7 @@
         allyFieldLeft: res.allyFieldLeft != null ? res.allyFieldLeft : res.allyMenLeft,
         allyUnits: (res.allyUnits || []).map((u) => ({ id: u.id, name: u.name, men: u.men, maxMen: u.maxMen, routed: !!u.routed, eliminated: !!u.eliminated,
           recovered: u.recovered || 0, recoveredWounded: u.recoveredWounded || 0, recoveredFled: u.recoveredFled || 0 })),
+        manualUses: res.manualUses || 0, manualBreakdown: res.manualBreakdown || null, manualSaved: res.manualSaved || 0,
         lootGold, lootFood, lootNote,
         picked: pb.picked.slice(), stayMode: 'auto', stayIds: [], srcName: srcCityObj ? srcCityObj.name : '',
         tgtName: tgtCity.name
@@ -2117,6 +2121,7 @@
     const retN = (pp.retreated || []).length + (pp.escaped || []).length;
     if (retN) detailBits.push(`🏃 후퇴·탈출 ${retN}명`);
     const hasDetail = detailBits.length > 0;
+    const manualLine = manualSummaryHTML(pp);
     const body = `<div class="result-wrap res-step1" id="res-step1">
       <div class="result-title">대 승 리</div>
       <div class="result-sub">${tgtCity.name} 점령 — ${prevFac.name} 격파</div>
@@ -2134,6 +2139,7 @@
       <div class="res-rewards" id="res-rewards">
         <span>⚔ 적 섬멸 <b>${fmt(pp.enemyLost)}</b></span><span>💰 노획 금화 <b>+${fmt(pp.lootGold)}</b></span><span>🌾 노획 군량 <b>+${fmt(pp.lootFood)}</b></span><span>★ 명성 <b>+14</b></span><span>${heroData.name} 경험 <b>+110</b></span>
       </div>
+      ${manualLine}
       ${unitBlock}
       <div class="result-note">🏯 <b>${tgtCity.name}</b>${josaTail(tgtCity.name, 'i')} ${D.FACTIONS[S.faction].name}의 영토가 되었다! · 잔존 병력 ${fmt(leftMen)}명이 이 거점에 주둔한다${pp.lootNote ? '<br>' + pp.lootNote : ''}</div>
       ${hasDetail ? `<div class="res-next" id="res-next">다음 단계 — ${detailBits.join(' · ')}</div>` : ''}
@@ -2350,6 +2356,20 @@
     });
     sfx('victory', 0.9);
   }
+  // v1.13: 결과창 수동 전술 요약 줄 — 발동 횟수·전술별 내역·추정 피해 절감. 0회면 미사용 안내
+  function manualSummaryHTML(src) {
+    const uses = Math.max(0, (src && src.manualUses) || 0);
+    if (!uses) return `<div class="res-manual none" id="res-manual">💡 수동 전술 미사용 — 전장에서 <b>화계·고무·일제사격·돌격·일기토</b>를 직접 쓰면 손실을 더 줄일 수 있습니다</div>`;
+    const mb = (src && src.manualBreakdown) || {};
+    const parts = [];
+    if (mb.dash) parts.push(`돌격 ${mb.dash}`);
+    if (mb.fire) parts.push(`화계 ${mb.fire}`);
+    if (mb.inspire) parts.push(`고무 ${mb.inspire}`);
+    if (mb.volley) parts.push(`일제사격 ${mb.volley}`);
+    if (mb.duel) parts.push(`일기토 ${mb.duel}`);
+    const saved = Math.max(0, (src && src.manualSaved) || 0);
+    return `<div class="res-manual used" id="res-manual">🎯 수동 전술 <b>${uses}회</b> 발동${parts.length ? ` <small>(${parts.join(' · ')})</small>` : ''} · 추정 피해 절감 <b>+${fmt(saved)}</b></div>`;
+  }
   // v1.3: 불러오기 시 미처리 포로 선택창 복구
   function resumePendingPrisoners() {
     if (!S || !S.pendingPrisoners) return false;
@@ -2418,6 +2438,7 @@
         </div>
       </div>
       ${unitBlock}
+      ${manualSummaryHTML(res)}
       <div class="result-note">전열이 무너졌다. 패주한 부대의 병력은 전장을 이탈해 잔존에서 빠진다. <b>패배 시에는 경상 복귀·패주 재집결이 0명</b>이다. 병력을 추스려 다시 천하를 도모하라. (명성 -4)</div>
     </div>`;
     openModal({

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0907">
 <title>삼국 패권전 : 천하의 서막</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=1.12">
+<link rel="stylesheet" href="style.css?v=1.13">
 </head>
 <body>
 <div id="app">
@@ -29,7 +29,7 @@
         <span>🗺 중원 전략</span><span>⚔ 실시간 진형 전투</span><span>🐉 일기토</span><span>🤝 의형제</span><span>🎵 5색 오케스트라</span>
       </div>
     </div>
-    <div class="title-corner">v1.12 · 시나리오 7시대(184~227) · 장수 162명 · 전투 2×/4×/결과 바로 보기 · 전원 출전 기본 편성 · 열세 출진 경고 · 패배 결과 통일</div>
+    <div class="title-corner">v1.13 · 시나리오 7시대(184~227) · 장수 162명 · 우세 손실 완화 밸런스 · 라벨 클릭·리더선 지도 · 수동 전술(화계·고무·일제사격·돌격·일기토)</div>
     <button id="btn-sound-title" class="btn btn-dark btn-sm" style="position:absolute;right:14px;top:12px;z-index:6">♪ 터치하여 소리 켜기</button>
   </section>
 
@@ -143,7 +143,7 @@
       </div>
     </div>
     <div id="b-log" class="b-log"></div>
-    <div id="b-hint" class="b-hint">부대를 고른 뒤 적을 누르면 공격 · 땅을 누르면 이동 · 오른쪽 진형 버튼으로 지휘</div>
+    <div id="b-hint" class="b-hint">부대를 고른 뒤 적을 누르면 <b>돌격</b> · 땅을 누르면 이동 · <b>화계·고무·일제사격·일기토</b>는 직접 누를 때만 발동하는 수동 전술 — 자동 지휘는 쓰지 않습니다</div>
     <div id="b-bottom">
       <div id="b-cards" class="b-cards"></div>
       <div id="b-cmds" class="b-cmds">
@@ -154,6 +154,8 @@
           <button class="cmd-btn fm" data-fm="volley">일제사격</button>
         </div>
         <div class="cmd-row">
+          <button id="b-fire" class="cmd-btn skill fire" title="화계 — 가장 가까운 적 부대에 불을 질러 연소 피해 + 사기 잠식 (재사용 17초)" disabled>🔥 화계</button>
+          <button id="b-inspire" class="cmd-btn skill inspire" title="고무 — 아군 전군 사기 +21 · 6초 공격 +18% · 받는 피해 -15% (재사용 17초)" disabled>📯 고무</button>
           <button id="b-duel" class="cmd-btn duel" disabled>⚔ 일기토</button>
           <span id="b-duel-reason" class="duel-reason"></span>
         </div>
@@ -224,10 +226,10 @@
   <div id="fade"></div>
 </div>
 
-<script src="data.js?v=1.12"></script>
-<script src="audio.js?v=1.12"></script>
-<script src="map.js?v=1.12"></script>
-<script src="battle.js?v=1.12"></script>
-<script src="game.js?v=1.12"></script>
+<script src="data.js?v=1.13"></script>
+<script src="audio.js?v=1.13"></script>
+<script src="map.js?v=1.13"></script>
+<script src="battle.js?v=1.13"></script>
+<script src="game.js?v=1.13"></script>
 </body>
 </html>

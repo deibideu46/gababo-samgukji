@@ -376,30 +376,58 @@ window.ST_MAP = (function () {
     for (const id in st.officers) { const o = st.officers[id]; if (o && o.alive && o.faction === own && o.city === cid) n++; }
     return n;
   }
-  // 마커·표지 통합 히트 테스트 — ① 표지 핵심 사각형 → ② 도시 마커(반지름 24px, 지름 48px) → ③ 표지 확장 터치 밴드(높이 44px)
+  // v1.13: 클릭·호버 판정 — 라벨과 노드가 떨어져 있어도 헷갈리지 않게
+  //   ① 마커 중심(시각 반지름 안) 최근접 우선 → ② 라벨 판(확장 4px) → ③ 라벨↔자기 마커 리더선 복도(폭 9px) → ④ 마커 히트 반경(최근접) → ⑤ 라벨 확장 터치 밴드(높이 44px)
+  function segDist(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1; const l2 = dx * dx + dy * dy;
+    let t = l2 ? ((px - x1) * dx + (py - y1) * dy) / l2 : 0; t = t < 0 ? 0 : (t > 1 ? 1 : t);
+    return Math.hypot(px - (x1 + dx * t), py - (y1 + dy * t));
+  }
   function hitCityCss(cssX, cssY) {
     const st = getState(); if (!st) return null;
     const labels = (labelCache && labelCache.out) || [];
+    const drawn = labels.filter((L) => L.drawn);
+    // ① 마커 중심에 직접 닿은 클릭 — 가장 가까운 마커가 이긴다
+    let mkBest = null, mkD = 1e9;
+    for (const c of D.CITIES) {
+      const cs = st.cities[c.id]; if (!cs) continue;
+      const mk = markerScreen(c, cs); if (!mk.inside) continue;
+      const d = Math.hypot(cssX - mk.sx, cssY - mk.sy);
+      if (d <= mk.rs + 1 && d < mkD) { mkD = d; mkBest = c.id; }
+    }
+    if (mkBest) return mkBest;
+    // ② 라벨 판(확장 4px) — 가장 가까운 라벨
+    const LPAD = 4;
     let best = null, bd = 1e9;
-    for (const L of labels) {
-      if (!L.drawn) continue;
+    for (const L of drawn) {
       const cx = L.x + L.w / 2, cy = L.y + L.h / 2;
-      if (Math.abs(cssX - cx) <= L.w / 2 + 2 && Math.abs(cssY - cy) <= L.h / 2 + 2) {
+      if (Math.abs(cssX - cx) <= L.w / 2 + LPAD && Math.abs(cssY - cy) <= L.h / 2 + LPAD) {
         const d = Math.abs(cssX - cx) + Math.abs(cssY - cy) * 0.4;
         if (d < bd) { bd = d; best = L.id; }
       }
     }
     if (best) return best;
+    // ③ 리더선 복도 — 라벨 가장자리와 자기 마커를 잇는 선 주변은 그 라벨의 거점
+    let lead = null, ld = 1e9;
+    for (const L of drawn) {
+      const nx = clamp(L.sx, L.x, L.x + L.w), ny = clamp(L.sy, L.y, L.y + L.h);
+      if ((L.sx - nx) * (L.sx - nx) + (L.sy - ny) * (L.sy - ny) < 1) continue;
+      const dd = segDist(cssX, cssY, nx, ny, L.sx, L.sy);
+      if (dd <= 9 && dd < ld) { ld = dd; lead = L.id; }
+    }
+    if (lead) return lead;
+    // ④ 마커 히트 반경 — 반경 안이면 중심 최근접 우선
+    let m2 = null, bd2 = 1e9;
     for (const c of D.CITIES) {
       const cs = st.cities[c.id]; if (!cs) continue;
       const mk = markerScreen(c, cs); if (!mk.inside) continue;
       const d = Math.hypot(cssX - mk.sx, cssY - mk.sy);
-      if (d <= HIT_R_CSS && d < bd) { bd = d; best = c.id; }
+      if (d <= HIT_R_CSS && d < bd2) { bd2 = d; m2 = c.id; }
     }
-    if (best) return best;
+    if (m2) return m2;
+    // ⑤ 라벨 확장 터치 밴드(높이 44px)
     bd = 1e9;
-    for (const L of labels) {
-      if (!L.drawn) continue;
+    for (const L of drawn) {
       const cx = L.x + L.w / 2, cy = L.y + L.h / 2;
       const dx = Math.abs(cssX - cx), dy = Math.abs(cssY - cy);
       if (dx <= L.w / 2 + 2 && dy <= Math.max(L.h / 2, 22)) {
@@ -644,12 +672,12 @@ window.ST_MAP = (function () {
         [it.sx + gap, it.sy - h / 2], [it.sx - gap - w, it.sy - h / 2]);
       const gd = gap * 0.7;
       out2.push([it.sx + gd, it.sy + gd], [it.sx - gd - w, it.sy + gd], [it.sx + gd, it.sy - gd - h], [it.sx - gd - w, it.sy - gd - h]);
-      for (let R = it.rs + gap + Math.max(w, h) * 0.34; R <= maxR; R += 6) {
-        for (let k = 0; k < 24; k++) {
+      for (let R = it.rs + gap + Math.max(w, h) * 0.30; R <= maxR; R += 5) {
+        for (let k = 0; k < 32; k++) {
           // 위(−90°)부터 시계·반시계로 번갈아 — 가까운 자리를 먼저
           const step = (k + 1) >> 1;
           const sgn = (k % 2 === 0) ? 1 : -1;
-          const a = -Math.PI / 2 + sgn * step * (Math.PI * 2 / 24);
+          const a = -Math.PI / 2 + sgn * step * (Math.PI * 2 / 32);
           out2.push([it.sx + Math.cos(a) * R * 1.12 - w / 2, it.sy + Math.sin(a) * R * 0.94 - h / 2]);
         }
       }
@@ -668,7 +696,7 @@ window.ST_MAP = (function () {
         const dSelf = dRectTo(it.sx, it.sy, raw);
         let dOther = 1e9;
         for (const o of items) { if (o === it) continue; const dd = dRectTo(o.sx, o.sy, raw); if (dd < dOther) dOther = dd; }
-        const score = dSelf + ci * 0.02 + (dOther < dSelf + 2 ? 26 : 0);
+        const score = dSelf + ci * 0.02 + (dOther < dSelf ? 40 : (dOther < dSelf + 6 ? 10 : 0));
         if (!best || score < best.score) best = { r, score };
       }
       return best ? best.r : null;
@@ -721,15 +749,23 @@ window.ST_MAP = (function () {
     if (key !== labelCache.key) { labelCache.out = layoutLabels(st, domObs); labelCache.key = key; }
     const labels = labelCache.out;
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
-    // 멀리 배치된 축약 알약 — 거점으로 향하는 가는 지시선
+    // v1.13: 라벨과 자기 마커가 떨어져 있으면 은은한 리더선(연결선)으로 어느 노드의 라벨인지 한눈에 보이게
     for (const L of labels) {
       if (!L.drawn) continue;
       const nx = clamp(L.sx, L.x, L.x + L.w), ny = clamp(L.sy, L.y, L.y + L.h);
       const dd = Math.hypot(nx - L.sx, ny - L.sy);
-      if (dd > L.rs + 8) {
+      if (dd > L.rs + 1.5) {
         const fac = D.FACTIONS[L.it.cs.owner];
-        ctx.save(); ctx.strokeStyle = hexA(fac ? (fac.light || fac.color) : '#cccccc', 0.72); ctx.lineWidth = 1.3;
-        ctx.beginPath(); ctx.moveTo(L.sx + (nx - L.sx) / dd * L.rs, L.sy + (ny - L.sy) / dd * L.rs); ctx.lineTo(nx, ny); ctx.stroke(); ctx.restore();
+        const col = fac ? (fac.light || fac.color) : '#cccccc';
+        const emph = st.selectedCity === L.id || hoverId === L.id;
+        const ex = L.sx + (nx - L.sx) / dd * (L.rs + 1), ey = L.sy + (ny - L.sy) / dd * (L.rs + 1);
+        ctx.save();
+        ctx.strokeStyle = hexA(col, emph ? 0.95 : 0.52); ctx.lineWidth = emph ? 1.8 : 1.25;
+        ctx.setLineDash([]);
+        ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(nx, ny); ctx.stroke();
+        ctx.fillStyle = hexA(col, emph ? 0.95 : 0.62);
+        ctx.beginPath(); ctx.arc(nx, ny, emph ? 2.6 : 2, 0, 6.283); ctx.fill();
+        ctx.restore();
       }
     }
     for (const L of labels) {
@@ -746,7 +782,7 @@ window.ST_MAP = (function () {
     for (const L of labels) {
       if (!L.drawn) continue;
       const cs = L.it.cs, fac = D.FACTIONS[cs.owner];
-      const isSel = st.selectedCity === L.id, isMine = cs.owner === st.faction;
+      const isSel = st.selectedCity === L.id, isMine = cs.owner === st.faction, isHov = hoverId === L.id;
       const rel = L.rel || relationOf(st, cs.owner);
       const facCol = fac ? fac.color : '#888888', facLt = fac ? (fac.light || fac.color) : '#cccccc';
       if (L.empty) {
@@ -760,13 +796,13 @@ window.ST_MAP = (function () {
       }
       if (L.compact) {
         ctx.save();
-        // 알약: 어두운 불투명 배경 + 세력 색 테두리(내 거점·동맹·선택 강조)
-        ctx.fillStyle = isSel ? 'rgba(46,34,8,0.96)' : (isMine ? 'rgba(26,21,7,0.95)' : 'rgba(8,7,6,0.93)');
+        // 알약: 어두운 불투명 배경 + 세력 색 테두리(내 거점·동맹·선택·호버 강조)
+        ctx.fillStyle = isSel ? 'rgba(46,34,8,0.96)' : (isHov ? 'rgba(40,32,12,0.96)' : (isMine ? 'rgba(26,21,7,0.95)' : 'rgba(8,7,6,0.93)'));
         ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
         roundRect(ctx, L.x, L.y, L.w, L.h, L.h / 2); ctx.fill();
         ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-        ctx.strokeStyle = isSel ? '#ffe6a8' : (isMine ? '#ffe27a' : (rel === 'ally' ? '#7fe0e6' : facCol));
-        ctx.lineWidth = isSel ? 2 : (isMine ? 1.7 : 1.4);
+        ctx.strokeStyle = isSel ? '#ffe6a8' : (isHov ? '#fff0b8' : (isMine ? '#ffe27a' : (rel === 'ally' ? '#7fe0e6' : facCol)));
+        ctx.lineWidth = isSel ? 2 : (isHov ? 2 : (isMine ? 1.7 : 1.4));
         roundRect(ctx, L.x, L.y, L.w, L.h, L.h / 2); ctx.stroke();
         ctx.fillStyle = facLt; ctx.beginPath(); ctx.arc(L.x + 9.5, L.y + L.h / 2, 3.5, 0, 6.283); ctx.fill();
         ctx.strokeStyle = 'rgba(8,6,4,0.9)'; ctx.lineWidth = 1; ctx.stroke();
@@ -784,10 +820,10 @@ window.ST_MAP = (function () {
       // 내부 상단 하이라이트
       ctx.strokeStyle = 'rgba(255,240,205,0.10)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(L.x + 6, L.y + 1.5); ctx.lineTo(L.x + L.w - 6, L.y + 1.5); ctx.stroke();
-      // 테두리 — 내 거점 금색 / 동맹 청록 / 그 외 세력 대표색(선택 시 밝은 금)
-      ctx.strokeStyle = isSel ? '#ffe6a8' : (isMine ? '#ffe27a' : (rel === 'ally' ? '#6fd6dc' : hexA(facCol, 0.95)));
-      ctx.lineWidth = isSel ? 2.2 : (isMine ? 1.8 : 1.6);
-      if (isMine) { ctx.shadowColor = 'rgba(255,210,110,0.55)'; ctx.shadowBlur = isSel ? 10 : 5; }
+      // 테두리 — 내 거점 금색 / 동맹 청록 / 그 외 세력 대표색(선택·호버 시 밝은 금)
+      ctx.strokeStyle = isSel ? '#ffe6a8' : (isHov ? '#fff0b8' : (isMine ? '#ffe27a' : (rel === 'ally' ? '#6fd6dc' : hexA(facCol, 0.95))));
+      ctx.lineWidth = isSel ? 2.2 : (isHov ? 2.2 : (isMine ? 1.8 : 1.6));
+      if (isMine || isHov) { ctx.shadowColor = isHov ? 'rgba(255,235,170,0.75)' : 'rgba(255,210,110,0.55)'; ctx.shadowBlur = isSel ? 10 : (isHov ? 9 : 5); }
       roundRect(ctx, L.x, L.y, L.w, L.h, 6); ctx.stroke();
       ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
       // 왼쪽 세력 색 띠
