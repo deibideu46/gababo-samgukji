@@ -554,6 +554,35 @@ html[data-orient="portrait"] body[data-screen="title"] .map-box{flex:0 1 auto!im
 html[data-orient="portrait"] body[data-screen="choose"] .map-box{flex:0 0 auto!important;height:clamp(150px,28dvh,420px)!important;aspect-ratio:auto!important;max-height:none!important}
 html[data-orient="portrait"] body[data-screen="choose"] #map{height:100%!important;width:auto!important;max-width:100%!important;max-height:100%!important;border-left:none!important;border-right:none!important;border-radius:0!important}
 html[data-orient="portrait"] .side{width:auto!important}
+/* ===== v2-26: 일기토 동패(무승부) 판정 기준 — 가위바위보 선택 버튼 직상단 안내 + 결과 근거 표시 ===== */
+.duel-rule{margin:4px 0 0;padding:4px 8px;border-radius:8px;background:rgba(255,209,102,.10);border:1px solid rgba(255,209,102,.48);text-align:center;line-height:1.35;font-size:12.5px;color:#f3ecd6}
+.duel-rule .dr-tag{color:#ffd97a;font-weight:800}
+.duel-rule .dr-math{color:#eaf2f4;font-weight:700}
+.duel-rule .dr-sub{font-size:11.5px;color:#c9d6d8;margin-top:1px;font-weight:600}
+.clash-reason{margin:0 0 4px;padding:3px 8px;border-radius:7px;border:1px dashed rgba(255,209,102,.55);background:rgba(20,35,43,.85);color:#ffe8a8;font-size:12px;font-weight:700;line-height:1.3;text-align:center}
+@media (max-height:500px){
+  .duel-rule{margin:1px 0 0!important;padding:1px 6px!important;font-size:10.5px!important;line-height:1.2!important}
+  .duel-rule .dr-sub{display:none!important}
+  .clash-reason{margin:0 0 1px!important;padding:1px 6px!important;font-size:11px!important;line-height:1.2!important}
+  .duel-arena{margin:1px 0!important}
+  .clash-bar{margin:0!important}
+  .retreat-note{margin-top:0!important}
+  .mon-bar{margin:1px 0!important}
+}
+/* 낮은 세로 화면: 자동 전투 바를 한 줄로 압축해 동패 안내·결과 근거가 생겨도 하단 버튼이 가려지지 않게 */
+@media (max-height:700px) and (min-height:501px){
+  .auto-bar{gap:2px!important;flex-wrap:nowrap!important}
+  .auto-btn{padding:2px 6px!important;font-size:12px!important;white-space:nowrap!important}
+  .speed-bar{flex:0 0 auto!important}
+  .speed-btn{padding:1px 6px!important;font-size:11.5px!important;white-space:nowrap!important}
+  .duel-rule{margin:2px 0 0!important;padding:2px 6px!important;font-size:11px!important;line-height:1.28!important}
+  .duel-rule .dr-sub{font-size:10.5px!important;margin-top:0!important}
+  .clash-reason{margin:0 0 2px!important;padding:2px 6px!important;font-size:11.5px!important}
+}
+/* 아주 낮은 가로 화면(높이 380px 이하): 32px 그림 띠를 빼고 그 높이를 동패 안내·결과 근거·버튼에 내어준다 */
+@media (max-height:380px){
+  .battle-stage{display:none!important}
+}
 </style><link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#17262f">
 <meta name="mobile-web-app-capable" content="yes">
@@ -599,7 +628,7 @@ html[data-orient="portrait"] .side{width:auto!important}
     <div id="log" title="눌러서 기록 보기"></div>
   </div>
 </div>
-<footer class="footer-bar"><span class="version-tag">v2-25</span><div class="inv-bar" id="inv-bar"></div><button id="reset">처음부터</button></footer>
+<footer class="footer-bar"><span class="version-tag">v2-26</span><div class="inv-bar" id="inv-bar"></div><button id="reset">처음부터</button></footer>
 <div id="shop-modal" role="dialog" aria-modal="true" aria-label="가바보삼국지 상점">
   <div class="shop-card">
     <div class="shop-head"><h2>🛒 군량·책략 상점</h2><button type="button" class="shop-close" id="shop-close">닫기</button></div>
@@ -720,7 +749,7 @@ function recruit(){
   panel(`<h2>인재 발견</h2>${C[c].n}에서 <b>${t.n}</b> (무력 ${t.m}, 최대 ${max}만)을 찾았습니다.<br>`,
     btn('등용',()=>{hired.add(t.n);G.push({n:t.n,m:t.m,c,f:me,t:1,max});say(`${t.n}, ${C[c].n}에서 합류`);recruit()}),btn('돌려보내기',recruit));
 }
-const HELP=`<h2>게임 방법</h2><ol><li>★ 표시가 내 땅이고, 👑는 군주가 머무는 수도입니다.</li><li>내 땅을 누르고, 밝아진 옆 땅을 누릅니다.</li><li>장수를 고르고 ‘출진’ 또는 ‘이동’을 누릅니다. 한 달에 한 번 행동합니다.</li><li>전투 시작 시 양쪽 대표 장수 1명씩 먼저 <b>일기토</b>를 합니다(내 장수를 고르거나 [일기토 안 함]). 무력이 크게 앞서면 비김을 우위로 돌리거나 상대의 승을 회심으로 뒤집고, 피해도 무력 차에 따라 커집니다. 체력이 0이 되면 잡힙니다.</li><li>병력 전투는 이긴 쪽이 상대 선봉 장수의 병력을 크게 깎습니다(병력·선봉 무력이 우세할수록 더 크게). 비기면 양쪽 병력이 함께 줄고 성벽이 1씩 무너집니다(최대 3회).</li><li>전투 중에는 <b>1× · 2× · 4× · 즉시</b> 속도를 골라 자동 전투를 돌릴 수 있습니다.</li><li>책사(제갈량, 곽가, 주유 등)가 있으면 전투마다 한 번 화계나 수공을 쓸 수 있습니다.</li><li>빈 땅을 차지하면 인재를 만나고, 내 땅에서도 가끔 나타납니다.</li><li>다른 세력의 땅을 모두 없애면 승리합니다.</li><li>자동 저장은 <b>턴 경계(매 턴 시작)</b>에 이뤄지며, 전투 중 상태는 저장되지 않습니다. 첫 화면의 <b>▶ 이어하기</b> 버튼으로 이어서 할 수 있습니다(전투 도중 새로고침하면 이번 턴 시작 시점으로 복귀).</li></ol>`;
+const HELP=`<h2>게임 방법</h2><ol><li>★ 표시가 내 땅이고, 👑는 군주가 머무는 수도입니다.</li><li>내 땅을 누르고, 밝아진 옆 땅을 누릅니다.</li><li>장수를 고르고 ‘출진’ 또는 ‘이동’을 누릅니다. 한 달에 한 번 행동합니다.</li><li>전투 시작 시 양쪽 대표 장수 1명씩 먼저 <b>일기토</b>를 합니다(내 장수를 고르거나 [일기토 안 함]). 무력이 앞서면 비김을 우위로 돌리거나(무력 차에 비례, 최대 85%) 상대의 승을 회심으로 뒤집고(최대 50%), 피해도 무력 차에 따라 커집니다. 체력이 0이 되면 잡힙니다.</li><li>병력 전투는 이긴 쪽이 상대 선봉 장수의 병력을 크게 깎습니다(병력·선봉 무력이 우세할수록 더 크게). 비기면 양쪽 병력이 함께 줄고 성벽이 1씩 무너집니다(최대 3회).</li><li>전투 중에는 <b>1× · 2× · 4× · 즉시</b> 속도를 골라 자동 전투를 돌릴 수 있습니다.</li><li>책사(제갈량, 곽가, 주유 등)가 있으면 전투마다 한 번 화계나 수공을 쓸 수 있습니다.</li><li>빈 땅을 차지하면 인재를 만나고, 내 땅에서도 가끔 나타납니다.</li><li>다른 세력의 땅을 모두 없애면 승리합니다.</li><li>자동 저장은 <b>턴 경계(매 턴 시작)</b>에 이뤄지며, 전투 중 상태는 저장되지 않습니다. 첫 화면의 <b>▶ 이어하기</b> 버튼으로 이어서 할 수 있습니다(전투 도중 새로고침하면 이번 턴 시작 시점으로 복귀).</li></ol>`;
 const HELP_KEY='gababo_help_off_v1';
 const helpOff=()=>{try{return localStorage.getItem(HELP_KEY)==='1'}catch(e){return false}};
 const markHelpSeen=()=>{try{localStorage.setItem(HELP_KEY,'1')}catch(e){}};
@@ -1283,17 +1312,20 @@ function offerAttack(A,from,c){
     btn('취소',()=>{pickd=new Set();choose();}));
 }
 const armyPow=side=>{const t=Math.max(1,sum(side)),cmd=side[0]?side[0].m:50;return t*(0.55+cmd/110)};
-function battleEdge(r,powA,powD,scale=1){ // 무력·병력 차 보정: 비김→강자 우위 판정, 약자의 승→강자 회심으로 뒤집기
+// v2-26: 동패(무승부) 판정 기준을 화면에 그대로 보여주기 위한 확률 계산 — battleEdge와 같은 식
+function edgeProb(powA,powD,scale=1){
   const df=Math.abs(powA-powD)/Math.max(1,powA+powD)*scale,strongA=powA>=powD;
+  return {df,strongA,tieP:Math.min(0.85,Math.max(0,(df-0.03)*4)),revP:Math.min(0.5,Math.max(0,(df-0.05)*1.7))};
+}
+function battleEdge(r,powA,powD,scale=1){ // 무력·병력 차 보정: 비김→강자 우위 판정, 약자의 승→강자 회심으로 뒤집기
+  const {strongA,tieP,revP}=edgeProb(powA,powD,scale);
   if(r===0){
-    const p=Math.min(0.85,Math.max(0,(df-0.03)*4));
-    if(Math.random()<p)return {r:strongA?1:2,adj:'우위'};
+    if(Math.random()<tieP)return {r:strongA?1:2,adj:'우위'};
     return {r:0,adj:null};
   }
   const weakWon=(r===1&&!strongA)||(r===2&&strongA);
   if(weakWon){
-    const p=Math.min(0.5,Math.max(0,(df-0.05)*1.7));
-    if(Math.random()<p)return {r:strongA?1:2,adj:'회심'};
+    if(Math.random()<revP)return {r:strongA?1:2,adj:'회심'};
   }
   return {r,adj:null};
 }
@@ -1415,6 +1447,18 @@ const DUEL_SKILLS={
   '안량':'하북의 창','문추':'하북의 격','화웅':'서량 참격','손견':'강동의 맹호'
 };
 const getDuelSkill=g=>g&&g.m>=90?(DUEL_SKILLS[g.n]||'일격 필살'):null;
+// v2-26: 비김→우위·약자 승→회심으로 판정이 뒤집혔을 때 결과 옆에 보여줄 근거 문구
+function edgeReason(fx){
+  if(!fx||!fx.adj)return '';
+  const hn=['가위','바위','보'][Math.max(0,['✌️','✊','✋'].indexOf(fx.myH))];
+  const side=fx.p==1?'아군':'적';
+  if(fx.duel){
+    const meStrong=fx.myM>=fx.foeM,sN=meStrong?fx.myN:fx.foeN,wN=meStrong?fx.foeN:fx.myN,sM=Math.max(fx.myM,fx.foeM),wM=Math.min(fx.myM,fx.foeM);
+    return fx.rawP===0?`둘 다 ${hn} → 무력 우위(${sN} ${sM} > ${wN} ${wM})로 ${side} 우위`:`약자 승 → 회심(${sN} ${sM} > ${wN} ${wM})으로 ${side} 우위`;
+  }
+  const meStrong=fx.powMe>=fx.powFoe,hi=Math.round(Math.max(fx.powMe,fx.powFoe)*10)/10,lo=Math.round(Math.min(fx.powMe,fx.powFoe)*10)/10;
+  return fx.rawP===0?`둘 다 ${hn} → 전력 우위(${meStrong?'아군':'적'} ${hi} > ${meStrong?'적':'아군'} ${lo})로 ${side} 우위`:`약자 승 → 회심(전력 ${hi} > ${lo})으로 ${side} 우위`;
+}
 function show(msg){
   const{A,D,duel:u,attacking,c,from,wall,lastFx,duelEnd}=fight;draw();
   const wallIcons=wall>0?'🧱'.repeat(wall):'붕괴';
@@ -1479,6 +1523,8 @@ function show(msg){
     const tieTxt=`비김! 양측 -${lastFx.dmg||1}${lastFx.wallHit?' · 성벽 -1':''}`;
     const label=lastFx.p==1?`승리!${lastFx.dmg?` -${lastFx.dmg}`:''}${adjTxt}`:lastFx.p==2?`패배!${lastFx.dmg?` -${lastFx.dmg}`:''}${adjTxt}`:tieTxt;
     clash=`<div class="clash-bar"><span class="clash-hand">${lastFx.myH}</span><span class="clash-badge ${resCls}">${label}</span><span class="clash-hand">${lastFx.foeH}</span></div>`;
+    // v2-26: 우위/회심으로 뒤집혔을 때는 근거 숫자를 결과 바로 아래에 표시
+    const why=edgeReason(lastFx);if(why)clash+=`<div class="clash-reason" id="clash-reason">${why}</div>`;
   }else{
     clash=`<div class="clash-bar"><span class="clash-badge info">${msg}</span></div>`;
   }
@@ -1486,14 +1532,15 @@ function show(msg){
   hands.forEach((h,i)=>{const b=btn(h,(ev)=>{if(ev&&ev.isTrusted&&autoBattle){stopAuto();}
     const j=(fight.aiNextHand!==null&&fight.aiNextHand!==undefined)?fight.aiNextHand:(Math.random()*3|0);
     fight.aiNextHand=null;
-    let p=(i-j+3)%3;const r0=p&&!attacking?3-p:p;
+    let p=(i-j+3)%3;const rawAllyP=p,r0=p&&!attacking?3-p:p;
     const wasDuel=!!fight.duel,wallBefore=fight.wall;
+    const powMe=wasDuel?0:armyPow(attacking?fight.A:fight.D),powFoe=wasDuel?0:armyPow(attacking?fight.D:fight.A);
     fight.hit=0;const f0=fight;resolve(r0);
     // 무력·병력 우위 보정이 반영된 최종 결과(lastP)로 승패 연출
     const ap=(f0.lastP===undefined?r0:f0.lastP);p=attacking?ap:(ap?3-ap:0);
     const dmg=f0.hit||0;
-    f0.lastFx={myH:h,foeH:hands[j],p,dmg,adj:f0.lastAdj||null,wallHit:p==0&&!wasDuel&&wallBefore>0};
-    const m=`나 ${h} 적 ${hands[j]}: ${p==1?'승리':p==2?'패배':'비김'}${f0.lastAdj?` (${f0.lastAdj}!)`:''}${dmg?`, 피해 ${dmg}`:''}`;
+    f0.lastFx={myH:h,foeH:hands[j],p,dmg,adj:f0.lastAdj||null,wallHit:p==0&&!wasDuel&&wallBefore>0,rawP:rawAllyP,duel:wasDuel,myN:me_.n,foeN:foe.n,myM:me_.m,foeM:foe.m,powMe,powFoe};
+    const m=`나 ${h} 적 ${hands[j]}: ${p==1?'승리':p==2?'패배':'비김'}${f0.lastAdj?` (${f0.lastAdj}!)`:''}${dmg?`, 피해 ${dmg}`:''}${edgeReason(f0.lastFx)?` · ${edgeReason(f0.lastFx)}`:''};`;
     (over1()&&!f0.duelEnd)?(stopAuto(),say(m),finish()):show(m);
   });b.setAttribute('aria-label',['가위','바위','보'][i]);box.append(b)});
   const wise=(attacking?A:D).filter(g=>WIT[g.n]).sort((p,q)=>WIT[q.n]-WIT[p.n])[0];
@@ -1575,10 +1622,22 @@ function show(msg){
   })]:[];
   if(skillBtns[0]){skillBtns[0].style.background='linear-gradient(180deg,#ffe066,#c98a12)';skillBtns[0].style.color='#1d1404';skillBtns[0].style.fontWeight='800';skillBtns[0].style.borderColor='#fff0a6';skillBtns[0].title=`${me_.n}의 필살기 [${mySkill}] — 일기토에서 1회만 쓸 수 있는 강력한 치명타로 상대에게 큰 피해를 줍니다.`;}
   const hintHtml=fight.aiNextHand!==null?`<div class="hint-banner">🔮 천리안 예언: 상대의 다음 수는 <b>${hands[fight.aiNextHand]} ${["가위","바위","보"][fight.aiNextHand]}</b>입니다!</div>`:'';
+  // v2-26: 일기토 동패 판정 기준 — 가위바위보 선택 버튼 직상단에 현재 두 장수의 무력·확률을 그대로 표시
+  let ruleNote=null;
+  if(u){
+    const ep=edgeProb(u.a.m,u.d.m),tiePct=Math.round(ep.tieP*100),revPct=Math.round(ep.revP*100);
+    const diff=me_.m!==foe.m,strong=me_.m>foe.m?me_:foe;
+    const mainTxt=!diff?`${me_.n} ${me_.m} vs ${foe.n} ${foe.m} 동률 → 비김은 무승부`
+      :tiePct<1?`${me_.n} ${me_.m} vs ${foe.n} ${foe.m} → 무력차 미미 · 비김은 무승부`
+      :`${me_.n} ${me_.m} vs ${foe.n} ${foe.m} → ${tiePct}%로 ${strong.n} 우위`;
+    const subTxt=!diff?'':revPct<1?'⚡ 약자가 이겨도 회심 반전은 거의 없음':`⚡ 약자가 이겨도 ${revPct}% 확률로 회심 → ${strong.n} 승`;
+    ruleNote=document.createElement('div');ruleNote.className='duel-rule';ruleNote.id='duel-rule';
+    ruleNote.innerHTML=`<div class="dr-head"><span class="dr-tag">🤝 비기면 무력 우위</span> · <span class="dr-math">${mainTxt}</span></div>`+(subTxt?`<div class="dr-sub">${subTxt}</div>`:'');
+  }
   const rInfo=retreatOptions(c,me);
   const retreatHtml=rInfo.ok?`<div class="sub-muted retreat-note">🏳️ 퇴각 가능 — ${josaRo((attacking?C[from].n:C[rInfo.dest].n)+(!attacking&&rInfo.empty?'(빈 땅 점령)':''))} 이동</div>`:`<div class="retreat-note">${RETREAT_BLOCK_MSG}</div>`;
   const autoGuideHtml=autoBattle?'':'<div class="auto-guide">💡 길어지면 <b>🤖 자동 전투</b>(2×·4×·⚡즉시)</div>';
-  panel(`${head}${armyImg}${hintHtml}<div class="duel-arena">${card(me_,false,allyState,allyDmg)}<div class="vs-col">VS</div>${card(foe,true,foeState,foeDmg)}</div>${clash}${retreatHtml}${autoGuideHtml}`,autoBar,box,...skillBtns,monBar,...plans,
+  panel(`${head}${armyImg}${hintHtml}<div class="duel-arena">${card(me_,false,allyState,allyDmg)}<div class="vs-col">VS</div>${card(foe,true,foeState,foeDmg)}</div>${clash}${retreatHtml}${autoGuideHtml}`,autoBar,...(ruleNote?[ruleNote]:[]),box,...skillBtns,monBar,...plans,
     btn('🏳️ 퇴각',doBattleRetreat,!rInfo.ok));
   if(autoBattle){
     const pEl=$('panel');
