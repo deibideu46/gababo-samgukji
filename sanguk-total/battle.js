@@ -6,6 +6,21 @@
 window.ST_BATTLE = (function () {
   'use strict';
   const D = window.ST_DATA;
+  // v1.8: 한국어 조사 종성 규칙(로/으로·을/를·이/가·은/는·와/과)
+  function josaTail(word, kind) {
+    const t = String(word == null ? '' : word).trim();
+    const ch = t ? t.charCodeAt(t.length - 1) : 0;
+    const hangul = ch >= 0xAC00 && ch <= 0xD7A3;
+    const batchim = hangul && ((ch - 0xAC00) % 28) !== 0;
+    const rieul = hangul && ((ch - 0xAC00) % 28) === 8;
+    if (kind === 'ro') return (batchim && !rieul) ? '으로' : '로';
+    if (kind === 'eul') return batchim ? '을' : '를';
+    if (kind === 'i') return batchim ? '이' : '가';
+    if (kind === 'eun') return batchim ? '은' : '는';
+    if (kind === 'wa') return batchim ? '과' : '와';
+    return '';
+  }
+  function josa(word, kind) { return String(word == null ? '' : word) + josaTail(word, kind); }
   // v1.2: 세로(Portrait) 전장 대응 — 베이스 좌표계는 “아군이 작은 x → 적군이 큰 x”인 장축(x)×단축(y=720).
   //   가로: W=1280, H=720 그대로 화면에 매핑 / 세로: W=1560, H=720 베이스를 90° 회전해 720×1560 세로 화면을 꽉 채운다.
   const H = 720;
@@ -1044,6 +1059,8 @@ window.ST_BATTLE = (function () {
   function setFormation(fm) {
     if (B.phase !== 'fight') return false;
     if (fm === 'volley') {
+      // v1.8: 일시정지 중에는 일제사격을 발동하지 않는다 — 쿨다운도 시작되지 않는다
+      if (B.paused) { pushLog('일시정지 중에는 명령할 수 없다 — ▶ 재개 후 사용하라', 'bad'); return false; }
       // v1.6: 일제사격은 쿨다운 스킬 — 연타로 매 클릭 즉시 일제사격이 터지던 버그 수정
       if ((B.volleyCd || 0) > 0) {
         pushLog(`일제사격 재사용 대기 ${Math.ceil(B.volleyCd)}초`, 'bad');
@@ -1108,7 +1125,7 @@ window.ST_BATTLE = (function () {
     return true;
   }
   function setSpeed() { B.speed = B.speed === 1 ? 2 : 1; updateTopButtons(); return B.speed; }
-  function togglePause() { B.paused = !B.paused; updateTopButtons(); return B.paused; }
+  function togglePause() { B.paused = !B.paused; updateTopButtons(); updateHUD(); return B.paused; }
   function toggleAuto() { B.auto = !B.auto; if (B.auto) for (const s of B.squads) if (s.side === 'ally' && !s.routed) s.order = { type: 'auto' }; updateTopButtons(); return B.auto; }
   function updateTopButtons() {
     const sp = document.getElementById('b-speed'); if (sp) sp.textContent = B.speed === 2 ? '2×' : '1×';
@@ -1141,7 +1158,7 @@ window.ST_BATTLE = (function () {
     if (!cmd) return { ok: false, reason: '적장·수장 부대 없음', sel, target: null };
     const dist = Math.round(Math.hypot(cmd.x - sel.x, cmd.y - sel.y));
     if (B.duelCd > 0) return { ok: false, reason: `재사용 대기 ${Math.ceil(B.duelCd)}초`, sel, target: cmd };
-    if (dist > DUEL_RANGE) return { ok: false, reason: `적장 ${cmd.officer.name}과 거리 ${dist} — ${DUEL_RANGE} 이내면 가능`, sel, target: cmd };
+    if (dist > DUEL_RANGE) return { ok: false, reason: `적장 ${josa(cmd.officer.name, 'wa')} 거리 ${dist} — ${DUEL_RANGE} 이내면 가능`, sel, target: cmd };
     return { ok: true, reason: `${sel.name} vs 적장 ${cmd.officer.name}`, sel, target: cmd };
   }
   function duelReady() {
@@ -1169,7 +1186,7 @@ window.ST_BATTLE = (function () {
         spawnRing(cmd.x, cmd.y, 76, '#ffe6a8'); spawnRing(cmd.x, cmd.y, 124, '#ff9c6a');
         addFloat(cmd.x, cmd.y - 46, '일기토 승리! 적군 사기 -22', 'gold');
         B.shake = 12;
-        pushLog(`일기토! ${sel.name}, ${cmd.officer.name}을 꺾다! 적군 사기 폭락!`, 'good');
+        pushLog(`일기토! ${sel.name}, ${josa(cmd.officer.name, 'eul')} 꺾다! 적군 사기 폭락!`, 'good');
         if (cmd.morale <= 0) routSquad(cmd);
         // cascade rout checks
         for (const o of B.squads) if (o.side === 'enemy' && !o.routed && o.morale <= 0) routSquad(o);
@@ -1388,9 +1405,11 @@ window.ST_BATTLE = (function () {
       if (fm === 'volley') {
         const anyA = B.squads.some((s) => s.side === 'ally' && s.type === 'A' && !s.routed);
         const cd = B.volleyCd || 0;
-        b.disabled = !anyA || cd > 0 || B.phase !== 'fight';
+        // v1.8: 일시정지 중에는 버튼 비활성(쿨다운 오발동 방지) · 재개하면 바로 다시 활성
+        b.disabled = !anyA || cd > 0 || B.phase !== 'fight' || !!B.paused;
         b.classList.toggle('cooling', cd > 0);
-        b.classList.toggle('ready', cd <= 0 && anyA && B.phase === 'fight');
+        b.classList.toggle('ready', cd <= 0 && anyA && B.phase === 'fight' && !B.paused);
+        b.classList.toggle('paused-lock', !!B.paused && cd <= 0);
         const txt = cd > 0 ? `일제사격 ${Math.ceil(cd)}s` : '일제사격';
         if (b.textContent !== txt) b.textContent = txt;
         b.style.setProperty('--cdp', cd > 0 ? ((cd / VOLLEY_SKILL_CD) * 100).toFixed(0) + '%' : '0%');

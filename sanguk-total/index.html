@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0907">
 <title>삼국 패권전 : 천하의 서막</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=1.7">
+<link rel="stylesheet" href="style.css?v=1.8">
 </head>
 <body>
 <div id="app">
@@ -29,7 +29,7 @@
         <span>🗺 중원 전략</span><span>⚔ 실시간 진형 전투</span><span>🐉 일기토</span><span>🤝 의형제</span><span>🎵 5색 오케스트라</span>
       </div>
     </div>
-    <div class="title-corner">v1.7 · 시나리오 7시대(184~227) · 장수 162명 고증 배치 · 2단계 시대/군주 선택</div>
+    <div class="title-corner">v1.8 · 시나리오 7시대(184~227) · 장수 162명 · 전략 지도 가독성 개편</div>
     <button id="btn-sound-title" class="btn btn-dark btn-sm" style="position:absolute;right:14px;top:12px;z-index:6">♪ 터치하여 소리 켜기</button>
   </section>
 
@@ -50,6 +50,8 @@
         <div id="ruler-list" class="ruler-list"></div>
       </div>
     </div>
+    <div id="setup-scroll-fade" class="setup-scroll-fade" hidden></div>
+    <div id="setup-scroll-hint" class="scroll-hint" hidden aria-hidden="true"><span class="sh-arrow">▾</span><span class="sh-txt">아래로 스크롤 — 남은 시대가 더 있습니다</span></div>
     <footer class="setup-foot">
       <div id="setup-summary" class="setup-summary"></div>
       <div class="setup-foot-btns">
@@ -87,6 +89,7 @@
         <canvas id="map-canvas"></canvas>
         <div class="map-title">중원 전략도</div>
         <div id="map-tip" class="map-tip">거점을 눌러 선택하시오 · 드래그로 이동 · 휠/핀치로 확대</div>
+        <div id="map-legend" class="map-legend" hidden></div>
         <div id="map-zoom" class="map-zoom">
           <button id="mz-in" class="mz-btn" title="확대">＋</button>
           <button id="mz-out" class="mz-btn" title="축소">－</button>
@@ -220,10 +223,10 @@
   <div id="fade"></div>
 </div>
 
-<script src="data.js?v=1.7"></script>
-<script src="audio.js?v=1.7"></script>
-<script src="map.js?v=1.7"></script>
-<script src="battle.js?v=1.7"></script>
-<script src="game.js?v=1.7"></script>
+<script src="data.js?v=1.8"></script>
+<script src="audio.js?v=1.8"></script>
+<script src="map.js?v=1.8"></script>
+<script src="battle.js?v=1.8"></script>
+<script src="game.js?v=1.8"></script>
 </body>
 </html>
