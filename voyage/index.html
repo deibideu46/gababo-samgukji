@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>가바보대항해</title>
-<!-- 가바보대항해 v102 — (v102) ① 세로 출항 목적지 페이징 빈 화면 수정(패널 자동분할과 목록 페이저 충돌 제거·높이 맞춤 페이지당 개수·거리순/🎯추천순 정렬·추천 항구 표시) ② 실판매 정산 일치(단가×수량=총액 표기·판매 시 시세 하락 안내·방금 판매 정산 내역) ③ 💰매매차익(현금) / 🚢예상 보급비(식량·물 환산·현금 차감 아님) / 💎순이익 분리 표기 ④ 고정 추천 vs 최고 순이익 1위 배지·정렬 분리, 컷신 마지막 줄 "탭해서 계속 ▾" 통일 ⑤ 상선·해적 직접 접근 시 초반 보호구간에도 조우→전투 진입 ⑥ 보급 수량 1개 단위 선택·직접 입력·프리셋(+1/+5/+10/최대) ⑦ 항해 배속 ×1/×2/×3 · (v101) (지도) 구글어스풍 위성지도 world-v101.jpg(위성 원본 선명 업스케일+딥네이비 바다, 항해 마스크 NAV와 해안선 일치)에 기존 도시 아이콘·라벨·해협 항로 그대로 접목 · (스토리 버그) storyView 비목표 화면 focusPanel 버튼 인자 오류(📍 버튼이 lone surrogate ""·빈 버튼으로 막히던 문제) 수정 + focusPanel 버튼 방어 + 컷신 타자기 서로게이트 분리 방지 + 구세이브 storyStep/job 보정 · (사운드) 웹오디오 오케스트라 엔진(현악 앙상블·금관·목관·하프시코드/류트/우드·팀파니/타악·콘볼루션 리버브·마스터 컴프레서/리미터) + 13개 도시권(문화권)별 고유 테마 BGM·항해/해전 테마·크로스페이드 전환 · (v100) 추천 수치 단일 계산(매입 전 추천=매입 직후=실판매 일치)·컷신 나레이션 라벨/서사 스타일·마지막 줄 안내 유지·맥락별 버튼(계속/닫기)·데스크톱 세로 모드 컬럼 전환·가로 항로 카드행형/항구 라벨 겹침 완화/하단 메뉴 글자 확대 · (v99)  스토리 비주얼 노벨 컷신: 메인 프롤로그 + 여섯 주인공 핵심 스토리 장(1·2·5·10·15장) + 2세대 계승 장(1·6장) 총 33편에 장면 삽화 · 금테 초상화 · 화자 이름/직함 · 타자기 대사 · "탭해서 계속 ▾" 대화창을 연결. 초상화 교체 시 페이드 전환, 배경 크로스페이드, 건너뛰기, 마지막 줄 계속 버튼. 이미 클리어한 장은 스토리/정보(기타 탭)의 🎬 스토리 컷신 다시 보기 도감에서 재감상(저장·보상 불변). 기존 퀘스트 진행/보상/voyage5 세이브 100% 보존 · (이전 v98) 출항 목록 해역 잠금 배지·추천 항로 다변화·초반 해적 보호 경계 정리 -->
+<!-- 가바보대항해 v103 — (v103) ① 판매 후 판매 탭 유지: 첫 교역 전량 판매(나폴리 유리 19개 등) 시 성공 배너로 넘기며 추천 탭으로 폴백하던 분기 제거 — 어떤 판매든 판매 탭 유지(정산 노트·첫 교역 성공 배너·빈 안내 함께 노출), 교역소 기본 진입도 직전 판매한 항구면 판매 탭 ② 세로 지도 라벨·Lv.N 배지 겹침 완화(지도 배율 유지): 화면 폭에 비례한 라벨 글자 크기(좁은 세로 0.75배), 라벨 우선순위 현재 항구 > 항해·스토리 목적지 > 추천·개항 항구 > 인접 항구, NPC 배 Lv.N 배지는 항구 라벨 뒤에 위→우→좌→아래→대각 자리 탐색 후 자리 없으면 생략(확대/탭 시 확인) · (v102) ① 세로 출항 목적지 페이징 빈 화면 수정 ② 실판매 정산 일치(단가×수량=총액·판매 후 정산 노트) ③ 💰매매차익(현금)/🚢예상 보급비/💎순이익 분리 표기 ④ 최고 순이익 1위 vs 고정 추천 분리 ⑤ 상선·해적 직접 접근 조우→전투 ⑥ 보급 수량 자유 선택 ⑦ 항해 배속 ×1/×2/×3 · (v101) 위성지도 world-v101.jpg·스토리 focusPanel 버그 수정·웹오디오 오케스트라 BGM 13테마 · (v100) 추천 수치 단일 계산·컷신 안내·항구 라벨 겹침 완화 · (v99) 스토리 컷신 33편 -->
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#10273c">
 <meta name="claude:search" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
 <meta name="description" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
@@ -917,7 +917,7 @@ html[data-orient="landscape"] #bottom-nav button span{font-size:19px}
     <p id="intro-sub">바람을 타고 세계의 항구를 누비세요</p>
   </div>
   <div id="intro-content">
-    <div id="intro-ver">버전 v102</div>
+    <div id="intro-ver">버전 v103</div>
     <div id="audio-hint" aria-live="polite">🔈 터치하면 음악이 시작돼요</div>
     <button id="btn-continue" class="intro-btn primary">이어하기</button>
     <button id="btn-new-start" class="intro-btn secondary">새 게임 시작</button>
@@ -1948,10 +1948,10 @@ function renderHud(){
   const el=$('stat');if(!el)return;
   const chip=(ic,val,cls)=>`<span class="chip${cls?' '+cls:''}"><span class="ic">${ic}</span><span class="val">${val}</span></span>`;
   if(typeof S==='undefined'||!S||!S.stats){
-    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v102</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
+    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v103</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
   }
   const c=cargoParts();
-  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v102</span>`
+  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v103</span>`
     +chip('💰',fmtG(S.gold))
     +chip('🍞',Math.max(0,Math.ceil(num(S.food))))
     +chip('💧',Math.max(0,Math.ceil(num(S.water))))
@@ -2277,6 +2277,19 @@ function v93Compass(c,x,y,r){
   c.lineWidth=2.4;c.strokeStyle='#2a1a0c';c.strokeText('N',0,-r-r*0.30);c.fillStyle='#fff6d8';c.fillText('N',0,-r-r*0.30);
   c.restore();
 }
+// v103: 지도 라벨 우선순위용 추천 항구 집합(현재 항구 특산품 → 수익 나는 목적지) — 상태 변경/3초 캐시
+let _mapRecCache={k:'',t:0,dests:new Set()};
+function mapRecDestSet(){
+  try{
+    const key=[S.port,Math.floor(num(S.day)||0),lv(),Math.round(num(S.gold)),Math.round(num(S.food)),Math.round(num(S.water)),JSON.stringify(S.cargo||{})].join('|');
+    const now=Date.now();
+    if(_mapRecCache.k===key&&now-_mapRecCache.t<3000)return _mapRecCache.dests;
+    const set=new Set();
+    try{tradeRecommendations().forEach(r=>{if(r&&r.dest!=null&&r.dest>=0)set.add(r.dest)});}catch(e){}
+    _mapRecCache={k:key,t:now,dests:set};
+    return set;
+  }catch(e){return new Set()}
+}
 function draw(){
   if(B)return bdraw();
   if(typeof S==='undefined'||!S||!me)return;
@@ -2337,11 +2350,19 @@ function draw(){
     const _nr=_nv?_nv.getBoundingClientRect():null; if(_nr&&_nr.top<H)placed.push([0,_nr.top-2,W,H]);
     if(typeof sheetOpen!=='undefined'&&sheetOpen&&_sd){const _sr=_sd.getBoundingClientRect();
       if(_sr&&_sr.width>0&&_sr.height>0){ if(IS_LAND()&&_sr.left>1)placed.push([_sr.left-3,0,W,H]); else if(_sr.top>1)placed.push([0,_sr.top-3,W,H]); }}
+    // v103: 지도 조작 버튼(📍🔊💾 · ＋－내 배·전체)과 항해 슬림바 자리도 예약 — 라벨·Lv.N 배지가 버튼 뒤에 가려지지 않게
+    const _cvr=el.getBoundingClientRect();
+    if(_cvr&&_cvr.width>0){ ['mapctrl','zoomctrl','sailbar'].forEach(id=>{const e2=$(id);const r2=e2?e2.getBoundingClientRect():null;
+      if(r2&&r2.width>4&&r2.height>4&&r2.left>=_cvr.left-1&&r2.top>=_cvr.top-1&&r2.right<=_cvr.right+1&&r2.bottom<=_cvr.bottom+1)
+        placed.push([r2.left-_cvr.left-2,r2.top-_cvr.top-2,r2.right-_cvr.left+2,r2.bottom-_cvr.top+2]);}); }
   }catch(e){}
   const hitRect=r=>placed.some(q=>r[0]<q[2]+2&&r[2]>q[0]-2&&r[1]<q[3]+2&&r[3]>q[1]-2);
   const storyTarget=(()=>{try{const cs=currentStoryObj();return cs?cs.port:null}catch(e){return null}})();
   const clueTarget=(()=>{const ids=Object.keys(clueSet()).filter(id=>DISCOVERIES[+id]&&!discSet()[+id]);return ids.length?DISCOVERIES[+ids[0]][2]:null})();
-  const pScore=i=>{let sc=0;if(i===S.port)sc+=1000;if(i===me.dest)sc+=900;if(i===storyTarget||i===clueTarget||i===destPortIdx)sc+=800;if(typeof SPONSOR_HUBS!=='undefined'&&SPONSOR_HUBS.has(i))sc+=200;if(typeof OFFICER_HUBS!=='undefined'&&OFFICER_HUBS.has(i))sc+=80;if(typeof HOSTESS_HUBS!=='undefined'&&HOSTESS_HUBS.has(i))sc+=30;return sc};
+  const pBase=i=>{let sc=0;if(i===S.port)sc+=1000;if(i===me.dest)sc+=900;if(i===storyTarget||i===clueTarget||i===destPortIdx)sc+=800;if(typeof SPONSOR_HUBS!=='undefined'&&SPONSOR_HUBS.has(i))sc+=200;if(typeof OFFICER_HUBS!=='undefined'&&OFFICER_HUBS.has(i))sc+=80;if(typeof HOSTESS_HUBS!=='undefined'&&HOSTESS_HUBS.has(i))sc+=30;return sc};
+  // v103: 라벨·아이콘 우선순위 — 현재 항구 > 항해/스토리 목적지 > 추천·개항 항구 > 인접 항구(동순위면 화면 중심에 가까운 순)
+  const recDests=mapRecDestSet();
+  const pScore=i=>{let sc=pBase(i);if(i===S.port)sc+=6000;if(i===me.dest)sc+=5000;if(i===storyTarget||i===clueTarget||i===destPortIdx)sc+=4000;if(recDests.has(i))sc+=2000;if(lv()>=portReqLv(i))sc+=1000;try{sc+=Math.max(0,300-Math.round(far(P(i),at)*6));}catch(e){}return sc};
   const portOrder=PORTS.map((_,i)=>i).sort((a,b)=>pScore(b)-pScore(a));
   const baseW=Math.max(10,Math.min(38,9+Z*1.35));
   const info={};
@@ -2408,20 +2429,22 @@ function draw(){
     }
   });
   // ---- 배들 ----
-  const boat=(x,y,kind,dir,label,lcol,shipIdx,fsz)=>{
+  const shipLabels=[]; // v103: NPC 배(Lv.N) 라벨은 항구 라벨을 다 배치한 뒤에 — 항구 라벨 우선 + 겹치면 다른 자리/생략
+  const boat=(x,y,kind,dir,label,lcol,shipIdx,fsz,defer,pri)=>{
     const sw=Math.round(Math.max(9,Math.min(26,11+Z*0.55)))+(kind==='player'?(Z<6?2:4):0);
     if(x<-sw*2||x>W+sw*2||y<-sw*2||y>H+sw*2)return;
     drawShipShape(c,x,y+3,shipIdx,{kind,dir:dir||1,size:sw});
     if(label){
       const f2=fsz||Math.max(10.5,Math.min(14,8.5+Z*0.3));
-      c.font='900 '+f2.toFixed(1)+'px '+V93_FONT;c.textAlign='center';c.textBaseline='alphabetic';
       const _ly=y-Math.round(sw*1.05)-4;
+      if(defer){shipLabels.push({x,y,sw,f2,label,lcol:lcol||'#fff',pri:pri||0});return;}
+      c.font='900 '+f2.toFixed(1)+'px '+V93_FONT;c.textAlign='center';c.textBaseline='alphabetic';
       try{const _lw=c.measureText(label).width;placed.push([x-_lw/2-1,_ly-f2,x+_lw/2+1,_ly+3]);}catch(e){} // v100: 배 라벨(레벨 표시) 자리 선점
       c.save();c.lineWidth=Math.max(3,f2*0.28);c.strokeStyle='#26170a';c.lineJoin='round';
       c.strokeText(label,x,_ly);c.fillStyle=lcol||'#fff';c.fillText(label,x,_ly);c.restore();
     }
   };
-  npcs.forEach(n=>boat(X(n.pos[0]),Y(n.pos[1]),n.pirate?'pirate':'merchant',n.dir||1,Z>5?(n.legend!=null?`☠전설 Lv.${n.lv||1}`:n.pirate?`☠ Lv.${n.lv||1}`:`Lv.${n.lv||1}`):'',n.pirate?'#ff9d8f':'#d6ecff',n.shipIdx!=null?n.shipIdx:(n.pirate?10:20),Math.max(9,Math.min(11.5,7+Z*0.22))));
+  npcs.forEach(n=>{const pri=(n.legend!=null?300:(me.chase===n?220:(n.pirate?120:100)))+Math.max(0,80-Math.round(far(n.pos,at)*2));boat(X(n.pos[0]),Y(n.pos[1]),n.pirate?'pirate':'merchant',n.dir||1,Z>5?(n.legend!=null?`☠전설 Lv.${n.lv||1}`:n.pirate?`☠ Lv.${n.lv||1}`:`Lv.${n.lv||1}`):'',n.pirate?'#ff9d8f':'#d6ecff',n.shipIdx!=null?n.shipIdx:(n.pirate?10:20),Math.max(9,Math.min(11.5,7+Z*0.22)),true,pri)});
 
   // v100: 내 배 라벨 자리 선점 — 항구 라벨이 '★ 내 배'와 겹치지 않도록 (배는 라벨 뒤에 그린다)
   const atPortShip=(!me.path.length&&far(me.pos,A(S.port))<=1&&iconGeom[S.port]&&Math.abs(iconGeom[S.port].x-X(me.pos[0]))<W);
@@ -2431,14 +2454,16 @@ function draw(){
   if(!atPortShip){try{c.font='900 '+_pFs.toFixed(1)+'px '+V93_FONT;const _pw=c.measureText('★ 내 배').width,_py=my-Math.round(_pSw*1.05)-4;placed.push([mx-_pw/2-1,_py-_pFs,mx+_pw/2+1,_py+3]);}catch(e){}}
 
   // 3) 라벨 — 굵은 흰 글자 + 진한 갈색 외곽선, 겹침 자동 회피
-  const fs=Math.max(10,Math.min(16.5,7+Z*0.5));
-  const v93log={Z:+Z.toFixed(2),labels:[],icons:vis.length,fs:+fs.toFixed(1),skipped:[],route:v93RoutePts>1,routePts:v93RoutePts,cam:cam?cam.slice():null};
+  // v103: 지도 배율(Z)은 그대로 두고, 화면 폭이 좁은 세로 모드에서는 라벨 글자만 화면 폭에 비례해 줄여 밀집 구역(북유럽 등) 겹침 완화
+  const fsK=Math.max(0.75,Math.min(1,W/760));
+  const fs=Math.max(10,Math.min(16.5,(7+Z*0.5)*fsK));
+  const v93log={Z:+Z.toFixed(2),labels:[],icons:vis.length,fs:+fs.toFixed(1),fsK:+fsK.toFixed(2),skipped:[],route:v93RoutePts>1,routePts:v93RoutePts,cam:cam?cam.slice():null};
   vis.forEach(i=>{
     const p=PORTS[i],[x,y]=info[i],g=iconGeom[i];
-    const sc=pScore(i);
+    const sc=pBase(i);
     const isMain=(i===S.port||i===me.dest||i===storyTarget||i===clueTarget||i===destPortIdx);
     const isCap=g.isCap;
-    const eligible=isMain||(Z>=3.5&&isCap)||(Z>=5.5&&sc>=80)||(Z>=8&&sc>=30)||Z>=11;
+    const eligible=isMain||(Z>=3.5&&isCap)||(Z>=5.5&&(sc>=80||recDests.has(i)))||(Z>=8&&sc>=30)||Z>=11;
     if(!eligible)return;
     const locked=lv()<portReqLv(i);
     const txt=locked?('🔒'+p[0]):p[0];
@@ -2481,6 +2506,34 @@ function draw(){
     c.restore();
     v93log.labels.push({n:p[0],slot:ri,rect:rc.map(v=>Math.round(v*10)/10)});
   });
+
+  // 3b) v103: NPC 배 Lv.N 배지 — 항구 라벨·아이콘·패널·다른 배 배지와 겹치지 않는 자리에만(위→우→좌→아래→대각 순). 자리가 없으면 생략(확대/탭 시 확인)
+  shipLabels.sort((a,b)=>b.pri-a.pri);
+  let shipSkip=0;const shipLog=[];
+  shipLabels.forEach(o=>{
+    const {x,y,sw,f2,label}=o;
+    c.font='900 '+f2.toFixed(1)+'px '+V93_FONT;
+    const tw=c.measureText(label).width+4,th=f2+2;
+    const ab=y-Math.round(sw*1.05)-4-f2;
+    const cands=[
+      [x-tw/2,ab,x+tw/2,ab+th],
+      [x+sw*0.55,y-f2*0.45,x+sw*0.55+tw,y-f2*0.45+th],
+      [x-sw*0.55-tw,y-f2*0.45,x-sw*0.55,y-f2*0.45+th],
+      [x-tw/2,y+sw*0.42,x+tw/2,y+sw*0.42+th],
+      [x+sw*0.5,y-sw*0.55-f2,x+sw*0.5+tw,y-sw*0.55-f2+th],
+      [x-sw*0.5-tw,y-sw*0.55-f2,x-sw*0.5,y-sw*0.55-f2+th]
+    ];
+    let r=null;
+    for(let k=0;k<cands.length;k++){const q=cands[k];if(q[0]<4||q[2]>W-4||q[1]<4||q[3]>H-4)continue;if(!hitRect(q)){r=q;break}}
+    if(!r){shipSkip++;return}
+    placed.push(r);
+    shipLog.push({n:label,rect:r.map(v=>Math.round(v*10)/10)});
+    const cx=(r[0]+r[2])/2,by=(r[1]+r[3])/2+f2*0.345;
+    c.textAlign='center';c.textBaseline='alphabetic';
+    c.save();c.lineWidth=Math.max(2.6,f2*0.28);c.strokeStyle='#26170a';c.lineJoin='round';
+    c.strokeText(label,cx,by);c.fillStyle=o.lcol;c.fillText(label,cx,by);c.restore();
+  });
+  v93log.shipLabels=shipLog;v93log.shipsSkipped=shipSkip;
 
   if(shipPulse>now){const r=20+((now/35)%20);c.strokeStyle='#ffe14d';c.lineWidth=3;c.beginPath();c.arc(mx,my,r,0,7);c.stroke()}
   if(destPulse>now&&destPortIdx!=null&&PORTS[destPortIdx]){const dp=P(destPortIdx),dx=X(dp[0]),dy=Y(dp[1]);const r=20+((now/30)%22);c.strokeStyle='#00e5ff';c.lineWidth=3.5;c.beginPath();c.arc(dx,dy,r,0,7);c.stroke();c.fillStyle='#00e5ff';c.font='900 12px '+V93_FONT;c.fillText('📍 목적지',dx+12,dy-14)}
@@ -3670,7 +3723,7 @@ function info(back, tab){
     btns.push(['📜 발견물 보고',()=>sponsorView()]);
   }else{
     html+=`<div class="icard"><h3>🎯 직업 목표 (추가 보상)</h3><div class="goal-line">${goalSummaryHtml()}</div></div>`;
-    html+=`<div class="icard"><div class="istat"><span>버전 <b>v102</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
+    html+=`<div class="icard"><div class="istat"><span>버전 <b>v103</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
     btns.push(['🎒 가방·장비 장착',()=>equipView(()=>info(back,'etc'))]);
     if(nextClaimableGoal()>=0)btns.push([`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back,'etc'))]);
     btns.push((S.titleEndingSeen||S.admiralEnded||nobleTitle()==='대제독')?['👑 작위 엔딩 다시 보기',()=>openEnding('title',()=>info(back,'etc'))]:['👑 작위 엔딩 (대제독 달성 시)',()=>{},true]);
@@ -5814,8 +5867,9 @@ function trade(tab,page){
   if(tab==='rec'||tab==='buy'||tab==='sell'){ if(tradeTab!==tab) tradePage[tab]=0; tradeTab=tab; }
   else if(tab==='__keep'){}
   else{
+    // v103: 전량 판매 직후처럼 보유 화물이 없어도 방금 판매한 항구면 '판매' 탭 유지(정산 노트+빈 안내) — 그 외에는 추천
     const heldNow=Object.keys(S.cargo||{}).some(k=>num(S.cargo[k])>0);
-    tradeTab=heldNow?'sell':'rec'; tradePage[tradeTab]=0;
+    tradeTab=heldNow?'sell':(lastSellNote&&lastSellNote.port===S.port&&lastSellNote.day===Math.floor(num(S.day)||0)?'sell':'rec'); tradePage[tradeTab]=0;
   }
   if(page!=null) tradePage[tradeTab]=page;
   curView=()=>trade('__keep');
@@ -5841,7 +5895,7 @@ function trade(tab,page){
     html+=`<div class="mk-note" id="mk-buy-note">📈 방금 ${goodIcon(lb.g)} <b>${GOODS[lb.g]} ${lb.n}개</b> 매입 → 매입가 <b>${fmtG(lb.priceBefore)} → ${fmtG(lb.priceAfter)}</b>${dp>0?` <span class="up">▲${dpPct}%</span>`:''} · 재고 ${lb.stockBefore} → <b>${lb.stockAfter}</b> <small>(대량 매입 시 시세▲·재고↓, 날이 지나면 회복)</small>${lrec&&lroi?` · 🎯 ${PORTS[lrec.dest][0]} 매도 예상 <b>${roiPctStr(lroi.grossPct)}</b> <small>(보급비 제외)</small>`:''}</div>`;
   }
   // v102: 방금 판매한 정산 내역 — 표시 단가 × 수량 = 실제 입금, 판매 후 이 항구 시세(가격 충격) 안내
-  if(lastSellNote&&lastSellNote.port===pi){
+  if(lastSellNote&&lastSellNote.port===pi&&(lastSellNote.day==null||lastSellNote.day===Math.floor(num(S.day)||0))){
     const ls=lastSellNote,t0=Math.round(ls.trendBefore*100),t1=Math.round(ls.trendAfter*100);
     html+=`<div class="mk-note" id="mk-sell-note">💰 방금 ${goodIcon(ls.g)} <b>${GOODS[ls.g]} ${ls.n}개</b> 판매 · <b>+${fmtG(ls.gold)}</b> 입금(현금)${ls.n>1?` <small>(평균 단가 ${fmtG(Math.round(ls.gold/ls.n*10)/10)})</small>`:''} · 이 항구 시세 ${t0}% → <b>${t1}%</b>${ls.next!=null?` <small>(다음 판매 예상 ${fmtG(ls.next)}/개)</small>`:''}</div>`;
   }
@@ -6020,10 +6074,10 @@ function sellGood(g,n,v){
   const T=mktTrendMap(),key=mktKey(pi,g);T[key]=Math.max(0.6,(num(T[key])||1)-0.006*n);
   if((PORTS[pi][3]||[]).includes(g)){const st=stockInfo(pi,g);st.q=Math.min(st.cap,st.q+n);}
   // v102: 방금 판매 정산 기록(같은 항구·품목 연속 판매는 누적) — 단가×수량=입금, 시세 하락(가격 충격)=다음 단가
-  {const prev=(lastSellNote&&lastSellNote.port===pi&&lastSellNote.g===g)?lastSellNote:null;
-   lastSellNote={port:pi,g,n:(prev?prev.n:0)+n,gold:(prev?prev.gold:0)+unit*n,avgBuy:avgBefore,trendBefore:prev?prev.trendBefore:trendBefore,trendAfter:num(T[key])||1,next:S.cargo[g]?sellPriceAt(pi,g):null};}
+  {const _d=Math.floor(num(S.day)||0);const prev=(lastSellNote&&lastSellNote.port===pi&&lastSellNote.g===g&&(lastSellNote.day==null||lastSellNote.day===_d))?lastSellNote:null;
+   lastSellNote={port:pi,day:_d,g,n:(prev?prev.n:0)+n,gold:(prev?prev.gold:0)+unit*n,avgBuy:avgBefore,trendBefore:prev?prev.trendBefore:trendBefore,trendAfter:num(T[key])||1,next:S.cargo[g]?sellPriceAt(pi,g):null};}
   gain(Math.min(60,Math.floor(unit*n/200)+3));
-  save();trade(tut&&S.firstTradeDone?'rec':'sell'); // v102: 첫 교역 완료 때만 성공 배너(추천 탭)로, 그 외 판매는 판매 탭에 남아 연속 판매 가능
+  save();trade('sell'); // v103: 첫 교역 전량 판매를 포함해 어떤 판매든 항상 판매 탭 유지 — 첫 교역 성공 배너·정산 노트는 판매 탭 위에 그대로 노출된다
 }
 const SPECIAL_SHIPS=[
   {ports:['한양','동래'],idx:30,tok:'turtle',tokName:'거북의 증표',gold:15000,label:'🐢 특수 건조: 거북선'},
