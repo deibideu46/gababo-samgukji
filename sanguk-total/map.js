@@ -118,11 +118,14 @@ window.ST_MAP = (function () {
   // ------------------------------------------------------------
   let canvas, ctx, staticCv;
   let view = { zoom: 1, cx: LW / 2, cy: LH / 2, scale: 1, fit: 1, ox: 0, oy: 0, cw: 0, ch: 0, dpr: 1, inited: false, userMoved: false };
-  let getState = () => null, onSelect = () => {};
+  let getState = () => null, onSelect = () => {}, onBackground = () => {}, onFocusChange = () => {};
   let hoverId = null, t0 = performance.now();
   let marches = [];
   let particles = [];
   let lastLabels = [];
+  let lastBadges = [];
+  // v1.14: 연결 강조(포커스) 모드 · 길 보기 토글('all' 전체 / 'only' 선택 거점 길만)
+  let focusActive = false, roadMode = 'all';
   let lastLayout = { cw: 0, ch: 0, zoom: 1, scale: 1, ox: 0, oy: 0 };
 
   // 동해/남해(바다) — 해안선을 따라 오른쪽·아래쪽이 바다
@@ -235,10 +238,11 @@ window.ST_MAP = (function () {
         c.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
         c.strokeStyle = col; c.lineWidth = w; c.stroke();
       };
-      drawPath(k === 'yellow' ? 16 : 19, 'rgba(6,10,12,0.5)');
-      drawPath(k === 'yellow' ? 10 : 12, 'rgba(34,62,74,0.92)');
-      drawPath(k === 'yellow' ? 6 : 7.5, 'rgba(58,96,112,0.92)');
-      drawPath(1.6, 'rgba(170,205,210,0.22)');
+      // v1.14: 강물 — 차가운 딥블루 반투명 수로 톤으로 낮추고 배경 지형 층에 눌러 둔다(도로와 절대 혼동 없게)
+      drawPath(k === 'yellow' ? 15 : 18, 'rgba(3,8,14,0.55)');
+      drawPath(k === 'yellow' ? 10 : 12, 'rgba(13,38,66,0.80)');
+      drawPath(k === 'yellow' ? 6 : 7.5, 'rgba(20,54,90,0.74)');
+      drawPath(1.4, 'rgba(118,172,218,0.14)');
       c.restore();
     });
     // forests
@@ -251,7 +255,7 @@ window.ST_MAP = (function () {
     c.fillStyle = 'rgba(232,220,196,0.11)'; c.textAlign = 'center'; c.textBaseline = 'middle';
     REGION_LABELS.forEach(([t, x, y]) => { c.save(); c.translate(x, y); c.fillText(t, 0, 0); c.restore(); });
     c.font = '600 17px "Noto Serif KR","Noto Serif CJK KR",serif';
-    c.fillStyle = 'rgba(170,205,215,0.30)';
+    c.fillStyle = 'rgba(130,180,225,0.26)';
     ['yellow', 'yangtze'].forEach((k) => { const R = RIVERS[k]; c.save(); c.translate(R.lx, R.ly); c.rotate(R.rot); c.fillText(R.label, 0, 0); c.restore(); });
     c.restore();
     // compass (top-right on sea)
@@ -425,6 +429,10 @@ window.ST_MAP = (function () {
       if (d <= HIT_R_CSS && d < bd2) { bd2 = d; m2 = c.id; }
     }
     if (m2) return m2;
+    // ④b v1.14: 이웃 연결 배지(이동/공격/동맹/연결) 판
+    for (const b of lastBadges) {
+      if (cssX >= b.x && cssX <= b.x + b.w && cssY >= b.y && cssY <= b.y + b.h) return b.id;
+    }
     // ⑤ 라벨 확장 터치 밴드(높이 44px)
     bd = 1e9;
     for (const L of drawn) {
@@ -440,7 +448,11 @@ window.ST_MAP = (function () {
 
   function initMap(cv, callbacks) {
     canvas = cv; ctx = cv.getContext('2d');
-    if (callbacks) { onSelect = callbacks.onSelect || onSelect; }
+    if (callbacks) {
+      onSelect = callbacks.onSelect || onSelect;
+      onBackground = callbacks.onBackground || onBackground;
+      onFocusChange = callbacks.onFocusChange || onFocusChange;
+    }
     if (!staticCv) buildStatic();
     resize();
     window.addEventListener('resize', resize);
@@ -500,7 +512,7 @@ window.ST_MAP = (function () {
       if (drag) {
         const wasMoved = drag.moved; drag = null;
         canvas.style.cursor = view.zoom > 1 ? 'grab' : 'default';
-        if (!wasMoved) { const id = hit(ev); if (id) onSelect(id); }
+        if (!wasMoved) { const id = hit(ev); if (id) onSelect(id); else onBackground(); }
       }
     };
     canvas.addEventListener('pointerup', endPointer);
@@ -516,6 +528,10 @@ window.ST_MAP = (function () {
     const zi = document.getElementById('mz-in'); if (zi) zi.addEventListener('click', () => zoomBy(1.35));
     const zo = document.getElementById('mz-out'); if (zo) zo.addEventListener('click', () => zoomBy(1 / 1.35));
     const zf = document.getElementById('mz-fit'); if (zf) zf.addEventListener('click', () => fitAll());
+    // v1.14: 길 보기 토글 · 연결 강조 해제
+    const zr = document.getElementById('mz-road'); if (zr) zr.addEventListener('click', () => { setRoadMode(roadMode === 'only' ? 'all' : 'only'); });
+    const fc = document.getElementById('map-focus-chip'); if (fc) fc.addEventListener('click', (ev) => { ev.stopPropagation(); clearFocus(); });
+    syncFocusUI();
 
     initParticles('spring');
     let last = performance.now();
@@ -606,12 +622,108 @@ window.ST_MAP = (function () {
     return garrisonCount(st, cid) === 0 || cs.troops <= 0;
   }
 
+  // ------------------------------------------------------------
+  // v1.14: 연결 관계 분류 · 포커스(연결 강조) 상태
+  //  · move   = 아군↔아군 (이동/지원)      → 밝은 금색/호박색 실선
+  //  · attack = 아군↔적(동맹 제외) 공격 가능 → 굵은 선홍색 점선 + 적 방향 화살표
+  //  · ally   = 아군↔동맹                  → 밝은 청록색 이중선
+  //  · other  = 타 세력↔타 세력             → 밝은 은백/연청색 실선
+  // ------------------------------------------------------------
+  function pairCat(st, oa, ob) {
+    const my = st && st.faction;
+    if (!oa || !ob) return 'other';
+    const am = oa === my, bm = ob === my;
+    if (am && bm) return 'move';
+    if (am !== bm) {
+      const other = am ? ob : oa;
+      return relationOf(st, other) === 'ally' ? 'ally' : 'attack';
+    }
+    return 'other';
+  }
+  function neighborInfo(st, fid) {
+    const out = {};
+    if (!st || !st.cities || !fid || !st.cities[fid]) return out;
+    (D.CITY_NEIGHBORS[fid] || []).forEach((nid) => {
+      const sa = st.cities[fid], sb = st.cities[nid];
+      if (!sa || !sb) return;
+      out[nid] = pairCat(st, sa.owner, sb.owner);
+    });
+    return out;
+  }
+  // 선택 거점(패널에 열린 거점)을 포커스로 고정한 상태인가 — '선택 해제' 또는 바탕 클릭으로 풀린다
+  function pinnedFocusId(st) {
+    if (!st || !st.cities) return null;
+    const id = st.selectedCity;
+    if (!id || !st.cities[id]) return null;
+    if (focusActive || roadMode === 'only') return id;
+    return null;
+  }
+  // 실제로 연결 강조를 그릴 중심 거점 — 고정 포커스가 없으면 평소에는 호버 미리보기
+  function effFocus(st) {
+    if (!st || !st.cities) return null;
+    const pin = pinnedFocusId(st);
+    if (pin) return pin;
+    if (!focusActive && roadMode === 'all' && hoverId && st.cities[hoverId]) return hoverId;
+    return null;
+  }
+  function focusStateNow(st) {
+    const eff = effFocus(st);
+    const pin = pinnedFocusId(st);
+    return { active: focusActive, pinned: pin, eff, roadMode, neighbors: eff ? neighborInfo(st, eff) : {} };
+  }
+  function syncFocusUI() {
+    const st = getState();
+    const pin = pinnedFocusId(st);
+    const chip = document.getElementById('map-focus-chip');
+    if (chip) {
+      const show = !!(pin && (focusActive || roadMode === 'only'));
+      if (chip.hidden === show) chip.hidden = !show;
+      if (show) {
+        const nm = CITY[pin] ? CITY[pin].name : '';
+        const nmEl = document.getElementById('map-focus-name');
+        if (nmEl && nmEl.textContent !== nm) nmEl.textContent = nm;
+        const lbl = document.getElementById('map-focus-lbl');
+        if (lbl) { const t = roadMode === 'only' ? '연결만 보기' : '연결 강조'; if (lbl.textContent !== t) lbl.textContent = t; }
+      }
+    }
+    const rb = document.getElementById('mz-road');
+    if (rb) {
+      const only = roadMode === 'only';
+      const txt = only ? '길: 선택만' : '길: 전체';
+      if (rb.textContent !== txt) rb.textContent = txt;
+      rb.classList.toggle('on', only);
+      rb.setAttribute('aria-pressed', only ? 'true' : 'false');
+      rb.title = only ? '길: 선택만 — 선택한 거점에 이어진 길만 표시 (눌러서 전체 길 보기)' : '길: 전체 — 모든 길 표시 (눌러서 선택한 거점의 길만 보기)';
+    }
+  }
+  function focusCity(cid, opts) {
+    const st = getState();
+    if (!st || !st.cities || !cid || !CITY[cid] || !st.cities[cid]) return;
+    focusActive = true;
+    if (opts && opts.center && view.zoom > 1.02) centerOn(cid);
+    syncFocusUI();
+    onFocusChange(focusStateNow(st));
+  }
+  function clearFocus() {
+    const st = getState();
+    const was = focusActive || roadMode !== 'all';
+    focusActive = false; roadMode = 'all';
+    syncFocusUI();
+    if (was) onFocusChange(focusStateNow(st));
+  }
+  function setRoadMode(m) {
+    roadMode = m === 'only' ? 'only' : 'all';
+    const st = getState();
+    syncFocusUI();
+    onFocusChange(focusStateNow(st));
+  }
+
   // DOM 오버레이(토스트·줌 버튼·지도 제목/팁·범례·AP 팝오버)를 캔버스 좌표 장애물로 수집
   function domObstacles() {
     const out = [];
     if (!canvas) return out;
     const cr = canvas.getBoundingClientRect();
-    const sel = ['#toast-layer', '#map-zoom', '.map-title', '#map-tip', '#map-legend', '#ap-pop'];
+    const sel = ['#toast-layer', '#map-zoom', '#mz-road', '#map-focus-chip', '.map-title', '#map-tip', '#map-legend', '#ap-pop'];
     for (const s of sel) {
       const el = document.querySelector(s);
       if (!el || el.hidden) continue;
@@ -748,8 +860,11 @@ window.ST_MAP = (function () {
     const key = labelDigest(st, domObs);
     if (key !== labelCache.key) { labelCache.out = layoutLabels(st, domObs); labelCache.key = key; }
     const labels = labelCache.out;
+    const eff = effFocus(st);
+    const nInfo = eff ? neighborInfo(st, eff) : null;
+    const nearOf = (id) => !eff || id === eff || (nInfo && !!nInfo[id]);
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
-    // v1.13: 라벨과 자기 마커가 떨어져 있으면 은은한 리더선(연결선)으로 어느 노드의 라벨인지 한눈에 보이게
+    // v1.14: 라벨↔마커 리더선 — 평소에는 1px 점선의 아주 희미한 선(도로로 오인하지 않게), 호버/선택 시에만 선명하게
     for (const L of labels) {
       if (!L.drawn) continue;
       const nx = clamp(L.sx, L.x, L.x + L.w), ny = clamp(L.sy, L.y, L.y + L.h);
@@ -760,11 +875,19 @@ window.ST_MAP = (function () {
         const emph = st.selectedCity === L.id || hoverId === L.id;
         const ex = L.sx + (nx - L.sx) / dd * (L.rs + 1), ey = L.sy + (ny - L.sy) / dd * (L.rs + 1);
         ctx.save();
-        ctx.strokeStyle = hexA(col, emph ? 0.95 : 0.52); ctx.lineWidth = emph ? 1.8 : 1.25;
-        ctx.setLineDash([]);
-        ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(nx, ny); ctx.stroke();
-        ctx.fillStyle = hexA(col, emph ? 0.95 : 0.62);
-        ctx.beginPath(); ctx.arc(nx, ny, emph ? 2.6 : 2, 0, 6.283); ctx.fill();
+        if (emph) {
+          ctx.strokeStyle = hexA(col, 0.95); ctx.lineWidth = 1.8; ctx.setLineDash([]);
+          ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(nx, ny); ctx.stroke();
+          ctx.fillStyle = hexA(col, 0.95);
+          ctx.beginPath(); ctx.arc(nx, ny, 2.6, 0, 6.283); ctx.fill();
+        } else {
+          if (!nearOf(L.id)) ctx.globalAlpha = 0.34;
+          ctx.strokeStyle = hexA(col, 0.30); ctx.lineWidth = 1; ctx.setLineDash([2, 3.2]);
+          ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(nx, ny); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = hexA(col, 0.42);
+          ctx.beginPath(); ctx.arc(nx, ny, 1.6, 0, 6.283); ctx.fill();
+        }
         ctx.restore();
       }
     }
@@ -774,6 +897,7 @@ window.ST_MAP = (function () {
       if (L.empty) {
         const pu = 0.5 + 0.5 * Math.sin(t * 5);
         ctx.save();
+        if (!nearOf(L.id)) ctx.globalAlpha = 0.34;
         ctx.strokeStyle = `rgba(255,96,72,${0.55 + 0.4 * pu})`; ctx.lineWidth = 2.4;
         ctx.beginPath(); ctx.arc(L.sx, L.sy, L.rs + 5 + pu * 2.5, 0, 6.283); ctx.stroke();
         ctx.restore();
@@ -785,9 +909,11 @@ window.ST_MAP = (function () {
       const isSel = st.selectedCity === L.id, isMine = cs.owner === st.faction, isHov = hoverId === L.id;
       const rel = L.rel || relationOf(st, cs.owner);
       const facCol = fac ? fac.color : '#888888', facLt = fac ? (fac.light || fac.color) : '#cccccc';
+      const dimA = nearOf(L.id) ? 1 : 0.32;
       if (L.empty) {
         // 주둔 0명 / 병력 0명 경고 배지 (! 배지)
         ctx.save();
+        if (dimA < 1) ctx.globalAlpha = dimA;
         ctx.fillStyle = '#b3311f'; ctx.strokeStyle = 'rgba(255,200,180,0.98)'; ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.arc(L.x + L.w - 3, L.y + 3, 7, 0, 6.283); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#fff2e6'; ctx.font = '900 10px "Noto Sans KR","Noto Sans CJK KR",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -796,6 +922,7 @@ window.ST_MAP = (function () {
       }
       if (L.compact) {
         ctx.save();
+        if (dimA < 1) ctx.globalAlpha = dimA;
         // 알약: 어두운 불투명 배경 + 세력 색 테두리(내 거점·동맹·선택·호버 강조)
         ctx.fillStyle = isSel ? 'rgba(46,34,8,0.96)' : (isHov ? 'rgba(40,32,12,0.96)' : (isMine ? 'rgba(26,21,7,0.95)' : 'rgba(8,7,6,0.93)'));
         ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
@@ -812,6 +939,7 @@ window.ST_MAP = (function () {
         continue;
       }
       ctx.save();
+      if (dimA < 1) ctx.globalAlpha = dimA;
       // 판 배경 — 거의 불투명한 어두운 판 + 은은한 그림자(지형과 확실히 분리)
       ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
       ctx.fillStyle = isSel ? 'rgba(48,36,10,0.97)' : (isMine ? 'rgba(24,20,8,0.95)' : 'rgba(8,7,6,0.94)');
@@ -841,6 +969,8 @@ window.ST_MAP = (function () {
       ctx.fillText(L.trTxt, L.x + L.w / 2 + 2, L.y + 29);
       ctx.restore();
     }
+    // v1.14: 이웃 거점 관계 배지(이동/공격/동맹/연결) — 라벨·마커와 겹치지 않는 자리에 작게
+    drawNeighborBadges(st, eff, labels);
     // march labels
     for (const m of marches) {
       if (!m.label) continue;
@@ -862,8 +992,79 @@ window.ST_MAP = (function () {
   }
 
   // ------------------------------------------------------------
-  // v1.8 도로(가도) — 모든 인접 거점을 일관된 두께의 실선으로 연결
-  //   · 캐싱 없이 매 프레임: 선택 거점 연결선 금색 강조 · 내 거점↔인접 적 거점은 붉은빛
+  // v1.14 이웃 관계 배지 (이동/공격/동맹/연결)
+  // ------------------------------------------------------------
+  const NB_BADGE_FONT = '800 9px "Noto Sans KR","Noto Sans CJK KR",sans-serif';
+  const NB_BADGE_H = 14;
+  const NB_BADGE_STYLE = {
+    move:   { txt: '이동', bg: 'rgba(62,42,6,0.95)',  br: '#ffd35c', fg: '#fff3c4', glow: 'rgba(255,204,88,0.75)' },
+    attack: { txt: '공격', bg: 'rgba(86,14,8,0.96)',  br: '#ff5a3e', fg: '#ffe4d6', glow: 'rgba(255,84,52,0.8)' },
+    ally:   { txt: '동맹', bg: 'rgba(5,46,46,0.95)',  br: '#5fe9e0', fg: '#d6fffb', glow: 'rgba(95,233,224,0.7)' },
+    other:  { txt: '연결', bg: 'rgba(22,30,44,0.95)', br: '#cfdff5', fg: '#eef5ff', glow: 'rgba(176,208,250,0.55)' }
+  };
+  function drawNeighborBadges(st, eff, labels) {
+    lastBadges = [];
+    if (!eff) return;
+    const nInfo = neighborInfo(st, eff);
+    const nids = Object.keys(nInfo);
+    if (!nids.length) return;
+    const domObs = domObstacles();
+    const taken = labels.filter((L) => L.drawn).map((L) => ({ x: L.x - 2, y: L.y - 2, w: L.w + 4, h: L.h + 4 }));
+    const others = [];
+    D.CITIES.forEach((c) => {
+      if (c.id === eff || nInfo[c.id]) return;
+      const ocs = st.cities[c.id]; if (!ocs) return;
+      const om = markerScreen(c, ocs); if (om.inside) others.push({ x: om.sx, y: om.sy, r: om.rs - 2 });
+    });
+    ctx.save();
+    ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+    ctx.font = NB_BADGE_FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const nid of nids) {
+      const cs = st.cities[nid], c = CITY[nid]; if (!cs || !c) continue;
+      const mk = markerScreen(c, cs); if (!mk.inside) continue;
+      const cat = nInfo[nid];
+      const sty = NB_BADGE_STYLE[cat] || NB_BADGE_STYLE.other;
+      const tw = ctx.measureText(sty.txt).width;
+      const w = Math.ceil(tw + 10), h = NB_BADGE_H;
+      const r0 = mk.rs;
+      const cands = [
+        [mk.sx - w / 2, mk.sy + r0 - 6],
+        [mk.sx - w / 2, mk.sy - r0 - h + 6],
+        [mk.sx + r0 - 8, mk.sy - h / 2],
+        [mk.sx - r0 - w + 8, mk.sy - h / 2],
+        [mk.sx + r0 * 0.55, mk.sy + r0 * 0.55 - h / 2],
+        [mk.sx - r0 * 0.55 - w, mk.sy + r0 * 0.55 - h / 2],
+        [mk.sx + r0 * 0.5, mk.sy - r0 * 0.72 - h / 2],
+        [mk.sx - r0 * 0.5 - w, mk.sy - r0 * 0.72 - h / 2]
+      ];
+      let rect = null;
+      for (const [x0, y0] of cands) {
+        const r = { x: Math.round(x0), y: Math.round(y0), w, h };
+        if (r.x < 2 || r.y < 2 || r.x + w > view.cw - 2 || r.y + h > view.ch - 2) continue;
+        if (taken.some((q) => rectHit(q, r))) continue;
+        if (domObs.some((q) => rectHit(q, r))) continue;
+        if (lastBadges.some((b) => rectHit(b, r))) continue;
+        if (others.some((o) => circleRectHit(o.x, o.y, o.r, r))) continue;
+        rect = r; break;
+      }
+      if (!rect) rect = { x: Math.round(mk.sx - w / 2), y: Math.round(mk.sy + r0 - 6), w, h };
+      lastBadges.push({ id: nid, x: rect.x, y: rect.y, w, h, cat });
+      ctx.save();
+      ctx.shadowColor = sty.glow; ctx.shadowBlur = 5;
+      ctx.fillStyle = sty.bg; roundRect(ctx, rect.x, rect.y, w, h, h / 2); ctx.fill();
+      ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+      ctx.strokeStyle = sty.br; ctx.lineWidth = 1.2; roundRect(ctx, rect.x, rect.y, w, h, h / 2); ctx.stroke();
+      ctx.fillStyle = sty.fg; ctx.fillText(sty.txt, rect.x + w / 2, rect.y + h / 2 + 0.6);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // ------------------------------------------------------------
+  // v1.14 도로(가도) — 관계별 색·선형·화살표의 연결 강조 모드
+  //   · 평소: 가늘고 균일한 따뜻한 석회/황토색 + 얇은 다크 케이싱(간선별로 그려 교차점 위/아래를 끊음)
+  //   · 포커스: 선택 거점의 1-hop 연결만 굵고 선명하게(이동=금색 실선 · 공격=선홍 점선+화살표 · 동맹=청록 이중선 · 타세력=은백 실선),
+  //     나머지 길은 흐리게(0.30) 또는 '길: 선택만'이면 숨김
   // ------------------------------------------------------------
   function roadCurve(a, b) {
     return { mx: (a.x + b.x) / 2 + (a.y - b.y) * 0.08, my: (a.y + b.y) / 2 - (b.x - a.x) * 0.08 };
@@ -880,51 +1081,117 @@ window.ST_MAP = (function () {
     });
     return edges;
   }
+  function quadEdgePoint(e, cc, fromId, s) {
+    const tr = e.a.id === fromId ? s : 1 - s;
+    const u = 1 - tr;
+    const x = u * u * e.a.x + 2 * u * tr * cc.mx + tr * tr * e.b.x;
+    const y = u * u * e.a.y + 2 * u * tr * cc.my + tr * tr * e.b.y;
+    let dx = 2 * u * (cc.mx - e.a.x) + 2 * tr * (e.b.x - cc.mx);
+    let dy = 2 * u * (cc.my - e.a.y) + 2 * tr * (e.b.y - cc.my);
+    if (e.a.id !== fromId) { dx = -dx; dy = -dy; }
+    const len = Math.hypot(dx, dy) || 1;
+    return { x, y, dx: dx / len, dy: dy / len };
+  }
+  function drawEdgeChevron(e, cc, fromId, s, sizePx, col, darkCol, lwPx, sc) {
+    const pt = quadEdgePoint(e, cc, fromId, s);
+    const sz = sizePx / sc, wd = sz * 0.78;
+    const ax = pt.x + pt.dx * sz * 0.55, ay = pt.y + pt.dy * sz * 0.55;
+    const bx = ax - pt.dx * sz * 1.35, by = ay - pt.dy * sz * 1.35;
+    const nx = -pt.dy, ny = pt.dx;
+    const chev = (c2, lw) => {
+      ctx.strokeStyle = c2; ctx.lineWidth = lw / sc;
+      ctx.beginPath(); ctx.moveTo(bx - nx * wd, by - ny * wd); ctx.lineTo(ax, ay); ctx.lineTo(bx + nx * wd, by + ny * wd); ctx.stroke();
+    };
+    if (darkCol) chev(darkCol, lwPx + 2.8);
+    chev(col, lwPx);
+  }
   function drawRoads(st, t) {
     if (!st || !st.cities) return;
     const sc = view.scale || 1;
     const px = (v) => v / sc;       // 화면 px 고정 두께
-    const sel = st.selectedCity, myFac = st.faction;
+    const eff = effFocus(st);
     const edges = roadEdges(st);
-    const path = (e) => { const c = roadCurve(e.a, e.b); ctx.beginPath(); ctx.moveTo(e.a.x, e.a.y); ctx.quadraticCurveTo(c.mx, c.my, e.b.x, e.b.y); };
+    const path = (e, cc) => { ctx.beginPath(); ctx.moveTo(e.a.x, e.a.y); ctx.quadraticCurveTo(cc.mx, cc.my, e.b.x, e.b.y); };
     ctx.save();
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    // 1) 어두운 케이싱 — 어떤 지형 위에서도 도로가 또렷하게
-    ctx.strokeStyle = 'rgba(5,4,3,0.86)'; ctx.lineWidth = px(6.4);
-    for (const e of edges) { path(e); ctx.stroke(); }
-    // 2) 모래색 본선 — 균일한 두께의 실선
-    ctx.strokeStyle = 'rgba(222,204,164,0.66)'; ctx.lineWidth = px(2.9);
-    for (const e of edges) { path(e); ctx.stroke(); }
-    // 3) v1.9: 내 거점 ↔ 인접 공격 가능 거점(동맹 제외) 도로 — 어두운 케이싱 + 붉은 발광 점선으로 '어디를 칠 수 있는지' 한눈에
-    if (myFac) {
+    // 평소/비포커스 도로 — 간선별 [얇은 다크 케이싱 → 석회/황토 본선] (교차점에서 위/아래가 깔끔히 끊어짐)
+    const drawPlain = (e, lineA, caseA, lw, cw) => {
+      const cc = roadCurve(e.a, e.b);
+      path(e, cc); ctx.strokeStyle = `rgba(7,6,4,${caseA})`; ctx.lineWidth = px(cw); ctx.stroke();
+      path(e, cc); ctx.strokeStyle = `rgba(210,194,157,${lineA})`; ctx.lineWidth = px(lw); ctx.stroke();
+    };
+    if (!eff) {
+      for (const e of edges) drawPlain(e, 0.60, 0.78, 1.9, 4.2);
+      ctx.restore();
+      return;
+    }
+    // 1) 포커스 밖의 길 — 흐리게(dim) 또는 '길: 선택만'이면 아예 숨김
+    if (roadMode !== 'only') {
       for (const e of edges) {
-        const oa = e.sa ? e.sa.owner : null, ob = e.sb ? e.sb.owner : null;
-        const aMine = oa === myFac, bMine = ob === myFac;
-        if (aMine === bMine) continue;
-        const other = aMine ? ob : oa;
-        if (!other || other === myFac) continue;
-        const rel = (st.rel && st.rel[myFac] && st.rel[myFac][other]) || 'neutral';
-        if (rel === 'ally') continue;
-        const hot = rel === 'war';
-        ctx.save();
-        ctx.strokeStyle = 'rgba(38,6,3,0.9)'; ctx.lineWidth = px(6.6);
-        path(e); ctx.stroke();
-        ctx.shadowColor = hot ? 'rgba(255,72,44,0.95)' : 'rgba(255,120,60,0.9)'; ctx.shadowBlur = 9;
-        ctx.strokeStyle = hot ? 'rgba(255,92,62,0.98)' : 'rgba(255,138,76,0.95)';
-        ctx.lineWidth = px(3.5);
-        ctx.setLineDash([px(13), px(8)]); ctx.lineDashOffset = -t * 26 / (sc || 1);
-        path(e); ctx.stroke();
-        ctx.restore();
+        if (e.a.id === eff || e.b.id === eff) continue;
+        drawPlain(e, 0.30, 0.42, 1.7, 3.6);
       }
     }
-    // 4) 선택 거점 연결선 강조 — 굵은 금색 + 발광
-    if (sel) {
-      ctx.strokeStyle = 'rgba(20,14,6,0.94)'; ctx.lineWidth = px(8.4);
-      for (const e of edges) { if (e.a.id !== sel && e.b.id !== sel) continue; path(e); ctx.stroke(); }
-      ctx.save(); ctx.shadowColor = 'rgba(255,214,120,0.95)'; ctx.shadowBlur = 10;
-      ctx.strokeStyle = '#ffe089'; ctx.lineWidth = px(4.4);
-      for (const e of edges) { if (e.a.id !== sel && e.b.id !== sel) continue; path(e); ctx.stroke(); }
-      ctx.restore();
+    // 2) 선택 거점의 1-hop 연결 — 관계별 색·선형·화살표
+    const nInfo = neighborInfo(st, eff);
+    const myFac = st.faction;
+    const focusEdges = edges.filter((e) => e.a.id === eff || e.b.id === eff);
+    const order = { move: 0, ally: 1, other: 2, attack: 3 };
+    focusEdges.sort((x, y) => {
+      const nx = x.a.id === eff ? x.b.id : x.a.id, ny = y.a.id === eff ? y.b.id : y.a.id;
+      return (order[nInfo[nx] || 'other'] - order[nInfo[ny] || 'other']);
+    });
+    for (const e of focusEdges) {
+      const nid = e.a.id === eff ? e.b.id : e.a.id;
+      const cat = nInfo[nid] || 'other';
+      const cc = roadCurve(e.a, e.b);
+      if (cat === 'move') {
+        // 아군↔아군 (이동/지원) — 밝은 금색/호박색 실선 + 어두운 외곽선 + 미세 방향 표시
+        ctx.save();
+        path(e, cc); ctx.strokeStyle = 'rgba(22,14,3,0.96)'; ctx.lineWidth = px(8.6); ctx.stroke();
+        ctx.save(); ctx.shadowColor = 'rgba(255,202,84,0.9)'; ctx.shadowBlur = 11;
+        path(e, cc); ctx.strokeStyle = '#ffd35c'; ctx.lineWidth = px(4.6); ctx.stroke();
+        ctx.restore();
+        path(e, cc); ctx.strokeStyle = 'rgba(255,248,214,0.85)'; ctx.lineWidth = px(1.25); ctx.stroke();
+        ctx.setLineDash([]);
+        drawEdgeChevron(e, cc, eff, 0.70, 5.6, '#fff3c4', 'rgba(22,14,3,0.92)', 2.6, sc);
+        ctx.restore();
+      } else if (cat === 'ally') {
+        // 아군↔동맹 — 밝은 청록색 이중선 (굵은 청록 본선 가운데를 어두운 선으로 갈라 두 줄로)
+        ctx.save();
+        path(e, cc); ctx.strokeStyle = 'rgba(3,18,18,0.96)'; ctx.lineWidth = px(9.4); ctx.stroke();
+        ctx.save(); ctx.shadowColor = 'rgba(88,238,226,0.85)'; ctx.shadowBlur = 10;
+        path(e, cc); ctx.strokeStyle = '#5fe9e0'; ctx.lineWidth = px(6.2); ctx.stroke();
+        ctx.restore();
+        path(e, cc); ctx.strokeStyle = 'rgba(4,26,26,0.96)'; ctx.lineWidth = px(2.0); ctx.stroke();
+        ctx.restore();
+      } else if (cat === 'attack') {
+        // 아군↔적(공격 가능) — 굵은 선홍색 점선 + 적 방향 화살표(▸) 강조
+        const fromId = (e.sa && e.sa.owner === myFac) ? e.a.id : e.b.id;
+        ctx.save();
+        path(e, cc); ctx.strokeStyle = 'rgba(20,3,1,0.96)'; ctx.lineWidth = px(9.6); ctx.stroke();
+        ctx.save();
+        ctx.shadowColor = 'rgba(255,68,36,0.95)'; ctx.shadowBlur = 12;
+        path(e, cc); ctx.strokeStyle = 'rgba(255,86,58,0.98)'; ctx.lineWidth = px(5.3);
+        ctx.setLineDash([px(15), px(9)]);
+        ctx.lineDashOffset = (fromId === e.a.id ? -1 : 1) * t * 20 / sc;
+        ctx.stroke();
+        ctx.restore();
+        ctx.setLineDash([]);
+        path(e, cc); ctx.strokeStyle = 'rgba(255,192,162,0.55)'; ctx.lineWidth = px(1.4); ctx.stroke();
+        drawEdgeChevron(e, cc, fromId, 0.68, 7.4, '#ffd9cc', 'rgba(20,3,1,0.95)', 3.2, sc);
+        drawEdgeChevron(e, cc, fromId, 0.84, 8.2, '#ffe9df', 'rgba(20,3,1,0.95)', 3.6, sc);
+        ctx.restore();
+      } else {
+        // 타 세력↔타 세력 — 밝은 은백/연청색 실선
+        ctx.save();
+        path(e, cc); ctx.strokeStyle = 'rgba(5,9,15,0.94)'; ctx.lineWidth = px(7.0); ctx.stroke();
+        ctx.save(); ctx.shadowColor = 'rgba(176,212,255,0.75)'; ctx.shadowBlur = 8;
+        path(e, cc); ctx.strokeStyle = '#d3e4fa'; ctx.lineWidth = px(3.7); ctx.stroke();
+        ctx.restore();
+        path(e, cc); ctx.strokeStyle = 'rgba(245,250,255,0.6)'; ctx.lineWidth = px(1.0); ctx.stroke();
+        ctx.restore();
+      }
     }
     ctx.restore();
   }
@@ -939,17 +1206,24 @@ window.ST_MAP = (function () {
     ctx.setTransform(k, 0, 0, k, view.dpr * view.ox, view.dpr * view.oy);
     ctx.drawImage(staticCv, 0, 0, LW, LH);
     if (!st) return;
+    // v1.14: 연결 강조 대상(포커스) — 이 거점과 1-hop 이웃만 밝게, 나머지 거점은 흐리게(dim 0.30)
+    const eff = effFocus(st);
+    const nInfo = eff ? neighborInfo(st, eff) : null;
+    const nearOf = (id) => !eff || id === eff || (nInfo && !!nInfo[id]);
 
     // territory glows (v1.8: 은은하게 — 배경을 눌러 세력 색만 흐르게)
     D.CITIES.forEach((c) => {
       const cs = st.cities[c.id]; if (!cs) return;
       const fac = D.FACTIONS[cs.owner]; if (!fac) return;
       const r = 64;
+      ctx.save();
+      if (!nearOf(c.id)) ctx.globalAlpha = 0.34;
       const g = ctx.createRadialGradient(c.x, c.y, 4, c.x, c.y, r);
       g.addColorStop(0, hexA(fac.light || fac.color, 0.26)); g.addColorStop(0.5, hexA(fac.color, 0.12)); g.addColorStop(1, hexA(fac.color, 0));
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, 6.283); ctx.fill();
+      ctx.restore();
     });
-    // river shimmer
+    // river shimmer (v1.14: 더 차갑고 은은하게 — 도로와 확실히 분리)
     ctx.save(); ctx.lineCap = 'round';
     ['yellow', 'yangtze'].forEach((key, ki) => {
       const R = RIVERS[key]; const pts = R.pts;
@@ -958,7 +1232,7 @@ window.ST_MAP = (function () {
         for (let j = 0; j < 2; j++) {
           const ph = (t * 0.22 + i * 0.13 + j * 0.5 + ki * 0.3) % 1;
           const x = a[0] + (b[0] - a[0]) * ph, y = a[1] + (b[1] - a[1]) * ph + Math.sin(t * 1.6 + i + j) * 2;
-          ctx.strokeStyle = `rgba(210,238,242,${0.13 * Math.sin(Math.PI * ph)})`; ctx.lineWidth = 1.5;
+          ctx.strokeStyle = `rgba(150,205,235,${0.07 * Math.sin(Math.PI * ph)})`; ctx.lineWidth = 1.2;
           ctx.beginPath(); ctx.moveTo(x - 7, y); ctx.lineTo(x + 7, y - 1); ctx.stroke();
         }
       }
@@ -1028,6 +1302,7 @@ window.ST_MAP = (function () {
       const r = mk.rs;
       ctx.save();
       ctx.setTransform(k, 0, 0, k, view.dpr * mk.sx, view.dpr * mk.sy);
+      if (!nearOf(c.id)) ctx.globalAlpha = 0.30;
       ctx.translate(0, isHov ? -2 : 0);
       // 세력 색 발광 오라
       const auraA = isSel ? 0.5 : (isMine ? 0.4 : (isAtk ? 0.34 : 0.26));
@@ -1165,7 +1440,12 @@ window.ST_MAP = (function () {
     initTitle, initMap, resize, addMarch, cityAtClient, cityClientPos, cityScreenPos, getSeason,
     zoomIn: () => zoomBy(1.35), zoomOut: () => zoomBy(1 / 1.35), fitAll, centerOn, resetView,
     setStateGetter(fn) { getState = fn; },
-    refresh() { try { resize(); } catch (e) {} },
+    refresh() { try { resize(); syncFocusUI(); } catch (e) {} },
+    // v1.14: 연결 강조(포커스) · 길 보기 토글 API
+    focusCity, clearFocus, setRoadMode, toggleRoadMode: () => setRoadMode(roadMode === 'only' ? 'all' : 'only'),
+    getFocusState: () => focusStateNow(getState()), getFocus: () => focusStateNow(getState()),
+    getBadges: () => lastBadges.map((b) => ({ id: b.id, cat: b.cat, x: b.x, y: b.y, w: b.w, h: b.h })),
+    syncFocusUI, pairCat: (oa, ob) => pairCat(getState(), oa, ob), neighborInfo: (fid) => neighborInfo(getState(), fid),
     getLabelRects() {
       return { view: lastLayout, hitRadius: HIT_R_CSS, edge: EDGE, rects: lastLabels.map((L) => ({ id: L.id, drawn: !!L.drawn, compact: !!L.compact, empty: !!L.empty, clamped: !!L.clamped, x: L.x, y: L.y, w: L.w, h: L.h, sx: L.sx, sy: L.sy, rs: L.rs, tr: L.tr, trTxt: L.trTxt })) };
     },

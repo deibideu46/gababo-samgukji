@@ -262,7 +262,7 @@
   function boot() {
     MAP.initTitle($('#title-fx'));
     MAP.setStateGetter(() => S);
-    MAP.initMap($('#map-canvas'), { onSelect: onMapSelect });
+    MAP.initMap($('#map-canvas'), { onSelect: onMapSelect, onBackground: onMapBackground, onFocusChange: () => { refreshMapTip(); } });
     BATTLE.init($('#battle-canvas'));
     AU.onChange(updateSoundButtons);
     AU.tryInitialPlay('title');
@@ -556,7 +556,7 @@
     ensureAp();
     $$('#tabs .tab').forEach((x) => x.classList.toggle('active', x.dataset.tab === S.tab));
     renderAll();
-    try { MAP.resetView(); } catch (e) {}
+    try { MAP.resetView(); MAP.clearFocus(); } catch (e) {}
     AU.playBgm('map');
     if (isNew) {
       saveGame();
@@ -583,6 +583,7 @@
     renderTopbar(); renderSidebar();
     refreshMapTip();      // v1.8: 거점 소유·병력·선택 변경을 지도 툴팁에 즉시 반영(이전 게임 툴팁 잔류 방지)
     updateMapLegend();    // v1.8: 세력 범례를 현재 소유 상태로 갱신
+    try { MAP.syncFocusUI(); } catch (e) {}
   }
   function renderTopbar() {
     if (!S) return;
@@ -646,6 +647,64 @@
   }
 
   // ---------- CITY PANEL ----------
+  // v1.14: 연결 거점 바로가기 칩 — 아군·적·동맹 관계를 한눈에, 누르면 바로 선택/출진
+  function neighborCatOf(oa, ob) {
+    const my = S.faction;
+    if (oa === my && ob === my) return 'move';
+    if ((oa === my) !== (ob === my)) {
+      const other = oa === my ? ob : oa;
+      const rel = ((S.rel && S.rel[my]) || {})[other] || 'neutral';
+      return rel === 'ally' ? 'ally' : 'attack';
+    }
+    return 'other';
+  }
+  function neighborChipsHTML(cid, cs, neighbors) {
+    const my = S.faction;
+    const rows = (neighbors || []).map((n) => {
+      const ob = n.cs ? n.cs.owner : null;
+      const rel = ((S.rel && S.rel[my]) || {})[ob] || 'neutral';
+      let cat, tag, ic, title;
+      if (ob === my) { cat = 'move'; tag = '아군'; ic = '⇄'; title = `${n.c.name} — 아군 거점으로 선택 이동`; }
+      else if (rel === 'ally') { cat = 'ally'; tag = '동맹'; ic = '🤝'; title = `${n.c.name} — 동맹 거점 (공격할 수 없음) · 눌러서 선택`; }
+      else {
+        cat = 'attack'; tag = rel === 'war' ? '적' : '중립'; ic = '⚔';
+        title = cs.owner === my ? `출진 — ${n.c.name} 공격` : `${n.c.name} — 눌러서 선택`;
+      }
+      return `<button class="nb-chip nb-${cat}" data-nb="${n.nid}" data-nb-cat="${cat}" title="${escAttr(title)}"><span class="nb-txt"><b>${n.c.name}</b> · ${tag}${ic ? ' ' + ic : ''}</span></button>`;
+    }).join('');
+    return `<div class="nb-box" id="nb-box">
+      <div class="nb-head"><span>🔗 연결 거점 (${(neighbors || []).length}곳)</span><small>칩을 누르면 선택 이동 · 지도 연결 강조</small></div>
+      <div class="nb-chips">${rows}</div>
+    </div>`;
+  }
+  function selectCityFromChip(nid) {
+    if (!S || !S.cities[nid]) return;
+    S.selectedCity = nid; S.tab = 'city';
+    renderAll();
+    try { MAP.focusCity(nid, { center: true }); } catch (e) {}
+  }
+  function onNeighborChip(nid, cat) {
+    if (!S || !S.cities[nid]) return;
+    const src = S.selectedCity;
+    const scs = S.cities[src];
+    const nc = D.CITIES.find((c) => c.id === nid);
+    if (cat === 'attack' && scs && scs.owner === S.faction) {
+      // 내 거점 패널의 적 칩 → 바로 출진 모달 (대상을 그 적 거점으로 세팅)
+      if (isGameEnded()) { blockEndedAction(); return; }
+      if (S.ap < 1) { toast(AP_EMPTY_MSG, 'bad'); selectCityFromChip(nid); return; }
+      const ready = officersAt(src, S.faction).length > 0 && scs.troops >= 350;
+      if (ready) {
+        openSortieModal(src);
+        if (sortieDraft) { sortieDraft.target = nid; renderSortieModal(); }
+        return;
+      }
+      toast('이 거점에서는 지금 출진할 수 없다 — 적 거점을 선택했다', 'bad');
+      selectCityFromChip(nid);
+      return;
+    }
+    selectCityFromChip(nid);
+    if (cat === 'ally' && nc) toast(`${nc.name} — 동맹 거점. 공격할 수 없습니다.`, 'good');
+  }
   // v1.3: 병영 단계 포함 최대 병력
   function cityB(cs) { return (cs && cs.b) || { farm: 0, market: 0, wall: 0, barracks: 0 }; }
   function cityMaxT(cid) {
@@ -679,6 +738,8 @@
       <div class="city-title"><div class="ct-name">${c.name} <span style="font-size:13px;color:var(--muted);font-family:var(--sans);font-weight:400">${c.hanzi}</span></div>
       <div class="ct-sub"><span class="chip owner" style="background:${fac.color}">${fac.name}</span><span>${c.terrain}</span>${cs.capital ? '<span class="chip" style="color:#ffe08a;border-color:#b98a32">수도</span>' : ''}${mine ? '' : (ownerRel === 'ally' ? '<span class="chip" style="color:#9fe6c4;border-color:#2f6b58">🤝 동맹 거점</span>' : '<span class="chip" style="color:#ff9c86;border-color:#8c3a2a">적 거점</span>')}</div></div>
     </div>`;
+    // v1.14: 연결 거점 바로가기 칩 (패널 상단)
+    h += neighborChipsHTML(cid, cs, neighbors);
     if (gov) h += `<div class="city-gov">${ptHTML(gov.p, '', gov.name)}<div class="cg-txt">성주 · <b>${gov.name}</b> <span style="color:var(--gold)">${gov.title}</span><br>${statNums(govId)}</div></div>`;
     // v1.5: 거점 내 주둔 장수 전체 목록 (성주 배지·초상화·이름·무/지/통·병력·상태) — 카드 탭 → 장수 상세 정보 모달
     h += garrisonListHTML(cid, cs.owner, mine);
@@ -982,6 +1043,8 @@
     return true;
   }
   function onSidebarClick(ev) {
+    const nbBtn = ev.target.closest('[data-nb]');
+    if (nbBtn) { sfx('click', 0.6); onNeighborChip(nbBtn.dataset.nb, nbBtn.dataset.nbCat); return; }
     const offBtn = ev.target.closest('[data-officer]');
     if (offBtn) { sfx('click', 0.6); openOfficerModal(offBtn.dataset.officer); return; }
     const btn = ev.target.closest('[data-act]'); if (!btn) return;
@@ -3615,7 +3678,7 @@
 
   // map select
   // v1.8: 지도 툴팁 — 항상 현재 게임 상태에서 파생(선택 거점이 없거나 무효면 기본 안내문). 이전 게임/함락 거점 툴팁 잔류 방지
-  const MAP_TIP_DEFAULT = '거점을 눌러 선택하시오 · 드래그로 이동 · 휠/핀치로 확대';
+  const MAP_TIP_DEFAULT = '거점을 눌러 연결 강조 · 드래그로 이동 · 휠/핀치로 확대';
   function mapTipText(cid) {
     if (!S || !S.cities || !cid || !S.cities[cid]) return MAP_TIP_DEFAULT;
     const c = D.CITIES.find((x) => x.id === cid), cs = S.cities[cid];
@@ -3655,6 +3718,12 @@
     sfx('click', 0.6);
     renderSidebar();
     refreshMapTip();
+    try { MAP.focusCity(cid); } catch (e) {}
+  }
+  // v1.14: 빈 바탕 클릭 → 연결 강조 해제 (전체 연결로 복귀)
+  function onMapBackground() {
+    const fs = MAP.getFocusState ? MAP.getFocusState() : null;
+    if (fs && (fs.active || fs.roadMode === 'only')) { MAP.clearFocus(); sfx('click', 0.35); }
   }
 
   // ============================================================
@@ -3676,6 +3745,8 @@
     sortieStayInfo, openSortieConfirmModal, confirmSortie, sortieCommanderIds, updateSortieDynamic,
     AI_PRESSURE, aiInvasionCap, aiCanInvadePlayer, aiPressureState,
     get mapTipTextNow() { return $('#map-tip') ? $('#map-tip').textContent : ''; },
+    // v1.14 검증용 훅
+    neighborCatOf, neighborChipsHTML, onNeighborChip, selectCityFromChip, onMapSelect, onMapBackground,
     get isSortieModal() { const m = $('#modal'); return !!(m && m.classList.contains('sortie-modal') && isModalOpen()); },
     effectiveStay, applyPostCaptureGarrison,
     garrisonPlan, garrisonAlloc, garrisonListHTML, openOfficerModal, officerStatsOf, officerEquipList,

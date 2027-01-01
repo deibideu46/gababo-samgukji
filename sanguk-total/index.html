@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0907">
 <title>삼국 패권전 : 천하의 서막</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=1.13">
+<link rel="stylesheet" href="style.css?v=1.14">
 </head>
 <body>
 <div id="app">
@@ -29,7 +29,7 @@
         <span>🗺 중원 전략</span><span>⚔ 실시간 진형 전투</span><span>🐉 일기토</span><span>🤝 의형제</span><span>🎵 5색 오케스트라</span>
       </div>
     </div>
-    <div class="title-corner">v1.13 · 시나리오 7시대(184~227) · 장수 162명 · 우세 손실 완화 밸런스 · 라벨 클릭·리더선 지도 · 수동 전술(화계·고무·일제사격·돌격·일기토)</div>
+    <div class="title-corner">v1.14 · 시나리오 7시대(184~227) · 장수 162명 · 연결 강조 지도(이동·공격·동맹·연결) · 라벨 클릭·리더선 · 수동 전술(화계·고무·일제사격·돌격·일기토)</div>
     <button id="btn-sound-title" class="btn btn-dark btn-sm" style="position:absolute;right:14px;top:12px;z-index:6">♪ 터치하여 소리 켜기</button>
   </section>
 
@@ -88,8 +88,10 @@
       <div id="map-wrap">
         <canvas id="map-canvas"></canvas>
         <div class="map-title">중원 전략도</div>
-        <div id="map-tip" class="map-tip">거점을 눌러 선택하시오 · 드래그로 이동 · 휠/핀치로 확대</div>
+        <div id="map-tip" class="map-tip">거점을 눌러 연결 강조 · 드래그로 이동 · 휠/핀치로 확대</div>
         <div id="map-legend" class="map-legend" hidden></div>
+        <button id="map-focus-chip" class="map-focus-chip" type="button" hidden title="눌러서 선택 해제 — 전체 연결 보기"><span class="fc-dot">🎯</span><span id="map-focus-name">양양</span><span id="map-focus-lbl">연결 강조</span><span class="fc-x">✕ 선택 해제</span></button>
+        <button id="mz-road" class="mz-road" type="button" aria-pressed="false" title="길: 전체 — 모든 길 표시 (눌러서 선택한 거점의 길만 보기)">길: 전체</button>
         <div id="map-zoom" class="map-zoom">
           <button id="mz-in" class="mz-btn" title="확대">＋</button>
           <button id="mz-out" class="mz-btn" title="축소">－</button>
@@ -226,10 +228,10 @@
   <div id="fade"></div>
 </div>
 
-<script src="data.js?v=1.13"></script>
-<script src="audio.js?v=1.13"></script>
-<script src="map.js?v=1.13"></script>
-<script src="battle.js?v=1.13"></script>
-<script src="game.js?v=1.13"></script>
+<script src="data.js?v=1.14"></script>
+<script src="audio.js?v=1.14"></script>
+<script src="map.js?v=1.14"></script>
+<script src="battle.js?v=1.14"></script>
+<script src="game.js?v=1.14"></script>
 </body>
 </html>
