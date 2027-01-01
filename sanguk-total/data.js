@@ -116,10 +116,12 @@
   const TRI = { S: 'C', C: 'A', A: 'S' }; // 상성: 창>기>궁>창
   const CMD_COUNTER = {
     // 공격측(행) → 방어측(열) 배율
-    S: { S: 1.0, C: 1.6, A: 0.8, I: 1.0 },
-    C: { S: 0.65, C: 1.0, A: 1.6, I: 1.2 },
-    A: { S: 1.4, C: 0.75, A: 1.0, I: 1.0 },
-    I: { S: 0.95, C: 0.85, A: 1.1, I: 1.0 }
+    // v1.11: 상성 배율 완만화 — 창>기>궁>창 방향은 그대로 두고 극단 배율(1.6/0.65 → 1.4/0.75)을 낮춰
+    //   병력 우세가 상성 한 칸에 뒤집히지 않게 한다.
+    S: { S: 1.0, C: 1.4, A: 0.85, I: 1.0 },
+    C: { S: 0.75, C: 1.0, A: 1.4, I: 1.2 },
+    A: { S: 1.25, C: 0.8, A: 1.0, I: 1.0 },
+    I: { S: 0.95, C: 0.9, A: 1.05, I: 1.0 }
   };
 
   // ---- 장수 ----
@@ -978,8 +980,23 @@
     { min:90, name:'의형제', color:'#f2b84b' }
   ];
 
+  // v1.11: 부대별 병력 배분 단일 함수 — 가중치 비례(내림) 후 소수부가 큰 순서(동률이면 앞 인덱스)대로 +1명.
+  //   합계는 항상 total과 정확히 일치한다. 출진 미리보기·거점 주둔 표시·방어 편성·전투 시작(battle.js)이 모두 이 함수 하나를 쓴다.
+  function splitByWeight(weights, total) {
+    const ws = (weights || []).map((w) => Math.max(0, Number(w) || 0));
+    const n = ws.length;
+    const tot = Math.max(0, Math.round(Number(total) || 0));
+    if (!n) return [];
+    if (n === 1) return [tot];
+    const sw = ws.reduce((a, b) => a + b, 0) || 1;
+    const raw = ws.map((w) => tot * w / sw);
+    const out = raw.map((v) => Math.floor(v));
+    let rem = tot - out.reduce((a, b) => a + b, 0);
+    raw.map((v, i) => ({ i, f: v - Math.floor(v) })).sort((a, b) => (b.f - a.f) || (a.i - b.i)).forEach((o) => { if (rem > 0) { out[o.i]++; rem--; } });
+    return out;
+  }
   window.ST_DATA = {
-    VERSION: '1.10', BUILDING_COST_MUL, WALL, BIRTH, LIFE, CORE_LOYAL,
+    VERSION: '1.11', BUILDING_COST_MUL, WALL, BIRTH, LIFE, CORE_LOYAL, splitByWeight,
     ATLAS, SINGLE, portraitHTML, portraitURL,
     TYPES, TRI, CMD_COUNTER, OFFICERS: O, CITIES, CITY_NEIGHBORS, FACTIONS, SCENARIOS,
     ITEMS, EVENTS, BGM, BOND_TIERS, BUILDINGS, SHOP,

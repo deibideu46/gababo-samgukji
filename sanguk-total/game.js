@@ -743,11 +743,7 @@
     const ids = officersAt(cid, fid);
     const fac = D.FACTIONS[fid] || {};
     const ws = ids.map((id) => ((id === fac.ruler || id === cs.governor) ? 1.55 : 1.0));
-    const sw = ws.reduce((a, b) => a + b, 0) || 1;
-    const raw = ws.map((w) => total * w / sw);
-    const alloc = raw.map((v) => Math.floor(v));
-    let rem = total - alloc.reduce((a, b) => a + b, 0);
-    raw.map((v, i) => ({ i, f: v - Math.floor(v) })).sort((a, b) => (b.f - a.f) || (a.i - b.i)).forEach((o) => { if (rem > 0) { alloc[o.i]++; rem--; } });
+    const alloc = D.splitByWeight(ws, total);   // v1.11: 단일 배분 함수
     return ids.map((id, i) => ({ id, men: alloc[i] }));
   }
   function garrisonListHTML(cid, fid, mine) {
@@ -1365,22 +1361,31 @@
     const rulerId = D.FACTIONS[S.faction] ? D.FACTIONS[S.faction].ruler : null;
     return d.picked.filter((id) => id === rulerId || id === cs.governor);
   }
+  function sortieWeights(d) {
+    const cs = S.cities[d.src] || {};
+    const rulerId = D.FACTIONS[S.faction] ? D.FACTIONS[S.faction].ruler : null;
+    const govId = cs.governor;
+    return d.picked.map((id) => ((id === rulerId || id === govId) ? 1.55 : 1.0));
+  }
+  // v1.11: 출진 미리보기와 실제 전투(startBattle)가 함께 쓰는 단일 배분 결과.
+  //   · D.splitByWeight(가중치, 출전 총병력) 하나로 분배 → 미리보기 숫자 = 전투 투입 숫자 (오차 0)
+  //   · 0명이 된 장수는 units에서 빼고 excluded에 남겨 화면에 '0명 · 출전 제외'로 명시한다
   function sortieAllocation(d) {
     const srcCs = S.cities[d.src];
     const total = Math.max(0, Math.round(srcCs.troops || 0));   // v1.9: 정수 병력 기준 — 합계 오차 0
     const commit = Math.round(total * d.pct / 100);
-    const n = d.picked.length;
-    if (!n) return { commit: 0, alloc: [], rest: total, weights: [] };
-    const cs = S.cities[d.src] || {};
-    const rulerId = D.FACTIONS[S.faction] ? D.FACTIONS[S.faction].ruler : null;
-    const govId = cs.governor;
-    const weights = d.picked.map((id) => ((id === rulerId || id === govId) ? 1.55 : 1.0));
-    const sw = weights.reduce((a, b) => a + b, 0) || 1;
-    const raw = weights.map((w) => commit * w / sw);
-    const alloc = raw.map((v) => Math.floor(v));
-    let rem = commit - alloc.reduce((a, b) => a + b, 0);
-    raw.map((v, i) => ({ i, f: v - Math.floor(v) })).sort((a, b) => (b.f - a.f) || (a.i - b.i)).forEach((o) => { if (rem > 0) { alloc[o.i]++; rem--; } });
-    return { commit, alloc, rest: total - commit, weights };
+    const picked = d.picked || [];
+    const n = picked.length;
+    if (!n) return { commit: 0, alloc: [], rest: total, weights: [], units: [], excluded: [] };
+    const weights = sortieWeights(d);
+    const alloc = D.splitByWeight(weights, commit);
+    const units = [], excluded = [];
+    picked.forEach((id, i) => {
+      const men = alloc[i] || 0;
+      if (men > 0) units.push({ id, men, weight: weights[i] });
+      else excluded.push({ id, men: 0, weight: weights[i], reason: '병력 0' });
+    });
+    return { commit, alloc, rest: total - commit, weights, units, excluded };
   }
   // v1.8: 잔류 현황 — 잔류 장수 수 / 잔류 병력 수와 경고(0명) 여부
   function sortieStayInfo(d) {
@@ -1426,23 +1431,22 @@
       ];
     } else if (!list.some((u) => u.isCommander)) list[0].isCommander = true;
     const ws = list.map((u) => (u.isCommander ? 1.55 : 1.0));
-    const sw = ws.reduce((a, b) => a + b, 0);
-    const raw = ws.map((w) => totalMen * w / sw);
-    const alloc = raw.map((v) => Math.floor(v));
-    let rem = totalMen - alloc.reduce((a, b) => a + b, 0);
-    const order = raw.map((v, i) => ({ i, f: v - Math.floor(v) })).sort((a, b) => b.f - a.f);
-    for (let k = 0; k < order.length && rem > 0; k++) { alloc[order[k].i]++; rem--; }
+    const alloc = D.splitByWeight(ws, totalMen);   // v1.11: 단일 배분 함수
     return { list, alloc, troops: totalMen, facName: fac.name || '' };
   }
   function enemyDefensePlan(targetId) {
     const tgtCs = S.cities[targetId];
     return garrisonPlan(targetId, tgtCs.owner, tgtCs.troops);
   }
-  function sortiePerChipsHTML(d, alloc, weights) {
+  function sortiePerChipsHTML(d, alloc, weights, excludedIds) {
     const ws = weights || d.picked.map(() => 1.0);
-    const sum = d.picked.reduce((a, id, i) => a + (alloc[i] || 0), 0);
-    const basis = `<div class="alloc-basis" id="sortie-alloc-basis">📌 <b>출전 당시 분배</b> — 출전 총병력 <b>${fmt(sum)}</b>을 출전 ${d.picked.length}부대에 가중 분배(합계 ${fmt(sum)} ✓). 전투 후 거점 상세의 장수별 병력은 생존 총병력을 그때의 주둔 장수 수로 <b>재분배</b>한 값이라 달라 보일 수 있음</div>`;
-    return basis + d.picked.map((id, i) => `<span class="pv-chip${ws[i] > 1 ? ' cmd' : ''}">${D.OFFICERS[id].name} <b>${fmt(alloc[i] || 0)}</b> ${D.TYPES[D.OFFICERS[id].t].icon}${ws[i] > 1 ? ' <em class="cmd-star">★×1.55</em>' : ''}</span>`).join('');
+    const ex = excludedIds ? excludedIds.slice() : d.picked.filter((id, i) => !(alloc[i] > 0));
+    const sum = d.picked.reduce((a, id, i) => a + (ex.includes(id) ? 0 : (alloc[i] || 0)), 0);
+    const basis = `<div class="alloc-basis" id="sortie-alloc-basis">📌 <b>출전 당시 분배</b> — 출전 총병력 <b>${fmt(sum)}</b>을 출전 ${d.picked.length - ex.length}부대에 가중 분배(합계 ${fmt(sum)} ✓). <b>이 숫자 그대로 전투에 투입</b>되며, 전투 화면의 부대 병력과 1명도 다르지 않습니다.${ex.length ? ` <span class="alloc-ex">${ex.map((id) => D.OFFICERS[id].name).join(' · ')} — 병력 0명이라 출전 제외</span>` : ''}</div>`;
+    return basis + d.picked.map((id, i) => {
+      if (ex.includes(id)) return `<span class="pv-chip excluded">${D.OFFICERS[id].name} <b>0</b> ${D.TYPES[D.OFFICERS[id].t].icon} <em>출전 제외</em></span>`;
+      return `<span class="pv-chip${ws[i] > 1 ? ' cmd' : ''}">${D.OFFICERS[id].name} <b>${fmt(alloc[i] || 0)}</b> ${D.TYPES[D.OFFICERS[id].t].icon}${ws[i] > 1 ? ' <em class="cmd-star">★×1.55</em>' : ''}</span>`;
+    }).join('');
   }
   function sortieRuleHTML(d, a) {
     // v1.8: 출전 규칙 — 실제 분배 공식(군주·성주 1.55배 가중)과 문구를 완전히 일치
@@ -1490,13 +1494,23 @@
       const sel = d.picked.includes(id);
       const isCmd = cmdIds.includes(id);
       const bonded = o.bonded || bondTierOf(o.bond) >= 3;
+      const pidx = d.picked.indexOf(id);
+      const amt = pidx >= 0 ? (alloc[pidx] || 0) : 0;
+      const amtTag = sel ? (amt > 0 ? `<span class="sp-alloc">출전 ${fmt(amt)}명</span>` : `<span class="sp-alloc ex">0명 · 출전 제외</span>`) : `<span class="sp-alloc off">미출전</span>`;
       body += `<button class="squad-pick ${sel ? 'sel' : ''}${isCmd ? ' cmd' : ''}" data-squad="${id}">
         <div class="pt">${ptHTML(dd.p, '', dd.name)}</div>
         <div><div class="sp-name">${dd.name} <span style="font-size:10px;color:${t.color}">${t.icon}${t.name}</span>${isCmd ? ' <span class="sp-cmd">★1.55배</span>' : ''}${bonded ? ' <span style="font-size:9px;color:#ffd97a">🤝</span>' : ''}</div>
-        <div class="sp-sub">${statNums(id)}${id === S.heroId ? ' · 군주' : ''}${id === srcCs.governor ? ' · 성주' : ''}</div></div>
+        <div class="sp-sub">${statNums(id)}${id === S.heroId ? ' · 군주' : ''}${id === srcCs.governor ? ' · 성주' : ''}</div>
+        <div class="sp-alloc-row">${amtTag}</div></div>
         <span class="sp-chk">${sel ? '✓' : ''}</span></button>`;
     });
     body += `</div></div>`;
+    // v1.11: 미출전 장수·부대 수 열세 안내 — 4부대를 채우지 않고 출진하면 불리할 수 있음을 명시
+    const unPicked = offs.filter((id) => !d.picked.includes(id));
+    const hintBits = [];
+    if (unPicked.length && d.picked.length < 4) hintBits.push(`💡 미출전 장수 ${unPicked.map((id) => D.OFFICERS[id].name).join(' · ')} — 카드를 눌러 부대에 추가(최대 4부대)`);
+    if (plan.list.length > d.picked.length) hintBits.push(`⚠ 부대 수 열세 — 아군 ${d.picked.length}부대 vs 적 ${plan.list.length}부대 · 장수를 더 편성하면 유리합니다`);
+    if (hintBits.length) body += `<div class="sortie-hint" id="sortie-hint">${hintBits.join('<br>')}</div>`;
     body += `<div class="sortie-sec"><h4>출전 병력 비율 <b id="sortie-commit-lbl">${d.pct}% · ${fmt(commit)}명</b></h4>
       <div class="troop-slider"><span>30%</span><input type="range" min="30" max="100" step="5" value="${d.pct}" id="sortie-pct"><span>100%</span></div>
       <div class="sortie-preview" id="sortie-per-chips" style="margin-top:6px">${sortiePerChipsHTML(d, alloc, al.weights)}</div>
@@ -1540,7 +1554,7 @@
     const chip = $('#sortie-commit-chip'); if (chip) chip.innerHTML = `출전 <b>${fmt(a.commit)}</b> (${d.picked.length}부대)`;
     const rchip = $('#sortie-rest-chip'); if (rchip) rchip.innerHTML = `거점 잔류 <b>${fmt(a.rest)}</b>`;
     const sc = $('#sortie-stay-count-chip'); if (sc) sc.innerHTML = `장수 ${stay.totalOff}명 중 출전 <b>${d.picked.length}</b> · 잔류 <b>${stay.restOff}</b>`;
-    const per = $('#sortie-per-chips'); if (per) per.innerHTML = sortiePerChipsHTML(d, a.alloc, a.weights);
+    const per = $('#sortie-per-chips'); if (per) per.innerHTML = sortiePerChipsHTML(d, a.alloc, a.weights, a.excluded.map((x) => x.id));
     const rp = $('#sortie-rule-pct'); if (rp) rp.textContent = `${d.pct}%`;
     document.querySelectorAll('.sr-pct').forEach((el) => { el.textContent = `${d.pct}%`; });
     const sbox = $('#sortie-stay-box'); if (sbox) sbox.outerHTML = sortieStayHTML(d, stay);
@@ -1582,8 +1596,12 @@
     if (!spendAP(1)) return;
     const srcCs = S.cities[d.src], tgtCs = S.cities[d.target];
     const al = sortieAllocation(d);
-    const commit = al.commit, alloc = al.alloc;
-    const picked = d.picked.slice();
+    // v1.11: 0명 장수는 제외한 '실제 출전 부대'만 startBattle로 넘긴다 — 미리보기 칩·전투 부대·분배가 같은 원천
+    const picked = al.units.map((u) => u.id);
+    const alloc = al.units.map((u) => u.men);
+    const allyWeights = al.units.map((u) => u.weight);
+    const commit = alloc.reduce((a, b) => a + b, 0);
+    if (!picked.length) { toast('출전할 부대가 없다 (병력 0명)', 'bad'); sfx('fail'); return; }
     const targetId = d.target, srcId = d.src;
     const prevOwner = tgtCs.owner;
     if ((S.rel[S.faction][prevOwner] || 'neutral') === 'neutral') {
@@ -1592,7 +1610,7 @@
     srcCs.troops -= commit;
     closeModal(); sortieDraft = null;
     sfx('horn', 1); sfx('drum2', 0.8);
-    startBattle(srcId, targetId, picked, commit, alloc);
+    startBattle(srcId, targetId, picked, commit, alloc, allyWeights);
   }
 
   // ============================================================
@@ -1726,7 +1744,7 @@
     const dd = defs[i % defs.length];
     return { id: 'gen_' + faction + '_' + i, name: dd.name, title: dd.title, portrait: dd.p, type: dd.type, wuli: 64, zhili: 46, tongsu: 56, meili: 50, level: 1, bonded: false, weaponAtk: 0, chargeBonus: 0, isCommander: false };
   }
-  function startBattle(srcId, targetId, picked, commit, allyAlloc) {
+  function startBattle(srcId, targetId, picked, commit, allyAlloc, allyWeights) {
     if (isGameEnded()) { blockEndedAction(); return; }
     const tgtCs = S.cities[targetId], tgtCity = D.CITIES.find((c) => c.id === targetId), srcCity = D.CITIES.find((c) => c.id === srcId);
     const enemyFacId = tgtCs.owner;
@@ -1741,10 +1759,13 @@
     const allyUnits = picked.map((id) => unitDesc(id));
     // v1.9: 지휘관 표시를 분배 가중치(군주·성주 1.55배)와 동일한 기준으로 맞춘다 — 예전에는 무조건 picked[0]만 ★
     const allyRulerId = allyFac.ruler, allySrcGovId = S.cities[srcId] ? S.cities[srcId].governor : null;
-    allyUnits.forEach((u) => { u.isCommander = (u.id === allyRulerId || u.id === allySrcGovId); });
+    allyUnits.forEach((u, i) => {
+      u.isCommander = (u.id === allyRulerId || u.id === allySrcGovId);
+      u.weight = (allyWeights && allyWeights[i] != null) ? allyWeights[i] : (u.isCommander ? 1.55 : 1.0);
+    });
     if (allyUnits.length && !allyUnits.some((u) => u.isCommander)) allyUnits[0].isCommander = true;
-    // 아군 부대별 병력: 출진 화면에서 보여 준 분배를 그대로 전달
-    const aAlloc = (allyAlloc && allyAlloc.length === allyUnits.length) ? allyAlloc.slice() : null;
+    // 아군 부대별 병력: 출진 화면(sortieAllocation)이 계산한 분배를 그대로 전달 — 같은 단일 배분 함수 결과
+    const aAlloc = (allyAlloc && allyAlloc.length === allyUnits.length && allyAlloc.reduce((a, b) => a + b, 0) === commit) ? allyAlloc.slice() : null;
     const config = {
       title: `${tgtCity.name} 공방전`,
       seed: S.seed + S.turn * 977 + targetId.length * 131,
@@ -1838,8 +1859,11 @@
         targetId: pb.targetId, prevOwner, ids: prisoners.slice(), srcId: pb.srcId, done: {},
         retreated: retreated.slice(), escaped: escaped.slice(),
         allyMenLeft: res.allyMenLeft, allyCommitted: res.allyCommitted, enemyLost: res.enemyLost,
-        allyRecovered: res.allyRecovered || 0, allyFieldLeft: res.allyFieldLeft != null ? res.allyFieldLeft : res.allyMenLeft,
-        allyUnits: (res.allyUnits || []).map((u) => ({ id: u.id, name: u.name, men: u.men, maxMen: u.maxMen, routed: !!u.routed, eliminated: !!u.eliminated, recovered: u.recovered || 0 })),
+        allyRecovered: res.allyRecovered || 0,
+        allyRecoveredWounded: res.allyRecoveredWounded || 0, allyRecoveredFled: res.allyRecoveredFled || 0,
+        allyFieldLeft: res.allyFieldLeft != null ? res.allyFieldLeft : res.allyMenLeft,
+        allyUnits: (res.allyUnits || []).map((u) => ({ id: u.id, name: u.name, men: u.men, maxMen: u.maxMen, routed: !!u.routed, eliminated: !!u.eliminated,
+          recovered: u.recovered || 0, recoveredWounded: u.recoveredWounded || 0, recoveredFled: u.recoveredFled || 0 })),
         lootGold, lootFood, lootNote,
         picked: pb.picked.slice(), stayMode: 'auto', stayIds: [], srcName: srcCityObj ? srcCityObj.name : '',
         tgtName: tgtCity.name
@@ -2024,59 +2048,82 @@
     const prState = Object.assign({}, pp.done || {});
     const markDone = (id, st) => { prState[id] = st; pp.done = pp.done || {}; pp.done[id] = st; };
     const heroData = D.OFFICERS[S.heroId];
-    const lostMen = Math.max(0, (pp.allyCommitted || 0) - (pp.allyMenLeft || 0));
-    // v1.10: 전투 손실 → 경상·패주 복귀 → 최종 손실 — 결과창에 복귀 인원을 명확히 안내
+    const picked = pickedOf(pp);
+    const srcName = pp.srcName || (pp.srcId ? (D.CITIES.find((c) => c.id === pp.srcId) || {}).name || '' : '');
+    // v1.11: 복귀 요약 — 전장 생존 + 경상 복귀 + 패주 재집결 = 최종 잔존 (모두 정수, 합계 오차 0)
+    const committed = Math.max(0, pp.allyCommitted || 0);
+    const leftMen = Math.max(0, pp.allyMenLeft || 0);
+    const lostMen = Math.max(0, committed - leftMen);            // 최종 손실
     const recMen = Math.max(0, pp.allyRecovered || 0);
-    const fieldLeft = pp.allyFieldLeft != null ? pp.allyFieldLeft : Math.max(0, (pp.allyCommitted || 0) - lostMen - recMen);
-    const rawLost = Math.max(0, (pp.allyCommitted || 0) - fieldLeft);
-    const lossPct = pp.allyCommitted ? Math.round(lostMen / pp.allyCommitted * 100) : 0;
-    // v1.9: 전투 직후 부대별 잔존 병력(전투 기준) — 거점 상세의 '재분배 표시'와 기준이 다름을 결과창에서 바로 안내
+    const woundedBack = Math.min(recMen, Math.max(0, pp.allyRecoveredWounded || 0));
+    const fledBack = Math.max(0, recMen - woundedBack);          // 경상 + 패주 재집결 = 복귀 합계 보장(구세이브 호환)
+    const fieldLeft = pp.allyFieldLeft != null ? pp.allyFieldLeft : Math.max(0, committed - lostMen - recMen);
+    const rawLost = Math.max(0, committed - fieldLeft);          // 전투 손실(복귀 전) = 전사·패주 이탈
+    const lossPct = committed ? Math.round(lostMen / committed * 100) : 0;
+    // v1.9/v1.11: 전투 직후 부대별 잔존 병력 + 부대별 복귀 인원(↩ +N)
     const aUnits = (pp.allyUnits || []).filter((u) => u && u.id);
     let unitBlock = '';
     if (aUnits.length) {
-      const shown = aUnits.map((u) => ({ name: u.name, men: Math.max(0, Math.round(u.men || 0)), routed: !!u.routed, eliminated: !!u.eliminated }));
+      const shown = aUnits.map((u) => ({
+        name: u.name, men: Math.max(0, Math.round(u.men || 0)), routed: !!u.routed, eliminated: !!u.eliminated,
+        rec: Math.max(0, Math.round(u.recovered || 0)), recW: Math.max(0, Math.round(u.recoveredWounded || 0)), recF: Math.max(0, Math.round(u.recoveredFled || 0))
+      }));
       let sumShown = shown.reduce((a, u) => a + u.men, 0);
-      const diff = (pp.allyMenLeft || 0) - sumShown;   // 반올림 오차 보정 — 부대별 합계 = 거점 주둔 총병력
+      const diff = leftMen - sumShown;   // 반올림 오차 보정(구세이브 호환) — 부대별 합계 = 최종 잔존
       if (diff && shown.length) {
         let bi = 0; shown.forEach((u, i) => { if (u.men > shown[bi].men) bi = i; });
         shown[bi].men = Math.max(0, shown[bi].men + diff);
         sumShown = shown.reduce((a, u) => a + u.men, 0);
       }
-      let anyBack = false;
       const chipHtml = shown.map((u) => {
+        if (u.rec > 0) {
+          const tip = `경상 복귀 +${fmt(u.recW)}${u.recF > 0 ? ` · 패주 재집결 +${fmt(u.recF)}` : ''}`;
+          return `<span class="ru-chip returned" title="${tip}">${u.name} <b>${fmt(u.men)}</b> <em>↩ +${fmt(u.rec)}</em></span>`;
+        }
         if ((u.routed || u.eliminated) && u.men <= 0) return `<span class="ru-chip routed">${u.name} <b>${u.eliminated ? '전멸' : '패주·이탈'}</b></span>`;
-        if (u.routed || u.eliminated) { anyBack = true; return `<span class="ru-chip returned">${u.name} <b>${fmt(u.men)}</b> <em>↩ 복귀</em></span>`; }
         return `<span class="ru-chip">${u.name} <b>${fmt(u.men)}</b></span>`;
       }).join('');
       unitBlock = `<div class="result-units" id="result-units">
-        <div class="ru-h">⚔ 전투 후 부대별 잔존 병력 <small>출전 당시 분배(${fmt(pp.allyCommitted)}) → 전투·복귀 결과</small></div>
+        <div class="ru-h">⚔ 부대별 잔존 · 복귀 <small>출전 분배(${fmt(committed)}) → 전투·복귀 결과 · ↩ = 복귀 인원</small></div>
         <div class="ru-chips">${chipHtml}</div>
-        <div class="ru-note">전장 생존 <b>${fmt(fieldLeft)}</b>명${recMen > 0 ? ` + 경상·패주 복귀 <b>+${fmt(recMen)}</b>명` : ''} = 아군 잔존 <b>${fmt(pp.allyMenLeft)}</b>명${anyBack ? ' · 패주·전멸한 부대도 경상자·재집결 병력이 돌아와 부대원으로 복귀' : ''}.<br>점령지 <b>거점 상세</b>의 장수별 병력은 이 생존 총병력을 점령 후 주둔 장수 전원(합류한 포로 포함)에게 1.55배 가중으로 <b>다시 나눈 표시값</b>이라 출전 당시 분배·위 부대별 숫자와 달라질 수 있습니다(합계는 항상 거점 총병력과 일치).</div>
+        <div class="ru-note">부대별 합계 <b>${fmt(sumShown)}</b> = 최종 잔존 <b>${fmt(leftMen)}</b>명 ${sumShown === leftMen ? '✓' : '⚠'} · 점령지 <b>거점 상세</b>의 장수별 병력은 이 생존 총병력을 점령 후 주둔 장수 전원(합류한 포로 포함)에게 1.55배 가중으로 다시 나눈 표시값입니다(합계는 항상 거점 총병력과 일치).</div>
       </div>`;
     }
-    const body = `<div class="result-wrap">
+    const detailBits = [];
+    if (picked.length && pp.srcId) detailBits.push('🏰 거처');
+    if (list.length) detailBits.push(`🎯 포로 ${list.length}명 처우`);
+    const retN = (pp.retreated || []).length + (pp.escaped || []).length;
+    if (retN) detailBits.push(`🏃 후퇴·탈출 ${retN}명`);
+    const hasDetail = detailBits.length > 0;
+    const body = `<div class="result-wrap res-step1" id="res-step1">
       <div class="result-title">대 승 리</div>
       <div class="result-sub">${tgtCity.name} 점령 — ${prevFac.name} 격파</div>
-      <div class="result-stats">
-        <div>총 투입<b>${fmt(pp.allyCommitted)}</b></div>
-        <div>아군 잔존<b>${fmt(pp.allyMenLeft)}</b></div>
-        <div>전투 손실<b>${fmt(rawLost)}</b></div>
-        <div class="stat-rec">경상·패주 복귀<b>+${fmt(recMen)}</b></div>
-        <div>최종 손실<b>${fmt(lostMen)} <small>${lossPct}%</small></b></div>
-        <div>적 섬멸<b>${fmt(pp.enemyLost)}</b></div>
-        <div>노획 금화<b>+${fmt(pp.lootGold)}</b></div>
-        <div>노획 군량<b>+${fmt(pp.lootFood)}</b></div>
+      <div class="res-hero" id="res-hero">
+        <div class="result-stats res-kpis">
+          <div>총 투입<b>${fmt(committed)}</b></div>
+          <div>전투 손실<b>${fmt(rawLost)}</b></div>
+          <div>최종 손실<b>${fmt(lostMen)} <small>${lossPct}%</small></b></div>
+          <div class="stat-left">아군 잔존<b>${fmt(leftMen)}</b></div>
+        </div>
+        <div class="res-recover" id="res-recover">
+          <span class="rr r1">전장 생존 <b>${fmt(fieldLeft)}</b></span><i class="rr-op">+</i><span class="rr r2">경상 복귀 <b>+${fmt(woundedBack)}</b></span><i class="rr-op">+</i><span class="rr r3">패주 재집결 <b>+${fmt(fledBack)}</b></span><i class="rr-op">=</i><span class="rr r4">최종 잔존 <b>${fmt(leftMen)}</b></span>
+        </div>
       </div>
-      <div class="result-note">🏯 <b>${tgtCity.name}</b>${josaTail(tgtCity.name, 'i')} ${D.FACTIONS[S.faction].name}의 영토가 되었다! · 명성 +14 · ${heroData.name} 경험 +110 · 잔존 병력 ${fmt(pp.allyMenLeft)}명이 이 거점에 주둔한다${pp.lootNote ? '<br>' + pp.lootNote : ''}</div>
+      <div class="res-rewards" id="res-rewards">
+        <span>⚔ 적 섬멸 <b>${fmt(pp.enemyLost)}</b></span><span>💰 노획 금화 <b>+${fmt(pp.lootGold)}</b></span><span>🌾 노획 군량 <b>+${fmt(pp.lootFood)}</b></span><span>★ 명성 <b>+14</b></span><span>${heroData.name} 경험 <b>+110</b></span>
+      </div>
       ${unitBlock}
+      <div class="result-note">🏯 <b>${tgtCity.name}</b>${josaTail(tgtCity.name, 'i')} ${D.FACTIONS[S.faction].name}의 영토가 되었다! · 잔존 병력 ${fmt(leftMen)}명이 이 거점에 주둔한다${pp.lootNote ? '<br>' + pp.lootNote : ''}</div>
+      ${hasDetail ? `<div class="res-next" id="res-next">다음 단계 — ${detailBits.join(' · ')}</div>` : ''}
+    </div>
+    <div class="res-step2" id="res-step2" hidden>
+      <div class="res-mini" id="res-mini">⚔ 대승리 · <b>${tgtCity.name}</b> 점령 · 잔존 <b>${fmt(leftMen)}</b>/${fmt(committed)} · 최종 손실 <b>${fmt(lostMen)} (${lossPct}%)</b> · 복귀 <b>+${fmt(recMen)}</b> (경상 +${fmt(woundedBack)} · 패주 +${fmt(fledBack)})</div>
       <div id="stay-sec"></div>
       <div id="retreat-sec"></div>
       <div class="sec-h" style="margin:8px 2px 6px"><span>포로 처우 (${list.length}명)</span><small>등용 · 석방 · 처형</small></div>
       <div id="prisoner-list"></div>
     </div>`;
     // v1.4: 점령 후 거처 선택 UI (기본: 최소 1명 본거지 자동 잔류)
-    const picked = pickedOf(pp);
-    const srcName = pp.srcName || (pp.srcId ? (D.CITIES.find((c) => c.id === pp.srcId) || {}).name || '' : '');
     const renderStay = () => {
       const wrap = $('#stay-sec'); if (!wrap) return;
       if (!picked.length || !pp.srcId) { wrap.innerHTML = ''; return; }
@@ -2158,13 +2205,32 @@
         releasePrisoner(id, pp);
       });
     };
+    const footBtns = hasDetail
+      ? `<button class="btn btn-dark" id="btn-vic-back" hidden>← 결과 요약</button><button class="btn btn-gold" id="btn-vic-next">다음: ${detailBits.join(' · ')} →</button><button class="btn btn-gold" id="btn-victory-ok" hidden>전장을 거두고 돌아간다</button>`
+      : `<button class="btn btn-gold" id="btn-victory-ok">전장을 거두고 돌아간다</button>`;
     openModal({
-      title: '⚔ 대승리', tag: tgtCity.name + ' 점령', body, closable: false,
-      foot: `<button class="btn btn-gold" id="btn-victory-ok">전장을 거두고 돌아간다</button>`,
+      title: '⚔ 대승리', tag: tgtCity.name + ' 점령', body, closable: false, cls: 'victory-modal',
+      foot: footBtns,
       onMount: (b) => {
         renderPrisoners();
         renderStay();
         renderRetreat();
+        // v1.11: 2단계 — 1단계 핵심 결과·복귀 요약, 2단계 거처·포로 처리
+        let step = 1;
+        const setStep = (n) => {
+          step = n;
+          const s1 = $('#res-step1'), s2 = $('#res-step2'), bodyEl = $('#modal-body');
+          if (s1) s1.hidden = (n !== 1);
+          if (s2) s2.hidden = (n !== 2);
+          const nx = $('#btn-vic-next'), bk = $('#btn-vic-back'), ok = $('#btn-victory-ok');
+          if (nx) nx.hidden = (n !== 1);
+          if (bk) bk.hidden = (n !== 2);
+          if (ok) ok.hidden = hasDetail ? (n !== 2) : false;
+          if (bodyEl) bodyEl.scrollTop = 0;
+          sfx('click', 0.6);
+        };
+        const nx = $('#btn-vic-next'); if (nx) nx.addEventListener('click', () => setStep(2));
+        const bk = $('#btn-vic-back'); if (bk) bk.addEventListener('click', () => setStep(1));
         let okArmed = false;   // v1.6: 미결정 포로가 있으면 한 번 더 확인
         // v1.4: 점령 후 거처 — 모드 선택 / 장수별 잔류·이동 토글
         b.addEventListener('click', (ev) => {
@@ -2230,6 +2296,7 @@
           const w = $('#pr-warn'); if (w) w.remove();
         });
         $('#btn-victory-ok').addEventListener('click', () => {
+          if (hasDetail && step === 1) { setStep(2); return; }
           // v1.6: 처우를 정하지 않은 포로가 있으면 확인 경고 — 두 번째 클릭에 자동 석방하고 넘어간다
           const undecided = list.filter((id) => !prState[id]);
           if (undecided.length && !okArmed) {
@@ -2613,11 +2680,8 @@
     let atkList = (d.atkOfficers || []).map((u) => ({ id: u.id, name: u.name, type: u.type, generic: false, isCommander: !!u.isCommander }));
     if (!atkList.length) atkList = [{ id: 'gen_atk_0', name: '침공대', type: 'S', generic: true, isCommander: true }, { id: 'gen_atk_1', name: '침공 궁병', type: 'A', generic: true, isCommander: false }];
     const enemyUnits = atkList.map((u, i) => { const un = u.generic ? genericUnit(i + 1, d.fid) : unitDesc(u.id); un.isCommander = u.isCommander; un.weight = u.isCommander ? 1.55 : 1.0; return un; });
-    const ews = enemyUnits.map((u) => u.weight), esw = ews.reduce((a, b) => a + b, 0) || 1;
-    const eraw = ews.map((w) => d.commit * w / esw);
-    const eAlloc = eraw.map((v) => Math.floor(v));
-    let erem = d.commit - eAlloc.reduce((a, b) => a + b, 0);
-    eraw.map((v, i) => ({ i, f: v - Math.floor(v) })).sort((a, b) => b.f - a.f).forEach((o) => { if (erem > 0) { eAlloc[o.i]++; erem--; } });
+    const ews = enemyUnits.map((u) => u.weight);
+    const eAlloc = D.splitByWeight(ews, d.commit);   // v1.11: 단일 배분 함수
     const wallLv = cityB(cs).wall || 0;
     const wallHp = (D.WALL && D.WALL.HP[wallLv]) || 1000;
     const config = {
@@ -2664,10 +2728,11 @@
       <div class="result-stats">
         <div>아군 투입<b>${fmt(res.allyCommitted)}</b></div>
         <div>아군 잔존<b>${fmt(res.allyMenLeft)}</b></div>
-        ${(res.allyRecovered || 0) > 0 ? `<div class="stat-rec">경상·패주 복귀<b>+${fmt(res.allyRecovered)}</b></div>` : ''}
+        ${(res.allyRecovered || 0) > 0 ? `<div class="stat-rec">경상 복귀<b>+${fmt(res.allyRecoveredWounded || 0)}</b></div><div class="stat-rec">패주 재집결<b>+${fmt(res.allyRecoveredFled || 0)}</b></div>` : ''}
         <div>적 섬멸<b>${fmt(res.enemyLost)}</b></div>
         <div>성벽<b>${res.wallBroken ? '붕괴' : (res.wallHpLeft != null ? fmt(res.wallHpLeft) + ' HP' : '-')}</b></div>
       </div>
+      ${(res.allyRecovered || 0) > 0 ? `<div class="res-recover def" id="def-recover"><span class="rr r1">전장 생존 <b>${fmt(res.allyFieldLeft != null ? res.allyFieldLeft : Math.max(0, res.allyMenLeft - (res.allyRecovered || 0)))}</b></span><i class="rr-op">+</i><span class="rr r2">경상 복귀 <b>+${fmt(res.allyRecoveredWounded || 0)}</b></span><i class="rr-op">+</i><span class="rr r3">패주 재집결 <b>+${fmt(res.allyRecoveredFled || 0)}</b></span><i class="rr-op">=</i><span class="rr r4">아군 잔존 <b>${fmt(res.allyMenLeft)}</b></span></div>` : ''}
       <div class="result-note">${win
         ? `🛡 <b>${city.name}</b>${josaTail(city.name, 'eul')} 지켜냈다! ${res.wallBroken ? '성벽은 무너졌으나' : '성벽이 버텨내어'} 적 침공군을 격퇴했다. · 명성 +8 · 잔존 병력 ${fmt(rep ? rep.troopsAfter : res.allyMenLeft)}명이 거점에 주둔한다`
         : `⚠ <b>${city.name}</b>${josaTail(city.name, 'i')} ${d.attacker}에게 넘어갔다. 남은 거점으로 후퇴하여 재기를 도모하라.`}</div>
