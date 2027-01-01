@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>가바보대항해</title>
-<!-- 가바보대항해 v103 — (v103) ① 판매 후 판매 탭 유지: 첫 교역 전량 판매(나폴리 유리 19개 등) 시 성공 배너로 넘기며 추천 탭으로 폴백하던 분기 제거 — 어떤 판매든 판매 탭 유지(정산 노트·첫 교역 성공 배너·빈 안내 함께 노출), 교역소 기본 진입도 직전 판매한 항구면 판매 탭 ② 세로 지도 라벨·Lv.N 배지 겹침 완화(지도 배율 유지): 화면 폭에 비례한 라벨 글자 크기(좁은 세로 0.75배), 라벨 우선순위 현재 항구 > 항해·스토리 목적지 > 추천·개항 항구 > 인접 항구, NPC 배 Lv.N 배지는 항구 라벨 뒤에 위→우→좌→아래→대각 자리 탐색 후 자리 없으면 생략(확대/탭 시 확인) · (v102) ① 세로 출항 목적지 페이징 빈 화면 수정 ② 실판매 정산 일치(단가×수량=총액·판매 후 정산 노트) ③ 💰매매차익(현금)/🚢예상 보급비/💎순이익 분리 표기 ④ 최고 순이익 1위 vs 고정 추천 분리 ⑤ 상선·해적 직접 접근 조우→전투 ⑥ 보급 수량 자유 선택 ⑦ 항해 배속 ×1/×2/×3 · (v101) 위성지도 world-v101.jpg·스토리 focusPanel 버그 수정·웹오디오 오케스트라 BGM 13테마 · (v100) 추천 수치 단일 계산·컷신 안내·항구 라벨 겹침 완화 · (v99) 스토리 컷신 33편 -->
+<!-- 가바보대항해 v104 — (v104) ① 세로 해상전투 패널 슬림화: 상단 2열 상태 카드를 한 줄 스트립(선체·돛·선원 미니바) 2줄로 압축, 3줄 장문 안내·중복 출진 안내는 1줄 상태(+`?` 도움말 팝오버)로 축소, 액션 6버튼을 3열×2행 콤팩트 그리드로 배치, 세로 전투 패널 최대 높이 35dvh 제한(전장 캔버스는 남은 영역에 맞춰 자동 확대·배치되어 내 배·적 배 가림 없음), `도주 ( 5 5 % )` 자간 흠은 산세리프·tabular-nums·자간 0으로 정리 ② 가로 모드도 같은 콤팩트 그리드로 6버튼이 1/2 페이징 없이 한눈에 · (v103) ① 판매 후 판매 탭 유지: 첫 교역 전량 판매(나폴리 유리 19개 등) 시 성공 배너로 넘기며 추천 탭으로 폴백하던 분기 제거 — 어떤 판매든 판매 탭 유지(정산 노트·첫 교역 성공 배너·빈 안내 함께 노출), 교역소 기본 진입도 직전 판매한 항구면 판매 탭 ② 세로 지도 라벨·Lv.N 배지 겹침 완화(지도 배율 유지): 화면 폭에 비례한 라벨 글자 크기(좁은 세로 0.75배), 라벨 우선순위 현재 항구 > 항해·스토리 목적지 > 추천·개항 항구 > 인접 항구, NPC 배 Lv.N 배지는 항구 라벨 뒤에 위→우→좌→아래→대각 자리 탐색 후 자리 없으면 생략(확대/탭 시 확인) · (v102) ① 세로 출항 목적지 페이징 빈 화면 수정 ② 실판매 정산 일치(단가×수량=총액·판매 후 정산 노트) ③ 💰매매차익(현금)/🚢예상 보급비/💎순이익 분리 표기 ④ 최고 순이익 1위 vs 고정 추천 분리 ⑤ 상선·해적 직접 접근 조우→전투 ⑥ 보급 수량 자유 선택 ⑦ 항해 배속 ×1/×2/×3 · (v101) 위성지도 world-v101.jpg·스토리 focusPanel 버그 수정·웹오디오 오케스트라 BGM 13테마 · (v100) 추천 수치 단일 계산·컷신 안내·항구 라벨 겹침 완화 · (v99) 스토리 컷신 33편 -->
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#10273c">
 <meta name="claude:search" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
 <meta name="description" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
@@ -906,6 +906,42 @@ html[data-orient="landscape"] #bottom-nav button span{font-size:19px}
   html[data-orient="landscape"] #panel .rt-go{min-width:60px;padding:2px 7px!important}
 }
 
+
+/* ================= v104: 세로 해상전투 패널 슬림화 (전장 가림 최소화) =================
+   세로: 전투 시트 최대 35dvh — 위쪽 전장(내 배·적 배·이동 범위)이 항상 보인다.
+   상태 카드 2열×3줄 → 배별 1줄 스트립(선체·돛·선원 미니바), 장문 안내 → 1줄 + `?` 도움말 팝오버,
+   버튼 6개 → 3열×2행 그리드(가로에서도 페이징 없이 한눈에). 전투 패널(.bpan)에만 적용. */
+html[data-orient="portrait"] body.in-battle #side{max-height:35dvh!important;bottom:0!important}
+body.in-battle #panel.bpan{font-family:Pretendard,"Noto Sans KR","Malgun Gothic",system-ui,-apple-system,Roboto,sans-serif;gap:3px!important;padding:0 7px 4px!important;letter-spacing:0!important;word-spacing:normal!important}
+#panel.bpan .bhead{font-size:12px;line-height:1.2;letter-spacing:0}
+#panel.bpan .bcmp-wrap{display:flex;flex-direction:column;gap:2px;margin:0}
+#panel.bpan .bcmp{display:flex;align-items:center;gap:5px;padding:1px 5px;border-radius:6px;min-width:0;overflow:hidden}
+#panel.bpan .bcmp-h{flex:0 0 auto;font-size:11px;line-height:1.25;margin:0;white-space:nowrap;max-width:48%;overflow:hidden;text-overflow:ellipsis;letter-spacing:0}
+#panel.bpan .bsg{display:inline-flex;align-items:center;gap:2px;flex:1 1 0;min-width:0;font-size:10px;line-height:1;white-space:nowrap;letter-spacing:0}
+#panel.bpan .bsg .bsl{flex:0 0 auto;color:#e6d4ae;font-size:10px}
+#panel.bpan .bsg .bbar{flex:1 1 auto;min-width:10px;height:4px;border-radius:99px}
+#panel.bpan .bsg em{flex:0 0 auto;font-style:normal;color:#f7ecd2;font-variant-numeric:tabular-nums;font-size:10px;letter-spacing:0}
+#panel.bpan .bmsg-row{display:flex;align-items:center;gap:4px;min-width:0}
+#panel.bpan .bmsg{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;line-height:1.3;padding:2px 6px;min-height:0;margin:0;border-radius:6px;letter-spacing:0}
+#panel.bpan .bhelp-btn{flex:0 0 auto!important;width:26px!important;min-width:26px!important;min-height:26px!important;height:26px!important;padding:0!important;margin:0!important;font-size:12px!important;font-weight:900!important;line-height:1!important;border-radius:50%!important;text-align:center!important;display:inline-flex!important;align-items:center;justify-content:center;opacity:1!important}
+#panel.bpan .bhelp-btn.on{background:linear-gradient(180deg,#ffe49b,#e8c264)!important;border-color:#fff0b8!important;color:#20160a!important}
+#panel.bpan .baim{padding:3px 6px;font-size:11px;line-height:1.32;margin:0;letter-spacing:0}
+#panel.bpan .baim small{font-size:10px;line-height:1.25}
+#panel.bpan .btarget{display:flex;align-items:center;gap:5px;min-width:0;font-size:11px;line-height:1.25;white-space:nowrap;overflow:hidden;margin:0;letter-spacing:0}
+#panel.bpan .btarget .bt-id{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#panel.bpan .btarget .bt-rng{flex:0 0 auto;font-weight:800;font-variant-numeric:tabular-nums}
+#panel.bpan .pbtns{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3px!important;margin-top:auto}
+#panel.bpan.baim-on .pbtns{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#panel.bpan .pbtns>button{flex:none!important;width:auto!important;min-width:0!important;margin:0!important;min-height:40px!important;padding:3px 2px!important;font-size:11.5px!important;line-height:1.15!important;border-radius:7px!important;text-align:center!important;white-space:normal;word-break:keep-all;letter-spacing:0!important;word-spacing:normal!important;font-family:inherit!important;font-variant-numeric:tabular-nums;display:flex!important;align-items:center;justify-content:center;gap:2px}
+html[data-orient="landscape"] #panel.bpan .pbtns>button{min-height:34px!important;font-size:11.5px!important}
+html[data-orient="landscape"] #panel.bpan .bhead{font-size:12px}
+html[data-orient="landscape"] #panel.bpan .bsg,html[data-orient="landscape"] #panel.bpan .bsg .bsl,html[data-orient="landscape"] #panel.bpan .bsg em{font-size:10.5px}
+/* ? 도움말 팝오버 — 패널 높이를 늘리지 않고 전장 위에 뜬다 */
+.bhelp-pop{position:fixed;z-index:78;box-sizing:border-box;background:rgba(26,10,12,.97);border:1.5px solid #c9a96e;border-radius:10px;padding:6px 9px 7px;color:#f6e7c8;font-size:12px;line-height:1.45;box-shadow:0 10px 26px rgba(0,0,0,.65);max-height:58dvh;overflow-y:auto}
+.bhelp-pop .bhelp-t{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:#ffe49b;font-weight:900;margin-bottom:3px}
+.bhelp-pop .bhelp-x{margin:0;min-height:24px;padding:1px 8px;font-size:11px;font-weight:800;border-radius:7px;background:rgba(255,255,255,.08);border:1px solid #c9a96e;color:#ffe6a3;text-align:center;line-height:1.2}
+.bhelp-pop .bhelp-b div{padding:1px 0}
+.bhelp-pop b{color:#ffe49b}
 </style></head><body>
 <script>try{var _vo=localStorage.getItem("voyage_orient");document.documentElement.setAttribute("data-orient",(_vo==="portrait"||_vo==="landscape")?_vo:(window.innerWidth>window.innerHeight?"landscape":"portrait"));}catch(e){document.documentElement.setAttribute("data-orient","portrait");}</script>
 <div id="intro-overlay">
@@ -917,7 +953,7 @@ html[data-orient="landscape"] #bottom-nav button span{font-size:19px}
     <p id="intro-sub">바람을 타고 세계의 항구를 누비세요</p>
   </div>
   <div id="intro-content">
-    <div id="intro-ver">버전 v103</div>
+    <div id="intro-ver">버전 v104</div>
     <div id="audio-hint" aria-live="polite">🔈 터치하면 음악이 시작돼요</div>
     <button id="btn-continue" class="intro-btn primary">이어하기</button>
     <button id="btn-new-start" class="intro-btn secondary">새 게임 시작</button>
@@ -1652,7 +1688,7 @@ const naturalOrient=()=>(window.innerWidth>window.innerHeight?'landscape':'portr
 const IS_LAND=()=>de.getAttribute('data-orient')==='landscape';
 function updateOrientBtn(){const b=$('orient-btn');if(!b)return;const land=IS_LAND();b.textContent=land?'⤢ 세로':'⤢ 가로';b.title=land?'세로 모드로 전환':'가로 모드로 전환';}
 // ===== v94: 지도 = 화면 전체 배경(100dvh). 캔버스 논리 크기 = CSS 크기, 슈퍼샘플 배율 자동 =====
-let sheetOpen=false, SHEET_HOLD=false, PAGE_MEM={}, panelKeyCur='';
+let sheetOpen=false, SHEET_HOLD=false, PAGE_MEM={}, panelKeyCur='', BHELP=false; // v104: 해상전투 `?` 도움말 팝오버 열림 상태
 function _redrawAll(){try{if(typeof B!=='undefined'&&B)bdraw();else if(typeof S!=='undefined'&&S&&typeof me!=='undefined'&&me)draw();}catch(e){}}
 function updateVars(){
   const tb=$('topbar'),nav=$('bottom-nav');
@@ -1927,12 +1963,14 @@ function panelKeyOf(p){
 }
 function setPanelHtml(html,btns,cls){
   const p=$('panel'); if(!p) return p;
+  const _bhp=document.getElementById('bhelp-pop'); if(_bhp)_bhp.remove(); // v104: 패널이 바뀌면 해전 도움말 팝오버 정리
+  if(!/\bbpan\b/.test(cls||'')) BHELP=false;
   if(FOCUS_MODE||p.classList.contains('fx')) focusModeOff();
   p.className=cls||''; p.style.minHeight='';
   if(/\bnopage\b/.test(cls||'')) p.dataset.nopage='1'; else delete p.dataset.nopage; // v102
   p.innerHTML='<div class="pbody">'+html+'</div><div class="pbtns"></div>';
   const pb=p.querySelector('.pbtns');
-  (btns||[]).forEach(([t,f,off])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;b.disabled=!!off;pb.append(b);});
+  (btns||[]).forEach(([t,f,off,tt])=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(tt)b.title=tt;b.onclick=f;b.disabled=!!off;pb.append(b);});
   panelKeyCur=panelKeyOf(p);
   if(!SHEET_HOLD)openSheet();
   if(typeof renderHud==='function')renderHud();
@@ -1948,10 +1986,10 @@ function renderHud(){
   const el=$('stat');if(!el)return;
   const chip=(ic,val,cls)=>`<span class="chip${cls?' '+cls:''}"><span class="ic">${ic}</span><span class="val">${val}</span></span>`;
   if(typeof S==='undefined'||!S||!S.stats){
-    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v103</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
+    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v104</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
   }
   const c=cargoParts();
-  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v103</span>`
+  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v104</span>`
     +chip('💰',fmtG(S.gold))
     +chip('🍞',Math.max(0,Math.ceil(num(S.food))))
     +chip('💧',Math.max(0,Math.ceil(num(S.water))))
@@ -2701,7 +2739,7 @@ function meet(n){
     panel(`<h2>${n.name}</h2>${cTag}<br>`,['교섭: 식량·물 10씩 (60G)',()=>{const a1=addSupply('food',10),a2=addSupply('water',10);S.gold=num(S.gold)-60;say(`식량 +${a1}, 물 +${a2} (남은 적재 ${freeCargo()})`);save();leave()},num(S.gold)<60],['교섭: 정보 얻기',()=>{const g=R(GOODS.length),k=PORTS.findIndex(p=>p[3].includes(g));say(`“${GOODS[g]}은(는) ${k>=0?PORTS[k][0]:'어느 항구'}에서 싸게 팔더군요.”`);leave()}],['약탈 전투',fightIt],['지나가기',leave]);
   }
 }
-let B=null;const setBattleUI=on=>{document.body.classList.toggle('in-battle',!!on);try{updateVars();}catch(e){}};
+let B=null;const setBattleUI=on=>{document.body.classList.toggle('in-battle',!!on);if(!on){BHELP=false;const hp=document.getElementById('bhelp-pop');if(hp)hp.remove();}try{updateVars();}catch(e){}};
 const GCOLS=12,GROWS=9,GCELL=30,GTOP=58;
 const mdis=(a,b)=>Math.abs(a.gx-b.gx)+Math.abs(a.gy-b.gy);
 // ===== v97: 초반 튜토리얼 해적 보호 =====
@@ -2855,7 +2893,7 @@ function battle(n, storyOpts){
     return{type,lv:cLv,isLeader:k===0,gx:fPos[k][0],gy:fPos[k][1],dir:-1,hp,max:hp,sail:100,crew,crewMax:crew,sword:3+Math.floor(cLv*0.85)+R(3),gun:Math.min(22,Math.floor(cLv*0.9)),eqW:fEqW,eqA:fEqA,shipIdx:type,gunLoad:gl,gunType:gT,gunCount:gl[gT],gunPower:gunLoadPower(gl),gunRange:gunLoadRange(gl)};
   });
   B={n,count,cLv:(foes[0]?foes[0].lv:cLv),storyOpts:storyOpts||null,caught:[],shots:[],floats:[],turn:1,phase:'player',moves:flagMaxMoves(),acted:false,aim:null,wind:windDirs[R(4)],
-    msg:`1턴 · 파란 칸 터치로 이동 · 적선 탭 = 조준(사거리·명중률·예상 피해 확인) → [💥 발사 확인]/[✖ 조준 취소] · 사거리 밖이면 남은 이동으로 접근 (기본 목표: 적 대장함)${storyOpts&&storyOpts.allies?' · 지원군 위임 참전!':''}`,
+    msg:`1턴 · 파란 칸 터치=이동 · 적선 탭=조준 → 💥 발사 확인${storyOpts&&storyOpts.allies?' · 지원군 위임 참전!':''}`,
     allies,foes,target:foes[0]||null,flagSail:100,shake:0,fxTimer:null};
   setBattleUI(true);bdraw();bpanel();
 }
@@ -2980,8 +3018,27 @@ function battleCompareHtml(){
   const tgt=(B.target&&B.foes.includes(B.target))?B.target:(B.foes.find(f=>f.isLeader)||B.foes[0]);
   if(!tgt)return '';
   const allyCrewMax=Math.max(num(S.crew),MAX[S.ship]||num(S.crew)||1);
-  const row=(lbl,v,m,col)=>{const p=Math.max(0,Math.min(100,Math.round(num(v)/Math.max(1,num(m))*100)));return `<div class="brow"><span>${lbl}</span><div class="bbar"><i style="width:${p}%;background:${col}"></i></div><em>${Math.max(0,Math.round(num(v)))}/${Math.max(1,Math.round(num(m)))}</em></div>`};
-  return `<div class="bcmp-wrap"><div class="bcmp mine"><div class="bcmp-h">⚓ 내 기함 · ${ship()[0]}</div>${row('선체',S.hp,S.max,'#e0554a')}${row('돛',B.flagSail||100,100,'#e8c36a')}${row('선원',S.crew,allyCrewMax,'#5ab2e0')}</div><div class="bcmp foe"><div class="bcmp-h">☠ ${tgt.isLeader?'적 대장선':'적 호위선'} (타겟)</div>${row('선체',tgt.hp,tgt.max||tgt.hp,'#e0554a')}${row('돛',tgt.sail||100,100,'#e8c36a')}${row('선원',tgt.crew||0,tgt.crewMax||Math.max(1,tgt.crew||1),'#5ab2e0')}</div></div>`;
+  // v104: 배별 1줄 스트립 — [이름] [선체 미니바 값] [돛 미니바 값] [선원 미니바 값]
+  const seg=(lbl,v,m,col)=>{const p=Math.max(0,Math.min(100,Math.round(num(v)/Math.max(1,num(m))*100)));return `<span class="bsg"><span class="bsl">${lbl}</span><span class="bbar"><i style="width:${p}%;background:${col}"></i></span><em>${Math.max(0,Math.round(num(v)))}/${Math.max(1,Math.round(num(m)))}</em></span>`};
+  return `<div class="bcmp-wrap"><div class="bcmp mine"><div class="bcmp-h">⚓ 내 기함·${ship()[0]}</div>${seg('선체',S.hp,S.max,'#e0554a')}${seg('돛',B.flagSail||100,100,'#e8c36a')}${seg('선원',S.crew,allyCrewMax,'#5ab2e0')}</div><div class="bcmp foe"><div class="bcmp-h">☠ ${tgt.isLeader?'적 대장선':'적 호위선'}</div>${seg('선체',tgt.hp,tgt.max||tgt.hp,'#e0554a')}${seg('돛',tgt.sail||100,100,'#e8c36a')}${seg('선원',tgt.crew||0,tgt.crewMax||Math.max(1,tgt.crew||1),'#5ab2e0')}</div></div>`;
+}
+// v104: 해전 `?` 도움말 팝오버 — 3줄 장문 안내·중복 출진 안내는 여기로 빼고 전장 위에 띄운다(패널 높이 영향 없음)
+function battleHelpPop(){
+  const old=document.getElementById('bhelp-pop'); if(old)old.remove();
+  if(!BHELP||!B)return;
+  const escNames=B.allies.slice(1).map(a=>{const nm=a.name||(a.o?offName(a.o):'호위함');return (a.o&&a.o.ship!=null&&SHIPS[a.o.ship])?`${nm}(${SHIPS[a.o.ship][0]})`:nm;});
+  const tradeOff=S.off.filter(o=>o&&isOnTrade(o)&&o.ship!=null&&SHIPS[o.ship]);
+  const gInfo=hasGuns()?`${gunLoadLabel(S.gunLoad)} (화력 ${gunLoadPower(S.gunLoad)} · 사거리 ${gunLoadRange(S.gunLoad)}칸)`:'대포 미장착 (조선소에서 포 장착)';
+  const pop=document.createElement('div'); pop.id='bhelp-pop'; pop.className='bhelp-pop'; pop.setAttribute('role','dialog'); pop.setAttribute('aria-label','해상전투 도움말');
+  pop.innerHTML=`<div class="bhelp-t"><span>❔ 해상전투 도움말</span><button type="button" class="bhelp-x">닫기 ✕</button></div><div class="bhelp-b"><div><b>지금:</b> ${B.msg}</div><div>· 파란 칸 터치 = 그 칸으로 이동 (턴당 2칸 · 배를 건너뛸 수 없음)</div><div>· 적선 탭 = 조준 → [💥 발사 확인] / [✖ 조준 취소] (턴당 1발 · 포탄 1발)</div><div>· 사거리 밖이면 적선을 탭하거나 [🎯 조준]으로 남은 이동만큼 접근 (기본 목표: 적 대장선)</div><div>· 적과 인접(1칸)이면 [⚔ 일기토]·[🗡 백병전] 가능 · [🏳 도주]는 확률제</div><div>· 🔥 ${gInfo} · 포탄 ${S.ball}발</div><div>· ⛵ 출전 ${B.allies.length}/5척 · 기함 ${ship()[0]}${escNames.length?` + 호위 ${escNames.join(', ')}`:''}</div>${tradeOff.length?`<div>· 💰 자동무역 중(출전 제외): ${tradeOff.map(o=>`${offName(o)}(${SHIPS[o.ship][0]})`).join(', ')}</div>`:''}</div>`;
+  document.body.append(pop);
+  const sd=$('side'), sr=sd?sd.getBoundingClientRect():null;
+  if(sr){
+    if(IS_LAND()){pop.style.top=Math.round(sr.top)+'px';pop.style.right=Math.round(window.innerWidth-sr.left+6)+'px';pop.style.width=Math.max(220,Math.min(420,Math.round(sr.left-16)))+'px';}
+    else{pop.style.left='8px';pop.style.right='8px';pop.style.bottom=Math.round(window.innerHeight-sr.top+6)+'px';}
+  }
+  const x=pop.querySelector('.bhelp-x'); if(x)x.onclick=()=>{BHELP=false;bpanel();};
+  return pop;
 }
 function bpanel(){
   if(!B)return;
@@ -2994,36 +3051,39 @@ function bpanel(){
   const inRng=!!(tgt&&inRange(flag,tgt));
   const hasBall=S.ball>0;
   const escPct=Math.min(95,Math.round(35+stat(0)*2+(S.ship||0)*1.2+(has('dodge')?15:0)+(piratePeace()?40:0)));
-  const tline=tgt?`🎯 <b>${tgt.isLeader?'★대장선':'호위선'} Lv.${foeLv(tgt)}</b> · 선체 <b>${Math.max(0,Math.round(tgt.hp))}/${tgt.max}</b> · 선원 ${Math.max(0,Math.round(tgt.crew||0))} · 🔥${gunLoadLabel(tgt.gunLoad||{})} 화력 ${tgt.gunPower||0} 사거리 ${tgt.gunRange||1} · ${inRng?'<span class="pos">✅ 사거리 안</span>':`<span class="neg">❌ 범위 밖 ${dist}/${rng}칸</span>`}`:'적 없음';
-  const escNames=B.allies.slice(1).map(a=>{const nm=a.name||(a.o?offName(a.o):'호위함');return (a.o&&a.o.ship!=null&&SHIPS[a.o.ship])?`${nm}(${SHIPS[a.o.ship][0]})`:nm;});
-  const tradeOff=S.off.filter(o=>o&&isOnTrade(o)&&o.ship!=null&&SHIPS[o.ship]);
-  const tradeNote=tradeOff.length?`<br>💰 자동무역 중 — <b>출전 제외</b>: ${tradeOff.map(o=>`${offName(o)}(${SHIPS[o.ship][0]})`).join(', ')}`:'';
-  const fleetLine=`⛵ 출전 ${B.allies.length}/5척 · 기함 ${ship()[0]}${escNames.length?` + 호위 ${escNames.join(', ')}`:''}${B.phase==='player'&&!B.acted&&B.moves>0&&tgt&&!inRng?` · 적선을 탭하거나 조준을 누르면 남은 이동 ${B.moves}칸으로 접근!`:''}`;
+  // v104: 타겟 1줄 — 선체·선원은 위 스트립에 있으므로 무장·사거리 상태만(사거리 표시는 잘리지 않게 오른쪽 고정)
+  const tId=tgt?`🎯 <b>${tgt.isLeader?'★대장선':'호위선'} Lv.${foeLv(tgt)}</b> · 🔥${gunLoadLabel(tgt.gunLoad||{})} 화력 ${tgt.gunPower||0} · 사거리 ${tgt.gunRange||1}`:'적 없음';
+  const tRng=tgt?(inRng?'<span class="pos">✅ 사거리 안</span>':`<span class="neg">❌ 범위 밖 ${dist}/${rng}칸</span>`):'';
   // v90: 조준 상태(발사 확인 대기)
   const aimF=(B.aim&&B.foes.includes(B.aim))?B.aim:null;
   const aimPr=aimF?battleShotPreview(aimF):null;
-  const aimHtml=aimF?`<div class="baim" id="baim-box"><b>🎯 발사 확인 — ${aimF.isLeader?'★적 대장선':'적 호위선'} Lv.${foeLv(aimF)}</b> · 선체 ${aimPr.hpNow}/${aimPr.maxHp} · 거리 <b>${aimPr.dist}칸</b>/사거리 ${aimPr.rng}칸 · 명중 <b>${Math.round(aimPr.hitChance*100)}%</b> · 치명타 ${Math.round(aimPr.critChance*100)}% · 예상 피해 <b>약 ${aimPr.expect}</b> (명중 ${aimPr.rawMin}~${aimPr.rawMax} · 치명타 시 2배)<br><small>한 번 더 확인하면 포탄 1발을 써서 발사합니다. 취소해도 포탄·이동력은 그대로!</small></div>`:'';
-  let fireLabel;
-  if(!hasGuns())fireLabel='💥 대포 없음 (조선소 → 포 구입·장착)';
-  else if(B.acted)fireLabel=`💥 발포 완료 (화력 ${gunLoadPower(S.gunLoad)})`;
-  else if(!hasBall)fireLabel='💥 포탄 없음 (항구에서 보급)';
-  else if(aimF)fireLabel=`💥 발사 확인 (명중 ${Math.round(aimPr.hitChance*100)}% · 예상 피해 약 ${aimPr.expect})`;
-  else if(!inRng)fireLabel=`🎯 조준 — 사거리 밖 ${dist}칸 / 사거리 ${rng}칸${B.moves>0?` · 누르면 ${B.moves}칸 접근`:''}`;
-  else{const pr=battleShotPreview(tgt);fireLabel=`🎯 조준하기 (사거리 안 · 명중 ${Math.round(pr.hitChance*100)}% · 예상 피해 약 ${pr.expect})`;}
+  const aimHtml=aimF?`<div class="baim" id="baim-box" title="한 번 더 누르면 포탄 1발 발사 · 취소해도 포탄·이동력 유지"><b>🎯 발사 확인 — ${aimF.isLeader?'★적 대장선':'적 호위선'} Lv.${foeLv(aimF)}</b> · 거리 <b>${aimPr.dist}칸</b>/사거리 ${aimPr.rng}칸<br><small>명중률 <b>${Math.round(aimPr.hitChance*100)}%</b> · 치명타 ${Math.round(aimPr.critChance*100)}% · 예상 피해 <b>약 ${aimPr.expect}</b> (명중 ${aimPr.rawMin}~${aimPr.rawMax} · 치명타 시 2배)</small></div>`:'';
+  // v104: 3×2 그리드 버튼 — 한눈에 들어오는 짧은 라벨(자세한 설명은 title·`?` 도움말)
+  let fireLabel,fireTitle;
+  if(!hasGuns()){fireLabel='💥 대포 없음';fireTitle='대포가 없습니다 — 조선소 → 포 구입·장착에서 포를 실으세요';}
+  else if(B.acted){fireLabel='💥 발포 완료';fireTitle=`이번 턴 이미 발포했습니다 (화력 ${gunLoadPower(S.gunLoad)})`;}
+  else if(!hasBall){fireLabel='💥 포탄 없음';fireTitle='포탄이 없습니다 — 항구에서 포탄을 보급하세요';}
+  else if(aimF){fireLabel=`💥 발사 확인 ${Math.round(aimPr.hitChance*100)}%`;fireTitle=`한 번 더 누르면 포탄 1발 발사 · 예상 피해 약 ${aimPr.expect} (명중 ${aimPr.rawMin}~${aimPr.rawMax} · 치명타 시 2배)`;}
+  else if(!inRng){fireLabel=`🎯 조준 · 밖 ${dist}칸`;fireTitle=`사거리 밖 ${dist}칸 / 사거리 ${rng}칸${B.moves>0?` · 누르면 남은 이동 ${B.moves}칸으로 접근`:''}`;}
+  else{const pr=battleShotPreview(tgt);fireLabel=`🎯 조준하기 ${Math.round(pr.hitChance*100)}%`;fireTitle=`조준하기 · 명중률 ${Math.round(pr.hitChance*100)}% · 예상 피해 약 ${pr.expect}`;}
   const fireEnabled=!B.acted&&hasGuns()&&hasBall;
   const btns=[];
   if(aimF){
-    btns.push([fireLabel,confirmAim,false]);
-    btns.push(['✖ 조준 취소',cancelAim,false]);
+    btns.push([fireLabel,confirmAim,false,fireTitle]);
+    btns.push(['✖ 조준 취소',cancelAim,false,'조준을 취소합니다 — 포탄·이동력은 그대로']);
   }else{
-    btns.push(['🎯 타겟 전환',cycleTarget,B.foes.length<2]);
-    btns.push([fireLabel,fire,!fireEnabled]);
+    btns.push(['🎯 타겟 전환',cycleTarget,B.foes.length<2,'다음 적선을 목표로 전환합니다']);
+    btns.push([fireLabel,fire,!fireEnabled,fireTitle]);
   }
-  btns.push(['⚔ 일기토',()=>board(()=>duel(100,100,'손을 내세요')),!canBoard]);
-  btns.push(['🗡 백병전',()=>board(f=>melee(f.crew,'손을 내세요')),!canBoard]);
-  btns.push([`🏳 도주 (${escPct}%)`,()=>{if(Math.random()<escPct/100)finish('도주 성공! 교역품과 식량·물을 모두 지켰습니다.');else{B.msg='도주 실패! 턴이 넘어갑니다.';endTurn()}}]);
-  btns.push(['⏭ 턴 종료',endTurn]);
-  setPanelHtml(`<div class="bhead">⚔ ${B.turn}턴 · ${B.wind} · 이동 <b>${B.moves}/2</b> · 아군 <b>${B.allies.length}/5척</b></div>${battleCompareHtml()}${aimF?'':`<div class="bmsg">${B.msg}</div>`}${aimHtml}<div class="btarget">${tline}<br><small>${fleetLine}${tradeNote}</small></div>`,btns,'cols2');
+  btns.push(['⚔ 일기토',()=>board(()=>duel(100,100,'손을 내세요')),!canBoard,'적선과 인접(1칸)일 때 — 가위바위보 일기토']);
+  btns.push(['🗡 백병전',()=>board(f=>melee(f.crew,'손을 내세요')),!canBoard,'적선과 인접(1칸)일 때 — 선원끼리 백병전']);
+  btns.push([`🏳 도주 ${escPct}%`,()=>{if(Math.random()<escPct/100)finish('도주 성공! 교역품과 식량·물을 모두 지켰습니다.');else{B.msg='도주 실패! 턴이 넘어갑니다.';endTurn()}},false,`도주 성공 확률 ${escPct}% — 실패하면 턴이 넘어갑니다`]);
+  btns.push(['⏭ 턴 종료',endTurn,false,'남은 이동·발포를 포기하고 적 턴으로 넘깁니다']);
+  const msgTitle=String(B.msg||'').replace(/"/g,'&quot;');
+  const msgRow=aimF?'':`<div class="bmsg-row"><div class="bmsg" title="${msgTitle}">${B.msg}</div><button type="button" class="bhelp-btn${BHELP?' on':''}" title="조작 도움말 · 지금 상황 자세히" aria-label="해상전투 도움말">?</button></div>`;
+  setPanelHtml(`<div class="bhead">⚔ ${B.turn}턴 · ${B.wind} · 이동 <b>${B.moves}/2</b> · 아군 <b>${B.allies.length}/5척</b></div>${battleCompareHtml()}${msgRow}${aimHtml}<div class="btarget"><span class="bt-id">${tId}</span>${tRng?`<span class="bt-rng">${tRng}</span>`:''}</div>`,btns,'bpan'+(aimF?' baim-on':''));
+  const hb=document.querySelector('#panel .bhelp-btn'); if(hb)hb.onclick=()=>{BHELP=!BHELP;bpanel();};
+  battleHelpPop();
   try{bdraw();}catch(e){}
 }
 
@@ -3240,9 +3300,10 @@ function battleLayout(){
   const sd=$('side'); const r=sd?sd.getBoundingClientRect():null;
   if(land){ if(sheetOpen&&r&&r.left>80)mapW=Math.min(W,r.left); }
   else{ if(sheetOpen&&r&&r.top>80&&r.top<H)mapH=Math.min(mapH,r.top-tb); }
-  const s=Math.max(0.42,Math.min(mapW/360,mapH/270,1.55));
+  // v104: 세로는 보드 전체(360×400: 머리말·격자·안내줄)가 패널 위에 들어가도록 400 기준으로 축소·중앙 배치, 가로는 기존 격자(270) 기준
+  const s=Math.max(0.42,Math.min(mapW/360,land?mapH/270:mapH/400,1.55));
   const bx=Math.max(0,(mapW-360*s)/2);
-  const by=land?tb+Math.max(0,(mapH-270*s)/2)-GTOP*s:tb+2;
+  const by=land?tb+(mapH-270*s)/2-GTOP*s:tb+(mapH-400*s)/2;
   return {s,bx,by,mapW,mapH};
 }
 function bdraw(){
@@ -3723,7 +3784,7 @@ function info(back, tab){
     btns.push(['📜 발견물 보고',()=>sponsorView()]);
   }else{
     html+=`<div class="icard"><h3>🎯 직업 목표 (추가 보상)</h3><div class="goal-line">${goalSummaryHtml()}</div></div>`;
-    html+=`<div class="icard"><div class="istat"><span>버전 <b>v103</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
+    html+=`<div class="icard"><div class="istat"><span>버전 <b>v104</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
     btns.push(['🎒 가방·장비 장착',()=>equipView(()=>info(back,'etc'))]);
     if(nextClaimableGoal()>=0)btns.push([`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back,'etc'))]);
     btns.push((S.titleEndingSeen||S.admiralEnded||nobleTitle()==='대제독')?['👑 작위 엔딩 다시 보기',()=>openEnding('title',()=>info(back,'etc'))]:['👑 작위 엔딩 (대제독 달성 시)',()=>{},true]);
