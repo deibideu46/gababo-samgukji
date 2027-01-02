@@ -3972,7 +3972,7 @@
   function autoOnAllyTurnStart() {
     if (!B || !B.auto || B.ended) return;
     const crisis = autoCrisisReason();
-    if (crisis) { holdAuto('crisis', crisis); return; }
+    if (crisis) { if (B.autoFast) { scheduleAuto(autoTurnGapMs()); return; } holdAuto('crisis', crisis); return; }   // v4.13b — 즉시 결착 중엔 위기 정지 없이 계속 진행(holdAuto가 조용히 빠져 멈추던 버그 수정)
     if (B.turn >= 2 && B.autoPauseTurn === true) { holdAuto('turn', ''); return; }
     scheduleAuto(autoTurnGapMs());
   }
@@ -4387,7 +4387,7 @@
       const unactedLeft = alive('ally').filter(function (x) { return !x.acted && !(x.confuse > 0); }).length;
       if (unactedLeft && B._autoCrisisTurn !== B.turn) {
         const cr = autoCrisisReason();
-        if (cr) { holdAuto('crisis', cr); return; }
+        if (cr) { if (B.autoFast) { scheduleAuto(autoGapMs()); return; } holdAuto('crisis', cr); return; }   // v4.13b — 즉시 결착 중엔 위기 정지로 멈추지 않게
       }
       scheduleAuto(autoGapMs());
     }
