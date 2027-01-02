@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>가바보대항해</title>
-<!-- 가바보대항해 v105 — (v105) ① 전투 안내 상자: 1줄 요약(B.msg) 폭 340 자동 줄바꿈(최대 2줄)로 오른쪽 잘림 제거, 1줄 요약과 중복이던 조작 안내 줄은 제거하고 무장·포탄 정보만 표시 ② 세로 지도 가장자리 라벨: 뷰포트 안전 여백 + 가장자리 앵커 자동 반전/클램프로 낭트·보르도·바르셀로나·아테네·이스탄불·마르세유 잘림 0 ③ 세로 교역소 첫 화면: 추천 항로 배너를 가로 한 줄 요약 카드로 압축 + 설명 축약으로 상품 카드가 첫 화면에 바로 노출 · (v104) — (v104) ① 세로 해상전투 패널 슬림화: 상단 2열 상태 카드를 한 줄 스트립(선체·돛·선원 미니바) 2줄로 압축, 3줄 장문 안내·중복 출진 안내는 1줄 상태(+`?` 도움말 팝오버)로 축소, 액션 6버튼을 3열×2행 콤팩트 그리드로 배치, 세로 전투 패널 최대 높이 35dvh 제한(전장 캔버스는 남은 영역에 맞춰 자동 확대·배치되어 내 배·적 배 가림 없음), `도주 ( 5 5 % )` 자간 흠은 산세리프·tabular-nums·자간 0으로 정리 ② 가로 모드도 같은 콤팩트 그리드로 6버튼이 1/2 페이징 없이 한눈에 · (v103) ① 판매 후 판매 탭 유지: 첫 교역 전량 판매(나폴리 유리 19개 등) 시 성공 배너로 넘기며 추천 탭으로 폴백하던 분기 제거 — 어떤 판매든 판매 탭 유지(정산 노트·첫 교역 성공 배너·빈 안내 함께 노출), 교역소 기본 진입도 직전 판매한 항구면 판매 탭 ② 세로 지도 라벨·Lv.N 배지 겹침 완화(지도 배율 유지): 화면 폭에 비례한 라벨 글자 크기(좁은 세로 0.75배), 라벨 우선순위 현재 항구 > 항해·스토리 목적지 > 추천·개항 항구 > 인접 항구, NPC 배 Lv.N 배지는 항구 라벨 뒤에 위→우→좌→아래→대각 자리 탐색 후 자리 없으면 생략(확대/탭 시 확인) · (v102) ① 세로 출항 목적지 페이징 빈 화면 수정 ② 실판매 정산 일치(단가×수량=총액·판매 후 정산 노트) ③ 💰매매차익(현금)/🚢예상 보급비/💎순이익 분리 표기 ④ 최고 순이익 1위 vs 고정 추천 분리 ⑤ 상선·해적 직접 접근 조우→전투 ⑥ 보급 수량 자유 선택 ⑦ 항해 배속 ×1/×2/×3 · (v101) 위성지도 world-v101.jpg·스토리 focusPanel 버그 수정·웹오디오 오케스트라 BGM 13테마 · (v100) 추천 수치 단일 계산·컷신 안내·항구 라벨 겹침 완화 · (v99) 스토리 컷신 33편 -->
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#10273c">
+<!-- 가바보대항해 v106 — (v106) ① 시작 화면 고대비 폴백 배경+preload(intro.webp·port-bg.jpg)·타이틀 첫 프레임부터 선명(heroFadeOut 제거·titlePopNow)·이미지 실패 시 깨진 아이콘 숨김·잠금 상태 버튼 🔇 터치하면 음악 시작 (v105) ① 전투 안내 상자: 1줄 요약(B.msg) 폭 340 자동 줄바꿈(최대 2줄)로 오른쪽 잘림 제거, 1줄 요약과 중복이던 조작 안내 줄은 제거하고 무장·포탄 정보만 표시 ② 세로 지도 가장자리 라벨: 뷰포트 안전 여백 + 가장자리 앵커 자동 반전/클램프로 낭트·보르도·바르셀로나·아테네·이스탄불·마르세유 잘림 0 ③ 세로 교역소 첫 화면: 추천 항로 배너를 가로 한 줄 요약 카드로 압축 + 설명 축약으로 상품 카드가 첫 화면에 바로 노출 · (v104) — (v104) ① 세로 해상전투 패널 슬림화: 상단 2열 상태 카드를 한 줄 스트립(선체·돛·선원 미니바) 2줄로 압축, 3줄 장문 안내·중복 출진 안내는 1줄 상태(+`?` 도움말 팝오버)로 축소, 액션 6버튼을 3열×2행 콤팩트 그리드로 배치, 세로 전투 패널 최대 높이 35dvh 제한(전장 캔버스는 남은 영역에 맞춰 자동 확대·배치되어 내 배·적 배 가림 없음), `도주 ( 5 5 % )` 자간 흠은 산세리프·tabular-nums·자간 0으로 정리 ② 가로 모드도 같은 콤팩트 그리드로 6버튼이 1/2 페이징 없이 한눈에 · (v103) ① 판매 후 판매 탭 유지: 첫 교역 전량 판매(나폴리 유리 19개 등) 시 성공 배너로 넘기며 추천 탭으로 폴백하던 분기 제거 — 어떤 판매든 판매 탭 유지(정산 노트·첫 교역 성공 배너·빈 안내 함께 노출), 교역소 기본 진입도 직전 판매한 항구면 판매 탭 ② 세로 지도 라벨·Lv.N 배지 겹침 완화(지도 배율 유지): 화면 폭에 비례한 라벨 글자 크기(좁은 세로 0.75배), 라벨 우선순위 현재 항구 > 항해·스토리 목적지 > 추천·개항 항구 > 인접 항구, NPC 배 Lv.N 배지는 항구 라벨 뒤에 위→우→좌→아래→대각 자리 탐색 후 자리 없으면 생략(확대/탭 시 확인) · (v102) ① 세로 출항 목적지 페이징 빈 화면 수정 ② 실판매 정산 일치(단가×수량=총액·판매 후 정산 노트) ③ 💰매매차익(현금)/🚢예상 보급비/💎순이익 분리 표기 ④ 최고 순이익 1위 vs 고정 추천 분리 ⑤ 상선·해적 직접 접근 조우→전투 ⑥ 보급 수량 자유 선택 ⑦ 항해 배속 ×1/×2/×3 · (v101) 위성지도 world-v101.jpg·스토리 focusPanel 버그 수정·웹오디오 오케스트라 BGM 13테마 · (v100) 추천 수치 단일 계산·컷신 안내·항구 라벨 겹침 완화 · (v99) 스토리 컷신 33편 -->
+<link rel="preload" as="image" href="intro.webp" fetchpriority="high"><link rel="preload" as="image" href="port-bg.jpg" fetchpriority="high"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#10273c">
 <meta name="claude:search" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
 <meta name="description" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -53,9 +53,13 @@ button:disabled{opacity:.36;cursor:not-allowed}
 body.in-battle #bottom-nav{display:none!important}
 body.in-battle #mapctrl,body.in-battle #zoomctrl{display:none!important}
 #intro-overlay,#char-overlay{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:#081624;color:#fbf6e6;overflow-y:auto}
+/* v106: 시작 화면 고대비 폴백 배경 — intro.webp 로딩 전·실패·어두운 순간에도 타이틀과 시작 버튼이 즉시 선명하게 읽히게 */
+#intro-overlay{background:radial-gradient(ellipse 120% 80% at 50% 26%,#3f86b8 0%,#1d5a86 26%,#123a5c 52%,#0c2540 76%,#081a2e 100%)!important}
+#intro-bg{background:transparent}
 #intro-overlay{align-items:center;justify-content:space-between;padding:24px 20px calc(36px + env(safe-area-inset-bottom,0));box-sizing:border-box}
-#intro-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
-#intro-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,12,24,.35) 0%,rgba(4,12,24,.12) 38%,rgba(4,12,24,.55) 75%,rgba(4,12,24,.94) 100%);z-index:1}
+#intro-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;opacity:0;transition:opacity .35s ease}
+#intro-bg.on{opacity:1}
+#intro-scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,12,24,.32) 0%,rgba(4,12,24,.12) 36%,rgba(4,12,24,.42) 70%,rgba(4,12,24,.78) 100%);z-index:1}
 #intro-snd{position:absolute;top:calc(14px + env(safe-area-inset-top,0));right:14px;z-index:3;background:rgba(10,24,38,.72);color:#ffe49b;border:1px solid #d4af57;border-radius:999px;padding:7px 14px;font-size:13px}
 @keyframes heroFadeOut{0%{opacity:1}100%{opacity:0;visibility:hidden}}
 @keyframes discFlash{0%{opacity:0;transform:scale(.55);box-shadow:0 0 42px rgba(255,235,130,.98);filter:brightness(1.75)}55%{opacity:1;transform:scale(1.06);box-shadow:0 0 28px rgba(255,210,77,.8);filter:brightness(1.12)}100%{opacity:1;transform:scale(1);box-shadow:0 0 18px rgba(255,210,77,.45);filter:brightness(1)}}
@@ -65,15 +69,18 @@ body.in-battle #mapctrl,body.in-battle #zoomctrl{display:none!important}
 .story-cast{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 6px}
 .story-cast img{width:56px;height:70px;object-fit:cover;border-radius:8px;border:2px solid #ffd24d;box-shadow:0 4px 12px rgba(0,0,0,.45)}
 .story-cast span{font-size:18px;font-weight:900;color:#ffe47a}
-#intro-hero{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;padding:0 16px;text-align:center;animation:heroFadeOut 1.4s ease 3s forwards}
+#intro-hero{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;padding:0 16px;text-align:center}
 @keyframes titlePop{0%{opacity:0;transform:scale(.12) translateY(18px);filter:blur(8px)}58%{opacity:1;transform:scale(1.12) translateY(-4px);filter:blur(0)}78%{transform:scale(.96) translateY(1px)}100%{opacity:1;transform:scale(1) translateY(0);filter:blur(0)}}
+/* v106: 첫 프레임부터 바로 읽히는 타이틀 팝(0%부터 opacity 1, 블러 없음) */
+@keyframes titlePopNow{0%{opacity:1;transform:scale(.9) translateY(8px)}60%{opacity:1;transform:scale(1.05) translateY(-3px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+@keyframes titlePopSub{0%{opacity:0;transform:translateY(6px)}100%{opacity:1;transform:translateY(0)}}
 @keyframes titleGlow{0%,100%{text-shadow:0 4px 18px rgba(0,0,0,.85),0 0 18px rgba(255,214,102,.45)}50%{text-shadow:0 4px 22px rgba(0,0,0,.9),0 0 34px rgba(255,224,130,.85),0 0 8px rgba(255,245,200,.7)}}
 #intro-content{position:relative;z-index:2;width:100%;max-width:360px;text-align:center;margin-top:auto}
-#intro-title{font-size:2.9rem;font-weight:900;letter-spacing:.1em;color:#ffe6a3;margin:0 0 8px;animation:titlePop .95s cubic-bezier(.22,1.28,.36,1) .15s both,titleGlow 2.8s ease-in-out 1.1s infinite;text-shadow:0 4px 18px rgba(0,0,0,.85),0 0 22px rgba(255,214,102,.55)}
-#intro-sub{font-size:.98rem;color:#eaf2fa;opacity:0;margin:0 0 18px;text-shadow:0 2px 10px rgba(0,0,0,.85);animation:titlePop .7s ease-out .55s forwards}
+#intro-title{font-size:2.9rem;font-weight:900;letter-spacing:.1em;color:#fff0c2;margin:0 0 8px;animation:titlePopNow .5s cubic-bezier(.22,1.28,.36,1) 0s both,titleGlow 2.8s ease-in-out 1.1s infinite;text-shadow:0 4px 18px rgba(0,0,0,.95),0 2px 6px rgba(0,0,0,.9),0 0 26px rgba(255,214,102,.6)}
+#intro-sub{font-size:.98rem;color:#f4faff;opacity:0;margin:0 0 18px;text-shadow:0 2px 10px rgba(0,0,0,.95),0 1px 3px rgba(0,0,0,.9);animation:titlePopSub .45s ease-out .12s forwards}
 .intro-btn{display:block;width:100%;box-sizing:border-box;padding:14px 18px;margin:9px 0;border-radius:10px;font-size:1.05rem;font-weight:700;cursor:pointer}
 .intro-btn.primary{background:linear-gradient(180deg,#e8c264,#b8892d);color:#1b1204;border:1px solid #ffe49b;box-shadow:0 6px 20px rgba(0,0,0,.4)}
-.intro-btn.secondary{background:rgba(16,36,54,.84);color:#fbf6e6;border:1px solid #9ab4c8}
+.intro-btn.secondary{background:rgba(16,36,54,.9);color:#fbf6e6;border:1px solid #9ab4c8}
 #char-overlay{display:none;padding:calc(16px + env(safe-area-inset-top,0)) 14px calc(24px + env(safe-area-inset-bottom,0));box-sizing:border-box;background:linear-gradient(180deg,#0b1d2e,#142c40)}
 #char-head{display:flex;align-items:center;justify-content:space-between;max-width:520px;width:100%;margin:0 auto 10px}
 #char-head h2{margin:0;font-size:1.25rem;color:#ffe6a3}
@@ -983,7 +990,7 @@ html[data-orient="landscape"] #panel .tr-row .mk-btns>button{min-height:26px!imp
 </style></head><body>
 <script>try{var _vo=localStorage.getItem("voyage_orient");document.documentElement.setAttribute("data-orient",(_vo==="portrait"||_vo==="landscape")?_vo:(window.innerWidth>window.innerHeight?"landscape":"portrait"));}catch(e){document.documentElement.setAttribute("data-orient","portrait");}</script>
 <div id="intro-overlay">
-  <img id="intro-bg" src="intro.webp" alt="바다를 항해하는 범선">
+  <img id="intro-bg" src="intro.webp" alt="바다를 항해하는 범선" fetchpriority="high" decoding="async" onload="this.classList.add('on')" onerror="this.style.display='none'">
   <div id="intro-scrim"></div>
   <button id="intro-snd">🔊 소리 켜기</button>
   <div id="intro-hero">
@@ -991,7 +998,7 @@ html[data-orient="landscape"] #panel .tr-row .mk-btns>button{min-height:26px!imp
     <p id="intro-sub">바람을 타고 세계의 항구를 누비세요</p>
   </div>
   <div id="intro-content">
-    <div id="intro-ver">버전 v105</div>
+    <div id="intro-ver">버전 v106</div>
     <div id="audio-hint" aria-live="polite">🔈 터치하면 음악이 시작돼요</div>
     <button id="btn-continue" class="intro-btn primary">이어하기</button>
     <button id="btn-new-start" class="intro-btn secondary">새 게임 시작</button>
@@ -1011,7 +1018,7 @@ html[data-orient="landscape"] #panel .tr-row .mk-btns>button{min-height:26px!imp
 <header id="topbar"><div id="stat"></div><button id="orient-btn" type="button" title="가로/세로 전환" aria-label="가로세로 전환">⤢ 가로</button></header>
 <main>
 <section id="stage">
-  <div id="portscene" aria-hidden="true"><img id="portscene-img" src="port-bg.jpg" alt=""><div id="portscene-cap"></div></div>
+  <div id="portscene" aria-hidden="true"><img id="portscene-img" src="port-bg.jpg" alt="" decoding="async" onerror="this.style.display='none'"><div id="portscene-cap"></div></div>
   <div id="mapwrap">
     <canvas id="map" width="720" height="800"></canvas>
     <div id="mapctrl">
@@ -2024,10 +2031,10 @@ function renderHud(){
   const el=$('stat');if(!el)return;
   const chip=(ic,val,cls)=>`<span class="chip${cls?' '+cls:''}"><span class="ic">${ic}</span><span class="val">${val}</span></span>`;
   if(typeof S==='undefined'||!S||!S.stats){
-    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v105</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
+    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v106</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
   }
   const c=cargoParts();
-  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v105</span>`
+  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v106</span>`
     +chip('💰',fmtG(S.gold))
     +chip('🍞',Math.max(0,Math.ceil(num(S.food))))
     +chip('💧',Math.max(0,Math.ceil(num(S.water))))
@@ -3862,7 +3869,7 @@ function info(back, tab){
     btns.push(['📜 발견물 보고',()=>sponsorView()]);
   }else{
     html+=`<div class="icard"><h3>🎯 직업 목표 (추가 보상)</h3><div class="goal-line">${goalSummaryHtml()}</div></div>`;
-    html+=`<div class="icard"><div class="istat"><span>버전 <b>v105</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
+    html+=`<div class="icard"><div class="istat"><span>버전 <b>v106</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
     btns.push(['🎒 가방·장비 장착',()=>equipView(()=>info(back,'etc'))]);
     if(nextClaimableGoal()>=0)btns.push([`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back,'etc'))]);
     btns.push((S.titleEndingSeen||S.admiralEnded||nobleTitle()==='대제독')?['👑 작위 엔딩 다시 보기',()=>openEnding('title',()=>info(back,'etc'))]:['👑 작위 엔딩 (대제독 달성 시)',()=>{},true]);
@@ -7220,8 +7227,8 @@ function portMusicTheme(pi){
 const BGM={sea:new Audio('bgm-sea.mp3'),battle:new Audio('bgm-battle.mp3'),port:new Audio('bgm-port.mp3')};
 Object.entries(BGM).forEach(([k,a])=>{a.loop=true;a.volume=0.45;a.preload='auto';a.playsInline=true;a.setAttribute('playsinline','');a.setAttribute('webkit-playsinline','');});
 let muted=false,curMode='',audioUnlocked=false,actx=null;
-function showAudioHint(){const h=$('audio-hint');if(!h)return;if(muted||audioUnlocked)h.classList.remove('on');else h.classList.add('on');}
-function hideAudioHint(){const h=$('audio-hint');if(h)h.classList.remove('on');}
+function showAudioHint(){const h=$('audio-hint');if(!h)return;if(muted||audioUnlocked)h.classList.remove('on');else h.classList.add('on');try{updateSndBtns();}catch(e){}}
+function hideAudioHint(){const h=$('audio-hint');if(h)h.classList.remove('on');try{updateSndBtns();}catch(e){}}
 function ensureACtx(){
   const AC=window.AudioContext||window.webkitAudioContext;
   if(!AC)return null;
@@ -7253,14 +7260,15 @@ function syncMusic(force){
   orchStartTrack(m);
   const ac=ORCH_LIVE.ac;
   if(ac){
-    if(ac.state==='running'){audioUnlocked=true;hideAudioHint();}
+    if(ac.state==='running'){audioUnlocked=true;hideAudioHint();} 
     else{const p=ac.resume&&ac.resume();if(p&&p.catch)p.catch(()=>{});}
   }
+  try{updateSndBtns();}catch(e){}
   if(!audioUnlocked)showAudioHint();
 }
 setInterval(()=>{
   if(muted||document.hidden)return;
-  if(ORCH_LIVE.ac&&ORCH_LIVE.ac.state==='running'&&!audioUnlocked){audioUnlocked=true;hideAudioHint();}
+  if(ORCH_LIVE.ac&&ORCH_LIVE.ac.state==='running'&&!audioUnlocked){audioUnlocked=true;hideAudioHint();try{updateSndBtns();}catch(e){}}
   syncMusic(false);
 },600);
 function tryBootMusic(){if(muted)return;ensureACtx();syncMusic(true);}
@@ -7286,10 +7294,12 @@ function toggleSound(){
   else{ensureACtx();curMode='';syncMusic(true);}
 }
 function updateSndBtns(){
-  const t=muted?'🔇 음악 켜기':'🔊 음악 끄기';
+  // v106: 잠금(아직 소리 없음) 상태에선 버튼도 🔇 + '터치하면 음악 시작'으로 일치시킨다
+  const locked=!muted&&!audioUnlocked;
+  const t=muted?'🔇 음악 켜기':(locked?'🔇 터치하면 음악 시작':'🔊 음악 끄기');
   const b1=$('snd'),b2=$('intro-snd');
-  if(b1){b1.textContent=muted?'🔇':'🔊';b1.title=t;b1.setAttribute('aria-label',t);}
-  if(b2)b2.textContent=muted?'🔇 소리 켜기':'🔊 소리 끄기';
+  if(b1){b1.textContent=muted?'🔇':(locked?'🔇':'🔊');b1.title=t;b1.setAttribute('aria-label',t);}
+  if(b2){b2.textContent=muted?'🔇 소리 켜기':(locked?'🔇 터치하면 음악 시작':'🔊 소리 끄기');b2.title=t;}
 }
 // ---- 오프라인 렌더(검증용): 같은 그래프·같은 편곡을 OfflineAudioContext로 렌더해 피크·클리핑 측정 ----
 async function orchRenderOffline(key,seconds){
