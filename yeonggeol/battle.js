@@ -4045,6 +4045,72 @@
     return B._focusUid;
   }
   function isAdvantageous() { return allyPowerRatio() >= 1.12; }
+  // ===== v4.14: 대장 보존·위기 후퇴 보조 =====
+  //   allyRetreatTile: 이번 턴 닿을 수 있는 칸 중 '다음 적 턴 위협 범위(위험 칸)' 밖이면서 적과 멀고 본진·지형이 유리한 칸
+  // v4.14 — 다가올 적 1턴 예상 피해 지도(칸별): 적이 다음 턴 설 수 있는 칸에서 공격 가능한 모든 칸에 estimateDamage 합산
+  function allyThreatMap(u) {
+    const set = {};
+    try {
+      if (!B || !u) return set;
+      alive('enemy').forEach(function (e) {
+        const reach = computeReach(e); const rng = effRange(e), minR = effMinRange(e);
+        reach.stand.forEach(function (t) {
+          for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+            if (!V3.walkable(B.grid[y][x])) continue;
+            const d = mdist(x, y, t[0], t[1]);
+            if (d >= minR && d <= rng) { const k = x + ',' + y; set[k] = (set[k] || 0) + estimateDamage(e, u, terrAt(x, y).def, { dist: d }); }
+          }
+        });
+      });
+    } catch (e) { }
+    return set;
+  }
+  function allyRetreatTile(u, reach, danger, threatMap) {
+    try {
+      const enemies = alive('enemy'); if (!enemies.length || !reach || !reach.stand || !reach.stand.length) return null;
+      const hq = B.hqAlly; const hqF = hq ? hqReturnField(u, hq) : null;
+      const cap = u.hp * 0.35;
+      let best = null;
+      reach.stand.forEach(function (t) {
+        const x = t[0], y = t[1], k = x + ',' + y;
+        if (danger && danger[k]) return;                 // 위험 칸 제외
+        const th = threatMap ? (threatMap[k] || 0) : 0;
+        if (threatMap && th >= cap) return;              // 예상 피해가 현재 병력의 35% 이상인 칸 제외
+        let nd = 99; enemies.forEach(function (e) { const d = mdist(x, y, e.x, e.y); if (d < nd) nd = d; });
+        const hqB = (hqF && hqF[k] != null) ? Math.max(0, 14 - hqF[k]) * 5 : 0;
+        const sc = nd * 10 + hqB + terrAt(x, y).def * 0.6 - t[2] * 0.4 - th * 0.5;
+        if (!best || sc > best.sc) best = { x: x, y: y, sc: sc };
+      });
+      return best;
+    } catch (e) { return null; }
+  }
+  //   allySafeAdvance: bestAllyAdvance와 같은 전진 점수지만 '위험 칸'은 제외하고 고른다(대장이 적 위협 범위 밖에서 앞장서는 후방 지휘)
+  function allySafeAdvance(u, reach, danger, threatMap) {
+    try {
+      const enemies = alive('enemy'); if (!enemies.length || !reach || !reach.stand || !reach.stand.length) return null;
+      const mt = moveType(u), block = occupiedKeys(u);
+      // v4.14 — 대장은 동료 최전선보다 앞서 적 진영 깊숙이 들어가지 않는다(빠른 기병 대장이 혼자 돌격해 죽던 문제)
+      const neDist = function (x, y) { let d = 99; enemies.forEach(function (e) { const dd = mdist(x, y, e.x, e.y); if (dd < d) d = dd; }); return d; };
+      let frontD = 99;
+      alive('ally').forEach(function (a) { if (a === u) return; const nd = neDist(a.x, a.y); if (nd < frontD) frontD = nd; });
+      const cap = u.hp * 0.35;
+      let best = null;
+      enemies.forEach(function (e) {
+        const goals = attackGoalKeys(u, e, block); if (!goals.length) return;
+        const field = moveField(mt, goals, block);
+        reach.stand.forEach(function (t) {
+          const x = t[0], y = t[1], k = x + ',' + y; const fd = field[k]; if (fd == null) return;
+          if (danger && danger[k]) return;
+          if (threatMap && (threatMap[k] || 0) >= u.hp * 0.5) return;   // 다음 적 턴 예상 피해가 현재 병력의 50% 이상인 칸 제외
+          if (frontD < 99 && neDist(x, y) < frontD) return;
+          const ping = u._aiPrevTile && u._aiPrevTile.x === x && u._aiPrevTile.y === y;
+          const sc = -Math.min(fd, 60) * 20 + terrAt(x, y).def * 0.45 - t[2] * 0.2 - (e.commander ? 2 : 0) + (e.uid === B._focusUid ? 8 : 0) - (ping ? 400 : 0) - (threatMap ? (threatMap[k] || 0) * 0.3 : 0);
+          if (!best || sc > best.sc) best = { x: x, y: y, sc: sc, fd: fd, targetName: e.name };
+        });
+      });
+      return best;
+    } catch (e) { return null; }
+  }
   // 아군이 적을 칠 때의 점수 (격파각 → 약한 적 → 상성 우위 → 반격 위험 → 대장)
   function allyTargetScore(att, t, tx, ty) {
     const d = mdist(tx, ty, t.x, t.y);
@@ -4264,13 +4330,15 @@
     if (!enemies.length) { finishUnitTurn(u); return; }
     const isCmd = !!u.commander;
     const strat = normStrategy(B.autoStrategy);
+    // v4.14 — 약체 대장 판정: 대장 최대 병력이 동료 평균의 80% 미만이면(저렙 대장·책사 대장 등) 우세여도 앞장세우지 않고 본진 사수(cmdhold)로 돌린다
+    const cmdFrail = (function () { if (!isCmd) return false; const oth = alive('ally').filter(function (a) { return a !== u && a.maxHp > 0; }); if (!oth.length) return false; let s = 0; oth.forEach(function (a) { s += a.maxHp; }); return u.maxHp < (s / oth.length) * 0.8; })();
     focusTargetUid();
     // v4.13 — 지능형(smart, 기본): 우세 전력(전력비 ≥ 112%)이면 대장도 함께 진격·협공한다 (열세일 때만 대장 본진 수비)
     //   우세 판단은 전투 시작 시점 기준으로 고정한다 — 전투 중 병력이 줄었다고 갑자기 대장이 후퇴·수비로 바뀌지 않게
     if (strat === 'smart' && B._advInit == null) B._advInit = isAdvantageous();
     const adv = (strat === 'smart') ? !!B._advInit : false;
     // v4.13 — 전략별 본진 수비 대상: defend=전원 · cmdhold=대장만 · smart=대장만(우세 아닐 때) · all=없음
-    const holdSide = (strat === 'defend') || (strat === 'cmdhold' && isCmd) || (strat === 'smart' && isCmd && !adv);
+    const holdSide = (strat === 'defend') || (strat === 'cmdhold' && isCmd) || (strat === 'smart' && isCmd && (!adv || cmdFrail));
     // v4.11 — 대장 ★ 본진 사수 하드 가드(본진 위협 시 제자리 사수·공격·회복만) · v4.13 smart는 우세 진격 중에도 본진이 실제 위협받으면 복귀 수비
     if ((holdSide || (strat === 'smart' && isCmd)) && await allyCommanderHqGuard(u, reach)) { finishUnitTurn(u); return; }
     // v4.12 — 수비 리쉬: 대장 수비(cmdhold)는 대장이 본진(및 인접 1칸) 안, 전원 수비(defend)는 전원이 본진 반경 3칸 안을 벗어나지 않는다
@@ -4282,6 +4350,53 @@
       leashFilter = function (tx, ty) { const f = field[tx + ',' + ty]; return f != null && f <= allow; };
     }
     // ① 공격: 닿는 적이 있으면 최선의 한 수
+    // ===== v4.14: 대장 보존·위기 후퇴 =====
+    //   우세일 때 대장도 진격하는 smart 전략에서 대장 병력이 40% 이하(또는 55% 이하이면서 적 위협 범위 안)면 앞으로 나서지 않고
+    //   다음 적 턴 위협 범위 밖으로 물러나 회복·방어를 우선한다(대장 전사 = 즉시 패배). 마지막 1명만 남으면 다시 싸운다.
+    //   병력 25% 이하의 동료는 다른 아군이 싸우고 있을 때만 후퇴·회복한다(무한 후퇴 방지).
+    const lastAliveNow = alive('ally').length <= 1;
+    const dangerNow = (function () { try { return computeDanger() || {}; } catch (e) { return {}; } })();
+    // v4.14 — 대장은 다음 적 1턴에 받을 '예상 피해 합'(칸별)을 계산해 둔다 — 예상 피해가 현재 병력의 50% 이상인 자리면 한 턴 물러난다
+    const threatNow = (isCmd && !lastAliveNow) ? allyThreatMap(u) : null;
+    const cmdRatio = u.maxHp > 0 ? u.hp / u.maxHp : 1;
+    const hurtCmd = isCmd && !lastAliveNow && (cmdRatio <= 0.35 || (cmdRatio <= 0.5 && !!dangerNow[u.x + ',' + u.y]) || (threatNow && (threatNow[u.x + ',' + u.y] || 0) >= u.hp * 0.5));
+    const hurtAlly = !isCmd && u.maxHp > 0 && u.hp / u.maxHp <= 0.25 && (!!dangerNow[u.x + ',' + u.y] || u.hp / u.maxHp <= 0.12) && alive('ally').filter(function (a) { return a !== u && a.hp / a.maxHp > 0.35; }).length > 0;
+    if ((hurtCmd || hurtAlly) && !leashFilter) {
+      const pfx1 = isCmd ? '★ ' : '';
+      if (u.skills && u.skills.length) {
+        const healS = u.skills.filter(function (s) { const d = YG.STRATEGIES[s]; return d && d.base === 'resupply' && d.target === 'ally' && u.mp >= d.mp; }).sort(function (a, b) { return YG.STRATEGIES[b].pow - YG.STRATEGIES[a].pow; })[0];
+        if (healS) {
+          const hurt = alive('ally').filter(function (a) { return a.hp < a.maxHp * 0.7; });
+          hurt.sort(function (a, b) { return (b.commander ? 1 : 0) - (a.commander ? 1 : 0) || (a.hp / a.maxHp) - (b.hp / b.maxHp); });
+          const tg = hurt[0];
+          if (tg) {
+            const spot = findStratSpot(u, reach, tg, YG.STRATEGIES[healS].range + stratRangeAdd(u));
+            if (spot && (!dangerNow[spot.x + ',' + spot.y] || (spot.x === u.x && spot.y === u.y))) {
+              if (spot.x !== u.x || spot.y !== u.y) await moveUnitAnimated(u, spot.x, spot.y);
+              blog('⏩ ' + pfx1 + u.name + ' → ' + tg.name + ' 회복 책략(보존)');
+              await doStrategy(u, healS, tg, { auto: true });
+              finishUnitTurn(u); return;
+            }
+          }
+        }
+        const defS = u.skills.filter(function (s) { const d = YG.STRATEGIES[s]; return d && d.base === 'defUp' && d.target === 'self' && u.mp >= d.mp; }).sort(function (a, b) { return YG.STRATEGIES[b].pow - YG.STRATEGIES[a].pow; })[0];
+        if (defS && (hurtCmd || dangerNow[u.x + ',' + u.y])) {
+          const rt0 = allyRetreatTile(u, reach, dangerNow, threatNow);
+          if (rt0 && (rt0.x !== u.x || rt0.y !== u.y)) await moveUnitAnimated(u, rt0.x, rt0.y);
+          blog('⏩ ' + pfx1 + u.name + ' → ' + YG.STRATEGIES[defS].name + ' (보존)');
+          await doStrategy(u, defS, u, { auto: true });
+          finishUnitTurn(u); return;
+        }
+      }
+      const rt = allyRetreatTile(u, reach, dangerNow, threatNow);
+      if (rt && (rt.x !== u.x || rt.y !== u.y)) {
+        const ox = u.x, oy = u.y;
+        await moveUnitAnimated(u, rt.x, rt.y);
+        u._aiPrevTile = { x: ox, y: oy };
+        blog('⏩ ' + pfx1 + u.name + ' 후퇴 → ' + String.fromCharCode(65 + rt.x) + (rt.y + 1) + ' (보존)');
+      } else blog('⏩ ' + pfx1 + u.name + ' 보존 — 자리 지킴');
+      finishUnitTurn(u); return;
+    }
     const opts = allyAttackOptions(u, reach, leashFilter);
     if (opts.length) {
       const p = opts[0];
@@ -4343,7 +4458,15 @@
     //   · cmdhold(기본): 대장만 다른 아군이 살아 있을 때 적 위험 범위를 피해 + 본진 리쉬 안에서 안전하게, 나머지는 전원 공격
     const lastAlive = alive('ally').length <= 1;
     let mv;
-    if (strat === 'all' || adv) mv = bestAllyAdvance(u, reach);
+    if (strat === 'all' || adv) {
+      mv = (isCmd && cmdFrail && !lastAlive) ? commanderAdvance(u, reach, leashFilter) : bestAllyAdvance(u, reach);
+      // v4.14 — 우세 진격 중 대장은 적 위협 범위 밖 + 동료 최전선 뒤에서만 전진한다(혼자 돌격해 전사 → 즉시 패배 방지)
+      if (adv && isCmd && !(cmdFrail && !lastAlive)) {
+        const safeMv = allySafeAdvance(u, reach, dangerNow, threatNow);
+        if (safeMv) mv = safeMv;
+        else { const rt2 = allyRetreatTile(u, reach, dangerNow, threatNow); if (rt2 && (rt2.x !== u.x || rt2.y !== u.y)) mv = { x: rt2.x, y: rt2.y }; }
+      }
+    }
     else if (strat === 'defend') mv = commanderAdvance(u, reach, leashFilter);
     else mv = (isCmd && !lastAlive) ? commanderAdvance(u, reach, leashFilter) : bestAllyAdvance(u, reach);
     if (mv && !mv.stay && (mv.x !== u.x || mv.y !== u.y)) {
