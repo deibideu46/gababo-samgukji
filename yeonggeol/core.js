@@ -2672,7 +2672,7 @@
       ok(detourMaps.length >= 3, 'v3.5 굽이진 우회로: 대각선 최단경로보다 더 돌아가는 전장 ' + detourMaps.length + '곳 (' + detourMaps.join(',') + ')');
       const midBad = diag.filter(function (k) { const a = V3.audit(k); return a.mid_obs < 4; });
       ok(midBad.length === 0, 'v3.5 대각선 20개 전장 모두 중앙(열 8~15·행 5~9)에 장애물 4칸 이상 (우회 강제)');
-      ok(V3.version === '4.14' && YG.VERSION === 'v4.14', 'v4.14 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
+      ok(V3.version === '4.15' && YG.VERSION === 'v4.15', 'v4.15 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
     }
     {
       const added = YG.V35_ADDED || [];
@@ -4100,10 +4100,12 @@
       YG.Battle.start({ kind: 'castle', castleId: 'xuchang', fromCity: 'xuzhou', allyIds: gs10, commanderId: gs10[0] });
       const b10 = B10.debug.state();
       ok(!!b10 && b10.autoPauseTurn === false && b10.autoSlow === false && b10.autoHold === false, 'v4.11 ② 자동 전투 기본값 — 턴 시작 멈춤 OFF(연속 진행) · 감속 OFF · 일시정지 아님');
-      ok(B10.debug.autoGapNow() === 650 && B10.debug.autoTurnGapNow() === 1500, 'v4.10 ② 자동 템포 — 행동 사이 ' + B10.debug.autoGapNow() + 'ms · 새 턴 시작 여유 ' + B10.debug.autoTurnGapNow() + 'ms');
+      ok(b10.autoSpeed === 4 && B10.debug.autoGapNow() === 130 && B10.debug.autoTurnGapNow() === 300, 'v4.15 ② 자동 기본 배속 ×4 — 행동 ' + B10.debug.autoGapNow() + 'ms · 새 턴 ' + B10.debug.autoTurnGapNow() + 'ms');
+      b10.autoSpeed = 1;   // v4.15: 기준 간격(×1)은 명시적으로 ×1에서 검증
+      ok(B10.debug.autoGapNow() === 520 && B10.debug.autoTurnGapNow() === 1200, 'v4.10 ② 자동 템포 ×1 — 행동 사이 ' + B10.debug.autoGapNow() + 'ms · 새 턴 시작 여유 ' + B10.debug.autoTurnGapNow() + 'ms');
       b10.autoSlow = true;
-      ok(B10.debug.autoGapNow() === 1170 && B10.debug.autoTurnGapNow() === 2700, 'v4.10 ② 🐢 감속(×' + B10.debug.autoSlowMul() + ') — 행동 ' + B10.debug.autoGapNow() + 'ms · 새 턴 ' + B10.debug.autoTurnGapNow() + 'ms');
-      b10.autoSlow = false;
+      ok(B10.debug.autoGapNow() === 936 && B10.debug.autoTurnGapNow() === 2160, 'v4.10 ② 🐢 감속(×' + B10.debug.autoSlowMul() + ') — 행동 ' + B10.debug.autoGapNow() + 'ms · 새 턴 ' + B10.debug.autoTurnGapNow() + 'ms');
+      b10.autoSlow = false; b10.autoSpeed = 4;
       B10.setAuto(true);
       b10.turn = 2; b10.phase = 'ally'; b10.busy = false; b10.autoHold = false;
       B10.debug.autoOnAllyTurnStart();
@@ -4361,10 +4363,12 @@
         if (q13('fast')) q13('fast').click();
         ok(!!b13 && b13.autoFast === false && b13.fx === 1, 'v4.13 ③ 즉시 결착 재탭 해제 → fx 복원(' + (b13 ? b13.fx : '?') + ')');
         B13.setAutoSpeed(2);
-        ok(!!b13 && B13.debug.autoGapNow() === 325 && B13.debug.autoTurnGapNow() === 750 && b13.autoSpeed === 2, 'v4.13 ③ 자동 배속 ×2 → 행동 ' + B13.debug.autoGapNow() + 'ms · 새 턴 ' + B13.debug.autoTurnGapNow() + 'ms');
+        ok(!!b13 && B13.debug.autoGapNow() === 260 && B13.debug.autoTurnGapNow() === 600 && b13.autoSpeed === 2, 'v4.15 ③ 자동 배속 ×2 → 행동 ' + B13.debug.autoGapNow() + 'ms · 새 턴 ' + B13.debug.autoTurnGapNow() + 'ms');
+        B13.setAutoSpeed(4);
+        ok(b13.autoSpeed === 4 && B13.debug.autoGapNow() === 130 && B13.debug.autoTurnGapNow() === 300, 'v4.15 ③ 자동 배속 ×4 → 행동 ' + B13.debug.autoGapNow() + 'ms · 새 턴 ' + B13.debug.autoTurnGapNow() + 'ms');
         B13.setAutoSpeed(1);
-        ok(B13.debug.autoGapNow() === 650 && B13.debug.autoTurnGapNow() === 1500, 'v4.13 ③ 배속 ×1 복원 → 650ms · 1500ms');
-        ok(!!document.getElementById('bt-autospeed'), 'v4.13 ③ ⋯ 메뉴 ⏩ 자동 배속 ×2 옵션');
+        ok(B13.debug.autoGapNow() === 520 && B13.debug.autoTurnGapNow() === 1200, 'v4.13 ③ 배속 ×1 복원 → 520ms · 1200ms');
+        ok(!!document.getElementById('bt-autospeed'), 'v4.13 ③ ⋯ 메뉴 ⏩ 자동 배속 옵션');
         // 세력 카드 초상화 크롭 — object-position: center top + 카드 이미지 비율 4:3
         const fp13 = document.createElement('div'); fp13.className = 'fc-port'; fp13.innerHTML = '<div class="pt-over"><img alt=""></div>'; document.body.appendChild(fp13);
         const img13 = fp13.querySelector('img'); const op13 = window.getComputedStyle(img13).objectPosition || '';
@@ -4379,6 +4383,52 @@
         YG.UI.showScreen(prevScr13 === 'title' ? 'title' : 'map');
         if (prevScr13 !== 'title') { try { YG.UI.renderMap(); } catch (e) { } }
       } catch (e) { ok(false, 'v4.13 검증 예외 — ' + String(e)); }
+    }
+    // ================= v4.15: 자동 기본 배속 ×4 · 1×/2×/4× 순환 · 자동 중 지휘 개입(협공 지시·긴급 정비) =================
+    {
+      const B15 = YG.Battle, prevScr15 = YG.UI.currentScreen();
+      try {
+        const st15 = Core.settings(); const prevSp15 = st15.autoSpeed; delete st15.autoSpeed;
+        Core.newGame('190', 'yuanshu');
+        YG.Battle.start({ kind: 'castle', castleId: 'xinye', fromCity: 'wancheng', allyIds: ['yuanshu', 'yuejiu'], commanderId: 'yuanshu' });
+        const b15 = B15.debug.state();
+        ok(!!b15 && b15.autoSpeed === 4 && B15.debug.autoGapNow() === 130 && B15.debug.autoTurnGapNow() === 300, 'v4.15 ① 190 원술 vs 신야 — 자동 기본 배속 ×4 (행동 130ms · 새 턴 300ms)');
+        const cy15 = B15.debug.cycleSpeed();
+        ok(cy15 === 1 && B15.debug.cycleSpeed() === 2 && B15.debug.cycleSpeed() === 4, 'v4.15 ① 배속 1탭 순환 ×4→×1→×2→×4');
+        const q15 = function (k) { return document.querySelector('#bt-actions [data-act="' + k + '"]'); };
+        ok(!!q15('autospeed') && q15('autospeed').textContent.indexOf('×4') >= 0, 'v4.15 ① 하단 배속 버튼 노출 — ' + (q15('autospeed') ? q15('autospeed').textContent : '없음'));
+        ok(!!q15('inter-pincer') && !!q15('inter-repair'), 'v4.15 ② 하단 지휘 개입 버튼 노출 — 🤝 협공 지시 · 🩹 긴급 정비');
+        // 협공 지시: 대상 HP 즉시 감소 + 지휘 보너스 +30G + 3턴 쿨다운
+        const en15 = b15.units.filter(function (u) { return u.side === 'enemy' && u.alive; });
+        const hpBefore15 = {}; en15.forEach(function (u) { hpBefore15[u.uid] = Math.round(u.hp); });
+        const rp15 = B15.orderPincer();
+        const tgt15 = b15.units.filter(function (u) { return u.name === rp15.target; })[0] || en15[0];
+        const hp0 = hpBefore15[tgt15.uid];
+        ok(rp15.ok === true && rp15.dmg > 0 && Math.round(tgt15.hp) === Math.max(1, hp0 - rp15.dmg) && tgt15.hp >= 1, 'v4.15 ② 🤝 협공 지시 — ' + (rp15.target || '?') + ' HP ' + hp0 + '→' + Math.round(tgt15.hp) + ' (-' + (rp15.dmg || 0) + ') · 최소 1 HP 유지');
+        ok(b15.commandBonus === 30 && B15.interCdLeft('pincer') === 3, 'v4.15 ② 협공 지시 — 지휘 보너스 +' + b15.commandBonus + 'G · 쿨다운 ' + B15.interCdLeft('pincer') + '턴');
+        ok(B15.orderPincer().ok === false && B15.orderPincer().why === 'cd', 'v4.15 ② 협공 지시 재사용 차단 — 쿨다운 중');
+        // 긴급 정비: 아군 병력 회복 + 지휘 보너스 누적
+        const al15 = b15.units.filter(function (u) { return u.side === 'ally' && u.alive; });
+        al15.forEach(function (u) { u.hp = Math.max(1, Math.round(u.maxHp * 0.4)); });
+        const tot0 = al15.reduce(function (a, u) { return a + u.hp; }, 0);
+        const rr15 = B15.orderRepair();
+        const tot1 = al15.reduce(function (a, u) { return a + u.hp; }, 0);
+        ok(rr15.ok === true && tot1 > tot0 && b15.commandBonus === 60, 'v4.15 ② 🩹 긴급 정비 — 아군 병력 ' + Math.round(tot0) + '→' + Math.round(tot1) + ' (+' + Math.round(tot1 - tot0) + ') · 지휘 보너스 누적 +' + b15.commandBonus + 'G');
+        // 즉시 결착 중에는 개입 잠금
+        B15.debug.fast(true);
+        ok(B15.orderPincer().why === 'fast' && B15.orderRepair().why === 'fast', 'v4.15 ② ⚡ 즉시 결착 중 지휘 개입 잠금(맹목 진행과 차별)');
+        B15.debug.fast(false);
+        // 쿨다운 회복 후 재사용 가능
+        b15.turn += 3;
+        ok(B15.interCdLeft('pincer') === 0 && B15.orderPincer().ok === true, 'v4.15 ② 3턴 뒤 쿨다운 해제 → 협공 재사용 가능');
+        // 지휘 보너스는 승리 결과에 합산·표시
+        ok(b15.commandBonus === 90 && typeof b15.result === 'object', 'v4.15 ② 지휘 보너스 상한 ' + b15.commandBonus + 'G (최대 +90G)');
+        B15.setAuto(false); B15.cleanup();
+        if (prevSp15 === undefined) delete st15.autoSpeed; else st15.autoSpeed = prevSp15;
+        try { localStorage.setItem('yg_settings_v3', JSON.stringify(st15)); } catch (e) { }
+        YG.UI.showScreen(prevScr15 === 'title' ? 'title' : 'map');
+        if (prevScr15 !== 'title') { try { YG.UI.renderMap(); } catch (e) { } }
+      } catch (e) { ok(false, 'v4.15 검증 예외 — ' + String(e)); }
     }
     if (backup) {
       (S && S.genericIds ? S.genericIds : []).forEach(function (gid) { if (backupGen.indexOf(gid) < 0) delete OFF[gid]; });

@@ -19,7 +19,7 @@
   // v4.13 — 자동 배속(×2)·즉시 결착(autoFast) 동안 모든 대기 시간을 비례 단축한다
   const wait = function (ms) {
     let sc = 1;
-    try { if (B) sc = B.autoFast ? 14 : ((B.autoSpeed === 2 || B.autoSpeed === 4) ? B.autoSpeed : 1); } catch (e) { }
+    try { if (B) sc = B.autoFast ? 14 : ((B.autoSpeed === 2 || B.autoSpeed === 4) ? B.autoSpeed : 1); } catch (e) { } // v4.15: 배속 1×·2×·4×
     return new Promise(function (r) { setTimeout(r, Math.max(0, Math.round(ms / sc))); });
   };
   function el(id) { return document.getElementById(id); }
@@ -435,7 +435,8 @@
       // v4.12 — 자동 전투 전략: all(⚔️ 전원 공격) · cmdhold(🛡️ 대장 수비·나머지 공격, 기본) · defend(🏰 전원 수비)
       // v4.13 — 기본 전략 = smart(🎯 지능형 협공): 우세 전력이면 대장도 함께 진격·협공, 열세·본진 위협 시에만 대장 수비
       autoStrategy: normStrategy(C.settings().autoStrategy),
-      autoSpeed: C.settings().autoSpeed === 2 ? 2 : 1, autoFast: false, _fxSaved: null,
+      autoSpeed: (Number(C.settings().autoSpeed) === 1 || Number(C.settings().autoSpeed) === 2 || Number(C.settings().autoSpeed) === 4) ? Number(C.settings().autoSpeed) : 4, autoFast: false, _fxSaved: null, // v4.15: 기본 배속 ×4 (저장값 1·2·4는 유지)
+      _inter_pincer: null, _inter_repair: null, _pincerUid: null, _pincerUntil: 0, commandBonus: 0,
       floats: [], particles: [], rings: [], slashes: [], shake: null,
       anims: null, id: battleSeq, fieldSeq: (++battleSeq), ready: false, terrainCanvas: null, waterTiles: [],
       cam: { cx: W * TILE / 2, cy: H * TILE / 2, zoom: 1, fit: 1, minZoom: 1, maxZoom: 1 },
@@ -2673,7 +2674,19 @@
     const stratBtn = (!B.ended) ? '<button class="btn bt3-strat" data-act="strategy-cycle" title="자동 전투 전략 (1탭 전환) — ' + C.esc(STRATEGY_LABEL[normStrategy(B.autoStrategy)]) + ' · 누를 때마다 🎯 지능형 협공 → ⚔️ 전원 공격 → 🛡️ 대장 수비 → 🏰 전원 수비">' + C.esc(STRATEGY_SHORT[normStrategy(B.autoStrategy)]) + '</button>' : '';
     // v4.13 — 즉시 결착: 남은 전투를 최대 속도로 자동 진행해 결과까지 바로 보여 준다
     const fastBtn = (!B.ended && B.phase === 'ally' && !(B.auto && B.autoHold)) ? '<button class="btn bt3-fast' + (B.autoFast ? ' on' : '') + '" data-act="fast" aria-pressed="' + (B.autoFast ? 'true' : 'false') + '" title="즉시 결착 — 연출을 끄고 최대 속도로 남은 전투를 끝까지 자동 진행해 결과를 바로 보여 줍니다 (다시 누르면 해제)">' + (B.autoFast ? '⚡ 즉시 결착 중' : '⚡ 즉시 결착') + '</button>' : '';
-    box.innerHTML = html + autoBtn + stratBtn + fastBtn + ((html || autoBtn) ? '<button class="bt3-btn bt3-fold" data-act="fold-bottom" title="하단 바 접기 (B)">▼ 접기</button>' : '');
+    // v4.15 — 배속 1×·2×·4× 1탭 순환 버튼 + 자동 전투 중 지휘 개입(🤝 협공 · 🩹 긴급 정비)
+    const spdNow = (B.autoSpeed === 2 || B.autoSpeed === 4) ? B.autoSpeed : ((B.autoSpeed === 1) ? 1 : 4);
+    const speedBtn = (!B.ended) ? '<button class="btn bt3-speed' + (spdNow > 1 ? ' on' : '') + '" data-act="autospeed" title="자동 전투 배속 — 누를 때마다 ×1 → ×2 → ×4 (기본 ×4 · 현재 ×' + spdNow + ')">⏩ ×' + spdNow + '</button>' : '';
+    const interLock = !!B.autoFast;
+    const pcCd = interCdLeft('pincer'), rpCd = interCdLeft('repair');
+    const interBtn = function (act, icon, label, cd, tip) {
+      if (B.ended || B.phase !== 'ally') return '';
+      const dis = interLock || cd > 0;
+      return '<button class="btn bt3-inter' + (dis ? ' off' : '') + '" data-act="' + act + '"' + (dis ? ' disabled' : '') + ' title="' + C.esc(tip) + '">' + icon + ' ' + label + (cd > 0 ? ' (' + cd + '턴)' : (interLock ? ' ⚡' : '')) + '</button>';
+    };
+    const pincerBtn = interBtn('inter-pincer', '🤝', '협공 지시', pcCd, '협공 지시 — 자동 전투 중에도 즉시! 현재 협공 대상에게 아군 전원이 추가 타격(최소 1 HP)·사기 -16 · 쿨다운 ' + INTER_CD + '턴 · 사용 시 지휘 보너스 +' + INTER_GOLD + 'G (즉시 결착 중에는 사용 불가)');
+    const repairBtn = interBtn('inter-repair', '🩹', '긴급 정비', rpCd, '긴급 정비 — 자동 전투 중에도 즉시! 아군 전원 병력 +18%·사기 +12 회복 · 쿨다운 ' + INTER_CD + '턴 · 사용 시 지휘 보너스 +' + INTER_GOLD + 'G (즉시 결착 중에는 사용 불가)');
+    box.innerHTML = html + autoBtn + stratBtn + speedBtn + pincerBtn + repairBtn + fastBtn + ((html || autoBtn) ? '<button class="bt3-btn bt3-fold" data-act="fold-bottom" title="하단 바 접기 (B)">▼ 접기</button>' : '');
     renderCancelWrap();
     positionCancelWrap();
   }
@@ -2898,7 +2911,7 @@
       b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     const stLbl = q('bt-strategy-cur'); if (stLbl) stLbl.textContent = STRATEGY_LABEL[normStrategy(B.autoStrategy)];
-    const asp = q('bt-autospeed'); if (asp) asp.setAttribute('aria-pressed', B.autoSpeed === 2 ? 'true' : 'false');
+    const asp = q('bt-autospeed'); if (asp) { const sp0 = (B.autoSpeed === 2 || B.autoSpeed === 4) ? B.autoSpeed : 1; asp.setAttribute('aria-pressed', sp0 > 1 ? 'true' : 'false'); asp.textContent = '⏩ 자동 배속 ×' + sp0; }
     const fxSeg = q('bt-fx-seg');
     if (fxSeg) Array.prototype.forEach.call(fxSeg.children, function (b) { b.classList.toggle('active', Number(b.dataset.fx) === B.fx); });
     let cu = null;
@@ -3268,6 +3281,10 @@
         // v4.13 — 하단 자동 전략 1탭 순환 · 즉시 결착 (진행 중에도 동작)
         if (b.dataset.act === 'strategy-cycle') { if (B && !B.ended) { try { C.sfx('click'); } catch (e) { } cycleStrategy(); } return; }
         if (b.dataset.act === 'fast') { if (B && !B.ended) { try { C.sfx('click'); } catch (e) { } toggleFast(); } return; }
+        // v4.15 — 배속 1→2→4 순환 · 자동 중 지휘 개입(협공 지시 · 긴급 정비)
+        if (b.dataset.act === 'autospeed') { if (B && !B.ended) { try { C.sfx('click'); } catch (e) { } cycleAutoSpeed(); } return; }
+        if (b.dataset.act === 'inter-pincer') { if (B && !B.ended) { try { C.sfx('click'); } catch (e) { } orderPincer(); } return; }
+        if (b.dataset.act === 'inter-repair') { if (B && !B.ended) { try { C.sfx('click'); } catch (e) { } orderRepair(); } return; }
         // v4.10 — 자동 일시정지에서 바로 이어 가기 / 직접 지휘 전환
         if (b.dataset.act === 'auto-continue') { if (B && !B.ended) resumeAuto(); return; }
         if (b.dataset.act === 'auto-manual') { if (B && !B.ended) toggleAuto(false); return; }
@@ -3316,7 +3333,7 @@
       toast(B.autoPauseTurn ? '⏸ 자동 전투: 새 아군 턴 시작마다 일시정지 (매 턴 ▶ 계속 필요)' : '▶ 자동 전투: 턴 시작 일시정지 OFF — 전투 끝까지 연속 진행');
       renderBattle();
     });
-    bind('bt-autospeed', function () { if (!B) return; setAutoSpeed(B.autoSpeed === 2 ? 1 : 2); });
+    bind('bt-autospeed', function () { if (!B) return; cycleAutoSpeed(); }); // v4.15 — ×1 → ×2 → ×4 순환
     bind('bt-autoslow', function () {
       if (!B) return; B.autoSlow = !B.autoSlow; C.settings().autoSlow = B.autoSlow;
       try { localStorage.setItem('yg_settings_v3', JSON.stringify(C.settings())); } catch (e) { }
@@ -3916,13 +3933,13 @@
   // ============================================================
   let autoTimer = null;
   // v4.9 — 자동 행동 사이 최소 간격(0.5~0.8초): 그 사이 상단 고정 '⏸ 자동 OFF'를 누르면 즉시 수동 복귀
-  let AUTO_GAP_MS = 650;
+  let AUTO_GAP_MS = 520;   // v4.15: 자동 행동 사이 대기 650→520ms (기본 배속 ×4와 함께 체감 속도 상향 · 읽을 여유는 유지)
   // v4.10 — 자동 전투 템포: 감속 배율 · 새 아군 턴 시작 전 여유 · 턴 시작/위기 일시정지
   let AUTO_SLOW_MUL = 1.8;
-  let AUTO_TURN_GAP_MS = 1500;
+  let AUTO_TURN_GAP_MS = 1200;   // v4.15: 새 아군 턴 시작 여유 1500→1200ms
   function autoSlowOn() { return !!(B && B.autoSlow); }
   // v4.13 — 배속(autoSpeed ×2)·즉시 결착(autoFast) 반영
-  function autoSpeedMul() { return (B && B.autoSpeed === 2) ? 2 : 1; }
+  function autoSpeedMul() { return (B && (B.autoSpeed === 2 || B.autoSpeed === 4)) ? B.autoSpeed : 1; } // v4.15: ×1·×2·×4
   function autoGapMs() { if (B && B.autoFast) return 12; return Math.max(10, Math.round(AUTO_GAP_MS * (autoSlowOn() ? AUTO_SLOW_MUL : 1) / autoSpeedMul())); }
   function autoTurnGapMs() { if (B && B.autoFast) return 20; return Math.round(AUTO_TURN_GAP_MS * (autoSlowOn() ? AUTO_SLOW_MUL : 1) / autoSpeedMul()); }
   function clearAutoTimer() { if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; } }
@@ -4018,19 +4035,80 @@
     return B.autoFast;
   }
   function setAutoSpeed(v) {
-    const sp = (Number(v) === 2) ? 2 : 1;
+    const n = Number(v);
+    const sp = (n === 1) ? 1 : (n === 2) ? 2 : 4; // v4.15 — 1× · 2× · 4× (기본 4×)
     if (B) B.autoSpeed = sp;
     try { C.settings().autoSpeed = sp; localStorage.setItem('yg_settings_v3', JSON.stringify(C.settings())); } catch (e) { }
     if (B && B.auto && !B.autoHold && B.phase === 'ally' && !B.ended) scheduleAuto(autoGapMs());
-    toast(sp === 2 ? '⏩ 자동 배속 ×2 — 행동 간격 ' + autoGapMs() + 'ms' : '⏩ 자동 배속 ×1 — 행동 간격 ' + autoGapMs() + 'ms');
+    toast('⏩ 자동 배속 ×' + sp + ' — 행동 간격 ' + autoGapMs() + 'ms · 연출 ×' + sp);
     if (B) renderBattle();
     return sp;
   }
+  function cycleAutoSpeed() {
+    const cur = B ? ((B.autoSpeed === 1) ? 1 : (B.autoSpeed === 2) ? 2 : 4) : 4;
+    return setAutoSpeed(cur === 1 ? 2 : cur === 2 ? 4 : 1);
+  }
   Battle.setAutoSpeed = setAutoSpeed; Battle.toggleFast = toggleFast;
+  // ===== v4.15: 자동 전투 중 지휘 개입 — 🤝 협공 지시 / 🩹 긴급 정비 =====
+  //   지켜보며 지시하면 즉시 효과(추가 타격·회복) + 지휘 보너스 금화(+30G, 최대 +90G) → 즉시 결착(맹목 진행)보다 확실히 유리
+  const INTER_CD = 3, INTER_GOLD = 30, INTER_GOLD_MAX = 90;
+  function interReady(key) { if (!B || B.ended || B.autoFast) return false; const last = B['_inter_' + key]; return last == null || (B.turn - last) >= INTER_CD; }
+  function interCdLeft(key) { if (!B) return 0; const last = B['_inter_' + key]; if (last == null) return 0; return Math.max(0, INTER_CD - (B.turn - last)); }
+  function interLog(key, msg) {
+    B['_inter_' + key] = B.turn;
+    const prev = B.commandBonus || 0; const nb = Math.min(INTER_GOLD_MAX, prev + INTER_GOLD); const gain = nb - prev;
+    B.commandBonus = nb;
+    blog('🎖 ' + msg + (gain > 0 ? ' · 지휘 보너스 +' + gain + 'G' : ' · 지휘 보너스 상한 도달'));
+  }
+  function orderPincer() {
+    if (!B || B.ended) return { ok: false, why: 'ended' };
+    if (B.autoFast) { toast('⚡ 즉시 결착 중에는 지휘 개입을 쓸 수 없어요 — 자동 전투로 지켜보며 지시하세요'); return { ok: false, why: 'fast' }; }
+    if (!interReady('pincer')) { const cd = interCdLeft('pincer'); toast('🤝 협공 지시 — 쿨다운 ' + cd + '턴 남음'); return { ok: false, why: 'cd', cd: cd }; }
+    const en = alive('enemy'); if (!en.length) return { ok: false, why: 'none' };
+    const cands = en.filter(function (u) { return u.hp > 1; });   // 빈사(1 HP) 적만 남았으면 협공 무의미 — 효과 없는 지시로 보너스를 받지 않는다
+    if (!cands.length) { toast('🤝 협공할 수 있는 적이 없습니다 (남은 적이 빈사)'); return { ok: false, why: 'noeffect' }; }
+    let tgt = cands.filter(function (u) { return u.uid === B._focusUid; })[0];
+    if (!tgt) tgt = cands.slice().sort(function (a, b) { return (a.hp * (1 + (a.def || 0) / 300)) - (b.hp * (1 + (b.def || 0) / 300)); })[0];
+    const al = alive('ally');
+    let dmg = 0; al.forEach(function (a) { dmg += Math.round((a.atk || 30) * 0.55 + 12); });
+    dmg = Math.max(15, Math.round(dmg));
+    const before = Math.round(tgt.hp);
+    tgt.hp = Math.max(1, tgt.hp - dmg);   // battle-end 레이스 방지 — 협공만으로는 격파하지 않고 최소 1 HP는 남긴다
+    tgt.morale = Math.max(0, tgt.morale - 16); tgt._hitTurn = B.turn;
+    B._pincerUid = tgt.uid; B._pincerUntil = B.turn + 1;
+    const dealt = before - Math.round(tgt.hp);
+    if (!(dealt > 0)) { tgt.hp = before; return { ok: false, why: 'noeffect' }; }
+    if (B.fx >= 1) { try { addFloatAt(tgt.px, tgt.py - TILE * 1.05, '협공! -' + dealt, '#ffe27a', true); } catch (e) { } }
+    try { C.sfx('crit'); } catch (e) { }
+    interLog('pincer', '🤝 협공 지시 — ' + tgt.name + '에게 협공! -' + dealt + ' (남은 HP ' + Math.round(tgt.hp) + '/' + Math.round(tgt.maxHp) + ')');
+    renderBattle();
+    return { ok: true, dmg: dealt, target: tgt.name };
+  }
+  function orderRepair() {
+    if (!B || B.ended) return { ok: false, why: 'ended' };
+    if (B.autoFast) { toast('⚡ 즉시 결착 중에는 지휘 개입을 쓸 수 없어요 — 자동 전투로 지켜보며 지시하세요'); return { ok: false, why: 'fast' }; }
+    if (!interReady('repair')) { const cd = interCdLeft('repair'); toast('🩹 긴급 정비 — 쿨다운 ' + cd + '턴 남음'); return { ok: false, why: 'cd', cd: cd }; }
+    const al = alive('ally'); if (!al.length) return { ok: false, why: 'none' };
+    const need = al.some(function (u) { return u.hp < u.maxHp; });
+    if (!need) { toast('🩹 긴급 정비 — 아군 병력이 이미 가득합니다'); return { ok: false, why: 'noeffect' }; }
+    let tot = 0;
+    al.forEach(function (u) {
+      const b0 = u.hp; u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.18)); tot += (u.hp - b0);
+      u.morale = Math.min(100, u.morale + 12);
+      if (B.fx >= 1 && u.hp > b0) { try { addFloatAt(u.px, u.py - TILE * 0.95, '+' + (u.hp - b0), '#9ff0bd', false); } catch (e) { } }
+    });
+    if (!(tot > 0)) return { ok: false, why: 'noeffect' };
+    try { C.sfx('levelup'); } catch (e) { }
+    interLog('repair', '🩹 긴급 정비 — 아군 병력 +' + tot + ' 회복 · 사기 +12');
+    renderBattle();
+    return { ok: true, healed: tot };
+  }
+  Battle.orderPincer = orderPincer; Battle.orderRepair = orderRepair; Battle.interCdLeft = interCdLeft;
   // v4.13 — 전력비(우세 판단): 병력 × (1 + 공격/300 + 방어/300) 합산 · 협공 대상 선정
   function sidePower(side) { let p = 0; alive(side).forEach(function (u) { p += u.hp * (1 + (u.atk || 0) / 300 + (u.def || 0) / 300); }); return p; }
   function allyPowerRatio() { const e = sidePower('enemy'); return e > 0 ? sidePower('ally') / e : 9; }
   function focusTargetUid() {
+    if (B._pincerUntil && B.turn <= B._pincerUntil && B._pincerUid) { const pt = alive('enemy').filter(function (e) { return e.uid === B._pincerUid; })[0]; if (pt) return pt.uid; } // v4.15: 협공 지시 대상 고정
     if (B._focusTurn === B.turn && B._focusUid) return B._focusUid;
     const en = alive('enemy'); if (!en.length) { B._focusUid = null; return null; }
     const helpers = alive('ally');
@@ -4930,7 +5008,10 @@
         C.addLog(S, C.castleDef(B.castleId).name + ' 수비에 실패해 적에게 빼앗겼다.', 'bad');
       }
     }
-    B.result = { result: result, title: title, text: text, gold: goldGain, captured: captured.slice(), tavernGuests: tavernGuests, allyUnits: allyUnits, stage: B.stage, successor: successor };
+    // v4.15 — 지휘 개입(협공·긴급 정비) 보너스 금화: 승리 시 합산해 결과·저장에 반영
+    const cmdBonus = (result === 'win') ? Math.min(INTER_GOLD_MAX, Math.max(0, Math.round(B.commandBonus || 0))) : 0;
+    if (cmdBonus > 0) { goldGain += cmdBonus; S.gold += cmdBonus; }
+    B.result = { result: result, title: title, text: text, gold: goldGain, goldBonus: cmdBonus, captured: captured.slice(), tavernGuests: tavernGuests, allyUnits: allyUnits, stage: B.stage, successor: successor };
     const resObj = B.result;
     if (C.autosave) C.autosave();   // v4.5 — 전투 종료(승리·패배·퇴각) 즉시 자동 저장
     C.sfx(result === 'win' ? 'victory' : 'defeat');
@@ -4966,7 +5047,7 @@
     const victoryNow = C.isVictory();
     const badge = res.result === 'win' ? '<div class="res-badge win">승 리</div>' : (res.result === 'lose' ? '<div class="res-badge lose">패 배</div>' : '<div class="res-badge retreat">퇴 각</div>');
     let html = '<div class="res-head ' + res.result + '">' + badge + '<h2>' + C.esc(res.title) + '</h2><p>' + C.esc(res.text) + '</p></div>';
-    if (res.result === 'win') html += '<div class="res-rewards"><div><span>획득 금화</span><b>+' + C.comma(res.gold) + '</b></div></div>';
+    if (res.result === 'win') html += '<div class="res-rewards"><div><span>획득 금화</span><b>+' + C.comma(res.gold) + '</b></div>' + (res.goldBonus > 0 ? '<div><span>지휘 보너스</span><b>+' + C.comma(res.goldBonus) + '</b></div>' : '') + '</div>';
     if (res.tavernGuests && res.tavernGuests.length) {
       html += '<div class="res-cap-title">🏮 주점에 나타난 두목 — 금화로 등용</div><div class="res-cap">';
       res.tavernGuests.forEach(function (g) {
@@ -5172,6 +5253,7 @@
     autoTurnGapBase: function (ms) { if (ms != null) AUTO_TURN_GAP_MS = Math.max(0, Number(ms) || 0); return AUTO_TURN_GAP_MS; },
     autoStrategy: function (v) { return v == null ? (B ? normStrategy(B.autoStrategy) : null) : setAutoStrategy(v); },
     setSpeed: function (v) { return setAutoSpeed(v); }, fast: toggleFast, cycleStrategy: cycleStrategy, powerRatio: allyPowerRatio, focus: focusTargetUid, isAdvantageous: isAdvantageous,
+    cycleSpeed: cycleAutoSpeed, pincer: orderPincer, repair: orderRepair, interCdLeft: interCdLeft, interReady: interReady,
     autoOnAllyTurnStart: autoOnAllyTurnStart, resumeAuto: resumeAuto, holdAuto: holdAuto, autoCrisisReason: autoCrisisReason, autoHoldText: autoHoldText,
     fitWholeField: fitWholeField,
     autoWin: function () {

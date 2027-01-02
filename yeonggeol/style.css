@@ -1315,6 +1315,11 @@ svg.pt-svg{display:block;width:100%;height:100%}
 .bt3-actions .bt3-strat{font-weight:800;border-color:#8fb6d8;color:#e3f1ff;background:linear-gradient(180deg,#20395a,#12202f)}
 .bt3-actions .bt3-fast{font-weight:800;border-color:#e2a33c;color:#ffe6ad;background:linear-gradient(180deg,#3c2a0f,#221708)}
 .bt3-actions .bt3-fast.on{background:linear-gradient(180deg,#8a4d10,#562d08);color:#fff1cf;border-color:#ffd27a;box-shadow:0 0 0 1px #ffd27a inset}
+/* v4.15 — 배속(×1·×2·×4) · 자동 중 지휘 개입(협공 지시·긴급 정비) 버튼 */
+.bt3-actions .bt3-speed{font-weight:900;border-color:#7fb2d9;color:#dff0ff;background:linear-gradient(180deg,#1d3c5c,#102436)}
+.bt3-actions .bt3-speed.on{border-color:#9fd8ff;color:#ffffff;box-shadow:0 0 0 1px #9fd8ff inset}
+.bt3-actions .bt3-inter{font-weight:900;border-color:#e08f5a;color:#ffe6c9;background:linear-gradient(180deg,#4a2a16,#2a170c)}
+.bt3-actions .bt3-inter.off,.bt3-actions .bt3-inter[disabled]{opacity:.45;border-color:#6b7480;color:#c2ccd6;background:linear-gradient(180deg,#22303c,#141d26)}
 .bt3-actions .undo-btn{font-weight:900}
 .bt3-actions .strat-list{max-height:32dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:2px}
 @media (max-width:720px){
