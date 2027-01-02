@@ -677,7 +677,7 @@ html[data-orient="portrait"] .side{min-height:0}
     <div id="log" title="눌러서 기록 보기"></div>
   </div>
 </div>
-<footer class="footer-bar"><span class="version-tag">v2-29</span><div class="inv-bar" id="inv-bar"></div><button id="reset">처음부터</button></footer>
+<footer class="footer-bar"><span class="version-tag">v2-30</span><div class="inv-bar" id="inv-bar"></div><button id="reset">처음부터</button></footer>
 <div id="shop-modal" role="dialog" aria-modal="true" aria-label="가바보삼국지 상점">
   <div class="shop-card">
     <div class="shop-head"><h2>🛒 군량·책략 상점</h2><button type="button" class="shop-close" id="shop-close">닫기</button></div>
@@ -1259,7 +1259,7 @@ function openPrisonerModal(){
   const oldName=F[item.oldF]?.[0]||item.oldF||'재야';
   const rest=prisonerQueue.length-1;
   $('prisoner-desc').innerHTML=`<b>${g.n}</b> (무력 ${g.m}) — <b>${oldName}</b> 소속 장수를 사로잡았습니다.<br>어떻게 처리할까요?`;
-  $('prisoner-extra').textContent=(item.wasLord?'👑 군주 포로! ':'')+(rest>0?`남은 포로 ${rest}명 — 이어서 차례로 결정합니다.`:'등용하면 아군 장수가, 놔주면 본래 세력으로 돌아갑니다.');
+  $('prisoner-extra').textContent=(item.wasLord?'👑 군주 포로! ':'')+(rest>0?`남은 포로 ${rest}명 — 이어서 차례로 결정합니다.`:'등용하면 아군 장수가, 놔주면 본래 세력으로 돌아갑니다.')+' ⏸ 포로 처리 중엔 뒤의 병력 전투가 멈춰 있어요 — 결정하면 이어집니다.';
   modal.classList.add('open');
 }
 function closePrisonerModal(){const m=$('prisoner-modal');if(m)m.classList.remove('open');}
@@ -1448,16 +1448,18 @@ function hpBarClass(pct,isFoe){
 const BATTLE_SPEED_KEY='gababo_battle_speed_v1';
 const BATTLE_SPEEDS=[{k:'1',label:'1×',ms:440},{k:'2',label:'2×',ms:220},{k:'4',label:'4×',ms:110},{k:'i',label:'⚡즉시',ms:0}];
 let battleSpeed=(()=>{try{const v=localStorage.getItem(BATTLE_SPEED_KEY);return BATTLE_SPEEDS.some(s=>s.k===v)?v:'2';}catch(e){return '2';}})();
-let autoBattle=false,autoTimer=null,instantBusy=false,autoResumeAfterPrisoner=false;
+let autoBattle=false,autoTimer=null,instantBusy=false,autoResumeAfterPrisoner=false,autoResumeAt=0; // v2-30: autoResumeAt=포로 처리 후 재개 유예 시각(직전 전투 손실 수치를 읽을 여유)
 function speedMs(){const s=BATTLE_SPEEDS.find(x=>x.k===battleSpeed);return s?s.ms:220;}
 function speedLabel(){const s=BATTLE_SPEEDS.find(x=>x.k===battleSpeed);return s?s.label:'2×';}
 function setBattleSpeed(k){if(!BATTLE_SPEEDS.some(s=>s.k===k))return;battleSpeed=k;try{localStorage.setItem(BATTLE_SPEED_KEY,k);}catch(e){}}
 function stopAuto(){autoBattle=false;if(autoTimer){clearTimeout(autoTimer);autoTimer=null;}}
+// v2-30 — 포로 등용 다이얼로그(모달)가 열려 있는 동안은 병력 전투 자동 진행·즉시 결착을 완전히 멈춘다
+function prisonerBlocked(){const m=$('prisoner-modal');return !!(prisonerShowing||prisonerQueue.length||(m&&m.classList.contains('open')));}
 function autoInstantFinish(){
   if(instantBusy)return;instantBusy=true;
   try{
     let guard=0;
-    while(autoBattle&&fight&&(fight.duelEnd||!over1())&&guard++<800){
+    while(autoBattle&&fight&&(fight.duelEnd||!over1())&&!prisonerBlocked()&&guard++<800){
       const pEl=$('panel');
       if(fight.duelEnd){
         const go=[...pEl.querySelectorAll('button')].find(b=>/병력 전투 시작|전투 결과 확인/.test(b.textContent));
@@ -1474,25 +1476,31 @@ function resumeAutoAfterPrisoner(){
   autoResumeAfterPrisoner=false;
   if(!fight)return;
   autoBattle=true;
+  // v2-30 — 포로 결정을 마치면 곧바로 이어 가되, 직전 전투의 손실 수치를 읽을 수 있도록 잠깐(0.9초) 여유를 둔다
+  autoResumeAt=Date.now()+900;
   if(fight.duelEnd){
     if(battleSpeed==='i'){
       const go=[...$('panel').querySelectorAll('button')].find(b=>/병력 전투 시작|전투 결과 확인/.test(b.textContent));
-      if(go){go.click();return;}
+      if(go){setTimeout(()=>{if(go.isConnected&&autoBattle&&!prisonerBlocked())go.click();},900);return;}
     }
-    show('자동 전투 재개');
+    show('🎯 포로 처리 완료 — 잠시 후 자동 전투 재개');
     return;
   }
-  if(!over1())show('자동 전투 재개');else autoBattle=false;
+  if(!over1()){show('🎯 포로 처리 완료 — 잠시 후 자동 전투 재개');if(autoTimer)clearTimeout(autoTimer);autoTimer=setTimeout(()=>{autoTimer=null;if(autoBattle&&fight&&!prisonerBlocked())scheduleAuto(0);},900);}
+  else autoBattle=false;
 }
-function scheduleAuto(){
+function scheduleAuto(delayMs){
   if(autoTimer){clearTimeout(autoTimer);autoTimer=null;}
   if(!autoBattle||!fight||over1()||instantBusy)return;
+  if(prisonerBlocked())return; // v2-30 — 포로 다이얼로그 열림 중에는 절대 진행하지 않는다
   if(battleSpeed==='i'){autoInstantFinish();return;}
   autoTimer=setTimeout(()=>{
-    if(!autoBattle||!fight||over1())return;
+    autoTimer=null;
+    if(!autoBattle||!fight||over1()||prisonerBlocked())return;
     const btns=$('panel').querySelectorAll('.rps button');
     if(btns.length===3){btns[Math.floor(Math.random()*3)].click();}
-  },speedMs());
+  },delayMs!=null?delayMs:Math.max(speedMs(),autoResumeAt-Date.now()));
+  autoResumeAt=0;
 }
 const DUEL_SKILLS={
   '여포':'무쌍난무','관우':'청룡참','장비':'장판파 일갈','조운':'칠진칠출','마초':'서량 돌격',
@@ -1556,7 +1564,7 @@ function show(msg){
     goBtn.style.color='#1a1204';
     goBtn.style.border='2px solid #fff0b3';
     panel(`<div class="panel-head"><span class="panel-title">⛓️ ${C[c].n} 일기토 결판</span><span class="wall-badge">성벽 ${wallIcons}</span></div>${capStage}${capBanner}`,goBtn);
-    if(autoBattle&&battleSpeed!=='i'){if(autoTimer)clearTimeout(autoTimer);autoTimer=setTimeout(()=>{if(autoBattle&&fight&&fight.duelEnd)goBtn.click();},Math.max(200,speedMs()));}
+    if(autoBattle&&battleSpeed!=='i'&&!prisonerBlocked()){if(autoTimer)clearTimeout(autoTimer);autoTimer=setTimeout(()=>{autoTimer=null;if(autoBattle&&fight&&fight.duelEnd&&!prisonerBlocked())goBtn.click();},Math.max(200,speedMs(),autoResumeAt-Date.now()));autoResumeAt=0;}
     return;
   }
   if(!guideDone&&!guideOff)setGuide(fight.duel?'rps':'army');
@@ -1718,7 +1726,7 @@ function show(msg){
   const autoGuideHtml=autoBattle?'':'<div class="auto-guide">💡 길어지면 <b>🤖 자동 전투</b>(2×·4×·⚡즉시)</div>';
   panel(`${head}${armyImg}${hintHtml}<div class="duel-arena">${card(me_,false,allyState,allyDmg)}<div class="vs-col">VS</div>${card(foe,true,foeState,foeDmg)}</div>${clash}${retreatHtml}${autoGuideHtml}`,autoBar,...(ruleNote?[ruleNote]:[]),box,...skillBtns,monBar,...plans,
     btn('🏳️ 퇴각',doBattleRetreat,!rInfo.ok));
-  if(autoBattle){
+  if(autoBattle&&!prisonerBlocked()){
     const pEl=$('panel');
     pEl.onpointerdown=(ev)=>{
       if(ev.target.closest('.auto-btn')||ev.target.closest('button'))return;
@@ -1896,11 +1904,11 @@ function next(){
   const f=queue.shift();
   if(!f){
     turn++;
-    // 기본 징병: 영토 보너스가 포함된 effMax까지 매달 +1만
-    G.forEach(g=>{const mx=effMax(g);if(g.t<mx)g.t++;});
-    // 대국 징병 보너스: 성 3개마다 매달 병력 부족 장수 1명에게 +1만 추가 징병!
+    // v2-30: 자연 회복 완화 — 기본 자연 징병은 격월(2달에 1번)만 +1만 (쉬기만 해도 병력이 금방 차오르던 문제)
+    G.forEach(g=>{const mx=effMax(g);if(g.t<mx&&turn%2===0)g.t++;});
+    // 대국 징병 보너스: 성 4개마다(기존 3개) 매달 병력 부족 장수 1명에게 +1만 추가 징병!
     Object.keys(F).filter(k=>k!=='-').forEach(fk=>{
-      const cnt=factionCities(fk),bonusRolls=Math.floor(cnt/3);
+      const cnt=factionCities(fk),bonusRolls=Math.floor(cnt/4);
       if(!bonusRolls)return;
       const needy=G.filter(g=>g.f===fk&&g.c>=0&&g.t<effMax(g)).sort((a,b)=>a.t-b.t);
       let given=0;
