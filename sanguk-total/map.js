@@ -238,12 +238,12 @@ window.ST_MAP = (function () {
         c.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
         c.strokeStyle = col; c.lineWidth = w; c.stroke();
       };
-      // v1.16: 강물 중간 밸런스 — v1.14(너무 진함)와 v1.15(너무 옅음)의 정확히 중간 톤.
-      //        지형(황하·장강)은 또렷이 읽히되 거점 마커·포커스 연결선·도로보다 앞에 나오지 않게 배경 층에 유지.
-      drawPath(k === 'yellow' ? 13.5 : 16.5, 'rgba(3,8,14,0.47)');
-      drawPath(k === 'yellow' ? 9 : 10.5, 'rgba(13,36,60,0.70)');
-      drawPath(k === 'yellow' ? 5.1 : 6.4, 'rgba(20,49,79,0.63)');
-      drawPath(1.2, 'rgba(118,172,218,0.11)');
+      // v1.17: v1.16 중간 톤에서 한 단계만 더 선명하게 — 강물 채도·불투명도 소폭 상승(선 두께·층위는 그대로).
+      //        거점 마커·포커스 연결선·도로보다 앞에 나오지 않게 배경 층 유지.
+      drawPath(k === 'yellow' ? 13.5 : 16.5, 'rgba(3,8,14,0.50)');
+      drawPath(k === 'yellow' ? 9 : 10.5, 'rgba(11,42,72,0.80)');
+      drawPath(k === 'yellow' ? 5.1 : 6.4, 'rgba(26,68,108,0.72)');
+      drawPath(1.2, 'rgba(132,188,236,0.16)');
       c.restore();
     });
     // forests
@@ -256,7 +256,7 @@ window.ST_MAP = (function () {
     c.fillStyle = 'rgba(232,220,196,0.11)'; c.textAlign = 'center'; c.textBaseline = 'middle';
     REGION_LABELS.forEach(([t, x, y]) => { c.save(); c.translate(x, y); c.fillText(t, 0, 0); c.restore(); });
     c.font = '600 17px "Noto Serif KR","Noto Serif CJK KR",serif';
-    c.fillStyle = 'rgba(130,180,225,0.23)';
+    c.fillStyle = 'rgba(140,192,238,0.28)';
     ['yellow', 'yangtze'].forEach((k) => { const R = RIVERS[k]; c.save(); c.translate(R.lx, R.ly); c.rotate(R.rot); c.fillText(R.label, 0, 0); c.restore(); });
     c.restore();
     // compass (top-right on sea)
@@ -1287,7 +1287,7 @@ window.ST_MAP = (function () {
         for (let j = 0; j < 2; j++) {
           const ph = (t * 0.22 + i * 0.13 + j * 0.5 + ki * 0.3) % 1;
           const x = a[0] + (b[0] - a[0]) * ph, y = a[1] + (b[1] - a[1]) * ph + Math.sin(t * 1.6 + i + j) * 2;
-          ctx.strokeStyle = `rgba(150,205,235,${0.058 * Math.sin(Math.PI * ph)})`; ctx.lineWidth = 1.1;
+          ctx.strokeStyle = `rgba(160,214,244,${0.072 * Math.sin(Math.PI * ph)})`; ctx.lineWidth = 1.1;
           ctx.beginPath(); ctx.moveTo(x - 7, y); ctx.lineTo(x + 7, y - 1); ctx.stroke();
         }
       }
