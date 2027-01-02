@@ -2914,7 +2914,8 @@
       wb.className = 'bt3-chip weather w-' + w.key;
     }
     // v4.8 — 턴/페이즈/자동전투 상태가 바뀌면 이전 상태의 토스트(예: '이미 행동 완료')를 즉시 걷어낸다
-    if (YG.UI && YG.UI._toastCtx != null && YG.UI._toastCtx !== autoCtxKey() && YG.UI.hideToast) YG.UI.hideToast();
+    // v4.16: 협공·긴급 정비 효과 토스트는 페이즈가 바로 바뀌어도 2.6초 동안 유지(지휘 개입 결과를 놓치지 않게)
+    if (YG.UI && YG.UI._toastCtx != null && YG.UI._toastCtx !== autoCtxKey() && !(YG.UI._toastKeepUntil && Date.now() < YG.UI._toastKeepUntil) && YG.UI.hideToast) YG.UI.hideToast();
     if (q('bt-ally-count')) q('bt-ally-count').textContent = String(alive('ally').length);
     if (q('bt-enemy-count')) q('bt-enemy-count').textContent = String(alive('enemy').length);
     const db = q('bt-danger'); if (db) db.setAttribute('aria-pressed', B.dangerOn ? 'true' : 'false');
@@ -4131,6 +4132,7 @@
     const gain16 = interLog('pincer', '🤝 협공 지시 — ' + tgt.name + '에게 협공! -' + dealt + ' (남은 HP ' + Math.round(tgt.hp) + '/' + Math.round(tgt.maxHp) + ')');
     // v4.16 — 효과가 발동한 경우 항상 명확한 결과 토스트(피해량·지휘 보너스·쿨다운)
     toast('🤝 협공 지시 — ' + tgt.name + '에게 협공! -' + dealt + (gain16 > 0 ? ' · 지휘 보너스 +' + gain16 + 'G' : '') + ' (쿨다운 ' + INTER_CD + '턴)');
+    if (YG.UI) YG.UI._toastKeepUntil = Date.now() + 2600;
     renderBattle();
     return { ok: true, dmg: dealt, target: tgt.name, gain: gain16 };
   }
@@ -4151,6 +4153,7 @@
     try { C.sfx('levelup'); } catch (e) { }
     const gain16r = interLog('repair', '🩹 긴급 정비 — 아군 병력 +' + tot + ' 회복 · 사기 +12');
     toast('🩹 긴급 정비 — 아군 병력 +' + tot + ' 회복 · 사기 +12' + (gain16r > 0 ? ' · 지휘 보너스 +' + gain16r + 'G' : '') + ' (쿨다운 ' + INTER_CD + '턴)');
+    if (YG.UI) YG.UI._toastKeepUntil = Date.now() + 2600;
     renderBattle();
     return { ok: true, healed: tot, gain: gain16r };
   }
