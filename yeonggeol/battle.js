@@ -427,6 +427,8 @@
       weather: V3.weatherOfTurn(1), fx: fx0, dangerOn: false, auto: false, dangerSet: {}, enemyActiveId: null, aiLog: [], _allyThreat: null, _threatSig: '',
       // v4.10 — 자동 전투 템포: 턴 시작 일시정지/감속 옵션 · v4.11 — 턴 시작 멈춤 기본 OFF(한 번 자동 ON이면 전투 끝까지 연속 진행)
       autoHold: false, autoHoldWhy: null, autoHoldMsg: '', autoSlow: C.settings().autoSlow === true, autoPauseTurn: C.settings().autoPause === true, _autoCrisisTurn: 0,
+      // v4.12 — 자동 전투 전략: all(⚔️ 전원 공격) · cmdhold(🛡️ 대장 수비·나머지 공격, 기본) · defend(🏰 전원 수비)
+      autoStrategy: (C.settings().autoStrategy === 'all' || C.settings().autoStrategy === 'defend') ? C.settings().autoStrategy : 'cmdhold',
       floats: [], particles: [], rings: [], slashes: [], shake: null,
       anims: null, id: battleSeq, fieldSeq: (++battleSeq), ready: false, terrainCanvas: null, waterTiles: [],
       cam: { cx: W * TILE / 2, cy: H * TILE / 2, zoom: 1, fit: 1, minZoom: 1, maxZoom: 1 },
@@ -2658,7 +2660,7 @@
     // v4.8 — 자동 전투 토글 버튼 (모든 아군 페이즈 모드에서 항상 노출 · 다시 누르면 즉시 수동 복귀)
     // v4.9 — 표기를 상단 고정 버튼과 통일: ⏩ 자동 ON / ⏸ 자동 OFF
     // v4.10 — 일시정지 중에는 하단에 ✋ 직접 지휘가 있으니 중복 버튼은 숨긴다(상단 고정 ⏸ 자동 OFF는 그대로)
-    const autoBtn = (!B.ended && B.phase === 'ally' && !(B.auto && B.autoHold)) ? '<button class="btn bt3-auto' + (B.auto ? ' on' : '') + '" data-act="auto" aria-pressed="' + (B.auto ? 'true' : 'false') + '" title="아군 남은 부대가 스마트 AI로 자동 이동·공격·책략 (다시 누르면 즉시 수동 복귀)">' + (B.auto ? '⏸ 자동 OFF' : '⏩ 자동 ON') + '</button>' : '';
+    const autoBtn = (!B.ended && B.phase === 'ally' && !(B.auto && B.autoHold)) ? '<button class="btn bt3-auto' + (B.auto ? ' on' : '') + '" data-act="auto" aria-pressed="' + (B.auto ? 'true' : 'false') + '" title="아군 남은 부대가 스마트 AI로 자동 이동·공격·책략 — 누르면 전투가 끝날 때까지 연속 진행 (다시 누르면 즉시 수동 복귀)">' + (B.auto ? '⏸ 자동 OFF' : '⏩ 자동 ON') + '</button>' : '';
     box.innerHTML = html + autoBtn + ((html || autoBtn) ? '<button class="bt3-btn bt3-fold" data-act="fold-bottom" title="하단 바 접기 (B)">▼ 접기</button>' : '');
     renderCancelWrap();
     positionCancelWrap();
@@ -2833,7 +2835,8 @@
     btn.classList.toggle('on', on);
     btn.classList.toggle('held', !!(on && B.autoHold));
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    btn.title = on ? (B.autoHold ? '자동 전투 일시정지 중 — 누르면 수동 조작으로 복귀 (이어서 하려면 하단 ▶ 자동 계속)' : '자동 전투를 끄고 즉시 수동 조작으로 복귀') : '아군 남은 부대가 스마트 AI로 자동 이동·공격·책략 (행동 사이 0.65초 · 새 턴 시작 시 일시정지)';
+    // v4.12: 버튼 설명을 실제 동작과 일치 — 기본은 전투 끝까지 연속 진행(턴 시작 일시정지 없음), 새 턴 일시정지는 ⋯ 메뉴 옵션을 켰을 때만
+    btn.title = on ? (B.autoHold ? '자동 전투 일시정지 중 — 누르면 수동 조작으로 복귀 (이어서 하려면 하단 ▶ 자동 계속)' : '자동 전투 진행 중(전투 끝까지 연속) — 누르면 끄고 즉시 수동 조작으로 복귀') : (B.autoPauseTurn ? '아군 남은 부대가 스마트 AI로 자동 이동·공격·책략 — ⋯ 메뉴의 ⏸ 턴 시작 멈춤이 켜져 있어 새 아군 턴마다 멈춥니다 (누르면 즉시 수동 복귀)' : '아군 남은 부대가 스마트 AI로 자동 이동·공격·책략 — 한 번 누르면 전투가 끝날 때까지 연속 진행 (턴 시작 일시정지 없음 · 위기 직전에만 멈춤 · 누르면 즉시 수동 복귀)');
     // v4.10 — 세로 안내(hint) 유동 폭: 자동 버튼 왼쪽 가장자리까지 비워 두는 거리(--af-r)를 실제 버튼 위치로 계산
     const st = el('bt-stage');
     if (st) { const r = btn.getBoundingClientRect(); if (r.width) { const vw = root.innerWidth || document.documentElement.clientWidth || 0; if (vw) st.style.setProperty('--af-r', Math.round(vw - r.left + 4) + 'px'); } }
@@ -2876,6 +2879,13 @@
     const db = q('bt-danger'); if (db) db.setAttribute('aria-pressed', B.dangerOn ? 'true' : 'false');
     const apb = q('bt-autopause'); if (apb) apb.setAttribute('aria-pressed', B.autoPauseTurn === true ? 'true' : 'false');
     const asb = q('bt-autoslow'); if (asb) asb.setAttribute('aria-pressed', B.autoSlow ? 'true' : 'false');
+    // v4.12 — 자동 전투 전략 세그 버튼 상태 동기화
+    const stSeg = q('bt-strategy-seg');
+    if (stSeg) Array.prototype.forEach.call(stSeg.children, function (b) {
+      const on = (b.dataset.strat === (B.autoStrategy || 'cmdhold'));
+      b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const stLbl = q('bt-strategy-cur'); if (stLbl) stLbl.textContent = STRATEGY_LABEL[B.autoStrategy || 'cmdhold'];
     const fxSeg = q('bt-fx-seg');
     if (fxSeg) Array.prototype.forEach.call(fxSeg.children, function (b) { b.classList.toggle('active', Number(b.dataset.fx) === B.fx); });
     let cu = null;
@@ -3296,6 +3306,15 @@
       renderBattle();
       if (B.auto && !B.autoHold && B.phase === 'ally' && !B.ended) scheduleAuto(autoGapMs());
     });
+    // v4.12 — 자동 전투 전략 선택(⋯ 메뉴 3종) — 선택은 설정에 저장돼 다음 전투에도 유지
+    const stSegEl = el('bt-strategy-seg');
+    if (stSegEl && !stSegEl._bound) {
+      stSegEl._bound = true;
+      stSegEl.addEventListener('click', function (ev) {
+        const b = ev.target.closest('[data-strat]'); if (!b) return;
+        C.sfx('click'); setAutoStrategy(b.dataset.strat);
+      });
+    }
     const cw = el('bt-cancel-wrap');
     if (cw && !cw._bound) {
       cw._bound = true;
@@ -3936,6 +3955,20 @@
     if (B.turn >= 2 && B.autoPauseTurn === true) { holdAuto('turn', ''); return; }
     scheduleAuto(autoTurnGapMs());
   }
+  // v4.12 — 자동 전투 전략 3종: ⚔️ 전원 공격 · 🛡️ 대장 수비·나머지 공격(기본) · 🏰 전원 수비
+  const STRATEGY_LABEL = { all: '⚔️ 전원 공격', cmdhold: '🛡️ 대장 수비·나머지 공격', defend: '🏰 전원 수비' };
+  function normStrategy(v) { return (v === 'all' || v === 'defend' || v === 'cmdhold') ? v : 'cmdhold'; }
+  function setAutoStrategy(v) {
+    const st = normStrategy(v);
+    if (B) B.autoStrategy = st;
+    try { C.settings().autoStrategy = st; localStorage.setItem('yg_settings_v3', JSON.stringify(C.settings())); } catch (e) { }
+    if (B && B.auto && !B.autoHold && B.phase === 'ally' && !B.ended) scheduleAuto(autoGapMs());
+    toast('자동 전투 전략 — ' + STRATEGY_LABEL[st]);
+    if (B) renderBattle();
+    return st;
+  }
+  Battle.setStrategy = setAutoStrategy;
+  Battle.getStrategy = function () { return B ? (B.autoStrategy || 'cmdhold') : normStrategy(C.settings().autoStrategy); };
   // 아군이 적을 칠 때의 점수 (격파각 → 약한 적 → 상성 우위 → 반격 위험 → 대장)
   function allyTargetScore(att, t, tx, ty) {
     const d = mdist(tx, ty, t.x, t.y);
@@ -4051,11 +4084,12 @@
   // v4.11 — 본진 위(또는 복귀 중 자리)에서 '이동 없이' 할 수 있는 것만: 공격 → 회복 → 공격 책략 → 자기 강화 → 대기
   async function allyHqHoldAction(u) {
     const stay = { stand: [[u.x, u.y, 0]], dist: {}, prev: {} };
+    const hp0 = u.commander ? '★ ' : '🛡 ';
     // ① 제자리 공격 (반격에 격파되는 자살 공격은 거른다)
     const opts = allyAttackOptions(u, stay);
     if (opts.length && opts[0].score > -1500) {
       const p = opts[0];
-      blog('⏩ ★ ' + u.name + ' 본진 사수 — ' + p.t.name + ' 공격');
+      blog('⏩ ' + hp0 + u.name + ' 본진 사수 — ' + p.t.name + ' 공격');
       await doAttack(u, p.t, { auto: true });
       return 'attack';
     }
@@ -4069,7 +4103,7 @@
           hurt.sort(function (a, b) { return (b.commander ? 1 : 0) - (a.commander ? 1 : 0) || (a.hp / a.maxHp) - (b.hp / b.maxHp); });
           const tg = hurt[0]; const rng = YG.STRATEGIES[healSkill].range + rngAdd;
           if (mdist(u.x, u.y, tg.x, tg.y) <= rng) {
-            blog('⏩ ★ ' + u.name + ' → ' + tg.name + ' 회복 책략');
+            blog('⏩ ' + hp0 + u.name + ' → ' + tg.name + ' 회복 책략');
             await doStrategy(u, healSkill, tg, { auto: true });
             return 'heal';
           }
@@ -4088,7 +4122,7 @@
           });
         });
         if (bestF && bestSc > 80) {
-          blog('⏩ ★ ' + u.name + ' → ' + bestF.name + ' 책략');
+          blog('⏩ ' + hp0 + u.name + ' → ' + bestF.name + ' 책략');
           await doStrategy(u, bestSid, bestF, { auto: true });
           return 'strategy';
         }
@@ -4097,7 +4131,7 @@
       const selfBuff = u.skills.filter(function (s) { const d = YG.STRATEGIES[s]; return d && d.target === 'self' && u.mp >= d.mp; })[0];
       if (selfBuff && !(u.buff && (u.buff.turns > 0 || u.buff.charge || u.buff.powder))) {
         await doStrategy(u, selfBuff, u, { auto: true });
-        blog('⏩ ★ ' + u.name + ' → ' + YG.STRATEGIES[selfBuff].name);
+        blog('⏩ ' + hp0 + u.name + ' → ' + YG.STRATEGIES[selfBuff].name);
         return 'buff';
       }
     }
@@ -4108,15 +4142,16 @@
     const hq = B.hqAlly; if (!hq) return false;
     const info = hqThreatInfo('ally', u.uid);
     if (!info.threatened) return false;
+    const pfx = u.commander ? '★ ' : '🛡 ';
     if (u.x !== hq.x || u.y !== hq.y) {
       const rt = hqReturnTile(u, reach, hq);
       if (rt && (rt.x !== u.x || rt.y !== u.y)) {
         await moveUnitAnimated(u, rt.x, rt.y);
-        blog('⏩ ★ ' + u.name + (rt.onHq ? ' 본진 복귀 — 사수!' : ' 본진으로 복귀 중'));
+        blog('⏩ ' + pfx + u.name + (rt.onHq ? ' 본진 복귀 — 사수!' : ' 본진으로 복귀 중'));
       }
     }
     const act = await allyHqHoldAction(u);
-    if (!act) blog('⏩ ★ ' + u.name + ' 본진 사수 — 자리 지킴');
+    if (!act) blog('⏩ ' + pfx + u.name + ' 본진 사수 — 자리 지킴');
     return true;
   }
   async function allyAutoAct(u) {
@@ -4124,13 +4159,18 @@
     const enemies = alive('enemy');
     if (!enemies.length) { finishUnitTurn(u); return; }
     const isCmd = !!u.commander;
-    // v4.11 — 대장 ★ 본진 사수 하드 가드: 본진 위협 시 본진을 비우지 않고 제자리 사수·공격·회복만
-    if (isCmd && await allyCommanderHqGuard(u, reach)) { finishUnitTurn(u); return; }
-    // v4.11 — 대장 진격 리쉬(다른 아군이 살아 있을 때): 본진 복귀 여유(실이동 코스트)가 남는 칸으로만 이동·공격
+    const strat = normStrategy(B.autoStrategy);
+    // v4.12 — 전략별 본진 수비 대상: defend=전원 · cmdhold=대장만 · all=없음(대장도 적극 진격)
+    const holdSide = (strat === 'defend') || (strat === 'cmdhold' && isCmd);
+    // v4.11 — 대장 ★ 본진 사수 하드 가드(본진 위협 시 제자리 사수·공격·회복만) · v4.12 전략에 따라 수비 대상 확대
+    if (holdSide && await allyCommanderHqGuard(u, reach)) { finishUnitTurn(u); return; }
+    // v4.12 — 수비 리쉬: 대장 수비(cmdhold)는 대장이 본진(및 인접 1칸) 안, 전원 수비(defend)는 전원이 본진 반경 3칸 안을 벗어나지 않는다
+    //   (본진이 위협받으면 위의 하드 가드가 본진으로 복귀·제자리 사수)
     let leashFilter = null;
-    if (isCmd && B.hqAlly && alive('ally').length > 1) {
-      const allow = commanderHqLeash(u);
-      if (allow != null) { const field = hqReturnField(u, B.hqAlly); leashFilter = function (tx, ty) { const f = field[tx + ',' + ty]; return f != null && f <= allow; }; }
+    if (holdSide && B.hqAlly && alive('ally').length > 1) {
+      const allow = (strat === 'defend') ? 3 : 1;
+      const field = hqReturnField(u, B.hqAlly);
+      leashFilter = function (tx, ty) { const f = field[tx + ',' + ty]; return f != null && f <= allow; };
     }
     // ① 공격: 닿는 적이 있으면 최선의 한 수
     const opts = allyAttackOptions(u, reach, leashFilter);
@@ -4186,9 +4226,15 @@
         }
       }
     }
-    // ③ 이동: 실제 이동 비용 거리장으로 가장 가까운 적 쪽으로 접근 (대장은 다른 아군이 살아 있을 때만 적 위험 범위를 피해 + 본진 리쉬 안에서 안전하게)
+    // ③ 이동: 실제 이동 비용 거리장으로 가장 가까운 적 쪽으로 접근
+    //   · all(전원 공격): 대장 포함 전원 bestAllyAdvance로 적극 진격
+    //   · defend(전원 수비): 전원 대장처럼 위험 범위를 피하며 본진 리쉬 안에서 대응
+    //   · cmdhold(기본): 대장만 다른 아군이 살아 있을 때 적 위험 범위를 피해 + 본진 리쉬 안에서 안전하게, 나머지는 전원 공격
     const lastAlive = alive('ally').length <= 1;
-    const mv = (isCmd && !lastAlive) ? commanderAdvance(u, reach, leashFilter) : bestAllyAdvance(u, reach);
+    let mv;
+    if (strat === 'all') mv = bestAllyAdvance(u, reach);
+    else if (strat === 'defend') mv = commanderAdvance(u, reach, leashFilter);
+    else mv = (isCmd && !lastAlive) ? commanderAdvance(u, reach, leashFilter) : bestAllyAdvance(u, reach);
     if (mv && !mv.stay && (mv.x !== u.x || mv.y !== u.y)) {
       await moveUnitAnimated(u, mv.x, mv.y);
       blog('⏩ ' + u.name + ' 이동 → ' + String.fromCharCode(65 + mv.x) + (mv.y + 1));
@@ -4874,6 +4920,7 @@
       return b.textContent;
     },
     autoTurnGapBase: function (ms) { if (ms != null) AUTO_TURN_GAP_MS = Math.max(0, Number(ms) || 0); return AUTO_TURN_GAP_MS; },
+    autoStrategy: function (v) { return v == null ? (B ? (B.autoStrategy || 'cmdhold') : null) : setAutoStrategy(v); },
     autoOnAllyTurnStart: autoOnAllyTurnStart, resumeAuto: resumeAuto, holdAuto: holdAuto, autoCrisisReason: autoCrisisReason, autoHoldText: autoHoldText,
     fitWholeField: fitWholeField,
     autoWin: function () {

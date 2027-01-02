@@ -78,7 +78,9 @@
         lvfan: '../yeonggeol/assets/portraits/generic_spear.webp',
         zhangwen: '../yeonggeol/assets/portraits/generic_archer.webp',
     gyue: '../yeonggeol/assets/portraits/generic_cavalry.webp',
-    ygang: '../yeonggeol/assets/portraits/generic_spear.webp'
+    ygang: '../yeonggeol/assets/portraits/generic_spear.webp',
+    // v1.16: 영걸삼국 v4.12에서 새로 만든 장수별 개별 초상화 재사용 (중복 타일·공용 초상화 해소)
+    zhugeke: '../yeonggeol/assets/portraits/zhugeke.webp', zhujun: '../yeonggeol/assets/portraits/zhujun.webp', caoxiu: '../yeonggeol/assets/portraits/caoxiu.webp', kongrong: '../yeonggeol/assets/portraits/kongrong.webp', liushan: '../yeonggeol/assets/portraits/liushan.webp', zhangxun: '../yeonggeol/assets/portraits/zhangxun.webp', guohuai: '../yeonggeol/assets/portraits/guohuai.webp', caorui: '../yeonggeol/assets/portraits/caorui.webp', huangfusong: '../yeonggeol/assets/portraits/huangfusong.webp', xiahouba: '../yeonggeol/assets/portraits/xiahouba.webp', wangyun: '../yeonggeol/assets/portraits/wangyun.webp', luzhi: '../yeonggeol/assets/portraits/luzhi.webp', zhangjue: '../yeonggeol/assets/portraits/zhangjue.webp', jiling: '../yeonggeol/assets/portraits/jiling.webp',
   };
   const ATLAS_URL = (n) => `../yeonggeol/assets/portraits-atlas-${n}.jpg`;
 
@@ -996,7 +998,7 @@
     return out;
   }
   window.ST_DATA = {
-    VERSION: '1.15', BUILDING_COST_MUL, WALL, BIRTH, LIFE, CORE_LOYAL, splitByWeight,
+    VERSION: '1.16', BUILDING_COST_MUL, WALL, BIRTH, LIFE, CORE_LOYAL, splitByWeight,
     ATLAS, SINGLE, portraitHTML, portraitURL,
     TYPES, TRI, CMD_COUNTER, OFFICERS: O, CITIES, CITY_NEIGHBORS, FACTIONS, SCENARIOS,
     ITEMS, EVENTS, BGM, BOND_TIERS, BUILDINGS, SHOP,

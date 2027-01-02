@@ -792,24 +792,28 @@
 
   // ---------- 마을 (주민 애니메이션: 실제 포석 도로를 따라 걷는다) ----------
   let townCastle = null;
-  // 마을 배경(1566×988) 위 실제 포석 도로 중심선 — 퍼센트 좌표 (x%, y%)
+  // v4.12 — 마을 배경(1566×988) 실제 포석 도로 중심선 — 퍼센트 좌표 (x%, y%)
+  //   town-bg.jpg의 도로 픽셀(모래빛 포석)을 마스크로 추출해 중심선을 다시 잡았다: 도로 가장자리까지 최소 20px(≈ 여유 14~70px) 확보 → 건물·지붕·화단을 절대 지나지 않는다.
+  //   · main: 왼쪽 아래 → 중앙 교차로 → 오른쪽 위 궁궐 앞 광장
+  //   · upper: 왼쪽 위(무기상점 앞) → 교차로   · left: 왼쪽 중단(주점 앞) → 대로 합류   · right: 교차로 → 오른쪽 아래
   const TOWN_ROADS = {
-    main:  [[4,93],[15,85],[26,77],[37,69],[46,63],[53,58],[58,53],[63,47],[68,40],[73,33],[78,27],[84,21],[90,16],[96,11]],
-    right: [[53,58],[58,60],[64,64],[70,68],[77,72],[83,76],[86,79]],
-    upper: [[31,25],[36,22],[43,27],[50,32],[56,37],[60,43],[63,47]]
+    main:  [[4.9,98.2],[9.4,91.1],[16.9,85.0],[21.8,80.9],[29.4,74.9],[37.2,68.8],[42.1,65.3],[47.3,60.7],[54.9,55.2],[60.3,49.1],[68.1,44.5],[73.2,40.5],[80.5,34.5],[88.1,26.5],[91.9,26.5],[95.8,28.7],[99.3,32.9]],
+    upper: [[24.6,23.1],[26.6,26.3],[31.4,30.4],[36.1,34.4],[41.4,38.5],[46.4,42.5],[51.1,45.5],[56.8,48.4]],
+    left:  [[25.6,53.8],[26.5,56.7],[31.4,60.7],[34.8,63.3],[40.9,65.8]],
+    right: [[57.8,55.2],[63.3,60.7],[68.3,64.8],[73.5,68.8],[78.4,72.9],[82.7,76.9],[83.3,78.1]]
   };
   const TOWN_W = 1566, TOWN_H = 988;
-  // 상인·백성·병사·아낙 등 9명 — 서로 다른 도로·속도·출발점
+  // 상인·백성·병사·아낙 등 9명 — 도로별 분산 배치·속도·출발점
   const VILLAGERS = [
-    { road: 'main',  from: 0.02, dir:  1, speed: 60, look: 0, scale: 1.00 },
-    { road: 'main',  from: 0.24, dir:  1, speed: 47, look: 1, scale: 0.94 },
-    { road: 'main',  from: 0.50, dir: -1, speed: 66, look: 2, scale: 1.05 },
-    { road: 'main',  from: 0.76, dir: -1, speed: 53, look: 3, scale: 0.96 },
-    { road: 'main',  from: 0.38, dir:  1, speed: 39, look: 2, scale: 0.90 },
-    { road: 'right', from: 0.04, dir:  1, speed: 45, look: 1, scale: 0.98 },
-    { road: 'right', from: 0.66, dir: -1, speed: 55, look: 0, scale: 0.92 },
-    { road: 'upper', from: 0.06, dir:  1, speed: 51, look: 3, scale: 1.00 },
-    { road: 'upper', from: 0.74, dir: -1, speed: 43, look: 2, scale: 0.95 }
+    { road: 'main',  from: 0.04, dir:  1, speed: 60, look: 0, scale: 1.00 },
+    { road: 'main',  from: 0.28, dir:  1, speed: 47, look: 1, scale: 0.94 },
+    { road: 'main',  from: 0.52, dir: -1, speed: 66, look: 2, scale: 1.05 },
+    { road: 'main',  from: 0.78, dir: -1, speed: 53, look: 3, scale: 0.96 },
+    { road: 'upper', from: 0.10, dir:  1, speed: 42, look: 2, scale: 0.90 },
+    { road: 'upper', from: 0.72, dir: -1, speed: 46, look: 1, scale: 0.98 },
+    { road: 'left',  from: 0.42, dir:  1, speed: 44, look: 0, scale: 0.92 },
+    { road: 'right', from: 0.16, dir:  1, speed: 51, look: 3, scale: 1.00 },
+    { road: 'right', from: 0.74, dir: -1, speed: 43, look: 2, scale: 0.95 }
   ];
   const TOWN_ROAD_CACHE = {};
   function townRoad(key) {

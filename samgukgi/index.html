@@ -512,6 +512,33 @@ html[data-orient="landscape"] .side{flex:0 0 56%;width:56%;height:100%;max-heigh
   html[data-orient="portrait"] .side{flex:1 1 auto!important;max-height:none!important;height:auto!important}
 }
 
+
+/* v4-13: 세로 모드 지도 최대 확대(좌우 여백 제거·전체 폭) + 목표 선택 컴팩트 바 + 경고/로그/안내 압축 */
+html[data-orient="portrait"] main#app{padding-left:0!important;padding-right:0!important}
+html[data-orient="portrait"] .appbar,html[data-orient="portrait"] #guide-bar,html[data-orient="portrait"] .side,html[data-orient="portrait"] #log,html[data-orient="portrait"] .footer-bar{margin-left:6px;margin-right:6px}
+html[data-orient="portrait"] .map-box{width:100%!important;flex:1 1 auto!important;min-height:0!important}
+html[data-orient="portrait"] #map{border-left:none!important;border-right:none!important;border-radius:0!important}
+html[data-orient="portrait"] .side{flex:0 1 auto!important;max-height:64%!important}
+html[data-orient="portrait"] body[data-screen="battle"] .side{max-height:78%!important}
+#guide-bar{padding:2px 8px!important;font-size:11.5px!important;line-height:1.18!important;margin:1px 6px 0!important;border-width:1px!important;gap:5px!important}
+#guide-bar .gd-step{font-size:10.5px!important;padding:0 6px!important}
+#guide-bar .gd-close{font-size:10.5px!important;padding:1px 6px!important}
+#log{min-height:18px!important;padding:1px 8px!important;font-size:11.5px!important;line-height:1.2!important}
+.tp-bar{display:flex;align-items:center;gap:6px;min-width:0;line-height:1.25;font-size:12.5px;flex-wrap:nowrap}
+.tp-bar .tp-title{font-weight:800;color:#ffd76a;font-size:14px;white-space:nowrap}
+.tp-bar .tp-meta{color:#dfeaf0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tp-bar .tp-meta b{color:#fff}
+.tp-bar .tp-hint{margin-left:auto;color:#9ee4ff;font-weight:800;font-size:11.5px;white-space:nowrap}
+.tp-hint-line{font-size:11.5px!important;margin:2px 0 0!important}
+.warn-one{display:flex;align-items:center;gap:4px;padding:2px 7px!important;font-size:12px!important;line-height:1.2!important;white-space:nowrap}
+.warn-q{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid #ffb3a8;color:#ffd9c9;font-size:10px;font-weight:800;cursor:pointer;flex:0 0 auto}
+.def-line{font-size:11.5px!important;margin:0 0 2px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-orient="landscape"] #guide-bar{padding:1px 8px!important;font-size:11px!important}
+.cap-note{font-size:11px!important;margin:2px 0 0!important;color:#9fd6c7!important}
+.hist-note{font-size:11.5px!important;margin:0 0 3px!important;line-height:1.3!important}
+.officer-chip{font-variant-numeric:tabular-nums}
+html[data-orient="portrait"] .side{width:auto!important}
+html[data-orient="portrait"] .footer-bar{width:auto!important;box-sizing:border-box}
 </style><link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#17262f">
 <meta name="mobile-web-app-capable" content="yes">
@@ -555,7 +582,7 @@ html[data-orient="landscape"] .side{flex:0 0 56%;width:56%;height:100%;max-heigh
     <div id="log" title="눌러서 기록 보기"></div>
   </div>
 </div>
-<footer class="footer-bar"><span class="version-tag">삼국기 v4-12</span><div class="inv-bar" id="inv-bar"></div><button id="reset">처음부터</button></footer>
+<footer class="footer-bar"><span class="version-tag">삼국기 v4-13</span><div class="inv-bar" id="inv-bar"></div><button id="reset">처음부터</button></footer>
 <div id="shop-modal" role="dialog" aria-modal="true" aria-label="가바보삼국기 상점">
   <div class="shop-card">
     <div class="shop-head"><h2>🛒 군량·책략 상점</h2><button type="button" class="shop-close" id="shop-close">닫기</button></div>
@@ -649,11 +676,11 @@ html[data-orient="landscape"] .side{flex:0 0 56%;width:56%;height:100%;max-heigh
 </main>
 <script>
 const C='요동268,136 안시성334,152 국내성462,132 개마598,142 평양460,226 황해442,294 철원526,260 함흥580,208 한성502,328 하슬라600,310 충주554,362 웅진491,384 사비463,429 상주584,413 안동632,388 완산493,473 무진467,519 웅천421,493 금성651,445 삽량637,496 대가야564,462 금관가야586,510 탐라390,589 서귀포443,593'.split(' ').map(t=>{const[,n,x,y]=t.match(/(\D+)(\d+),(\d+)/);return{n,x:+x,y:+y}});
-const M={};'장수왕88 양원왕80 보장왕74 광개토대왕96 동명성왕91 고국천왕84 연개소문95 을지문덕94 양만춘93 온달90 명림답부86 부분노87 오이82 마리80 협보81 무골84 묵거82 재사79 고연수83 고혜진81 뇌음신80 연남생85 연남건84 연남산78 연정토76 검모잠82 고연무83 고무81 술탈80 을파소74 문주왕76 성왕87 의자왕80 근초고왕91 계백95 흑치상지92 윤충86 복신85 진무84 진가모83 진로83 의직82 은상81 충상80 상영82 해구79 목협만치81 조미걸취78 부여곤지79 백가80 도침79 부여풍77 부여융75 부여태78 흥수74 성충73 사택지적72 자비마립간78 진흥왕86 선덕여왕78 태종무열왕84 문무왕88 김유신96 이사부90 사다함87 관창86 품일85 김흠순86 김반굴84 죽죽85 죽지85 거칠부84 석우로84 김인문82 김원술83 문훈81 천존80 시득82 양도79 군관80 김영윤81 김흠돌80 비담81 염종79 김품석75 박제상78 하지왕81 도설지왕80 수로왕87 이진아시왕84 거등왕82 이뇌왕81 가실왕79 구형왕80 김무력91 김서현85 김무득80 마품왕78 거질미왕79 이시품왕78 질지왕79 겸지왕77 월광태자78 우륵68 도동음률82 유리도라80 고자견81 고후80 고청79 말로78 아파기76 양구미77 문충세77 고봉례78 문공제79 양을라81 고을라82 부을라80 문자명왕82 조다80 제우88 재증걸루86 고이만년85 갈로84 맹광83 고구82 손수80 도림70 고익78 여노76 모두루80 염모82 고승우78 개로왕85 곤지84 삼근왕70 동성왕82 무령왕88 비유왕80 구이신왕72 전지왕76 소지마립간80 지증왕84 눌지마립간84 복호82 미사흔82 실성마립간76 내물마립간82 김물력80 김습보78 김내숙78 기본한기80 금림왕78 취희왕78 좌지왕76 담왕78 기왕76 지운왕78 서왕76'.split(' ').forEach(t=>{const[,n,m]=t.match(/(\D+)(\d+)/);M[n]=+m});
+const M={};'장수왕88 양원왕80 보장왕74 광개토대왕96 동명성왕91 고국천왕84 연개소문95 을지문덕94 양만춘93 온달90 명림답부86 부분노87 오이82 마리80 협보81 무골84 묵거82 재사79 고연수83 고혜진81 뇌음신80 연남생85 연남건84 연남산78 연정토76 검모잠82 고연무83 고무81 술탈80 을파소74 문주왕76 성왕87 의자왕80 근초고왕91 계백95 흑치상지92 윤충86 복신85 진무84 진가모83 진로83 의직82 은상81 충상80 상영82 해구79 목협만치81 조미걸취78 부여곤지79 백가80 도침79 부여풍77 부여융75 부여태78 흥수74 성충73 사택지적72 자비마립간78 진흥왕86 선덕여왕78 태종무열왕84 문무왕88 김유신96 이사부90 사다함87 관창86 품일85 김흠순86 김반굴84 죽죽85 죽지85 거칠부84 석우로84 김인문82 김원술83 문훈81 천존80 시득82 양도79 군관80 김영윤81 김흠돌80 비담81 염종79 김품석75 박제상78 하지왕81 도설지왕80 수로왕87 이진아시왕84 거등왕82 이뇌왕81 가실왕79 구형왕80 김무력91 김서현85 김무득80 마품왕78 거질미왕79 이시품왕78 질지왕79 겸지왕77 월광태자78 우륵68 도동음률82 유리도라80 고자견81 고후80 고청79 말로78 아파기76 양구미77 문충세77 고봉례78 문공제79 양을라81 고을라82 부을라80 문자명왕82 조다80 제우88 재증걸루86 고이만년85 갈로84 맹광83 고구82 손수80 도림70 고익78 여노76 모두루80 염모82 고승우78 개로왕85 곤지84 삼근왕70 동성왕82 무령왕88 비유왕80 구이신왕72 전지왕76 소지마립간80 지증왕84 눌지마립간84 복호82 미사흔82 실성마립간76 내물마립간82 김물력80 김습보78 김내숙78 기본한기80 금림왕78 겸지78 이뇌76 담왕78 기왕76 지운왕78 서왕76'.split(' ').forEach(t=>{const[,n,m]=t.match(/(\D+)(\d+)/);M[n]=+m});
 const COL={고구려:'#c83e2b',백제:'#d89b12',신라:'#1f88e5',가야:'#20a86b',탐라:'#8e44ad'};
 // 시나리오: 제목, 연도, 세력=지역번호=장수(첫 장수가 군주)
 const SC=[
-['오국쟁패',475,'고구려=1,2,3,4,5,6,7,8=장수왕,문자명왕,조다,제우,재증걸루,고이만년,갈로,맹광,고구,손수,도림,고익,여노,모두루,염모,고승우;백제=9,12,13,16,17,18=문주왕,개로왕,곤지,해구,목협만치,조미걸취,진로,무령왕,동성왕,삼근왕,비유왕,구이신왕,전지왕;신라=10,11,14,15,19,20=자비마립간,소지마립간,지증왕,눌지마립간,박제상,복호,미사흔,실성마립간,내물마립간,김물력,김습보,김내숙;가야=21,22=질지왕,기본한기,하지왕,금림왕,이뇌왕,겸지왕,취희왕,좌지왕;탐라=23,24=담왕,기왕,지운왕,서왕'],
+['오국쟁패',475,'고구려=1,2,3,4,5,6,7,8=장수왕,문자명왕,조다,제우,재증걸루,고이만년,갈로,맹광,고구,손수,도림,고익,여노,모두루,염모,고승우;백제=9,12,13,16,17,18=문주왕,개로왕,곤지,해구,목협만치,조미걸취,진로,무령왕,동성왕,삼근왕,비유왕,구이신왕,전지왕;신라=10,11,14,15,19,20=자비마립간,소지마립간,지증왕,눌지마립간,박제상,복호,미사흔,실성마립간,내물마립간,김물력,김습보,김내숙;가야=21,22=질지왕,기본한기,하지왕,금림왕,겸지,이뇌;탐라=23,24=담왕,기왕,지운왕,서왕'],
 ['관산성 대전',554,'고구려=1,2,3,4,5,6,7,8=양원왕,장수왕,광개토대왕,동명성왕,고국천왕,보장왕,연개소문,을지문덕,양만춘,온달,명림답부,부분노,오이,마리,협보,무골,묵거,재사,고연수,고혜진,뇌음신,연남생,연남건,연남산,연정토,검모잠,고연무,고무,술탈,을파소;백제=12,13,16,17,18=성왕,문주왕,근초고왕,의자왕,계백,흑치상지,윤충,복신,진무,진가모,진로,의직,은상,충상,상영,해구,목협만치,조미걸취,부여곤지,백가,도침,부여풍,부여융,부여태,흥수,성충,사택지적;신라=9,10,11,14,15,19,20=진흥왕,자비마립간,선덕여왕,태종무열왕,문무왕,김유신,이사부,사다함,관창,품일,김흠순,김반굴,죽죽,죽지,거칠부,석우로,김인문,김원술,문훈,천존,시득,양도,군관,김영윤,김흠돌,비담,염종,김품석,박제상;가야=21,22=도설지왕,하지왕,수로왕,이진아시왕,거등왕,이뇌왕,가실왕,구형왕,김무력,김서현,김무득,마품왕,거질미왕,이시품왕,질지왕,겸지왕,월광태자,우륵;탐라=23,24=도동음률,유리도라,고자견,고후,고청,말로,아파기,양구미,문충세,고봉례,문공제,양을라,고을라,부을라'],
 ['안시성 혈전',645,'고구려=1,2,3,4,5,6,7,8=보장왕,장수왕,광개토대왕,동명성왕,고국천왕,양원왕,연개소문,을지문덕,양만춘,온달,명림답부,부분노,오이,마리,협보,무골,묵거,재사,고연수,고혜진,뇌음신,연남생,연남건,연남산,연정토,검모잠,고연무,고무,술탈,을파소;백제=12,13,16,17,18=의자왕,문주왕,근초고왕,성왕,계백,흑치상지,윤충,복신,진무,진가모,진로,의직,은상,충상,상영,해구,목협만치,조미걸취,부여곤지,백가,도침,부여풍,부여융,부여태,흥수,성충,사택지적;신라=9,10,11,14,15,19,20,21,22=선덕여왕,자비마립간,진흥왕,태종무열왕,문무왕,김유신,이사부,사다함,관창,품일,김흠순,김반굴,죽죽,죽지,거칠부,석우로,김인문,김원술,문훈,천존,시득,양도,군관,김영윤,김흠돌,비담,염종,김품석,박제상;탐라=23,24=유리도라,도동음률,고자견,고후,고청,말로,아파기,양구미,문충세,고봉례,문공제,양을라,고을라,부을라'],
 ['삼국통일 전야',660,'고구려=1,2,3,4,5,6,7,8=보장왕,장수왕,광개토대왕,동명성왕,고국천왕,양원왕,연개소문,을지문덕,양만춘,온달,명림답부,부분노,오이,마리,협보,무골,묵거,재사,고연수,고혜진,뇌음신,연남생,연남건,연남산,연정토,검모잠,고연무,고무,술탈,을파소;백제=12,13,16,17,18=의자왕,문주왕,근초고왕,성왕,계백,흑치상지,윤충,복신,진무,진가모,진로,의직,은상,충상,상영,해구,목협만치,조미걸취,부여곤지,백가,도침,부여풍,부여융,부여태,흥수,성충,사택지적;신라=9,10,11,14,15,19,20,21,22=태종무열왕,자비마립간,진흥왕,선덕여왕,문무왕,김유신,이사부,사다함,관창,품일,김흠순,김반굴,죽죽,죽지,거칠부,석우로,김인문,김원술,문훈,천존,시득,양도,군관,김영윤,김흠돌,비담,염종,김품석,박제상;탐라=23,24=도동음률,유리도라,고자견,고후,고청,말로,아파기,양구미,문충세,고봉례,문공제,양을라,고을라,부을라']];
@@ -691,7 +718,7 @@ function recruit(){
   panel(`<h2>인재 발견</h2>${C[c].n}에서 <b>${t.n}</b> (무력 ${t.m}, 최대 ${max}만)을 찾았습니다.<br>`,
     btn('등용',()=>{hired.add(t.n);G.push({n:t.n,m:t.m,c,f:me,t:1,max});mLog({t:'join',n:t.n,m:t.m,c});say(`${t.n}, ${C[c].n}에서 합류`);recruit()}),btn('돌려보내기',recruit));
 }
-const HELP=`<h2>게임 방법</h2><ol><li>★ 표시가 내 땅이고, 👑는 군주가 머무는 수도입니다.</li><li>내 땅을 누르고, 밝아진 옆 땅을 누릅니다.</li><li>장수를 고르고 ‘출진’ 또는 ‘이동’을 누릅니다. 한 달에 한 번 행동합니다. 성에 남는 장수가 없어도 그 성이 빈 땅으로 바뀌지는 않지만, 무방비가 되어 다음 적 차례에 방어 없이 그대로 빼앗길 수 있습니다. (👑 군주가 출진에 이기면 수도도 새 성으로 옮겨집니다.)</li><li>전투마다 먼저 일기토를 <b>한 번</b> 합니다 — 내 장수 중 <b>한 명</b>을 골라 적 선봉과 1대1 가위바위보로 맞붙습니다(일기토를 건너뛰면 아군 전체 병력 -1만). 무력이 크게 앞서면 비김을 우위로 돌리거나 상대의 승을 회심으로 뒤집고, 피해도 무력 차에 따라 커집니다. 체력이 0이 되면 잡힙니다.</li><li>병력 전투는 이긴 쪽이 <b>상대 총 병력</b>의 22%×전력비만큼을 선봉부터 연달아 깎습니다 — 장수 수보다 <b>총 병력·전력</b>이 승패를 가릅니다(60만 vs 40만이면 병력이 많은 쪽이 확실히 유리). 비기면 양쪽 병력이 함께 줄고 성벽이 1씩 무너집니다(최대 3회).</li><li>전투 중에는 <b>1× · 2× · 4× · 즉시</b> 속도를 골라 자동 전투를 돌릴 수 있습니다.</li><li>책사(을지문덕, 을파소, 성충 등)가 있으면 전투마다 한 번 화계나 수공을 쓸 수 있습니다.</li><li>빈 땅을 차지하면 인재를 만나고, 내 땅에서도 가끔 나타납니다.</li><li>다른 세력의 땅을 모두 없애면 승리합니다.</li><li><b>자동 저장</b>은 내 차례가 시작되는 <b>턴 경계</b>마다 됩니다. 전투·출진 도중에는 저장되지 않으므로 전투 중에 앱을 닫으면 전투 전(내 차례 시작) 시점으로 이어집니다. 첫 화면의 <b>▶ 이어하기</b>로 계속할 수 있고, 새 게임을 시작할 때 기존 저장이 있으면 먼저 확인을 받습니다.</li></ol>`;
+const HELP=`<h2>게임 방법</h2><ol><li>★ 표시가 내 땅이고, 👑는 군주가 머무는 수도입니다.</li><li>내 땅을 누르고, 밝아진 옆 땅을 누릅니다.</li><li>장수를 고르고 ‘출진’ 또는 ‘이동’을 누릅니다. 한 달에 한 번 행동합니다. 성에 남는 장수가 없어도 그 성이 빈 땅으로 바뀌지는 않지만, 무방비가 되어 다음 적 차례에 방어 없이 그대로 빼앗길 수 있습니다. (👑 군주가 출진에 이기면 수도도 새 성으로 옮겨집니다.)</li><li>전투마다 먼저 일기토를 <b>한 번</b> 합니다 — 내 장수 중 <b>한 명</b>을 골라 적 선봉과 1대1 가위바위보로 맞붙습니다(일기토를 건너뛰면 아군 전체 병력 -1만). 무력이 크게 앞서면 비김을 우위로 돌리거나 상대의 승을 회심으로 뒤집고, 피해도 무력 차에 따라 커집니다. 체력이 0이 되면 잡힙니다.</li><li>병력 전투는 이긴 쪽이 <b>상대 총 병력</b>의 22%×전력비만큼을 선봉부터 연달아 깎습니다 — 장수 수보다 <b>총 병력·전력</b>이 승패를 가릅니다(60만 vs 40만이면 병력이 많은 쪽이 확실히 유리). 비기면 양쪽 병력이 함께 줄고 성벽이 1씩 무너집니다(최대 3회).</li><li>전투 중에는 <b>1× · 2× · 4× · 즉시</b> 속도를 골라 자동 전투를 돌릴 수 있습니다.</li><li>책사(을지문덕, 을파소, 성충 등)가 있으면 전투마다 한 번 화계나 수공을 쓸 수 있습니다.</li><li>빈 땅을 차지하면 인재를 만나고, 내 땅에서도 가끔 나타납니다.</li><li>다른 세력의 땅을 모두 없애면 승리합니다.</li><li><b>자동 저장</b>은 내 차례가 시작되는 <b>턴 경계</b>마다 됩니다. 전투·출진 도중에는 저장되지 않으므로 전투 중에 앱을 닫으면 전투 전(내 차례 시작) 시점으로 이어집니다. 첫 화면의 <b>▶ 이어하기</b>로 계속할 수 있고, 새 게임을 시작할 때 기존 저장이 있으면 먼저 확인을 받습니다.</li><li>장수 병력 상한 = 무력÷12(최소 2만) + 영토 보너스(성 2곳부터 1곳당 +1만, 최대 +6만). 도시/출진 화면의 ‘현재/상한만’ 표기로 확인할 수 있어요. 475년 가야·탐라는 시작 시 장수 1명당 7만·10만의 약소국 초기 상한이 적용됩니다.</li></ol>`;
 const HELP_KEY='gababo_help_off_v1';
 const helpOff=()=>{try{return localStorage.getItem(HELP_KEY)==='1'}catch(e){return false}};
 let helpPage=0,helpBack=null;
@@ -725,7 +752,7 @@ const at=c=>G.filter(g=>g.c==c);
 const ready=c=>at(c).filter(g=>g.t>0).sort((a,b)=>b.m-a.m);
 const sum=a=>a.reduce((s,g)=>s+g.t,0);
 const say=m=>{logs.unshift(m);logs.length=Math.min(logs.length,8);const _l=$('log');if(_l){_l.innerHTML=logs[0]||'';_l.title=logs.join('\n');}};
-const tag=g=>`${g.n} 무${g.m} ${g.t}만`;
+const tag=g=>`${g.n} 무${g.m} ${g.t}/${effMax(g)}만`; // v4-13: 장수별 현재 병력/병력 상한 표기
 const btn=(label,fn,off)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;b.disabled=!!off;return b};
 const pgBtn=(label,fn,off)=>{const b=btn(label,fn,off);b.classList.add('pg-btn');return b};
 function panel(html,...b){$('panel').innerHTML=html;$('panel').append(...b)}
@@ -763,7 +790,9 @@ function load(k){
   scene[2].split(';').forEach(t=>{const[f,cs,gs]=t.split('='),ids=cs.split(',').map(n=>n-1);F[f]=[f,COL[f]];ids.forEach(i=>own[i]=f);const tb=Math.min(6,Math.max(0,ids.length-1));gs.split(',').forEach((n,j)=>{const m=M[n],base=Math.max(2,Math.round(m/12)),startT=base+tb;G.push({n,m,c:ids[j%ids.length],f,t:startT,max:base,lord:j===0})});if(ids.length>1){const ci=(CAP[scene[0]]&&CAP[scene[0]][f])?CAP[scene[0]][f]-1:null;const ld=G.find(g=>g.f===f&&g.lord);if(ld){if(ci!==null&&own[ci]===f)ld.c=ci;else{const rc=safeRearCity(f,null);if(rc!==null)ld.c=rc;}}}});
   // 475년 오국쟁패(v4-11): 5세기 당대 인물로 고증 교정(장수왕·문자명왕·개로왕·문주왕·곤지·자비마립간·질지왕·담왕 등).
   // v4-12: 약소국 병력 상한은 '국가 총합'이 아니라 '장수 1명당 초기 병력 상한(만)'이다.
-  //   가야 = 장수 8명 × 1명당 7만 = 56만(대가야 21 + 금관가야 35) · 탐라 = 장수 4명 × 1명당 10만 = 30만(탐라 8 + 서귀포 22)
+  // v4-13: 475 가야 명단 고증 교정 — 역대 왕명 혼입(좌지왕·취희왕·겸지왕·이뇌왕)을 475년 당시 인물로 정리:
+  //   질지왕(금관가야 왕 451~492 재위) · 하지왕(가라국왕, 479년 남제 사신) · 기본한기(5세기 가라국왕, 일본서기) · 금림왕(대가야) · 겸지(질지왕의 아들, 훗날 9대 겸지왕) · 이뇌(훗날 이뇌왕)
+  //   가야 = 장수 6명 × 1명당 7만 = 42만(대가야 14 + 금관가야 28) · 탐라 = 장수 4명 × 1명당 10만 = 30만(탐라 8 + 서귀포 22)
   //   본래 병력 상한은 effMax(장수 기본 max=무력/12 + 영토 보너스)이고, 이 숫자는 475년 시작 시점의 약소국 보정(상한 클램프)일 뿐이다.
   if(scene[0]==='오국쟁패'){G.forEach(g=>{const cap=ERA475_START_CAP[g.f];if(cap)g.t=Math.min(g.t,cap);});}
   facPage=0;draw();setScreen('factions');renderFactions();
@@ -775,7 +804,8 @@ function renderFactions(){
   const slice=fs.slice(facPage*per,facPage*per+per);
   const bs=slice.map(f=>{const m=C.filter((c,i)=>own[i]==f);const ld=G.find(x=>x.f===f&&x.lord);return btn(m.length>1?`${f} · 👑 ${ld?ld.n:''} (${m.length}곳)`:`${f} · 👑 ${ld?ld.n:''} (${m[0].n})`,()=>{const go=()=>{me=f;draw();if(helpOff())idle();else help(idle)};const sv=readSave();if(sv)confirmOverwrite(`기존 저장: <b>${saveSummary(sv)}</b><br>새 게임(<b>${scene[0]} · ${f}</b>)으로 시작하면 이 저장을 덮어씁니다.`,go);else go()})});
   const pager=pages>1?[pgBtn('◀',()=>{facPage--;renderFactions();},facPage===0),pgBtn('▶',()=>{facPage++;renderFactions();},facPage===pages-1)]:[];
-  panelGrid(`<div class="panel-head"><span class="panel-title">${scene[0]} · 세력을 고르세요</span><span class="wall-badge">${facPage+1}/${pages}</span></div>`,bs,...pager,btn('뒤로',start));
+  const histNote=(scene[0]==='오국쟁패')?'<div class="sub-muted hist-note">※ 475년 고증: 가야 명단은 5세기 기록(가락국기·일본서기·남제서) 기준 — 질지왕(451~492 재위)·하지왕(479년 남제 사신)·기본한기·금림왕, 그리고 당시 왕자였던 겸지·이뇌. 역대 왕명이 섞이지 않게 정리했어요.</div>':'';
+  panelGrid(`<div class="panel-head"><span class="panel-title">${scene[0]} · 세력을 고르세요</span><span class="wall-badge">${facPage+1}/${pages}</span></div>${histNote}`,bs,...pager,btn('뒤로',start));
 }
 // === v4-8: 지도 지명 라벨 — 지역 원·성 마커·다른 라벨과 겹치지 않는 자동 배치 (남부 밀집 구역 포함 겹침 0건) ===
 // 라벨은 항상 g#label-layer(최상위 z순서)에 그려져 지역 원(g.c circle)·성 마커(g#castles)를 가리지 않는다.
@@ -932,12 +962,12 @@ function idle(){
   const mb=$('month-more-btn');if(mb)mb.onclick=openSummaryModal;
   fitMap();
 }
-let tapPage=0,tapCity=null,choosePage=0,duelPickPage=0;
+let tapPage=0,tapCity=null,choosePage=0,duelPickPage=0,tapDetail=false; // v4-13: 목표 선택 중 하단 상세 토글
 function tap(i){
   if(!me)return;
   if(fight){toast('전투 중에는 지도에서 다른 성을 고를 수 없어요. 아래 전투 화면에서 진행하세요.',2400);return;}
   if(asking||queue?.length){toast('적이 움직이는 중입니다… 잠시만 기다려 주세요',2200);return;}
-  if(sel!==null&&adj(sel).includes(i)){target=i;pickd=new Set();choosePage=0;return choose()}
+  if(sel!==null&&adj(sel).includes(i)){target=i;pickd=new Set();choosePage=0;tapDetail=false;return choose()}
   const mine=own[i]===me;
   if(sel!==null&&!adj(sel).includes(i)){
     const fromName=C[sel].n,toName=C[i].n;
@@ -955,7 +985,7 @@ function tap(i){
     toast(`ℹ️ ${josaEun(C[i].n)} ${owner}. 먼저 내 성(★)을 누른 뒤 이웃 지역을 고르세요.`,3600);
   }
   sel=mine?i:null;draw();setScreen('map');
-  if(tapCity!==i){tapCity=i;tapPage=0;}
+  if(tapCity!==i){tapCity=i;tapPage=0;tapDetail=false;}
   renderTapPanel(i);
   if(sel!==null&&!guideDone&&!guideOff)setGuide('target');
 }
@@ -963,16 +993,23 @@ function renderTapPanel(i){
   const g=at(i),best=[...g].sort((a,b)=>b.m-a.m)[0],f=own[i];
   const ld=f!=='-'?G.find(x=>x.f===f&&x.lord):null;
   const isCap=f!=='-'&&G.some(x=>x.f===f&&x.lord&&x.c===i);
+  // v4-13: 공격/이동 목표 선택 중에는 하단 패널을 1~2줄 컴팩트 바만 두고 지도를 크게 — [상세]로 전체 정보 펼침
+  if(sel===i&&!tapDetail){
+    const bar=`<div class="tp-bar"><span class="tp-title">${i+1}. ${C[i].n}${isCap?' 👑':''}</span><span class="tp-meta">병력 <b>${sum(g)}/${g.reduce((s2,x2)=>s2+effMax(x2),0)}만</b> · 장수 <b>${g.length}</b>${best?` · 태수 ${best.n}`:''}</span><span class="tp-hint">목표를 누르세요</span></div>`;
+    panel(bar,btn('상세',()=>{tapDetail=true;renderTapPanel(i);}),btn('취소',()=>{tapDetail=false;idle();}));
+    return;
+  }
   const fCnt=f!=='-'?factionCities(f):0,tb=f!=='-'?territoryBonus(f):0;
-  const cells=[['병사',sum(g)+'만'],['장수',g.length],['최고 무력',best?best.m:0],['영토',fCnt?`${fCnt}곳 (+${tb}만)`:'-']];
+  const capNow=g.reduce((s2,x2)=>s2+effMax(x2),0);
+  const cells=[['병사',sum(g)+'만'],['장수',g.length],['병력 상한',g.length?capNow+'만':'-'],['영토',fCnt?`${fCnt}곳 (+${tb}만)`:'-']];
   const per=6,pages=Math.max(1,Math.ceil(g.length/per));
   if(tapPage>=pages)tapPage=pages-1;
   const slice=g.slice(tapPage*per,tapPage*per+per);
-  const chips=slice.map(x=>`<span class="officer-chip"><b>${x.n}</b><em>무${x.m}</em>${x.t}만</span>`).join('');
+  const chips=slice.map(x=>`<span class="officer-chip" title="현재 ${x.t}만 / 상한 ${effMax(x)}만 (기본 ${x.max} + 영토 +${tb})"><b>${x.n}</b><em>무${x.m}</em>${x.t}/${effMax(x)}만</span>`).join('');
   const pager=pages>1?`<div class="pager-row"><button type="button" class="pg-btn" id="tap-prev" ${tapPage===0?'disabled':''}>◀</button><span class="pg-label">${tapPage+1}/${pages}</span><button type="button" class="pg-btn" id="tap-next" ${tapPage===pages-1?'disabled':''}>▶</button></div>`:'';
   const list=g.length?`<div class="officer-grid">${chips}</div>${pager}`:'<div class="sub-muted">장수 없음</div>';
-  const html=`<div class="panel-head"><span class="panel-title">${i+1}. ${C[i].n}${isCap?' 👑':''}</span><span class="wall-badge">${f!=='-'?((F[f]&&F[f][0])||f):'빈 땅'}${ld?' · 👑'+ld.n:''}${best?' · 태수 '+best.n:''}</span></div><div class="grid">${cells.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>${list}${sel!==null?'<div class="sub-muted">밝게 표시된 지역 중 목표를 누르세요.</div>':''}`;
-  panel(html,btn('취소',idle));
+  const html=`<div class="panel-head"><span class="panel-title">${i+1}. ${C[i].n}${isCap?' 👑':''}</span><span class="wall-badge">${f!=='-'?((F[f]&&F[f][0])||f):'빈 땅'}${ld?' · 👑'+ld.n:''}${best?' · 태수 '+best.n:''}</span></div><div class="grid">${cells.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>${list}${(is475()&&ERA475_START_CAP[f]&&f!=='-')?`<div class="sub-muted cap-note">약소국 초기 상한: 장수 1명당 ${ERA475_START_CAP[f]}만 · 이후 상한 = 무력/12 + 영토 보너스</div>`:''}${sel!==null?'<div class="sub-muted tp-hint-line">밝게 표시된 지역 중 목표를 누르세요.</div>':''}`;
+  panel(html,btn('취소',()=>{tapDetail=false;idle();}));
   const pv=$('tap-prev'),nx=$('tap-next');
   if(pv)pv.onclick=()=>{tapPage--;renderTapPanel(i);};
   if(nx)nx.onclick=()=>{tapPage++;renderTapPanel(i);};
@@ -989,13 +1026,18 @@ function choose(){
   const allPicked=list.length>0&&list.every(g=>pickd.has(g));
   const lordLeaving=list.some(g=>g.lord&&pickd.has(g));
   // v4-8: 실제 동작과 일치 — 전원 출진/이동해도 성은 빈 땅이 되지 않고 소유는 유지되지만, 방어할 장수가 없는 '무방비' 상태가 된다.
-  const emptyWarn=allPicked?`<div class="warn-line" id="leave-warn">⚠️ ${C[sel].n}에 남는 장수가 없어 <b>무방비</b>가 됩니다! (빈 땅이 되지는 않지만, 다음 적 차례에 방어 없이 그대로 빼앗길 수 있어요.)${lordLeaving?(mine?' 👑 군주가 함께 이동합니다 — 수도도 옮겨진 성으로 바뀝니다.':' 👑 군주가 함께 출진합니다 — 이기면 새 성으로 수도가 옮겨지고, 실패하면 이 성에 남습니다. 포로가 되면 후방에서 새 군주를 옹립합니다.'):''}</div>`:'';
+  const warnDetail='남는 장수가 없어 무방비가 됩니다. 빈 땅이 되지는 않지만 다음 적 차례에 방어 없이 그대로 빼앗길 수 있어요.'+(lordLeaving?(mine?' 👑 군주가 함께 이동합니다 — 수도가 옮겨진 성으로 바뀝니다.':' 👑 군주가 함께 출진합니다 — 이기면 새 성으로 수도가 옮겨지고, 실패하면 이 성에 남습니다. 포로가 되면 후방에서 새 군주를 옹립합니다.'):'');
+  const emptyWarn=allPicked?`<div class="warn-line warn-one" id="leave-warn" title="${warnDetail.replace(/"/g,'&quot;')}">⚠️ 무방비${lordLeaving?' · 군주 동행':''}<span class="warn-q" role="button" aria-label="상세">?</span></div>`:'';
   const pager=pages>1?[pgBtn('◀',()=>{choosePage--;choose();},choosePage===0),pgBtn('▶',()=>{choosePage++;choose();},choosePage===pages-1)]:[];
+  // v4-13: 수비 정보는 한 줄 요약(상세는 title) · 무방비 경고는 1줄
+  const dList=at(target),dBest=[...dList].sort((a,b)=>b.m-a.m)[0];
+  const defLine=mine?'':`<div class="sub-muted def-line" title="수비: ${(dList.map(tag).join(', ')||'없음').replace(/"/g,'&quot;')}">수비 ${dList.length?`${dList.length}명 ${sum(dList)}만 · 최고 ${dBest.n} 무${dBest.m}`:'없음'}</div>`;
   const html=`<div class="panel-head"><span class="panel-title">${C[sel].n} → ${C[target].n}</span><span class="wall-badge">${mine?'이동':'출진'} ${pickd.size}/${list.length}${pages>1?' · '+(choosePage+1)+'/'+pages:''}</span></div>`+
-    (mine?'':'<div class="sub-muted">수비: '+(at(target).map(tag).join(', ')||'없음')+'</div>')+emptyWarn;
+    defLine+emptyWarn;
   panelGrid(html,bs,...pager,
     btn(allPicked?'선택 해제':'모두 선택',()=>{pickd=allPicked?new Set():new Set(list);choose()}),
     btn(mine?'이동':'출진',()=>{const A=[...pickd];if(mine){A.forEach(g=>{const fromC=g.c;g.c=target;mLog({t:'move',n:g.n,from:fromC,to:target,f:me});});say(`${A.length}명 ${C[target].n} 이동`);return enemy()}offerAttack(A,sel,target)},!pickd.size),btn('취소',idle));
+  {const q=$('panel').querySelector('.warn-q');if(q)q.onclick=(e)=>{e.stopPropagation();toast(warnDetail,6000);};}
 }
 
 function battle(A,from,c,attacking){

@@ -2348,3 +2348,16 @@ html[data-orient="portrait"] body[data-screen="title"] .toast{bottom:calc(8px + 
   100%{opacity:0;transform:translate(-50%,-50%) scale(1.05)}
 }
 @media (prefers-reduced-motion:reduce){ .bt3-phasebanner.on{animation:none;opacity:1} }
+
+/* v4.12 — 자동 전투 전략 3종 선택(⋯ 메뉴) + 마을 NPC 도로 이동·세로 하단 정보 줄바꿈 정리 */
+.bt3-strat{display:flex;flex-direction:column;gap:3px}
+.bt3-strat-lbl{font-size:11.5px;font-weight:800;color:#e7cf96;display:flex;justify-content:space-between;gap:6px;white-space:nowrap}
+.bt3-strat-lbl b{color:#ffe49b;font-weight:900}
+.bt3-seg.bt3-strat-seg{display:flex;flex-direction:column;width:100%;border-radius:8px}
+.bt3-seg.bt3-strat-seg button{width:100%;text-align:left;border-right:0;border-bottom:1px solid rgba(226,189,107,.4);padding:4px 8px;min-height:30px;font-size:12.5px}
+.bt3-seg.bt3-strat-seg button:last-child{border-bottom:0}
+.bt3-seg.bt3-strat-seg button.active{background:linear-gradient(180deg,#e3b45c,#a8772b);color:#1c1205}
+html[data-orient="portrait"] .town-side .ts-rows{grid-template-columns:repeat(2,minmax(0,1fr))}
+.town-side .ts-rows div{gap:4px;min-width:0}
+.town-side .ts-rows span{flex:0 0 auto;white-space:nowrap}
+.town-side .ts-rows b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;text-align:right}

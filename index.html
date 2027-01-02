@@ -351,11 +351,12 @@ html[data-orient="portrait"] #map{border-left:none;border-right:none;border-radi
 html[data-orient="portrait"] .side{flex:0 1 auto!important;max-height:64%!important;min-height:0;width:100%!important}
 html[data-orient="portrait"] #panel{flex:0 1 auto!important;min-height:0;overflow-y:auto}
 /* v2-28: 출진 선택(v2-25 3단 구조)·전투(v2-27 전체 높이) 화면은 지도 대신 패널이 남는 높이를 그대로 쓰게 기존 비율 유지 */
-html[data-orient="portrait"] body[data-screen="choose"] .side,
+/* v2-29: 출진 선택은 패널을 내용 높이만큼만 쓰게 하고(빈 공간 제거) 남는 높이는 지도가 가져간다 — 장수 목록이 길면 64% 상한 안에서 내부 스크롤 */
 html[data-orient="portrait"] body[data-screen="battle"] .side{flex:1 1 auto!important;max-height:none!important}
-html[data-orient="portrait"] body[data-screen="choose"] #panel,
 html[data-orient="portrait"] body[data-screen="battle"] #panel{flex:1 1 auto!important}
-html[data-orient="portrait"] body[data-screen="choose"] .map-box{flex:0 0 auto!important;min-height:0!important}
+html[data-orient="portrait"] body[data-screen="choose"] .side{flex:0 1 auto!important;max-height:64%!important}
+html[data-orient="portrait"] body[data-screen="choose"] #panel{flex:1 1 auto!important;min-height:0!important}
+html[data-orient="portrait"] body[data-screen="choose"] .map-box{flex:1 1 auto!important;min-height:clamp(150px,26dvh,420px)!important;height:auto!important}
 /* v2-24: 세로 모드 전투 화면은 전투 패널에 전체 높이를 준다(지도는 전투 중 쓰지 않음 — v2-23에서 전투 중 지도가 177×197로 쪼그라들며 양옆 여백 99px 생김) */
 html[data-orient="portrait"] body[data-screen="battle"] .map-box{display:none!important}
 html[data-orient="landscape"] .stage{flex-direction:row}
@@ -561,11 +562,17 @@ html[data-orient="portrait"] body[data-screen="title"] .map-box{flex:1 1 auto!im
 #panel.choose-panel .choose-top .warn-line{margin:2px 0 0!important}
 #panel.choose-panel .choose-list{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 #panel.choose-panel .choose-list .btn-grid{margin:0!important;gap:3px!important}
+/* v2-29: 출진 장수 선택 카드 압축 — 목록 버튼 높이·패딩·간격을 줄여 빈 공간과 스크롤을 함께 줄인다 */
+#panel.choose-panel .choose-list .btn-grid button{min-height:30px!important;padding:2px 6px!important;font-size:12.5px!important;line-height:1.18!important}
+#panel.choose-panel .choose-wrap{gap:2px}
+#panel.choose-panel .choose-actions{padding-top:3px}
+#panel.choose-panel .choose-actions button{min-height:30px!important;padding:2px 10px!important;font-size:12.5px!important}
 #panel.choose-panel .choose-actions{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;padding-top:4px;border-top:1px solid rgba(255,214,122,.28)}
 #panel.choose-panel .choose-actions .pager-row{margin:0!important;gap:6px}
 #panel.choose-panel .choose-actions .choose-btns{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px}
 #panel.choose-panel .choose-actions button{margin:0!important}
-html[data-orient="portrait"] body[data-screen="choose"] .map-box{flex:0 0 auto!important;height:clamp(150px,28dvh,420px)!important;aspect-ratio:auto!important;max-height:none!important}
+/* v2-29: 세로 출진 선택 — 패널이 내용만큼 차지하므로 지도가 남은 높이를 채운다(최소 clamp(150px,26dvh,420px)) */
+html[data-orient="portrait"] body[data-screen="choose"] .map-box{flex:1 1 auto!important;height:auto!important;min-height:clamp(150px,26dvh,420px)!important;aspect-ratio:auto!important;max-height:none!important}
 html[data-orient="portrait"] body[data-screen="choose"] #map{height:100%!important;width:auto!important;max-width:100%!important;max-height:100%!important;border-left:none!important;border-right:none!important;border-radius:0!important}
 html[data-orient="portrait"] .side{width:auto!important}
 /* v2-28: 낮은 세로 화면 높이 상한(44dvh)은 제거 — 패널이 내용만큼만 차지하므로 남는 높이를 지도가 그대로 쓴다(390×620 지도 246→433) */
@@ -670,7 +677,7 @@ html[data-orient="portrait"] .side{min-height:0}
     <div id="log" title="눌러서 기록 보기"></div>
   </div>
 </div>
-<footer class="footer-bar"><span class="version-tag">v2-28</span><div class="inv-bar" id="inv-bar"></div><button id="reset">처음부터</button></footer>
+<footer class="footer-bar"><span class="version-tag">v2-29</span><div class="inv-bar" id="inv-bar"></div><button id="reset">처음부터</button></footer>
 <div id="shop-modal" role="dialog" aria-modal="true" aria-label="가바보삼국지 상점">
   <div class="shop-card">
     <div class="shop-head"><h2>🛒 군량·책략 상점</h2><button type="button" class="shop-close" id="shop-close">닫기</button></div>
@@ -791,7 +798,7 @@ function recruit(){
   panel(`<h2>인재 발견</h2>${C[c].n}에서 <b>${t.n}</b> (무력 ${t.m}, 최대 ${max}만)을 찾았습니다.<br>`,
     btn('등용',()=>{hired.add(t.n);G.push({n:t.n,m:t.m,c,f:me,t:1,max});say(`${t.n}, ${C[c].n}에서 합류`);recruit()}),btn('돌려보내기',recruit));
 }
-const HELP=`<h2>게임 방법</h2><ol><li>★ 표시가 내 땅이고, 👑는 군주가 머무는 수도입니다.</li><li>내 땅을 누르고, 밝아진 옆 땅을 누릅니다.</li><li>장수를 고르고 ‘출진’ 또는 ‘이동’을 누릅니다. 한 달에 한 번 행동합니다.</li><li>전투 시작 시 양쪽 대표 장수 1명씩 먼저 <b>일기토</b>를 합니다(내 장수를 고르거나 [일기토 안 함]). 무력이 앞서면 비김을 우위로 돌리거나(무력 차에 비례, 최대 85%) 상대의 승을 회심으로 뒤집고(최대 50%), 피해도 무력 차에 따라 커집니다. 체력이 0이 되면 잡힙니다.</li><li>병력 전투는 이긴 쪽이 상대 선봉 장수의 병력을 크게 깎습니다(병력·선봉 무력이 우세할수록 더 크게). 비기면 양쪽 병력이 함께 줄고 성벽이 1씩 무너집니다(최대 3회).</li><li>전투 중에는 <b>1× · 2× · 4× · 즉시</b> 속도를 골라 자동 전투를 돌릴 수 있습니다.</li><li>책사(제갈량, 곽가, 주유 등)가 있으면 전투마다 한 번 화계나 수공을 쓸 수 있습니다.</li><li>빈 땅을 차지하면 인재를 만나고, 내 땅에서도 가끔 나타납니다.</li><li>다른 세력의 땅을 모두 없애면 승리합니다.</li><li>첫 달은 완충 기간이라 적이 내 땅을 공격해 오지 않고, 개국 4개월 동안은 수비의 1.5배를 넘는 대군으로 내 땅을 덮치지 않습니다.</li><li>자동 저장은 <b>턴 경계(매 턴 시작)</b>에 이뤄지며, 전투 중 상태는 저장되지 않습니다. 첫 화면의 <b>▶ 이어하기</b> 버튼으로 이어서 할 수 있습니다(전투 도중 새로고침하면 이번 턴 시작 시점으로 복귀).</li></ol>`;
+const HELP=`<h2>게임 방법</h2><ol><li>★ 표시가 내 땅이고, 👑는 군주가 머무는 수도입니다.</li><li>내 땅을 누르고, 밝아진 옆 땅을 누릅니다.</li><li>장수를 고르고 ‘출진’ 또는 ‘이동’을 누릅니다. 한 달에 한 번 행동합니다.</li><li>전투 시작 시 양쪽 대표 장수 1명씩 먼저 <b>일기토</b>를 합니다(내 장수를 고르거나 [일기토 안 함]). 무력이 앞서면 비김을 우위로 돌리거나(무력 차에 비례, 최대 85%) 상대의 승을 회심으로 뒤집고(최대 50%), 피해도 무력 차에 따라 커집니다. 체력이 0이 되면 잡힙니다.</li><li>병력 전투는 이긴 쪽이 상대 선봉 장수의 병력을 크게 깎습니다(병력·선봉 무력이 우세할수록 더 크게). 비기면 양쪽 병력이 함께 줄고 성벽이 1씩 무너집니다(최대 3회).</li><li>전투 중에는 <b>1× · 2× · 4× · 즉시</b> 속도를 골라 자동 전투를 돌릴 수 있습니다.</li><li>책사(제갈량, 곽가, 주유 등)가 있으면 전투마다 한 번 화계나 수공을 쓸 수 있습니다.</li><li>빈 땅을 차지하면 인재를 만나고, 내 땅에서도 가끔 나타납니다.</li><li>다른 세력의 땅을 모두 없애면 승리합니다.</li><li>첫 달은 완충 기간이라 적이 내 땅을 공격해 오지 않고, 개국 4개월 동안은 수비의 1.5배를 넘는 대군으로 내 땅을 덮치지 않으며, 내 땅이 습격당한 다음 달에는 연달아 침공하지 않습니다. 개국 1~3개월 차 내 땅 방어전은 '결사 수성'으로 방어 전투력 +35%를 받습니다.</li><li>자동 저장은 <b>턴 경계(매 턴 시작)</b>에 이뤄지며, 전투 중 상태는 저장되지 않습니다. 첫 화면의 <b>▶ 이어하기</b> 버튼으로 이어서 할 수 있습니다(전투 도중 새로고침하면 이번 턴 시작 시점으로 복귀).</li></ol>`;
 const HELP_KEY='gababo_help_off_v1';
 const helpOff=()=>{try{return localStorage.getItem(HELP_KEY)==='1'}catch(e){return false}};
 const markHelpSeen=()=>{try{localStorage.setItem(HELP_KEY,'1')}catch(e){}};
@@ -848,7 +855,7 @@ function confirmOverwrite(proceed,onCancel){
 }
 function start(){
   clearToast();
-  stopAuto();autoResumeAfterPrisoner=false;prisonerQueue=[];prisonerShowing=false;afterPrisoners=null;closePrisonerModal();me=fight=sel=scene=null;queue=[];found=[];asking=false;hired=new Set();F={'-':['공백','#b9b39a']};G=[];own=C.map(()=>'-');turn=1;logs=[];$('log').innerHTML='';guideStep='';renderGuide();draw();setScreen('title');
+  stopAuto();autoResumeAfterPrisoner=false;prisonerQueue=[];prisonerShowing=false;afterPrisoners=null;closePrisonerModal();me=fight=sel=scene=null;queue=[];found=[];asking=false;hired=new Set();F={'-':['공백','#b9b39a']};G=[];own=C.map(()=>'-');turn=1;playerRaidTurn=0;logs=[];$('log').innerHTML='';guideStep='';renderGuide();draw();setScreen('title');
   const gWrap=document.createElement('div');gWrap.className='btn-grid';
   SC.forEach((x,i)=>gWrap.append(btn(`${i+1}. ${x[0]} (${x[1]}년)`,()=>load(i))));
   const fWrap=document.createElement('div');fWrap.className='scene-foot';fWrap.append(btn('📖 게임 방법',()=>help(start)));
@@ -1052,7 +1059,9 @@ function choose(){
 function battle(A,from,c,attacking){
   A.sort((a,b)=>b.m-a.m);autoResumeAfterPrisoner=false;
   const D=ready(c);
-  fight={A,D,from,c,attacking,atkF:A[0]?.f,defF:D[0]?.f,oldOwner:own[c],wall:3,duel:null,used:false,duelUsed:false,aiNextHand:null,revived:false,capLostFactions:new Set(),initCapOwner:(own[c]!=='-'&&G.some(g=>g.f===own[c]&&g.lord&&g.c===c))?own[c]:null,snapA:A.map(g=>({g,t:g.t})),snapD:D.map(g=>({g,t:g.t}))};
+  // v2-29: 개국 초반 내 거점 방어전이면 '결사 수성' 보정 플래그(수비 전투력 +35%)
+  const holdDef=!attacking&&own[c]===me&&openingHoldActive();
+  fight={A,D,from,c,attacking,holdDef,atkF:A[0]?.f,defF:D[0]?.f,oldOwner:own[c],wall:3,duel:null,used:false,duelUsed:false,aiNextHand:null,revived:false,capLostFactions:new Set(),initCapOwner:(own[c]!=='-'&&G.some(g=>g.f===own[c]&&g.lord&&g.c===c))?own[c]:null,snapA:A.map(g=>({g,t:g.t})),snapD:D.map(g=>({g,t:g.t}))};
   if(!fight.D.length){fight.emptyTarget=true;return finish();}
   const mine=attacking?A:fight.D;
   const rInfo=retreatOptions(c,me);
@@ -1374,10 +1383,13 @@ function battleEdge(r,powA,powD,scale=1){ // 무력·병력 차 보정: 비김�
 function resolve(r){ // r: 1 공격측 승, 2 수비측 승, 0 비김 (보정 후 최종 결과는 x.lastP·x.lastAdj)
   const x=fight,{A,D,duel:u}=x;x.lastP=undefined;x.lastAdj=null;
   if(u){
-    const j=battleEdge(r,u.a.m,u.d.m);r=j.r;x.lastP=r;x.lastAdj=j.adj;
+    // v2-29: 결사 수성 보정은 일기토에도 적용(수비 장수의 무력 우위·피해 보정)
+    const holdD=x.holdDef?AI_OPENING_HOLD_BONUS:1;
+    const dEff={m:u.d.m*holdD};
+    const j=battleEdge(r,u.a.m,dEff.m);r=j.r;x.lastP=r;x.lastAdj=j.adj;
     const hit=(w,l)=>Math.round((6+Math.random()*12)*(w.m/Math.max(1,l.m))**2.5+(w.m>l.m?(w.m-l.m)*0.12:0))||1;
-    if(r==1){x.hit=hit(u.a,u.d);u.hd=Math.max(0,u.hd-x.hit);}
-    else if(r==2){x.hit=hit(u.d,u.a);u.ha=Math.max(0,u.ha-x.hit);}
+    if(r==1){x.hit=hit(u.a,dEff);u.hd=Math.max(0,u.hd-x.hit);}
+    else if(r==2){x.hit=hit(dEff,u.a);u.ha=Math.max(0,u.ha-x.hit);}
     else{const chip=Math.max(1,Math.round(Math.min(u.a.m,u.d.m)*0.03));x.hit=chip;u.hd=Math.max(0,u.hd-chip);u.ha=Math.max(0,u.ha-chip);}
     if(u.hd<=0){
       const gInfo=grow(u.a,u.d);
@@ -1393,7 +1405,8 @@ function resolve(r){ // r: 1 공격측 승, 2 수비측 승, 0 비김 (보정 �
     return;
   }
   const a=A[0],d=D[0];
-  const powA=armyPow(A),powD=armyPow(D);
+  // v2-29: 결사 수성 보정은 병력전 수비 전투력에만 적용(일기토·영구 병력 수치는 그대로)
+  const powA=armyPow(A),powD=armyPow(D)*(x.holdDef?AI_OPENING_HOLD_BONUS:1);
   const j=battleEdge(r,powA,powD,1.4);r=j.r;x.lastP=r;x.lastAdj=j.adj;
   if(r==1){
     const adv=Math.max(-0.4,Math.min(0.5,(powA-powD)/(powA+powD)));
@@ -1832,12 +1845,28 @@ function bfsDistToFront(f, startCity, frontSet){
 //   ② 개국 4개월(turn<=AI_OPENING_TURN)에는 수비의 1.5배를 넘는 압도적 병력으로 플레이어 거점을 덮치지 않는다(다른 목표로 향함).
 //   ③ 두 규칙 모두 플레이어(target===me)에게만 적용되고, 4개월이 지나면 기존 AI 공격 로직 그대로다.
 const AI_OPENING_GRACE_TURN=1, AI_OPENING_TURN=4, AI_OPENING_MAX_RATIO=1.5;
+// v2-29: 초반 연속 침공 완충 — ① 개국 4개월 차까지는 플레이어 거점이 습격당한 다음 달에 곧바로 다시 침공하지 않는다(전 세력 공통 쿨다운)
+//   ② 개국 3개월 차까지는 장수 0명(빈집)이 된 내 거점도 초반에는 습격하지 않는다 ③ 개국 1~3개월 차 내 거점 방어전은 '결사 수성' 전투력 보정(+35%)을 받는다.
+//   ④ 4개월이 지나면 기존 AI 공격 로직 그대로다.
+const AI_OPENING_CD_TURN=4, AI_OPENING_HOLD_TURN=3, AI_OPENING_HOLD_BONUS=1.35;
+let playerRaidTurn=0; // 마지막으로 플레이어 거점이 AI에게 습격당한 턴(연속 침공 쿨다운용)
+const openingHoldActive=()=>turn<=AI_OPENING_HOLD_TURN;
+// v2-29: 개국 초반 플레이어 거점 습격 허용 판정 — 첫 달 금지 · 연속 침공 쿨다운 · 1~3개월 차 빈집 금지 · 4개월 차까지 수비 1.5배 초과 금지
+function aiCanHitPlayer(atkSum,defSum){
+  if(turn<=AI_OPENING_GRACE_TURN)return false;
+  if(turn<=AI_OPENING_CD_TURN&&(playerRaidTurn===turn||playerRaidTurn===turn-1))return false; // 같은 달 중복 습격 + 다음 달 연속 습격 금지
+  if(turn<=AI_OPENING_HOLD_TURN&&defSum<=0)return false;
+  if(turn<=AI_OPENING_TURN&&defSum>0&&atkSum>defSum*AI_OPENING_MAX_RATIO)return false;
+  return true;
+}
 function runAiBattle(f, A, from, c){
+  if(own[c]==me)playerRaidTurn=turn; // v2-29: 플레이어 거점 습격 기록(다음 달 연속 침공 쿨다운)
   if(own[c]==me&&ready(c).length){
     draw();setScreen('map');
     const info=retreatOptions(c,me);
     const rNote=info.ok?`<div class="sub-muted">🏳️ 퇴각 → ${josaRo(C[info.dest].n)}${info.empty?'(빈 땅 점령)':''} · ${josaEul(C[c].n)} 적에게 넘김</div>`:`<div class="warn-line" id="retreat-block">${RETREAT_BLOCK_MSG} — 맞서 싸워야 합니다.</div>`;
-    return panel(`<div class="panel-head"><span class="panel-title">⚔️ 적습!</span><span class="wall-badge">${C[c].n} 방어</span></div><div class="info-line">${F[f][0]}의 ${A.map(g=>g.n).join(', ')} (${sum(A)}만) 침공</div>${rNote}`,
+    const holdNote=openingHoldActive()?`<div class="sub-muted" id="opening-hold-note">🛡️ 개국 초반 결사 수성 — 방어 전투력(일기토·병력전) +${Math.round((AI_OPENING_HOLD_BONUS-1)*100)}% (개국 ${AI_OPENING_HOLD_TURN}개월 차까지)</div>`:'';
+    return panel(`<div class="panel-head"><span class="panel-title">⚔️ 적습!</span><span class="wall-badge">${C[c].n} 방어</span></div><div class="info-line">${F[f][0]}의 ${A.map(g=>g.n).join(', ')} (${sum(A)}만) 침공</div>${holdNote}${rNote}`,
       btn('⚔️ 맞서 싸우기',()=>battle(A,from,c,false)),
       btn('🏳️ 퇴각',()=>{if(retreatFromCity(c,f,A)){sel=null;draw();ensureLords();next();}},!info.ok));
   }
@@ -1934,10 +1963,8 @@ function next(){
       const defList=ready(t);
       const defSum=sum(defList);
       // v2-28: 초반 완충 — ① 첫 달은 플레이어 거점 공격 금지 ② 개국 4개월은 수비의 1.5배 초과 병력으로 플레이어 거점 공격 금지
-      if(own[t]===me){
-        if(turn<=AI_OPENING_GRACE_TURN)continue;
-        if(turn<=AI_OPENING_TURN&&defSum>0&&atkSum>defSum*AI_OPENING_MAX_RATIO)continue;
-      }
+      // v2-29: ③ 개국 4개월 차까지 연속 침공 쿨다운(직전 달 습격당했으면 이번 달은 내 거점 제외) ④ 1~3개월 차 빈집(장수 0명) 습격 금지
+      if(own[t]===me&&!aiCanHitPlayer(atkSum,defSum))continue;
       const isEmptyEnemy=(own[t]!=='-'&&defSum===0);
       const isWeak=(atkSum>=defSum*threshold);
       // 열세여도 가위바위보 운으로 승부수 공격! (병력 35% 이상이면 35% 확률로 기습 도박)
@@ -1981,7 +2008,8 @@ function next(){
       // 빈집 털기 등 여유 병력이 남으면 한 번 더 공격!
       if(top.isEmptyEnemy){
         const rest=ready(top.i).filter(g=>!moved.has(g));
-        const nextT=adj(top.i).find(t=>own[t]!==f&&sum(rest)>=sum(ready(t))*threshold);
+        // v2-29: 빈집 점령 뒤 추가 공격도 초반 완충 규칙을 그대로 적용 — 플레이어 거점이면 aiCanHitPlayer 통과한 경우만
+        const nextT=adj(top.i).find(t=>own[t]!==f&&sum(rest)>=sum(ready(t))*threshold&&(own[t]!==me||aiCanHitPlayer(sum(rest),sum(ready(t)))));
         if(rest.length&&nextT!==undefined){
           rest.forEach(g=>moved.add(g));
           if(own[nextT]==me&&ready(nextT).length){
@@ -2070,7 +2098,7 @@ function saveGame(){
     if(!me||!scene||!own||!G||!G.length)return;
     const k=SC.indexOf(scene);if(k<0)return;
     if(!own.some(o=>o===me))return;
-    const data={v:1,ts:Date.now(),k,me,turn,F,own:own.slice(),G:G.map(g=>({n:g.n,m:g.m,c:g.c,f:g.f,t:g.t,max:g.max,lord:!!g.lord})),found:[...found],hired:[...hired],logs:logs.slice(0,8)};
+    const data={v:1,ts:Date.now(),k,me,turn,F,own:own.slice(),G:G.map(g=>({n:g.n,m:g.m,c:g.c,f:g.f,t:g.t,max:g.max,lord:!!g.lord})),found:[...found],hired:[...hired],logs:logs.slice(0,8),raidTurn:playerRaidTurn||0};
     localStorage.setItem(SAVE_KEY,JSON.stringify(data));
   }catch(e){}
 }
@@ -2099,7 +2127,7 @@ function continueGame(){
     G=o.G.map(g=>({n:g.n,m:g.m,c:g.c,f:g.f,t:g.t,max:g.max,lord:!!g.lord}));
     own.forEach(f=>{if(f!=='-'&&!F[f])F[f]=[f,(typeof COL!=='undefined'&&COL[f])||'#7a8a94'];});
     G.forEach(g=>{if(g.f&&g.f!=='-'&&!F[g.f])F[g.f]=[g.f,(typeof COL!=='undefined'&&COL[g.f])||'#7a8a94'];});
-    me=o.me;turn=o.turn;found=(o.found||[]).slice();hired=new Set(o.hired||[]);logs=(o.logs||[]).slice();
+    me=o.me;turn=o.turn;found=(o.found||[]).slice();hired=new Set(o.hired||[]);logs=(o.logs||[]).slice();playerRaidTurn=o.raidTurn||0;
     queue=[];sel=null;target=null;pickd=new Set();fight=null;asking=false;
     if(typeof closeIntro==='function')closeIntro();
     draw();

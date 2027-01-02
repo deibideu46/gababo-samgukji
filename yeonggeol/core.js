@@ -2672,7 +2672,7 @@
       ok(detourMaps.length >= 3, 'v3.5 굽이진 우회로: 대각선 최단경로보다 더 돌아가는 전장 ' + detourMaps.length + '곳 (' + detourMaps.join(',') + ')');
       const midBad = diag.filter(function (k) { const a = V3.audit(k); return a.mid_obs < 4; });
       ok(midBad.length === 0, 'v3.5 대각선 20개 전장 모두 중앙(열 8~15·행 5~9)에 장애물 4칸 이상 (우회 강제)');
-      ok(V3.version === '4.11' && YG.VERSION === 'v4.11', 'v4.11 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
+      ok(V3.version === '4.12' && YG.VERSION === 'v4.12', 'v4.12 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
     }
     {
       const added = YG.V35_ADDED || [];
@@ -4280,6 +4280,60 @@
         YG.UI.showScreen(prevScr11 === 'title' ? 'title' : 'map');
         if (prevScr11 !== 'title') { try { YG.UI.renderMap(); } catch (e) { } }
       } catch (e) { ok(false, 'v4.11 ④⑤ 자동 연속·배너 검증 예외 — ' + String(e)); }
+    }
+    // ================= v4.12: 자동 버튼 설명 문구 ↔ 실제 동작 일치 =================
+    {
+      const B12 = YG.Battle, prevScr12 = YG.UI.currentScreen();
+      try {
+        const st12 = Core.settings(); const prevAP12 = st12.autoPause; delete st12.autoPause;
+        const prevAS12 = st12.autoStrategy; delete st12.autoStrategy;
+        Core.newGame('194', 'liubei');
+        const gs12 = Core.playerGarrison('xuzhou').slice();
+        YG.Battle.start({ kind: 'castle', castleId: 'xuchang', fromCity: 'xuzhou', allyIds: gs12, commanderId: gs12[0] });
+        const b12 = B12.debug.state();
+        const fix12 = document.getElementById('bt-auto-fixed');
+        const act12 = document.querySelector('#bt-actions [data-act="auto"]');
+        const ap12 = document.getElementById('bt-autopause');
+        const tOff12 = fix12 ? fix12.title : '';
+        const tBtn12 = act12 ? act12.title : '';
+        const tOpt12 = ap12 ? ap12.title : '';
+        ok(!!b12 && b12.auto === false && tOff12.indexOf('새 턴' + ' 시작 시 일시정지') < 0 && tOff12.indexOf('연속 진행') >= 0 && tOff12.indexOf('턴 시작 일시정지 없음') >= 0,
+          'v4.12 ① 자동 OFF 버튼 설명 — 「전투 끝까지 연속 진행 · 턴 시작 일시정지 없음」 (옛 턴 시작 일시정지 문구 제거)');
+        ok(tBtn12.indexOf('연속 진행') >= 0 && tBtn12.indexOf('새 턴' + ' 시작 시 일시정지') < 0, 'v4.12 ① 하단 ⏩ 자동 ON 버튼 설명도 연속 진행과 일치');
+        ok(tOpt12.indexOf('기본 OFF') >= 0 && tOpt12.indexOf('켜면') >= 0, 'v4.12 ① ⋯ 메뉴 ⏸ 턴 시작 멈춤 툴팁 — 켰을 때만 멈춤(기본 OFF) 안내');
+        B12.setAuto(true);
+        let holds12 = 0, pend12 = 0;
+        for (let t = 2; t <= 4; t++) { b12.turn = t; b12.phase = 'ally'; b12.busy = false; b12.autoHold = false; B12.debug.autoOnAllyTurnStart(); if (b12.autoHold) holds12++; if (B12.debug.autoPending()) pend12++; }
+        ok(holds12 === 0 && pend12 === 3, 'v4.12 ① 기본 연속 진행 — 새 턴 2·3·4 일시정지 0회 · 자동 예약 3/3 (문구와 실제 동작 일치)');
+        // v4.12 ② 자동 전투 전략 3종 — 기본 대장 수비·나머지 공격, 선택 즉시 저장·버튼 상태 반영
+        const seg12 = document.getElementById('bt-strategy-seg');
+        const segBtns12 = seg12 ? Array.prototype.slice.call(seg12.querySelectorAll('[data-strat]')) : [];
+        ok(!!seg12 && segBtns12.length === 3 && segBtns12.map(function (x) { return x.dataset.strat; }).join(',') === 'all,cmdhold,defend',
+          'v4.12 ② ⋯ 메뉴 자동 전투 전략 3종 버튼 — ⚔️ 전원 공격 · 🛡️ 대장 수비·나머지 공격 · 🏰 전원 수비');
+        ok(B12.getStrategy() === 'cmdhold' && seg12.querySelector('[data-strat="cmdhold"]').classList.contains('active') && seg12.querySelector('[data-strat="cmdhold"]').getAttribute('aria-pressed') === 'true',
+          'v4.12 ② 자동 전투 기본 전략 = 🛡️ 대장 수비·나머지 공격 (버튼 active·aria-pressed=true)');
+        B12.setStrategy('all');
+        let ls12 = null; try { ls12 = JSON.parse(localStorage.getItem('yg_settings_v3') || '{}'); } catch (e) { }
+        ok(B12.getStrategy() === 'all' && b12.autoStrategy === 'all' && Core.settings().autoStrategy === 'all' && ls12 && ls12.autoStrategy === 'all' && seg12.querySelector('[data-strat="all"]').classList.contains('active'),
+          'v4.12 ② ⚔️ 전원 공격 선택 → B.autoStrategy·설정(yg_settings_v3.autoStrategy)·버튼 active 즉시 반영(localStorage 유지)');
+        B12.setStrategy('defend');
+        ok(B12.getStrategy() === 'defend' && b12.autoStrategy === 'defend' && Core.settings().autoStrategy === 'defend' && seg12.querySelector('[data-strat="defend"]').classList.contains('active'),
+          'v4.12 ② 🏰 전원 수비 선택 → 저장·버튼 active 반영');
+        B12.setStrategy('bogus');
+        ok(B12.getStrategy() === 'cmdhold', 'v4.12 ② 알 수 없는 전략값은 기본(대장 수비·나머지 공격)으로 보정');
+        B12.setStrategy('cmdhold');
+        // 옵션을 켰을 때만 툴팁이 바뀌고 실제로 턴 시작에 멈춘다
+        b12.autoPauseTurn = true; b12.turn = 5; b12.phase = 'ally'; b12.busy = false; b12.autoHold = false;
+        B12.debug.autoOnAllyTurnStart();
+        ok(b12.autoHold === true && b12.autoHoldWhy === 'turn', 'v4.12 ① ⋯ 메뉴 ⏸ 턴 시작 멈춤 ON일 때만 새 턴 시작에서 일시정지');
+        B12.setAuto(false);
+        B12.cleanup();
+        if (prevAP12 === undefined) delete st12.autoPause; else st12.autoPause = prevAP12;
+        if (prevAS12 === undefined) delete st12.autoStrategy; else st12.autoStrategy = prevAS12;
+        try { localStorage.setItem('yg_settings_v3', JSON.stringify(st12)); } catch (e) { }
+        YG.UI.showScreen(prevScr12 === 'title' ? 'title' : 'map');
+        if (prevScr12 !== 'title') { try { YG.UI.renderMap(); } catch (e) { } }
+      } catch (e) { ok(false, 'v4.12 문구·연속 진행 검증 예외 — ' + String(e)); }
     }
     if (backup) {
       (S && S.genericIds ? S.genericIds : []).forEach(function (gid) { if (backupGen.indexOf(gid) < 0) delete OFF[gid]; });

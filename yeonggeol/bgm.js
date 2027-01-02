@@ -472,6 +472,8 @@
       if (!supported()) return;
       ensureAudio();
       // BGM 기본 ON — 첫 화면부터 바로 재생 시도(자동재생 허용 기기), 차단되면 조용히 기다렸다가 첫 터치에서 즉시 재생
+      // v4.12 — 첫 화면 트랙을 미리 대기열에 올려 둔다: 자동재생이 막힌 기기에서도 '아무 곳이나 첫 터치'만으로 즉시 재생
+      if (!wantTrack && !current) { try { wantTrack = BGM.trackForSeason((YG.Core.state() && YG.Core.state().month) || 1); current = wantTrack; } catch (e) { } }
       if (YG.Core && YG.Core.settings().bgm) {
         const t = wantTrack || current;
         if (t) { current = t; if (engine === 'audio') startTrack(t); }

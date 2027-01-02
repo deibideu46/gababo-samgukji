@@ -238,12 +238,12 @@ window.ST_MAP = (function () {
         c.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
         c.strokeStyle = col; c.lineWidth = w; c.stroke();
       };
-      // v1.15: 강물 시각 위계 한 단계 더 완화 — 두께·채도·불투명도를 낮춰 배경 지형으로 가라앉힌다
-      //        (거점 마커·포커스 연결선·도로가 가장 먼저 읽히도록)
-      drawPath(k === 'yellow' ? 11.5 : 14, 'rgba(4,9,15,0.38)');
-      drawPath(k === 'yellow' ? 7.5 : 9, 'rgba(14,33,53,0.58)');
-      drawPath(k === 'yellow' ? 4.2 : 5.2, 'rgba(20,43,68,0.50)');
-      drawPath(1.0, 'rgba(118,172,218,0.08)');
+      // v1.16: 강물 중간 밸런스 — v1.14(너무 진함)와 v1.15(너무 옅음)의 정확히 중간 톤.
+      //        지형(황하·장강)은 또렷이 읽히되 거점 마커·포커스 연결선·도로보다 앞에 나오지 않게 배경 층에 유지.
+      drawPath(k === 'yellow' ? 13.5 : 16.5, 'rgba(3,8,14,0.47)');
+      drawPath(k === 'yellow' ? 9 : 10.5, 'rgba(13,36,60,0.70)');
+      drawPath(k === 'yellow' ? 5.1 : 6.4, 'rgba(20,49,79,0.63)');
+      drawPath(1.2, 'rgba(118,172,218,0.11)');
       c.restore();
     });
     // forests
@@ -256,7 +256,7 @@ window.ST_MAP = (function () {
     c.fillStyle = 'rgba(232,220,196,0.11)'; c.textAlign = 'center'; c.textBaseline = 'middle';
     REGION_LABELS.forEach(([t, x, y]) => { c.save(); c.translate(x, y); c.fillText(t, 0, 0); c.restore(); });
     c.font = '600 17px "Noto Serif KR","Noto Serif CJK KR",serif';
-    c.fillStyle = 'rgba(130,180,225,0.19)';
+    c.fillStyle = 'rgba(130,180,225,0.23)';
     ['yellow', 'yangtze'].forEach((k) => { const R = RIVERS[k]; c.save(); c.translate(R.lx, R.ly); c.rotate(R.rot); c.fillText(R.label, 0, 0); c.restore(); });
     c.restore();
     // compass (top-right on sea)
@@ -412,16 +412,8 @@ window.ST_MAP = (function () {
       }
     }
     if (best) return best;
-    // ③ 리더선 복도 — 라벨 가장자리와 자기 마커를 잇는 선 주변은 그 라벨의 거점
-    let lead = null, ld = 1e9;
-    for (const L of drawn) {
-      const nx = clamp(L.sx, L.x, L.x + L.w), ny = clamp(L.sy, L.y, L.y + L.h);
-      if ((L.sx - nx) * (L.sx - nx) + (L.sy - ny) * (L.sy - ny) < 1) continue;
-      const dd = segDist(cssX, cssY, nx, ny, L.sx, L.sy);
-      if (dd <= 9 && dd < ld) { ld = dd; lead = L.id; }
-    }
-    if (lead) return lead;
-    // ④ 마커 히트 반경 — 반경 안이면 중심 최근접 우선
+    // ③ v1.16: 마커 히트 반경을 리더선 복도보다 먼저 — 반경 안이면 중심 최근접 마커가 이긴다.
+    //        (양양 리더선 부근을 누르려다 옆 강릉 마커에 닿는 오선택을 막는 히트 영역 분리)
     let m2 = null, bd2 = 1e9;
     for (const c of D.CITIES) {
       const cs = st.cities[c.id]; if (!cs) continue;
@@ -430,6 +422,15 @@ window.ST_MAP = (function () {
       if (d <= HIT_R_CSS && d < bd2) { bd2 = d; m2 = c.id; }
     }
     if (m2) return m2;
+    // ④ 리더선 복도 — 라벨 가장자리와 자기 마커를 잇는 선 주변은 그 라벨의 거점 (마커 히트 반경 밖에서만)
+    let lead = null, ld = 1e9;
+    for (const L of drawn) {
+      const nx = clamp(L.sx, L.x, L.x + L.w), ny = clamp(L.sy, L.y, L.y + L.h);
+      if ((L.sx - nx) * (L.sx - nx) + (L.sy - ny) * (L.sy - ny) < 1) continue;
+      const dd = segDist(cssX, cssY, nx, ny, L.sx, L.sy);
+      if (dd <= 9 && dd < ld) { ld = dd; lead = L.id; }
+    }
+    if (lead) return lead;
     // ④b v1.14: 이웃 연결 배지(이동/공격/동맹/연결) 판
     for (const b of lastBadges) {
       if (cssX >= b.x && cssX <= b.x + b.w && cssY >= b.y && cssY <= b.y + b.h) return b.id;
@@ -747,6 +748,49 @@ window.ST_MAP = (function () {
     return k;
   }
 
+  // v1.16: 도로(가도) 위에 라벨이 얹히지 않도록 — 도로 곡선을 화면 좌표로 샘플링해 24px 격자 버킷에 담는다.
+  //        후보 라벨 판과 겹치는 도로 샘플이 있으면 감점하고, 도로를 피한 자리가 있으면 그쪽을 우선 선택.
+  function buildRoadGrid() {
+    const CELL = 24, grid = new Map();
+    const add = (x, y) => {
+      const k = Math.floor(x / CELL) + ',' + Math.floor(y / CELL);
+      let arr = grid.get(k); if (!arr) { arr = []; grid.set(k, arr); }
+      arr.push(x, y);
+    };
+    const seen = {};
+    Object.keys(D.CITY_NEIGHBORS).forEach((id) => {
+      (D.CITY_NEIGHBORS[id] || []).forEach((nid) => {
+        const k = id < nid ? id + '|' + nid : nid + '|' + id;
+        if (seen[k]) return; seen[k] = 1;
+        const a = CITY[id], b = CITY[nid]; if (!a || !b) return;
+        const cc = roadCurve(a, b);
+        const ax = view.ox + a.x * view.scale, ay = view.oy + a.y * view.scale;
+        const bx = view.ox + b.x * view.scale, by = view.oy + b.y * view.scale;
+        const cx = view.ox + cc.mx * view.scale, cy = view.oy + cc.my * view.scale;
+        const segs = Math.max(12, Math.ceil(Math.hypot(bx - ax, by - ay) / 6));
+        for (let i = 1; i < segs; i++) {
+          const t = i / segs, u = 1 - t;
+          add(u * u * ax + 2 * u * t * cx + t * t * bx, u * u * ay + 2 * u * t * cy + t * t * by);
+        }
+      });
+    });
+    return { grid, cell: CELL };
+  }
+  function roadHitsRect(rg, r, pad) {
+    const p = pad == null ? 2 : pad;
+    const x0 = Math.floor((r.x - p) / rg.cell), x1 = Math.floor((r.x + r.w + p) / rg.cell);
+    const y0 = Math.floor((r.y - p) / rg.cell), y1 = Math.floor((r.y + r.h + p) / rg.cell);
+    let hits = 0;
+    for (let gx = x0; gx <= x1; gx++) for (let gy = y0; gy <= y1; gy++) {
+      const arr = rg.grid.get(gx + ',' + gy); if (!arr) continue;
+      for (let i = 0; i < arr.length; i += 2) {
+        const x = arr[i], y = arr[i + 1];
+        if (x >= r.x - p && x <= r.x + r.w + p && y >= r.y - p && y <= r.y + r.h + p) hits++;
+      }
+    }
+    return hits;
+  }
+
   function layoutLabels(st, domObs) {
     const cw = view.cw, ch = view.ch, sc = view.scale;
     const items = [];
@@ -762,10 +806,12 @@ window.ST_MAP = (function () {
     const pri = (it) => (it.c.id === st.selectedCity ? 0 : (it.c.id === hoverId ? 1 : (it.mine ? 2 : (attackSet[it.c.id] ? 3 : (it.cs.capital ? 4 : 5)))));
     const order = items.slice().sort((a, b) => (pri(a) - pri(b)) || (a.sy - b.sy) || (a.sx - b.sx));
     const obstacles = items.map((it) => ({ x: it.sx - it.rs - 3, y: it.sy - it.rs - 3, w: it.rs * 2 + 6, h: it.rs * 2 + 6 }));
+    const rg = buildRoadGrid();
     const placed = [];
     const out = [];
-    // v1.12: 밀집 구간 라벨 여유 — 판 사이 최소 8px 간격(서로 달라붙지 않게), 거점 마커와는 2.5px 여유.
-    const GAP = 8;
+    // v1.16: 밀집 구간 라벨 여유 확대 — 판 사이 최소 12px(장사·남해, 양양·강릉처럼 붙어 보이던 쌍 분리),
+    //        거점 마커·관계 링과는 7px 여유(공격 가능 붉은 링·내 거점 금색 링이 라벨 밑으로 파고들지 않게).
+    const GAP = 12;
     const dRectTo = (mx, my, r) => { const qx = clamp(mx, r.x, r.x + r.w), qy = clamp(my, r.y, r.y + r.h); return Math.hypot(mx - qx, my - qy); };
     const fits = (r, it, gapReq) => {
       if (r.x < EDGE || r.y < EDGE || r.x + r.w > cw - EDGE || r.y + r.h > ch - EDGE) return false;
@@ -774,8 +820,8 @@ window.ST_MAP = (function () {
       if (placed.some((p) => rectHit(p, ex))) return false;
       if (obstacles.some((o) => rectHit(o, r))) return false;
       if (domObs.some((o) => rectHit(o, r))) return false;
-      if (items.some((o) => (o !== it) && circleRectHit(o.sx, o.sy, o.rs + 2.5, r))) return false;
-      if (circleRectHit(it.sx, it.sy, it.rs + 0.5, r)) return false;
+      if (items.some((o) => (o !== it) && circleRectHit(o.sx, o.sy, o.rs + 7, r))) return false;
+      if (circleRectHit(it.sx, it.sy, it.rs + 2, r)) return false;
       return true;
     };
     // 후보 위치: 위 → 아래 → 좌우 → 대각 → 거리를 키운 원형 탐색(위쪽 각도부터)
@@ -800,7 +846,7 @@ window.ST_MAP = (function () {
     // 가장 가까운 유효 자리 선택 — 다른 거점 마커가 자기 마커보다 가까우면 감점(라벨이 다른 거점 것으로 오인되는 것 방지)
     //  반올림 오차로 옆 후보가 "더 가깝다"고 뽑히지 않도록 반올림 전 좌표로 거리를 재고, 같으면 후보 순서(위→아래→좌우→대각) 우선
     const pickBest = (w, h, it, maxR, gapReq) => {
-      let best = null;
+      let best = null, bestOff = null;
       const cands = ringCands(w, h, it, maxR);
       for (let ci = 0; ci < cands.length; ci++) {
         const [x0, y0] = cands[ci];
@@ -810,10 +856,14 @@ window.ST_MAP = (function () {
         const dSelf = dRectTo(it.sx, it.sy, raw);
         let dOther = 1e9;
         for (const o of items) { if (o === it) continue; const dd = dRectTo(o.sx, o.sy, raw); if (dd < dOther) dOther = dd; }
-        const score = dSelf + ci * 0.02 + (dOther < dSelf ? 40 : (dOther < dSelf + 6 ? 10 : 0));
+        // v1.16: 도로가 판 밑을 지나면 큰 감점 — 도로를 피한 후보가 하나라도 있으면 그중 가장 가까운 자리를 고른다
+        const rh = roadHitsRect(rg, r, 2);
+        const score = dSelf + ci * 0.02 + (dOther < dSelf ? 40 : (dOther < dSelf + 6 ? 10 : 0)) + (rh > 0 ? 400 + rh * 30 : 0);
+        if (rh === 0 && (!bestOff || score < bestOff.score)) bestOff = { r, score };
         if (!best || score < best.score) best = { r, score };
       }
-      return best ? best.r : null;
+      const pick = bestOff || best;
+      return pick ? pick.r : null;
     };
     for (const it of order) {
       // 1) 기본 판(이름 + 병력 배지) — 내 거점은 ★ 접두
@@ -837,15 +887,18 @@ window.ST_MAP = (function () {
       }
       // 3) 최후 폴백: 화면 전체에서 가장 가까운 빈 자리 (격자 탐색) — 가장자리 여백 EDGE 유지
       if (!rect) {
-        let best = null, bd = 1e9;
+        let best = null, bd = 1e9, bestAny = null, bda = 1e9;
         for (let yy = EDGE; yy <= ch - PILL_H - EDGE; yy += 3) {
           for (let xx = EDGE; xx <= cw - pillW - EDGE; xx += 3) {
             const d = Math.hypot(xx + pillW / 2 - it.sx, yy + PILL_H / 2 - it.sy);
-            if (d >= bd) continue;
+            if (d >= bda) continue;
             const r = { x: xx, y: yy, w: pillW, h: PILL_H };
-            if (fits(r, it, 0)) { bd = d; best = r; }
+            if (!fits(r, it, 0)) continue;
+            if (d < bda) { bda = d; bestAny = r; }
+            if (d < bd && roadHitsRect(rg, r, 1) === 0) { bd = d; best = r; }
           }
         }
+        if (!best) best = bestAny;
         if (best) { rect = best; compact = true; labelTxt = pillTxt; }
       }
       if (!rect) { out.push({ id: it.c.id, drawn: false, compact: false, sx: it.sx, sy: it.sy, rs: it.rs, x: 0, y: 0, w: 0, h: 0, tr: tr, trTxt: trTxt, empty: it.empty, clamped: it.clamped, rel: it.rel, mine: it.mine, labelTxt: labelTxt, it }); continue; }
@@ -1234,7 +1287,7 @@ window.ST_MAP = (function () {
         for (let j = 0; j < 2; j++) {
           const ph = (t * 0.22 + i * 0.13 + j * 0.5 + ki * 0.3) % 1;
           const x = a[0] + (b[0] - a[0]) * ph, y = a[1] + (b[1] - a[1]) * ph + Math.sin(t * 1.6 + i + j) * 2;
-          ctx.strokeStyle = `rgba(150,205,235,${0.045 * Math.sin(Math.PI * ph)})`; ctx.lineWidth = 1.0;
+          ctx.strokeStyle = `rgba(150,205,235,${0.058 * Math.sin(Math.PI * ph)})`; ctx.lineWidth = 1.1;
           ctx.beginPath(); ctx.moveTo(x - 7, y); ctx.lineTo(x + 7, y - 1); ctx.stroke();
         }
       }

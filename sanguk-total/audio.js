@@ -272,11 +272,12 @@ window.ST_AUDIO = (function () {
     } catch (e) { /* ignore */ }
   }
 
-  // 첫 제스처에서 언락
+  // 첫 제스처에서 언락 · v1.16: 캡처 단계 + 더 많은 입력(첫 터치 즉시)에서 확실히 resume/재생
   function bindUnlock() {
-    const h = () => { unlock(); };
-    ['pointerdown', 'touchstart', 'keydown', 'click'].forEach((ev) => {
-      window.addEventListener(ev, h, { passive: true });
+    let last = 0;
+    const h = () => { const n = Date.now(); if (n - last < 250 && ctx && ctx.state === 'running') return; last = n; unlock(); };
+    ['pointerdown', 'touchstart', 'touchend', 'mousedown', 'keydown', 'click'].forEach((ev) => {
+      window.addEventListener(ev, h, { capture: true, passive: true });
     });
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) unlock();
