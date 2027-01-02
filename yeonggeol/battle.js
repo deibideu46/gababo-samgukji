@@ -4929,6 +4929,7 @@
   }
   async function finishBattle(result, reason) {
     if (!B || B.ended) return;
+    const finishBid16 = B.id;   // v4.16: 결과 모달 대기 중 새 전투가 시작되면 이전 전투의 결과창이 새 전투 위에 뜨지 않게 한다
     if (B.autoFast) exitFast(true);
     clearAutoTimer(); B.auto = false; B.autoHold = false; B.autoHoldWhy = null; B.autoHoldMsg = '';
     hidePhaseBanner();   // v4.11 — 전투 종료 시 페이즈 배너 즉시 내림
@@ -5069,7 +5070,7 @@
     C.sfx(result === 'win' ? 'victory' : 'defeat');
     renderBattle();
     await wait(B.fx >= 1 ? 350 : 30);
-    if (!B) return;   // v4.9 — 결과 표시 전에 전투가 정리돼도 오류 없이 종료
+    if (!B || B.id !== finishBid16) return;   // v4.9 — 결과 표시 전에 전투가 정리돼도 오류 없이 종료 · v4.16 이전 전투 결과가 새 전투를 덮지 않음
     showResultModal(resObj);
   }
 
