@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>가바보대항해</title>
-<!-- 가바보대항해 v107 — (v107) ① 해역 락 전면 해제: 해역·항구 출항 레벨 차단 삭제(전 직업 Lv.1부터 전 세계 항로 자유 출항 · sail/canSailPort/도달 추천) — 기존 요구 레벨은 출항 목록 "⚠ 권장 Lv.N" 배지·지도 ⚠ 표시·정보 "해역 권장 레벨" 안내로만 사용, 권장 미만 항구 출항 시 한 줄 주의 안내 · 직업별 시작 항구 인근 3항구(homePortsOf)는 권장 Lv.1 · 해적(하바나) 첫 추천 교역 "하바나 마호가니 → 베라크루스" 신설 → 하바나 Lv.1 튜토리얼 1보급·2매입·3출항·4판매 4단계 실제 통과 ② 사운드 잠금 문구 통일: 지도 #snd·타이틀 #intro-snd 모두 "🔇 터치하면 음악 켜짐"(아이콘만 두지 않음) ③ 프롤로그 컷신: vn-bg-atlas·vn-portraits 선로딩 + 삽화 준비 후 첫 대사 시작(검은 빈 띠·대사 끊김 제거)·타자기 26→14ms·삽화 로딩 중 바다빛 폴백 (v106) ① 시작 화면 고대비 폴백 배경+preload(intro.webp·port-bg.jpg)·타이틀 첫 프레임부터 선명(heroFadeOut 제거·titlePopNow)·이미지 실패 시 깨진 아이콘 숨김·잠금 상태 버튼 🔇 터치하면 음악 시작 (v105) ① 전투 안내 상자: 1줄 요약(B.msg) 폭 340 자동 줄바꿈(최대 2줄)로 오른쪽 잘림 제거, 1줄 요약과 중복이던 조작 안내 줄은 제거하고 무장·포탄 정보만 표시 ② 세로 지도 가장자리 라벨: 뷰포트 안전 여백 + 가장자리 앵커 자동 반전/클램프로 낭트·보르도·바르셀로나·아테네·이스탄불·마르세유 잘림 0 ③ 세로 교역소 첫 화면: 추천 항로 배너를 가로 한 줄 요약 카드로 압축 + 설명 축약으로 상품 카드가 첫 화면에 바로 노출 · (v104) — (v104) ① 세로 해상전투 패널 슬림화: 상단 2열 상태 카드를 한 줄 스트립(선체·돛·선원 미니바) 2줄로 압축, 3줄 장문 안내·중복 출진 안내는 1줄 상태(+`?` 도움말 팝오버)로 축소, 액션 6버튼을 3열×2행 콤팩트 그리드로 배치, 세로 전투 패널 최대 높이 35dvh 제한(전장 캔버스는 남은 영역에 맞춰 자동 확대·배치되어 내 배·적 배 가림 없음), `도주 ( 5 5 % )` 자간 흠은 산세리프·tabular-nums·자간 0으로 정리 ② 가로 모드도 같은 콤팩트 그리드로 6버튼이 1/2 페이징 없이 한눈에 · (v103) ① 판매 후 판매 탭 유지: 첫 교역 전량 판매(나폴리 유리 19개 등) 시 성공 배너로 넘기며 추천 탭으로 폴백하던 분기 제거 — 어떤 판매든 판매 탭 유지(정산 노트·첫 교역 성공 배너·빈 안내 함께 노출), 교역소 기본 진입도 직전 판매한 항구면 판매 탭 ② 세로 지도 라벨·Lv.N 배지 겹침 완화(지도 배율 유지): 화면 폭에 비례한 라벨 글자 크기(좁은 세로 0.75배), 라벨 우선순위 현재 항구 > 항해·스토리 목적지 > 추천·개항 항구 > 인접 항구, NPC 배 Lv.N 배지는 항구 라벨 뒤에 위→우→좌→아래→대각 자리 탐색 후 자리 없으면 생략(확대/탭 시 확인) · (v102) ① 세로 출항 목적지 페이징 빈 화면 수정 ② 실판매 정산 일치(단가×수량=총액·판매 후 정산 노트) ③ 💰매매차익(현금)/🚢예상 보급비/💎순이익 분리 표기 ④ 최고 순이익 1위 vs 고정 추천 분리 ⑤ 상선·해적 직접 접근 조우→전투 ⑥ 보급 수량 자유 선택 ⑦ 항해 배속 ×1/×2/×3 · (v101) 위성지도 world-v101.jpg·스토리 focusPanel 버그 수정·웹오디오 오케스트라 BGM 13테마 · (v100) 추천 수치 단일 계산·컷신 안내·항구 라벨 겹침 완화 · (v99) 스토리 컷신 33편 -->
+<!-- 가바보대항해 v107 — (v107) ① 해역 락 전면 해제: 해역·항구 출항 레벨 차단 삭제(전 직업 Lv.1부터 전 세계 항로 자유 출항 · sail/canSailPort/도달 추천) — 기존 요구 레벨은 출항 목록 "⚠ 권장 Lv.N" 배지·지도 ⚠ 표시·정보 "해역 권장 레벨" 안내로만 사용, 권장 미만 항구 출항 시 한 줄 주의 안내 · 직업별 시작 항구 인근 3항구(homePortsOf)는 권장 Lv.1 · 해적(하바나) 첫 추천 교역 "하바나 마호가니 → 베라크루스" 신설 → 하바나 Lv.1 튜토리얼 1보급·2매입·3출항·4판매 4단계 실제 통과 ② 사운드 잠금 문구 통일: 지도 #snd·타이틀 #intro-snd 모두 "🔇 터치하면 음악 켜짐"(아이콘만 두지 않음) ③ 프롤로그 컷신: vn-bg-atlas·vn-portraits 선로딩 + 삽화 준비 후 첫 대사 시작(검은 빈 띠·대사 끊김 제거)·타자기 26→14ms·삽화 로딩 중 바다빛 폴백 ④ 첫 항해 4단계 안내: 고정 '유리/베네치아'만 고집하지 않고 실제로 산 교역품(보유)·현재 항구의 판매 이익에 맞춰 단계 자동 전환(firstVoyageHeldPick — 예: 베네치아에서 거울을 사 칼리아리에 닿으면 '칼리아리 도착! 거울 N개 판매' 4/4 단계) ⑤ 지도 라벨 최종 안전 클램프: 패널/바텀시트·화면 가장자리 밖으로 라벨이 나가 잘리지 않게 보이는 지도 영역[PAD.._limR/_limB] 안으로 다시 맞춤 (v106) ① 시작 화면 고대비 폴백 배경+preload(intro.webp·port-bg.jpg)·타이틀 첫 프레임부터 선명(heroFadeOut 제거·titlePopNow)·이미지 실패 시 깨진 아이콘 숨김·잠금 상태 버튼 🔇 터치하면 음악 시작 (v105) ① 전투 안내 상자: 1줄 요약(B.msg) 폭 340 자동 줄바꿈(최대 2줄)로 오른쪽 잘림 제거, 1줄 요약과 중복이던 조작 안내 줄은 제거하고 무장·포탄 정보만 표시 ② 세로 지도 가장자리 라벨: 뷰포트 안전 여백 + 가장자리 앵커 자동 반전/클램프로 낭트·보르도·바르셀로나·아테네·이스탄불·마르세유 잘림 0 ③ 세로 교역소 첫 화면: 추천 항로 배너를 가로 한 줄 요약 카드로 압축 + 설명 축약으로 상품 카드가 첫 화면에 바로 노출 · (v104) — (v104) ① 세로 해상전투 패널 슬림화: 상단 2열 상태 카드를 한 줄 스트립(선체·돛·선원 미니바) 2줄로 압축, 3줄 장문 안내·중복 출진 안내는 1줄 상태(+`?` 도움말 팝오버)로 축소, 액션 6버튼을 3열×2행 콤팩트 그리드로 배치, 세로 전투 패널 최대 높이 35dvh 제한(전장 캔버스는 남은 영역에 맞춰 자동 확대·배치되어 내 배·적 배 가림 없음), `도주 ( 5 5 % )` 자간 흠은 산세리프·tabular-nums·자간 0으로 정리 ② 가로 모드도 같은 콤팩트 그리드로 6버튼이 1/2 페이징 없이 한눈에 · (v103) ① 판매 후 판매 탭 유지: 첫 교역 전량 판매(나폴리 유리 19개 등) 시 성공 배너로 넘기며 추천 탭으로 폴백하던 분기 제거 — 어떤 판매든 판매 탭 유지(정산 노트·첫 교역 성공 배너·빈 안내 함께 노출), 교역소 기본 진입도 직전 판매한 항구면 판매 탭 ② 세로 지도 라벨·Lv.N 배지 겹침 완화(지도 배율 유지): 화면 폭에 비례한 라벨 글자 크기(좁은 세로 0.75배), 라벨 우선순위 현재 항구 > 항해·스토리 목적지 > 추천·개항 항구 > 인접 항구, NPC 배 Lv.N 배지는 항구 라벨 뒤에 위→우→좌→아래→대각 자리 탐색 후 자리 없으면 생략(확대/탭 시 확인) · (v102) ① 세로 출항 목적지 페이징 빈 화면 수정 ② 실판매 정산 일치(단가×수량=총액·판매 후 정산 노트) ③ 💰매매차익(현금)/🚢예상 보급비/💎순이익 분리 표기 ④ 최고 순이익 1위 vs 고정 추천 분리 ⑤ 상선·해적 직접 접근 조우→전투 ⑥ 보급 수량 자유 선택 ⑦ 항해 배속 ×1/×2/×3 · (v101) 위성지도 world-v101.jpg·스토리 focusPanel 버그 수정·웹오디오 오케스트라 BGM 13테마 · (v100) 추천 수치 단일 계산·컷신 안내·항구 라벨 겹침 완화 · (v99) 스토리 컷신 33편 -->
 <link rel="preload" as="image" href="intro.webp" fetchpriority="high"><link rel="preload" as="image" href="port-bg.jpg" fetchpriority="high"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#10273c">
 <meta name="claude:search" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
 <meta name="description" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
@@ -2465,6 +2465,11 @@ function draw(){
         placed.push([r2.left-_cvr.left-2,r2.top-_cvr.top-2,r2.right-_cvr.left+2,r2.bottom-_cvr.top+2]);}); }
   }catch(e){}
   const hitRect=r=>placed.some(q=>r[0]<q[2]+2&&r[2]>q[0]-2&&r[1]<q[3]+2&&r[3]>q[1]-2);
+  const PAD0=12; // v107: 클램프 안전 여백(외곽선 포함)
+  // v107: 최종 안전 클램프 한계 — 열린 패널(가로 우측·세로 바텀시트)을 뺀 '보이는 지도 영역'. 어떤 라벨도 이 밖으로 나가 잘리지 않는다.
+  let _limR=W-PAD0, _limB=H-3;
+  try{ if(typeof sheetOpen!=='undefined'&&sheetOpen){ const _sd=$('side'),_cvr2=el.getBoundingClientRect(),_sr=_sd?_sd.getBoundingClientRect():null;
+      if(_sr&&_cvr2.width>0){ if(IS_LAND()&&_sr.left>4) _limR=Math.min(_limR,_sr.left-_cvr2.left-4); else if(_sr.top>4) _limB=Math.min(_limB,_sr.top-_cvr2.top-4); } } }catch(e){}
   const storyTarget=(()=>{try{const cs=currentStoryObj();return cs?cs.port:null}catch(e){return null}})();
   const clueTarget=(()=>{const ids=Object.keys(clueSet()).filter(id=>DISCOVERIES[+id]&&!discSet()[+id]);return ids.length?DISCOVERIES[+ids[0]][2]:null})();
   const pBase=i=>{let sc=0;if(i===S.port)sc+=1000;if(i===me.dest)sc+=900;if(i===storyTarget||i===clueTarget||i===destPortIdx)sc+=800;if(typeof SPONSOR_HUBS!=='undefined'&&SPONSOR_HUBS.has(i))sc+=200;if(typeof OFFICER_HUBS!=='undefined'&&OFFICER_HUBS.has(i))sc+=80;if(typeof HOSTESS_HUBS!=='undefined'&&HOSTESS_HUBS.has(i))sc+=30;return sc};
@@ -2617,6 +2622,10 @@ function draw(){
       rc[0]=Math.min(Math.max(rc[0],PAD),Math.max(PAD,W-PAD-w0));rc[2]=rc[0]+w0;
       rc[1]=Math.min(Math.max(rc[1],3),Math.max(3,H-3-h0));rc[3]=rc[1]+h0;
     }
+    // v107: 최종 안전 클램프 — 가장자리·패널 경계에서도 라벨이 잘리지 않게 보이는 지도 영역 안으로 다시 맞춘다
+    { const w0=rc[2]-rc[0],h0=rc[3]-rc[1];
+      rc[0]=Math.min(Math.max(rc[0],PAD),Math.max(PAD,_limR-w0)); rc[2]=rc[0]+w0;
+      rc[1]=Math.min(Math.max(rc[1],3),Math.max(3,_limB-h0)); rc[3]=rc[1]+h0; }
     placed.push(rc);
     const cx=(rc[0]+rc[2])/2,baseY=(rc[1]+rc[3])/2+fs*0.345;
     const col=i===S.port?'#ffe169':i===me.dest?'#a8f0b0':warnlv?'#f0d9a8':'#ffffff';
@@ -5963,6 +5972,22 @@ function firstVoyageTarget(){
   }
   return null;
 }
+// v107: 지금 배에 실린 교역품(보유 수량>0) 중 안내 기준으로 삼을 품목 — 튜토리얼 품목이 있으면 우선, 없으면 순수익이 가장 큰 품목
+function firstVoyageHeldPick(prefGood){
+  const held=Object.keys(S.cargo||{}).filter(k=>Math.floor(num(S.cargo[k]))>0);
+  if(!held.length)return null;
+  let best=null,bestO=null;
+  held.forEach(function(g){
+    let o=null;try{o=bestHeldSaleOption(g);}catch(e){o=null;}
+    const n=Math.floor(num(S.cargo[g]));
+    const c={g:+g,n:n,o:o,net:(o&&o.netProfit>0)?o.netProfit:0};
+    // 튜토리얼 품목 우선 → 수익 큰 순
+    const isP=(+g===+prefGood), bIsP=!!(best&&best.g===+prefGood);
+    if(!best||(isP&&!bIsP)||(!isP&&!bIsP&&(c.net>best.net))){best=c;bestO=o;}
+  });
+  if(!best||!bestO)return null;
+  return best;
+}
 function firstVoyageState(){
   if(!S||S.firstTradeDone||S.firstSellDone)return null;
   const r=firstVoyageTarget();
@@ -5972,14 +5997,27 @@ function firstVoyageState(){
     const need=est.units;
     const recNeed=Math.max(6,need+3); // v91: 실제 항해 소비량(need) + 여유 3개(최소 6개) — 작은 배도 화물 칸을 남기고 보급할 수 있게
     const supplyOk=foodN>=recNeed&&waterN>=recNeed;
-    const held=Math.floor(num(S.cargo&&S.cargo[r.good]));
+    const heldTut=Math.floor(num(S.cargo&&S.cargo[r.good]));
+    // v107: 고정 '유리/베네치아' 조건 대신 실제로 산 교역품을 따라간다 — 다른 품목(예: 거울)을 사서 옮겼으면 그 품목·그 목적지로 안내
+    const hp=firstVoyageHeldPick(r.good);
+    if(hp&&hp.o&&String(hp.g)!==String(r.good)){
+      const gA=+hp.g, nA=hp.n;
+      // 지금 항구에서도 이 품목을 이익 남겨 팔 수 있으면 여기서 판매(3단계), 아니면 최선의 판매 항구로 출항(2단계)
+      let curQ=null; try{ curQ=tradeQuote(S.port,gA,S.port,nA,num(S.avgBuy&&S.avgBuy[gA])); }catch(e){ curQ=null; }
+      const sellHere=!!(curQ&&curQ.unitProfit>0&&curQ.netProfit>0);
+      const dest=sellHere?S.port:hp.o.dest, estA=voyageSupplyEst(dest);
+      const stepA=sellHere?3:2;
+      const rA={start:r.start,good:gA,dest:dest,isTut:false,alt:true};
+      return {r:rA,est:estA,need:estA.units,recNeed:Math.max(6,estA.units+3),foodN,waterN,supplyOk,held:nA,step:stepA,roi:(sellHere?curQ.roi:hp.o.roi)||null};
+    }
+    const held=heldTut;
     let step;
     if(held>0&&S.port===r.dest)step=3;                 // 판매
     else if(held>0)step=2;                             // 출항
     else if(S.port!==r.start)step=2;                   // 출발 항구로 돌아가 매입
     else if(!supplyOk)step=0;                          // 보급
     else step=1;                                       // 매입
-    return {r,est,need,recNeed,foodN,waterN,supplyOk,held,step};
+    return {r,est,need,recNeed,foodN,waterN,supplyOk,held,step,roi:null};
   }
   // 추천 노선이 없는 직업(해적 등) — 일반 4단계 안내
   const heldAny=Object.keys(S.cargo||{}).some(k=>num(S.cargo[k])>0);
@@ -6001,7 +6039,7 @@ function firstVoyageGuideHtml(mode){
   let hint='',act='';
   if(r){
     const gn=GOODS[r.good],pn=PORTS[r.dest][0],gi=goodIcon(r.good);
-    const _broi=tutorialBannerROI(),bpct=roiPctStr(_broi?_broi.grossPct:0);
+    const _broi=g.roi||tutorialBannerROI(),bpct=roiPctStr(_broi?_broi.grossPct:0);
     if(g.step===0){
       hint=`식량·물 각 <b>${g.recNeed}개 이상</b> 채우세요 (현재 식량 ${g.foodN}·물 ${g.waterN}) → ${pn} 약 <b>${g.est.days}일</b> · <b>🎓 첫 항해 보급</b> 버튼으로 한 번에!`;
       act=`<button type="button" class="fv-go" data-fv-go="supply">🧑‍🌾 보급소</button>`;
@@ -6034,7 +6072,7 @@ function firstVoyageGuideHtml(mode){
     let mh='';
     if(r){
       const gn=GOODS[r.good],pn=PORTS[r.dest][0],gi=goodIcon(r.good);
-      const _mbroi=tutorialBannerROI(),mbpct=roiPctStr(_mbroi?_mbroi.grossPct:0);
+      const _mbroi=g.roi||tutorialBannerROI(),mbpct=roiPctStr(_mbroi?_mbroi.grossPct:0);
       if(g.step===0)mh=`식량·물 각 ${g.recNeed}개 보급 (현재 ${g.foodN}·${g.waterN})`;
       else if(g.step===1)mh=`${gi}${gn} 매입 → ${pn} ${mbpct} 확정 매도`;
       else if(g.step===2)mh=g.held>0?`${gi}${gn} ${g.held}개 → ${pn}로 출항`:`${PORTS[r.start][0]}로 돌아가 ${gn} 매입`;
