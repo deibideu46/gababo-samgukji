@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>가바보대항해</title>
-<!-- 가바보대항해 v109 — (v109) ① 메인 상단 HUD에 게임 날짜(📅 1492.4.1) 상시 표시(세로·가로) ② 첫 항해 튜토리얼 1/4(보급) 단계에서 출항 목록을 열어도 자유 출항은 막지 않고, 출항 헤더 아래 '먼저 1단계 보급을 마치면 더 안전해요' 한 줄 비차단 안내 표시 · (v108) ① 권장 레벨 미달 항구 출항 전 확인 모달(권장 Lv.18 해역인데 출항할까요? · 현재/권장 Lv·예상 일수·식량·물 부족 경고, 취소 시 일수·보급 소모 0) ② 지도 가장자리·패널 경계 클램프를 아이콘까지 확장 + 패널 열림/닫힘 시 지도 즉시 재배치(하바나 등 우측 가장자리 아이콘·라벨 잘림 0) ③ (v107) ① 해역 락 전면 해제: 해역·항구 출항 레벨 차단 삭제(전 직업 Lv.1부터 전 세계 항로 자유 출항 · sail/canSailPort/도달 추천) — 기존 요구 레벨은 출항 목록 "⚠ 권장 Lv.N" 배지·지도 ⚠ 표시·정보 "해역 권장 레벨" 안내로만 사용, 권장 미만 항구 출항 시 한 줄 주의 안내 · 직업별 시작 항구 인근 3항구(homePortsOf)는 권장 Lv.1 · 해적(하바나) 첫 추천 교역 "하바나 마호가니 → 베라크루스" 신설 → 하바나 Lv.1 튜토리얼 1보급·2매입·3출항·4판매 4단계 실제 통과 ② 사운드 잠금 문구 통일: 지도 #snd·타이틀 #intro-snd 모두 "🔇 터치하면 음악 켜짐"(아이콘만 두지 않음) ③ 프롤로그 컷신: vn-bg-atlas·vn-portraits 선로딩 + 삽화 준비 후 첫 대사 시작(검은 빈 띠·대사 끊김 제거)·타자기 26→14ms·삽화 로딩 중 바다빛 폴백 ④ 첫 항해 4단계 안내: 고정 '유리/베네치아'만 고집하지 않고 실제로 산 교역품(보유)·현재 항구의 판매 이익에 맞춰 단계 자동 전환(firstVoyageHeldPick — 예: 베네치아에서 거울을 사 칼리아리에 닿으면 '칼리아리 도착! 거울 N개 판매' 4/4 단계) ⑤ 지도 라벨 최종 안전 클램프: 패널/바텀시트·화면 가장자리 밖으로 라벨이 나가 잘리지 않게 보이는 지도 영역[PAD.._limR/_limB] 안으로 다시 맞춤 (v106) ① 시작 화면 고대비 폴백 배경+preload(intro.webp·port-bg.jpg)·타이틀 첫 프레임부터 선명(heroFadeOut 제거·titlePopNow)·이미지 실패 시 깨진 아이콘 숨김·잠금 상태 버튼 🔇 터치하면 음악 시작 (v105) ① 전투 안내 상자: 1줄 요약(B.msg) 폭 340 자동 줄바꿈(최대 2줄)로 오른쪽 잘림 제거, 1줄 요약과 중복이던 조작 안내 줄은 제거하고 무장·포탄 정보만 표시 ② 세로 지도 가장자리 라벨: 뷰포트 안전 여백 + 가장자리 앵커 자동 반전/클램프로 낭트·보르도·바르셀로나·아테네·이스탄불·마르세유 잘림 0 ③ 세로 교역소 첫 화면: 추천 항로 배너를 가로 한 줄 요약 카드로 압축 + 설명 축약으로 상품 카드가 첫 화면에 바로 노출 · (v104) — (v104) ① 세로 해상전투 패널 슬림화: 상단 2열 상태 카드를 한 줄 스트립(선체·돛·선원 미니바) 2줄로 압축, 3줄 장문 안내·중복 출진 안내는 1줄 상태(+`?` 도움말 팝오버)로 축소, 액션 6버튼을 3열×2행 콤팩트 그리드로 배치, 세로 전투 패널 최대 높이 35dvh 제한(전장 캔버스는 남은 영역에 맞춰 자동 확대·배치되어 내 배·적 배 가림 없음), `도주 ( 5 5 % )` 자간 흠은 산세리프·tabular-nums·자간 0으로 정리 ② 가로 모드도 같은 콤팩트 그리드로 6버튼이 1/2 페이징 없이 한눈에 · (v103) ① 판매 후 판매 탭 유지: 첫 교역 전량 판매(나폴리 유리 19개 등) 시 성공 배너로 넘기며 추천 탭으로 폴백하던 분기 제거 — 어떤 판매든 판매 탭 유지(정산 노트·첫 교역 성공 배너·빈 안내 함께 노출), 교역소 기본 진입도 직전 판매한 항구면 판매 탭 ② 세로 지도 라벨·Lv.N 배지 겹침 완화(지도 배율 유지): 화면 폭에 비례한 라벨 글자 크기(좁은 세로 0.75배), 라벨 우선순위 현재 항구 > 항해·스토리 목적지 > 추천·개항 항구 > 인접 항구, NPC 배 Lv.N 배지는 항구 라벨 뒤에 위→우→좌→아래→대각 자리 탐색 후 자리 없으면 생략(확대/탭 시 확인) · (v102) ① 세로 출항 목적지 페이징 빈 화면 수정 ② 실판매 정산 일치(단가×수량=총액·판매 후 정산 노트) ③ 💰매매차익(현금)/🚢예상 보급비/💎순이익 분리 표기 ④ 최고 순이익 1위 vs 고정 추천 분리 ⑤ 상선·해적 직접 접근 조우→전투 ⑥ 보급 수량 자유 선택 ⑦ 항해 배속 ×1/×2/×3 · (v101) 위성지도 world-v101.jpg·스토리 focusPanel 버그 수정·웹오디오 오케스트라 BGM 13테마 · (v100) 추천 수치 단일 계산·컷신 안내·항구 라벨 겹침 완화 · (v99) 스토리 컷신 33편 -->
+<!-- 가바보대항해 v110 — (v110) ① 첫 항해 튜토리얼 3/4 안내: 출발 항구가 아닌 곳에 빈 배로 도착하면 되돌아가게 하지 않고 지금 항구에서 살 수 있는 최선의 교역품·판매 항구로 분기 안내(보급 부족 시 1/4 보급부터) ② 패널 닫기 ✕ 버튼이 둥근 모서리·윗선에 잘리지 않게 헤더 26px(가로 20px)·right 12px·top 3px(가로 1px)로 안쪽 배치 — 교역소 포함 모든 패널 공통 -->
 <link rel="preload" as="image" href="intro.webp" fetchpriority="high"><link rel="preload" as="image" href="port-bg.jpg" fetchpriority="high"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#10273c">
 <meta name="claude:search" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
 <meta name="description" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
@@ -658,17 +658,18 @@ html[data-orient="portrait"] main{display:block;flex-direction:column}
 html[data-orient="portrait"] #stage{flex:none}
 html[data-orient="portrait"] #side{flex:0 0 auto;width:100%;max-height:46dvh}
 #side.closed{transform:translateY(calc(100% + var(--navh) + 10px));pointer-events:none}
-#sheethead{flex:0 0 auto;position:relative;display:flex;align-items:center;justify-content:center;height:22px}
+/* v110: 닫기 ✕ 버튼이 패널 둥근 모서리·윗선에 잘리지 않도록 헤더 높이와 안쪽 여백 확보 */
+#sheethead{flex:0 0 auto;position:relative;display:flex;align-items:center;justify-content:center;height:26px}
 #sheethead .grab{display:block;width:38px;height:4px;border-radius:99px;background:rgba(255,214,121,.5)}
-#sheetclose{position:absolute;right:6px;top:0;margin:0;min-height:22px!important;min-width:36px;padding:0 8px;font-size:12.5px;font-weight:900;line-height:1;border-radius:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,214,121,.5);color:#ffe6a3;text-align:center!important}
+#sheetclose{position:absolute;right:12px;top:3px;margin:0;min-height:22px!important;min-width:36px;padding:0 8px;font-size:12.5px;font-weight:900;line-height:1;border-radius:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,214,121,.5);color:#ffe6a3;text-align:center!important}
 #panel{flex:1 1 auto;min-height:0;margin:0;padding:0 8px 6px;gap:4px;display:flex;flex-direction:column;overflow:hidden;background:transparent!important;border:0;border-radius:0;box-shadow:none!important}
 /* 가로 = 우측 접이식 오버레이 패널 */
 html[data-orient="landscape"] main{display:block;flex-direction:row}
 html[data-orient="landscape"] #stage{flex:none}
 html[data-orient="landscape"] #side{flex:none;left:auto;right:0;top:var(--topbar-h);bottom:var(--navh);width:var(--sheet-w);max-width:none;max-height:none;height:auto;border-top:0;border-left:1.5px solid var(--v92-gold2);border-radius:14px 0 0 0}
 html[data-orient="landscape"] #side.closed{transform:translateX(calc(100% + 10px))}
-html[data-orient="landscape"] #sheethead{height:16px}
-html[data-orient="landscape"] #sheetclose{min-height:18px!important;top:-2px}
+html[data-orient="landscape"] #sheethead{height:20px}
+html[data-orient="landscape"] #sheetclose{min-height:18px!important;top:1px;right:10px}
 /* 하단 탭바 — 지도 위 반투명 오버레이 */
 #bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;grid-template-columns:repeat(6,1fr);gap:2px;width:100%;max-width:none;margin:0;padding:2px 3px calc(2px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(20,46,72,.86),rgba(7,20,34,.94));border-top:1.5px solid var(--v92-gold2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 -4px 14px rgba(0,0,0,.35)}
 #bottom-nav button{background:transparent;border:none;color:#dbe7f4}
@@ -737,8 +738,8 @@ html[data-orient] #side.focus{height:86dvh;max-height:86dvh;min-height:0;border-
 /* 가로: 중앙 집중 카드 · 좌 이미지 / 우 대사·선택지 2단 */
 html[data-orient="landscape"] #side.focus{left:50%;right:auto;top:calc(var(--topbar-h) + 3px);bottom:calc(var(--navh) + 3px);width:min(96vw,820px);max-height:none;height:auto;transform:translateX(-50%);border:1.5px solid var(--v92-gold2);border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.65)}
 html[data-orient="landscape"] #side.focus.closed{transform:translate(-50%,calc(100% + 48px));opacity:0;pointer-events:none}
-html[data-orient="landscape"] #side.focus #sheethead{height:14px}
-html[data-orient="landscape"] #side.focus #sheetclose{min-height:18px!important;top:-2px}
+html[data-orient="landscape"] #side.focus #sheethead{height:20px}
+html[data-orient="landscape"] #side.focus #sheetclose{min-height:18px!important;top:1px;right:12px}
 html[data-orient="landscape"] #panel.fx{padding:0 8px 5px}
 html[data-orient="landscape"] #panel.fx .fx-grid{flex-direction:row;gap:8px;height:100%}
 html[data-orient="landscape"] #panel.fx .fx-art{flex:0 0 37%;min-width:0;height:100%;max-height:none}
@@ -1028,7 +1029,7 @@ html[data-orient="landscape"] #panel .tr-row .mk-btns>button{min-height:26px!imp
     <p id="intro-sub">바람을 타고 세계의 항구를 누비세요</p>
   </div>
   <div id="intro-content">
-    <div id="intro-ver">버전 v109</div>
+    <div id="intro-ver">버전 v110</div>
     <div id="audio-hint" aria-live="polite">🔈 터치하면 음악이 시작돼요</div>
     <button id="btn-continue" class="intro-btn primary">이어하기</button>
     <button id="btn-new-start" class="intro-btn secondary">새 게임 시작</button>
@@ -2086,10 +2087,10 @@ function renderHud(){
   // v109 — 메인 상단 HUD에 현재 게임 날짜 상시 표시(세로 540·가로 1536 공통): 📅 1492.4.1 · title에 전체 날짜·일차
   const dateChip=()=>{ let ds='—',tip='게임 날짜'; try{ ds=date1492Short(S.day); tip='게임 날짜 '+date1492(S.day)+' · '+Math.floor(num(S.day)||1)+'일차'; }catch(e){} return `<span class="chip date" title="${tip}" aria-label="${tip}"><span class="ic">📅</span><span class="val">${ds}</span></span>`; };
   if(typeof S==='undefined'||!S||!S.stats){
-    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v109</span>`+chip('📅','—')+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
+    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v110</span>`+chip('📅','—')+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
   }
   const c=cargoParts();
-  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v109</span>`
+  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v110</span>`
     +dateChip()
     +chip('💰',fmtG(S.gold))
     +chip('🍞',Math.max(0,Math.ceil(num(S.food))))
@@ -3972,7 +3973,7 @@ function info(back, tab){
     btns.push(['📜 발견물 보고',()=>sponsorView()]);
   }else{
     html+=`<div class="icard"><h3>🎯 직업 목표 (추가 보상)</h3><div class="goal-line">${goalSummaryHtml()}</div></div>`;
-    html+=`<div class="icard"><div class="istat"><span>버전 <b>v109</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
+    html+=`<div class="icard"><div class="istat"><span>버전 <b>v110</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
     btns.push(['🎒 가방·장비 장착',()=>equipView(()=>info(back,'etc'))]);
     if(nextClaimableGoal()>=0)btns.push([`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back,'etc'))]);
     btns.push((S.titleEndingSeen||S.admiralEnded||nobleTitle()==='대제독')?['👑 작위 엔딩 다시 보기',()=>openEnding('title',()=>info(back,'etc'))]:['👑 작위 엔딩 (대제독 달성 시)',()=>{},true]);
@@ -5799,6 +5800,12 @@ function firstTradeGuaranteeActive(pi,g){
   if(!(S.cargo&&num(S.cargo[g])>0))return false;
   return num(S.avgBuy&&S.avgBuy[g])>0;
 }
+// v110: 출발 항구가 아닌 곳에서 빈 배로 도착해 지금 항구 특산품으로 첫 장사를 마친 경우 — 고정 보장가는 없지만 첫 교역 완료(4/4)로 인정
+function firstTradeAwayActive(pi,g){
+  if(!S||S.firstTradeDone||S.firstSellDone)return false;
+  let st=null; try{ st=firstVoyageState(); }catch(e){ st=null; }
+  return !!(st&&st.step===3&&st.r&&!st.r.isTut&&+st.r.good===+g&&+st.r.dest===+pi&&num(S.cargo&&S.cargo[g])>0);
+}
 function sellPriceAt(pi,g){
   const normal=rawSellPriceAt(pi,g);
   const r=tutorialFirstTrade();
@@ -5902,7 +5909,7 @@ function tutorialBannerROI(){
   const se=voyageSupplyEst(r.dest,r.start);
   return calcTradeROI({cost:buyP*q,sell:sell*q,supply:se.cost});
 }
-function tradeRecommendations(){
+function tradeRecommendations(noAway){
   const pi=S.port,goodsHere=(PORTS[pi][3]||[]),out=[];
   const tr=tutorialRec();
   if(tr)out.push(tr); // 🎓 첫 교역 확정 보장은 항상 1순위 고정(v89 보장 유지)
@@ -5918,6 +5925,15 @@ function tradeRecommendations(){
   });
   // v102: 고정 추천(튜토리얼)도 실제 순이익 순서에 그대로 — 맨 앞 고정을 풀고 배지로 구분한다(👑 최고 순이익 1위 vs 🎓 고정 추천)
   out.sort((a,b)=>b.netProfit-a.netProfit||b.netMargin-a.netMargin||a.supplyDays-b.supplyDays);
+  // v110: 출발 항구가 아닌 곳에 빈 배로 도착해 일반 추천(순수익률 15%↑)이 하나도 없으면, 지금 항구의 최선 품목(보급 후 기준)을 첫 항해 카드로 올린다
+  if(!noAway&&!out.length&&!S.firstTradeDone&&!S.firstSellDone){
+    let tgt=null; try{ tgt=firstVoyageTarget(); }catch(e){ tgt=null; }
+    const anyHeld=Object.keys(S.cargo||{}).some(k=>num(S.cargo[k])>0);
+    if(tgt&&S.port!==tgt.start&&!anyHeld){
+      const aw=awayPortBestRec(true);
+      if(aw)out.push(aw);
+    }
+  }
   return out;
 }
 function bestHeldSaleOption(g){
@@ -6056,7 +6072,7 @@ function firstVoyageHeldPick(prefGood){
   if(!held.length)return null;
   let best=null,bestO=null;
   held.forEach(function(g){
-    let o=null;try{o=bestHeldSaleOption(g);}catch(e){o=null;}
+    let o=null;try{o=bestHeldSaleOption(+g);}catch(e){o=null;}   // v110: 상품 번호는 숫자로(문자열이면 산지 0.8 매입가·환매 제외가 빗나가 같은 항구 판매가 이익으로 계산됨)
     const n=Math.floor(num(S.cargo[g]));
     const c={g:+g,n:n,o:o,net:(o&&o.netProfit>0)?o.netProfit:0};
     // 튜토리얼 품목 우선 → 수익 큰 순
@@ -6064,6 +6080,39 @@ function firstVoyageHeldPick(prefGood){
     if(!best||(isP&&!bIsP)||(!isP&&!bIsP&&(c.net>best.net))){best=c;bestO=o;}
   });
   if(!best||!bestO)return null;
+  return best;
+}
+// v110: 출발 항구가 아닌 항구에 빈 배로 도착했을 때 — 지금 항구에서 살 수 있는 최선의 교역품·판매 항구를 고른다
+//       ① 현재 보급으로 닿는 일반 추천(tradeRecommendations)이 있으면 그것을 쓰고
+//       ② 도착 직후처럼 식량·물이 적어 추천이 비면 '보급 7개를 채운 뒤' 기준 범위에서 수익률 15% 이상 → 순이익 최고 순으로 고른다(보급은 1/4 단계에서 안내)
+function awayPortBestRec(skipStd){
+  if(!skipStd){
+    let recs=[]; try{ recs=tradeRecommendations(true)||[]; }catch(e){ recs=[]; }
+    if(recs.length)return recs[0];
+  }
+  const pi=S.port, goodsHere=(PORTS[pi][3]||[]);
+  const refillDays=Math.floor(7/Math.max(0.001,dailySupplyUse()));
+  const maxD=Math.max(8,sailSpeedNow()*Math.max(0,refillDays)*0.9);
+  let best=null;
+  goodsHere.forEach(function(g){
+    let buyP=0,qty=0,st=null;
+    try{ buyP=tradeCostBasis(pi,g); st=stockInfo(pi,g); qty=plannedTradeQty(pi,g,buyP); }catch(e){ return; }
+    if(!(qty>0)||!(buyP>0))return;
+    if(st&&!(st.q>0))return;
+    for(let d=0;d<PORTS.length;d++){
+      if(d===pi)continue;
+      if((PORTS[d][3]||[]).includes(g))continue;      // 산지에 되팔면 손해 → 제외
+      let dd=0; try{ dd=dist(pi,d); }catch(e){ dd=999; }
+      if(dd>maxD)continue;
+      let q0=null; try{ q0=tradeQuote(pi,g,d,qty,buyP); }catch(e){ continue; }
+      if(!(q0.unitProfit>0)||!(q0.netProfit>0))continue;
+      const cand={g:g,dest:d,buyP:buyP,sell:q0.sell,profit:q0.unitProfit,grossPct:q0.grossPct,netPct:q0.netPct,roi:q0.roi,qty:qty,netProfit:q0.netProfit,netMargin:q0.netMargin,supplyDays:q0.supplyDays,supplyUnits:q0.supplyUnits,supplyCost:q0.supplyCost,isTut:false,away:true,refill:true};
+      if(!best){best=cand;continue;}
+      const okM=q0.netMargin>=REC_MIN_MARGIN, bM=best.netMargin>=REC_MIN_MARGIN;
+      if(okM&&!bM)best=cand;
+      else if(okM===bM&&(cand.netProfit>best.netProfit||(cand.netProfit===best.netProfit&&cand.netMargin>best.netMargin)))best=cand;
+    }
+  });
   return best;
 }
 function firstVoyageState(){
@@ -6078,15 +6127,26 @@ function firstVoyageState(){
     const heldTut=Math.floor(num(S.cargo&&S.cargo[r.good]));
     // v107: 고정 '유리/베네치아' 조건 대신 실제로 산 교역품을 따라간다 — 다른 품목(예: 거울)을 사서 옮겼으면 그 품목·그 목적지로 안내
     const hp=firstVoyageHeldPick(r.good);
-    if(hp&&hp.o&&String(hp.g)!==String(r.good)){
+    // v110: 출발 항구가 아닌 곳(예: 베라크루스 도착)에 빈 배로 왔으면 하바나로 되돌리지 않고, 지금 항구에서 살 수 있는 최선의 교역품·판매 항구로 안내한다
+    const away=!(heldTut>0)&&S.port!==r.start;
+    if(hp&&hp.o&&(String(hp.g)!==String(r.good)||away)){
       const gA=+hp.g, nA=hp.n;
       // 지금 항구에서도 이 품목을 이익 남겨 팔 수 있으면 여기서 판매(3단계), 아니면 최선의 판매 항구로 출항(2단계)
       let curQ=null; try{ curQ=tradeQuote(S.port,gA,S.port,nA,num(S.avgBuy&&S.avgBuy[gA])); }catch(e){ curQ=null; }
       const sellHere=!!(curQ&&curQ.unitProfit>0&&curQ.netProfit>0);
       const dest=sellHere?S.port:hp.o.dest, estA=voyageSupplyEst(dest);
       const stepA=sellHere?3:2;
-      const rA={start:r.start,good:gA,dest:dest,isTut:false,alt:true};
+      const rA={start:r.start,good:gA,dest:dest,isTut:false,alt:true,away:away};
       return {r:rA,est:estA,need:estA.units,recNeed:Math.max(6,estA.units+3),foodN,waterN,supplyOk,held:nA,step:stepA,roi:(sellHere?curQ.roi:hp.o.roi)||null};
+    }
+    if(away){
+      const ar=awayPortBestRec();
+      if(ar){
+        const rB={start:S.port,good:ar.g,dest:ar.dest,isTut:false,away:true,from:r.start};
+        const estB=voyageSupplyEst(ar.dest), recNeedB=Math.max(6,estB.units+3);
+        const supplyOkB=foodN>=recNeedB&&waterN>=recNeedB;
+        return {r:rB,est:estB,need:estB.units,recNeed:recNeedB,foodN,waterN,supplyOk:supplyOkB,held:0,step:supplyOkB?1:0,roi:ar.roi||null,away:true};
+      }
     }
     const held=heldTut;
     let step;
@@ -6122,7 +6182,11 @@ function firstVoyageGuideHtml(mode){
       hint=`식량·물 각 <b>${g.recNeed}개 이상</b> 채우세요 (현재 식량 ${g.foodN}·물 ${g.waterN}) → ${pn} 약 <b>${g.est.days}일</b> · <b>🎓 첫 항해 보급</b> 버튼으로 한 번에!`;
       act=`<button type="button" class="fv-go" data-fv-go="supply">🧑‍🌾 보급소</button>`;
     }else if(g.step===1){
-      hint=`교역소에서 ${gi} <b>${gn}</b> 매입 → ${pn}에서 <b>${bpct} 확정 매도</b>! (최대한)`;
+      if(r.away){
+        hint=`지금 <b>${PORTS[S.port][0]}</b>에서 ${gi} <b>${gn}</b> 매입 → ${pn}에서 <b>${bpct} 매도</b>! (최대한)`;
+      }else{
+        hint=`교역소에서 ${gi} <b>${gn}</b> 매입 → ${pn}에서 <b>${bpct} 확정 매도</b>! (최대한)`;
+      }
       act=`<button type="button" class="fv-go" data-fv-go="trade">📦 교역소</button>`;
     }else if(g.step===2){
       if(g.held>0){
@@ -6133,7 +6197,7 @@ function firstVoyageGuideHtml(mode){
         act=`<button type="button" class="fv-go" data-fv-go="depart">🚢 출항 화면</button>`;
       }
     }else{
-      hint=`${pn} 도착! 교역소에서 ${gi} <b>${gn} ${g.held}개</b> 판매 → <b>${bpct} 확정</b> · 첫 교역 완료!`;
+      hint=`${pn} 도착! 교역소에서 ${gi} <b>${gn} ${g.held}개</b> 판매 → <b>${bpct} ${r.isTut?'확정':'예상'}</b> · 첫 교역 완료!`;
       act=`<button type="button" class="fv-go" data-fv-go="trade">📦 교역소</button>`;
     }
   }else{
@@ -6152,9 +6216,9 @@ function firstVoyageGuideHtml(mode){
       const gn=GOODS[r.good],pn=PORTS[r.dest][0],gi=goodIcon(r.good);
       const _mbroi=g.roi||tutorialBannerROI(),mbpct=roiPctStr(_mbroi?_mbroi.grossPct:0);
       if(g.step===0)mh=`식량·물 각 ${g.recNeed}개 보급 (현재 ${g.foodN}·${g.waterN})`;
-      else if(g.step===1)mh=`${gi}${gn} 매입 → ${pn} ${mbpct} 확정 매도`;
+      else if(g.step===1)mh=r.away?`지금 ${PORTS[S.port][0]}에서 ${gi}${gn} 매입 → ${pn} ${mbpct} 매도`:`${gi}${gn} 매입 → ${pn} ${mbpct} 확정 매도`;
       else if(g.step===2)mh=g.held>0?`${gi}${gn} ${g.held}개 → ${pn}로 출항`:`${PORTS[r.start][0]}로 돌아가 ${gn} 매입`;
-      else mh=`${pn}에서 ${gn} ${g.held}개 판매 → ${mbpct} 확정`;
+      else mh=`${pn}에서 ${gn} ${g.held}개 판매 → ${mbpct} ${r.isTut?'확정':'예상'}`;
     }else{
       mh=['식량·물 8개 이상 보급','특산품 매입 → 다른 항구에 판매','출항하세요','도착 항구에서 판매'][g.step]||'';
     }
@@ -6231,7 +6295,7 @@ function trade(tab,page){
       const netProfit=planRoi.netProfit;
       const ranked=!(r.isTut&&idx>=topRecs.length);
       const rank=ranked?idx+1:0;
-      const rankLabel=rank===1?'👑 1위':rank?`${rank}위`:'🎓 고정';
+      const rankLabel=r.away?'🎓 첫 항해':rank===1?'👑 1위':rank?`${rank}위`:'🎓 고정';
       let btns='';
       if(maxN>0)btns+=`<button type="button" data-act="buy" data-g="${g}" data-n="${maxN}">${maxN}개 매입 ${fmtG(curBuyP*maxN)}</button>`;
       if(r.dest!==pi&&canSailPort(r.dest))btns+=`<button type="button" data-act="sail" data-dest="${r.dest}">🧭 ${portRo(PORTS[r.dest][0])} 출항</button>`;
@@ -6240,7 +6304,7 @@ function trade(tab,page){
       const cashTxt=`<span class="tr-pl ${unitProfit>=0?'up':'down'}">${signG(qt.grossProfit)} (${roiPctStr(qt.grossPct).replace('-','−')})</span>`;
       const netTxt=`<span class="tr-pl ${netProfit>=0?'up':'down'}">💎 ${signG(netProfit)} (${roiPctStr(planRoi.netPct).replace('-','−')})</span>`;
       const supTxt=se?`🚢 ${se.days}일 · 보급 -${fmtG(se.supplyCost)}`:'같은 항구';
-      html+=`<div class="mk-card mk-rec tr-row${rank===1?' first':''}${r.isTut?' tut':''}" data-rec="${g}" data-rank="${rank||'tut'}" data-netprofit="${Math.round(netProfit)}" data-cashprofit="${Math.round(qt.grossProfit)}" data-supply="${se?Math.round(se.supplyCost):0}"><div class="tr-l1"><span class="mk-ico">${goodIcon(g)}</span><span class="mk-name">${GOODS[g]} → ${PORTS[r.dest][0]}</span>${r.isTut?'<span class="mk-tag">🎓 보장</span>':''}<span class="mk-rank${rank===1?' top':(r.isTut?' tut':'')}">${rankLabel}</span><span class="mk-meta">${buyTxt}</span></div><div class="tr-l2">${cashTxt}${netTxt}<span class="tr-chip">${supTxt}</span><span class="mk-btns">${btns}</span></div></div>`;
+      html+=`<div class="mk-card mk-rec tr-row${rank===1?' first':''}${r.isTut?' tut':''}" data-rec="${g}" data-rank="${rank||'tut'}" data-netprofit="${Math.round(netProfit)}" data-cashprofit="${Math.round(qt.grossProfit)}" data-supply="${se?Math.round(se.supplyCost):0}"><div class="tr-l1"><span class="mk-ico">${goodIcon(g)}</span><span class="mk-name">${GOODS[g]} → ${PORTS[r.dest][0]}</span>${r.isTut?'<span class="mk-tag">🎓 보장</span>':''}${r.away?'<span class="mk-tag">📍 지금 항구</span>':''}<span class="mk-rank${rank===1?' top':(r.isTut?' tut':'')}">${rankLabel}</span><span class="mk-meta">${buyTxt}</span></div><div class="tr-l2">${cashTxt}${netTxt}<span class="tr-chip">${supTxt}</span><span class="mk-btns">${btns}</span></div></div>`;
     });
   }else if(tradeTab==='buy'){
     let canBuyAny=false;
@@ -6321,7 +6385,7 @@ function sellGood(g,n,v){
   if(n<=0||!S.cargo[g])return;
   n=Math.min(n,S.cargo[g]);
   const pi=S.port;
-  const tut=firstTradeGuaranteeActive(pi,g);
+  const tut=firstTradeGuaranteeActive(pi,g)||firstTradeAwayActive(pi,g);
   // v102: 버튼에 표시된 단가(v) 그대로 정산 — 화면의 '단가 × 수량 = 총액'과 실제 입금액이 오차 0으로 일치한다(값이 없을 때만 재계산)
   const shown=(typeof v==='number'&&isFinite(v)&&v>0)?Math.round(v):null;
   const unit=shown!=null?shown:sellPriceAt(pi,g);
