@@ -254,6 +254,6 @@ window.YG_ART = {
 // v4.12 — 개별 초상화 31명: 공용 병종/엠블럼 초상화를 쓰던 장수(악취·이풍·진란 등)와 기령·장훈을 장수별 전용 회화 초상화(300×360 WebP)로 교체
 (function () {
   var P = window.YG_ART.portraits;
-  var IND = ["caorui", "caoxiu", "caozhi", "chenlan", "chentai", "guohuai", "huangfusong", "jiangqin", "jiling", "kongrong", "lifeng", "liufeng", "liushan", "lukang", "lusu", "luzhi", "simashi", "simazhao", "sunyu", "wangyun", "xiahouba", "yanghu", "yangxiu", "yuejiu", "zhangbao2", "zhangjue", "zhangxiu", "zhangxun", "zhonghui", "zhugeke", "zhujun"];
+  var IND = ["caorui", "caoxiu", "caozhi", "chenlan", "chentai", "guohuai", "huangfusong", "jiangqin", "jiling", "kongrong", "lifeng", "liufeng", "liushan", "lukang", "lusu", "luzhi", "simashi", "simazhao", "sunyu", "wangyun", "xiahouba", "yanghu", "yangxiu", "yuejiu", "zhangbao2", "zhangjue", "zhangxiu", "zhangxun", "zhonghui", "zhugeke", "zhujun", "qiaorui", "yuanyin", "yanxiang"];
   IND.forEach(function (id) { P[id] = 'assets/portraits/' + id + '.webp'; });
 })();
