@@ -420,9 +420,11 @@
       u.stance = (kind === 'defense') ? 'assault' : stanceForEnemy(u);
     });
     const fx0 = (C.settings().fx != null) ? C.settings().fx : 1;
+    // v4.16 — 결과창 '출전 N → 잔존 M / 손실 K (P%)' 용 출전 병력 합계(아군 최대 병력 = 출전 병력)
+    const deployTotal = units.filter(function (u) { return u.side === 'ally'; }).reduce(function (a, u) { return a + (u.maxHp || 0); }, 0);
     B = {
       kind: kind, castleId: targetCastle, requestId: request ? request.id : null, request: request, enemyFaction: enemyFaction, invasion: invasion,
-      fromCity: fromCity, allyFaction: S.playerFaction,
+      fromCity: fromCity, allyFaction: S.playerFaction, deployTotal: deployTotal,
       title: title, sub: sub, mapKey: mapKey, mapId: mapKey, isDefense: isDefense, swapped: swapped, grid: grid, units: units, stage: stage, baseTitle: title, commanderId: cmdrId,
       hqAlly: findTile(grid, 'A'), hqEnemy: findTile(grid, 'E'), hqTaken: { ally: false, enemy: false },
       turn: 1, phase: 'ally', maxTurns: YG.MAX_TURNS, busy: false, ended: false, logs: [],
@@ -2669,7 +2671,8 @@
     // v4.8 — 자동 전투 토글 버튼 (모든 아군 페이즈 모드에서 항상 노출 · 다시 누르면 즉시 수동 복귀)
     // v4.9 — 표기를 상단 고정 버튼과 통일: ⏩ 자동 ON / ⏸ 자동 OFF
     // v4.10 — 일시정지 중에는 하단에 ✋ 직접 지휘가 있으니 중복 버튼은 숨긴다(상단 고정 ⏸ 자동 OFF는 그대로)
-    const autoBtn = (!B.ended && B.phase === 'ally' && !(B.auto && B.autoHold)) ? '<button class="btn bt3-auto' + (B.auto ? ' on' : '') + '" data-act="auto" aria-pressed="' + (B.auto ? 'true' : 'false') + '" title="아군 남은 부대가 스마트 AI로 자동 이동·공격·책략 — 누르면 전투가 끝날 때까지 연속 진행 (다시 누르면 즉시 수동 복귀)">' + (B.auto ? '⏸ 자동 OFF' : '⏩ 자동 ON') + '</button>' : '';
+    // v4.16 — 상태 표기 3종: 진행 중(⏸ 자동 진행 중 · 끄기) / 꺼짐(⏩ 자동 시작). 일시정지는 위 hold 분기(▶ 자동 계속 · ✋ 직접 지휘)
+    const autoBtn = (!B.ended && B.phase === 'ally' && !(B.auto && B.autoHold)) ? '<button class="btn bt3-auto' + (B.auto ? ' on' : '') + '" data-act="auto" aria-pressed="' + (B.auto ? 'true' : 'false') + '" title="' + (B.auto ? '자동 전투가 진행 중입니다 — 누르면 끄고 즉시 수동 조작으로 복귀' : '자동 전투가 꺼져 있습니다 — 누르면 전투가 끝날 때까지 연속 진행 (다시 누르면 즉시 수동 복귀)') + '">' + (B.auto ? '⏸ 자동 진행 중 · 끄기' : '⏩ 자동 시작') + '</button>' : '';
     // v4.13 — 자동 전략 버튼을 ⋯ 숨김 메뉴가 아니라 전투 하단(자동 버튼 옆)에 바로 노출 — 1탭 전환
     const stratBtn = (!B.ended) ? '<button class="btn bt3-strat" data-act="strategy-cycle" title="자동 전투 전략 (1탭 전환) — ' + C.esc(STRATEGY_LABEL[normStrategy(B.autoStrategy)]) + ' · 누를 때마다 🎯 지능형 협공 → ⚔️ 전원 공격 → 🛡️ 대장 수비 → 🏰 전원 수비">' + C.esc(STRATEGY_SHORT[normStrategy(B.autoStrategy)]) + '</button>' : '';
     // v4.13 — 즉시 결착: 남은 전투를 최대 속도로 자동 진행해 결과까지 바로 보여 준다
@@ -2850,18 +2853,31 @@
   }
   // v4.9 — 상단 고정 자동 전투 버튼(#bt-auto-fixed): 아군·적군 페이즈 모두, 상단 바를 접어도 항상 보인다
   // v4.10 — 일시정지(턴 시작·위기) 중에도 버튼 문구는 '⏸ 자동 OFF' 그대로(누르면 수동 복귀), 테두리만 점멸해 멈춤 상태를 알린다
+  // v4.16 — 자동 루프의 실제 상태: off(꺼짐) · running(진행 중) · paused(일시정지 또는 예약 누락)
+  //   표시가 상태와 어긋나지 않도록 'B.auto'만 보지 않고 autoHold·예약 타이머·busy·페이즈를 함께 본다.
+  function autoLoopState() {
+    if (!B || !B.auto || B.ended) return 'off';
+    if (B.autoHold) return 'paused';
+    return 'running';
+  }
+  Battle.autoLoopState = autoLoopState;
   function renderAutoFixed() {
     const btn = el('bt-auto-fixed'); if (!btn) return;
     const show = !!(B && !B.ended);
     if (btn.hidden === show) btn.hidden = !show;
-    const on = !!(B && B.auto);
-    const txt = on ? '⏸ 자동 OFF' : '⏩ 자동 ON';
+    // v4.16 — 아군 페이즈인데 예약 타이머가 비어 있으면(중단된 채 '진행 중'으로 남던 상태) 여기서 바로 다시 예약해 실제 루프와 표시를 일치시킨다
+    if (B && B.auto && !B.ended && !B.autoHold && B.phase === 'ally' && !B.busy && !autoTimer && YG.UI.currentScreen() === 'battle') scheduleAuto(autoGapMs());
+    const autoSt = autoLoopState();
+    const on = autoSt !== 'off';
+    const txt = autoSt === 'running' ? '⏸ 자동 진행 중' : (autoSt === 'paused' ? '▶ 자동 계속' : '⏩ 자동 시작');
     if (btn.textContent !== txt) btn.textContent = txt;
-    btn.classList.toggle('on', on);
-    btn.classList.toggle('held', !!(on && B.autoHold));
+    btn.classList.toggle('on', autoSt === 'running');
+    btn.classList.toggle('held', autoSt === 'paused');
+    btn.classList.toggle('paused', autoSt === 'paused');
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    // v4.12: 버튼 설명을 실제 동작과 일치 — 기본은 전투 끝까지 연속 진행(턴 시작 일시정지 없음), 새 턴 일시정지는 ⋯ 메뉴 옵션을 켰을 때만
-    btn.title = on ? (B.autoHold ? '자동 전투 일시정지 중 — 누르면 수동 조작으로 복귀 (이어서 하려면 하단 ▶ 자동 계속)' : '자동 전투 진행 중(전투 끝까지 연속) — 누르면 끄고 즉시 수동 조작으로 복귀') : (B.autoPauseTurn ? '아군 남은 부대가 스마트 AI로 자동 이동·공격·책략 — ⋯ 메뉴의 ⏸ 턴 시작 멈춤이 켜져 있어 새 아군 턴마다 멈춥니다 (누르면 즉시 수동 복귀)' : '아군 남은 부대가 스마트 AI로 자동 이동·공격·책략 — 한 번 누르면 전투가 끝날 때까지 연속 진행 (턴 시작 일시정지 없음 · 위기 직전에만 멈춤 · 누르면 즉시 수동 복귀)');
+    btn.setAttribute('data-auto-state', autoSt);
+    // v4.16: 표기·동작을 상태와 일치 — 진행 중=누르면 끄기 / 일시정지=누르면 이어서 진행 / 꺼짐=누르면 시작
+    btn.title = autoSt === 'running' ? '자동 전투 진행 중 — 누르면 끄고 즉시 수동 조작으로 복귀' : (autoSt === 'paused' ? '자동 전투 일시정지 — 누르면 이어서 자동 진행 (끄려면 하단 ✋ 직접 지휘)' : (B.autoPauseTurn ? '자동 전투 꺼짐 — 누르면 시작 (⋯ 메뉴의 ⏸ 턴 시작 멈춤이 켜져 있어 새 아군 턴마다 멈춥니다)' : '자동 전투 꺼짐 — 누르면 아군 AI가 전투 끝까지 연속 진행 (턴 시작 일시정지 없음 · 위기 직전에만 멈춤)'));
     // v4.10 — 세로 안내(hint) 유동 폭: 자동 버튼 왼쪽 가장자리까지 비워 두는 거리(--af-r)를 실제 버튼 위치로 계산
     const st = el('bt-stage');
     if (st) { const r = btn.getBoundingClientRect(); if (r.width) { const vw = root.innerWidth || document.documentElement.clientWidth || 0; if (vw) st.style.setProperty('--af-r', Math.round(vw - r.left + 4) + 'px'); } }
@@ -3398,7 +3414,7 @@
     bind('bt-retreat', function () { if (!B || B.ended || B.busy) return; YG.UI.confirm('전투에서 퇴각하시겠습니까?<br><small>이번 출진은 실패로 처리됩니다.</small>', function () { finishBattle('retreat'); }); });
     bind('bt-zoom-in', function () { if (B) { const c = viewCenter(); zoomAt(c[0], c[1], B.cam.zoom * 1.25); } });
     // v4.9 — 상단 고정 자동 버튼: 진행 중(busy·적군 페이즈 포함)에도 항상 눌러 즉시 ON/OFF
-    bind('bt-auto-fixed', function () { if (B && !B.ended) toggleAuto(); });
+    bind('bt-auto-fixed', function () { if (!B || B.ended) return; if (autoLoopState() === 'paused') resumeAuto(); else toggleAuto(); }); // v4.16: 일시정지면 재개, 진행 중이면 끄기, 꺼짐이면 시작
     bind('bt-zoom-out', function () { if (B) { const c = viewCenter(); zoomAt(c[0], c[1], B.cam.zoom / 1.25); } });
     bind('bt-zoom-fit', function () { if (B) { fitWholeField(); } });
     if (!root._bt3_keys) {
@@ -3981,8 +3997,8 @@
     if (!B || B.ended || !B.auto) return false;
     B.autoHold = false; B.autoHoldWhy = null; B.autoHoldMsg = '';
     clearAutoTimer();
+    scheduleAuto(autoGapMs());   // v4.16: 예약을 먼저 걸고 렌더해야 상단 버튼이 '진행 중'으로 바로 표시된다
     renderBattle();
-    scheduleAuto(autoGapMs());
     return true;
   }
   // 새 아군 턴 시작: 진짜 즉사 직전 위기면 멈추고, 턴 시작 멈춤 옵트인(autoPauseTurn === true · v4.11 기본 OFF)이면 턴 2부터 멈춘다
@@ -4026,7 +4042,7 @@
       B.autoFast = true; B.fx = 0; B.auto = true; B.autoHold = false; B.autoHoldWhy = null; B.autoHoldMsg = '';
       clearSel(); clearAutoTimer();
       toast('⚡ 즉시 결착 — 남은 전투를 최대 속도로 끝까지 진행합니다');
-      renderBattle(); scheduleAuto(10);
+      scheduleAuto(10); renderBattle();
     } else {
       exitFast(true);
       toast('⚡ 즉시 결착 해제 — ' + (B.auto ? '자동 전투 계속' : '수동 조작'));
@@ -4059,14 +4075,46 @@
     const prev = B.commandBonus || 0; const nb = Math.min(INTER_GOLD_MAX, prev + INTER_GOLD); const gain = nb - prev;
     B.commandBonus = nb;
     blog('🎖 ' + msg + (gain > 0 ? ' · 지휘 보너스 +' + gain + 'G' : ' · 지휘 보너스 상한 도달'));
+    return gain;
   }
+  // v4.16 — 협공 지시 대상 자격: 이번 턴 아군이 실제로 공격할 수 있는 사거리 안(이동 포함)에 있는 적만 (HP 1 빈사 제외)
+  //   전투 개시 직후처럼 사거리 안에 적이 없으면 쿨다운·보너스를 소모하지 않고 안내 토스트만 띄운다.
+  function pincerCandidates() {
+    if (!B) return [];
+    const al = alive('ally').filter(function (a) { return !(a.confuse > 0); });
+    const en = alive('enemy').filter(function (u) { return u.hp > 1; });
+    if (!al.length || !en.length) return [];
+    const cache = {};
+    return en.filter(function (e) {
+      return al.some(function (a) {
+        let tiles = cache[a.uid];
+        if (!tiles) {
+          tiles = [[a.x, a.y]];
+          try { const r = computeReach(a); if (r && r.stand) tiles = tiles.concat(r.stand); } catch (_) { }
+          cache[a.uid] = tiles;
+        }
+        const rng = effRange(a), minR = effMinRange(a);
+        for (let i = 0; i < tiles.length; i++) {
+          const d = mdist(tiles[i][0], tiles[i][1], e.x, e.y);
+          if (d >= minR && d <= rng) return true;
+        }
+        return false;
+      });
+    });
+  }
+  Battle.pincerCandidates = pincerCandidates;
   function orderPincer() {
     if (!B || B.ended) return { ok: false, why: 'ended' };
     if (B.autoFast) { toast('⚡ 즉시 결착 중에는 지휘 개입을 쓸 수 없어요 — 자동 전투로 지켜보며 지시하세요'); return { ok: false, why: 'fast' }; }
     if (!interReady('pincer')) { const cd = interCdLeft('pincer'); toast('🤝 협공 지시 — 쿨다운 ' + cd + '턴 남음'); return { ok: false, why: 'cd', cd: cd }; }
-    const en = alive('enemy'); if (!en.length) return { ok: false, why: 'none' };
-    const cands = en.filter(function (u) { return u.hp > 1; });   // 빈사(1 HP) 적만 남았으면 협공 무의미 — 효과 없는 지시로 보너스를 받지 않는다
-    if (!cands.length) { toast('🤝 협공할 수 있는 적이 없습니다 (남은 적이 빈사)'); return { ok: false, why: 'noeffect' }; }
+    const en = alive('enemy'); if (!en.length) { toast('🤝 협공할 적 대상이 없습니다'); return { ok: false, why: 'none' }; }
+    // v4.16 — 빈 대상 가드: 사거리 안에 협공할 적이 없으면 쿨다운·지휘 보너스를 소모하지 않고 안내만 (전투 개시 직후 헛사용 방지)
+    const cands = pincerCandidates();   // HP 1 빈사 적 제외 · 이번 턴 아군 공격 사거리 안의 적만
+    if (!cands.length) {
+      const anyHp = en.some(function (u) { return u.hp > 1; });
+      toast(anyHp ? '🤝 협공할 적 대상이 없습니다 — 적이 아군 사거리 안에 들어오면 사용할 수 있어요' : '🤝 협공할 수 있는 적이 없습니다 (남은 적이 빈사)');
+      return { ok: false, why: anyHp ? 'notarget' : 'noeffect' };
+    }
     let tgt = cands.filter(function (u) { return u.uid === B._focusUid; })[0];
     if (!tgt) tgt = cands.slice().sort(function (a, b) { return (a.hp * (1 + (a.def || 0) / 300)) - (b.hp * (1 + (b.def || 0) / 300)); })[0];
     const al = alive('ally');
@@ -4080,9 +4128,11 @@
     if (!(dealt > 0)) { tgt.hp = before; return { ok: false, why: 'noeffect' }; }
     if (B.fx >= 1) { try { addFloatAt(tgt.px, tgt.py - TILE * 1.05, '협공! -' + dealt, '#ffe27a', true); } catch (e) { } }
     try { C.sfx('crit'); } catch (e) { }
-    interLog('pincer', '🤝 협공 지시 — ' + tgt.name + '에게 협공! -' + dealt + ' (남은 HP ' + Math.round(tgt.hp) + '/' + Math.round(tgt.maxHp) + ')');
+    const gain16 = interLog('pincer', '🤝 협공 지시 — ' + tgt.name + '에게 협공! -' + dealt + ' (남은 HP ' + Math.round(tgt.hp) + '/' + Math.round(tgt.maxHp) + ')');
+    // v4.16 — 효과가 발동한 경우 항상 명확한 결과 토스트(피해량·지휘 보너스·쿨다운)
+    toast('🤝 협공 지시 — ' + tgt.name + '에게 협공! -' + dealt + (gain16 > 0 ? ' · 지휘 보너스 +' + gain16 + 'G' : '') + ' (쿨다운 ' + INTER_CD + '턴)');
     renderBattle();
-    return { ok: true, dmg: dealt, target: tgt.name };
+    return { ok: true, dmg: dealt, target: tgt.name, gain: gain16 };
   }
   function orderRepair() {
     if (!B || B.ended) return { ok: false, why: 'ended' };
@@ -4099,9 +4149,10 @@
     });
     if (!(tot > 0)) return { ok: false, why: 'noeffect' };
     try { C.sfx('levelup'); } catch (e) { }
-    interLog('repair', '🩹 긴급 정비 — 아군 병력 +' + tot + ' 회복 · 사기 +12');
+    const gain16r = interLog('repair', '🩹 긴급 정비 — 아군 병력 +' + tot + ' 회복 · 사기 +12');
+    toast('🩹 긴급 정비 — 아군 병력 +' + tot + ' 회복 · 사기 +12' + (gain16r > 0 ? ' · 지휘 보너스 +' + gain16r + 'G' : '') + ' (쿨다운 ' + INTER_CD + '턴)');
     renderBattle();
-    return { ok: true, healed: tot };
+    return { ok: true, healed: tot, gain: gain16r };
   }
   Battle.orderPincer = orderPincer; Battle.orderRepair = orderRepair; Battle.interCdLeft = interCdLeft;
   // v4.13 — 전력비(우세 판단): 병력 × (1 + 공격/300 + 방어/300) 합산 · 협공 대상 선정
@@ -4273,9 +4324,9 @@
     B.autoHold = false; B.autoHoldWhy = null; B.autoHoldMsg = '';
     clearAutoTimer();
     if (B.auto && B.mode !== 'idle' && B.mode !== 'busy') clearSel();
-    toast(B.auto ? '⏩ 자동 전투 ON — 전투가 끝날 때까지 연속 자동 진행 (⏸ 자동 OFF로 즉시 해제 · 맵 탭하면 수동 복귀)' : '⏸ 자동 전투 OFF — 수동 조작');
+    toast(B.auto ? '⏩ 자동 전투 시작 — 전투가 끝날 때까지 연속 자동 진행 (상단 ⏸ 자동 진행 중을 누르면 즉시 해제 · 맵 탭하면 수동 복귀)' : '⏸ 자동 전투 OFF — 수동 조작');
+    if (B.auto) scheduleAuto(autoGapMs());   // v4.16: 예약을 먼저 걸고 렌더해야 상단 버튼이 '진행 중'으로 바로 표시된다
     renderBattle();
-    if (B.auto) scheduleAuto(autoGapMs());
     return B.auto;
   }
   // v4.10 — 맵을 누르면(애니메이션 중이라도) 즉시 자동 해제 + 일시정지 해제
@@ -5011,7 +5062,8 @@
     // v4.15 — 지휘 개입(협공·긴급 정비) 보너스 금화: 승리 시 합산해 결과·저장에 반영
     const cmdBonus = (result === 'win') ? Math.min(INTER_GOLD_MAX, Math.max(0, Math.round(B.commandBonus || 0))) : 0;
     if (cmdBonus > 0) { goldGain += cmdBonus; S.gold += cmdBonus; }
-    B.result = { result: result, title: title, text: text, gold: goldGain, goldBonus: cmdBonus, captured: captured.slice(), tavernGuests: tavernGuests, allyUnits: allyUnits, stage: B.stage, successor: successor };
+    const ts16 = troopSummary(B.units, B.deployTotal);
+    B.result = { result: result, title: title, text: text, gold: goldGain, goldBonus: cmdBonus, captured: captured.slice(), tavernGuests: tavernGuests, allyUnits: allyUnits, stage: B.stage, successor: successor, deployed: ts16.deployed, remaining: ts16.remaining, lostTroops: ts16.lostTroops, lostPct: ts16.lostPct };
     const resObj = B.result;
     if (C.autosave) C.autosave();   // v4.5 — 전투 종료(승리·패배·퇴각) 즉시 자동 저장
     C.sfx(result === 'win' ? 'victory' : 'defeat');
@@ -5021,6 +5073,14 @@
     showResultModal(resObj);
   }
 
+  // v4.16 — 결과창 병력 요약: 출전 N → 잔존 M / 손실 K (P%)  (숫자·% 분리 표기)
+  function troopSummary(units, deployTotal) {
+    const list = units || [];
+    const dep = Math.max(0, Math.round(deployTotal != null ? deployTotal : list.filter(function (u) { return u.side === 'ally'; }).reduce(function (a, u) { return a + (u.maxHp || 0); }, 0)));
+    const rem = Math.max(0, Math.round(list.filter(function (u) { return u.side === 'ally' && u.alive; }).reduce(function (a, u) { return a + Math.max(0, u.hp || 0); }, 0)));
+    const lost = Math.max(0, dep - rem);
+    return { deployed: dep, remaining: rem, lostTroops: lost, lostPct: dep > 0 ? Math.round(lost / dep * 100) : 0 };
+  }
   function prisonerButtons(id) {
     const S = C.state(), rt = S.officers[id];
     if (rt.status === 'player') return '<span class="cap-state">아군 합류!</span>';
@@ -5047,6 +5107,7 @@
     const victoryNow = C.isVictory();
     const badge = res.result === 'win' ? '<div class="res-badge win">승 리</div>' : (res.result === 'lose' ? '<div class="res-badge lose">패 배</div>' : '<div class="res-badge retreat">퇴 각</div>');
     let html = '<div class="res-head ' + res.result + '">' + badge + '<h2>' + C.esc(res.title) + '</h2><p>' + C.esc(res.text) + '</p></div>';
+    if (res.deployed > 0) html += '<div class="res-troops" id="res-troops"><span>출전 <b>' + C.comma(res.deployed) + '</b></span> <span class="rt-sep">→</span> <span>잔존 <b>' + C.comma(res.remaining) + '</b></span> <span class="rt-sep">/</span> <span>손실 <b>' + C.comma(res.lostTroops) + '</b> <small class="kpi-pct">(' + res.lostPct + '%)</small></span></div>';
     if (res.result === 'win') html += '<div class="res-rewards"><div><span>획득 금화</span><b>+' + C.comma(res.gold) + '</b></div>' + (res.goldBonus > 0 ? '<div><span>지휘 보너스</span><b>+' + C.comma(res.goldBonus) + '</b></div>' : '') + '</div>';
     if (res.tavernGuests && res.tavernGuests.length) {
       html += '<div class="res-cap-title">🏮 주점에 나타난 두목 — 금화로 등용</div><div class="res-cap">';
@@ -5262,7 +5323,7 @@
       finishBattle('win');
       return 'auto win';
     },
-    state: function () { return B; },
+    state: function () { return B; }, autoState: autoLoopState, troopSummary: function () { return B ? troopSummary(B.units, B.deployTotal) : null; }, pincerCandidates: pincerCandidates,
     attack: doAttack, strategy: doStrategy, duel: startDuel, endAllyPhase: endAllyPhase, selectUnit: selectUnit, computeReach: computeReach,
     tileClick: handleClickTile, render: renderBattle, finishUnitTurn: finishUnitTurn, fitField: resizeStage, duelWinProb: duelWinProb,
     simulateDuel: simulateDuel, duelQuote: duelQuote, duelVoiceOf: duelVoiceOf, duelRivalPair: duelRivalPair, duelOpeningLines: duelOpeningLines,

@@ -2672,7 +2672,7 @@
       ok(detourMaps.length >= 3, 'v3.5 굽이진 우회로: 대각선 최단경로보다 더 돌아가는 전장 ' + detourMaps.length + '곳 (' + detourMaps.join(',') + ')');
       const midBad = diag.filter(function (k) { const a = V3.audit(k); return a.mid_obs < 4; });
       ok(midBad.length === 0, 'v3.5 대각선 20개 전장 모두 중앙(열 8~15·행 5~9)에 장애물 4칸 이상 (우회 강제)');
-      ok(V3.version === '4.15' && YG.VERSION === 'v4.15', 'v4.15 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
+      ok(V3.version === '4.16' && YG.VERSION === 'v4.16', 'v4.16 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
     }
     {
       const added = YG.V35_ADDED || [];
@@ -3982,16 +3982,16 @@
         YG.Battle.start({ kind: 'castle', castleId: ct9.to, fromCity: ct9.from, allyIds: g9, commanderId: g9[0] });
         const b9 = B9.debug.state();
         const afBtn = document.getElementById('bt-auto-fixed');
-        ok(!!afBtn && afBtn.hidden === false && afBtn.textContent.indexOf('자동 ON') >= 0, 'v4.9 ① 상단 고정 자동 버튼이 아군 페이즈에 노출 「' + (afBtn ? afBtn.textContent : '-') + '」');
+        ok(!!afBtn && afBtn.hidden === false && afBtn.textContent.indexOf('자동 시작') >= 0, 'v4.9/v4.16 ① 상단 고정 자동 버튼이 아군 페이즈에 노출(꺼짐=⏩ 자동 시작) 「' + (afBtn ? afBtn.textContent : '-') + '」');
         B9.setAuto(true);
         const afOn = document.getElementById('bt-auto-fixed');
-        ok(B9.isAuto() === true && afOn.textContent.indexOf('자동 OFF') >= 0 && afOn.getAttribute('aria-pressed') === 'true', 'v4.9 ① 자동 ON이면 상단 버튼이 「⏸ 자동 OFF」·aria-pressed=true (누르면 즉시 해제)');
+        ok(B9.isAuto() === true && afOn.textContent.indexOf('자동 진행 중') >= 0 && afOn.getAttribute('aria-pressed') === 'true', 'v4.9/v4.16 ① 자동 진행 중이면 상단 버튼이 「⏸ 자동 진행 중」·aria-pressed=true (누르면 즉시 해제)');
         b9.phase = 'enemy'; B9.debug.render();
         const afEnemy = document.getElementById('bt-auto-fixed');
-        ok(!!afEnemy && afEnemy.hidden === false && afEnemy.textContent.indexOf('자동 OFF') >= 0 && b9.phase === 'enemy', 'v4.9 ① 적군 페이즈에도 상단 고정 ⏸ 자동 OFF 버튼이 그대로 보인다');
+        ok(!!afEnemy && afEnemy.hidden === false && afEnemy.textContent.indexOf('자동 진행 중') >= 0 && b9.phase === 'enemy', 'v4.9/v4.16 ① 적군 페이즈에도 상단 고정 ⏸ 자동 진행 중 버튼이 그대로 보인다');
         // 적군 페이즈에서 눌러 즉시 해제
         afEnemy.click();
-        ok(B9.isAuto() === false && document.getElementById('bt-auto-fixed').textContent.indexOf('자동 ON') >= 0, 'v4.9 ① 적군 페이즈 중 버튼 클릭 → 즉시 자동 OFF(수동 복귀)');
+        ok(B9.isAuto() === false && document.getElementById('bt-auto-fixed').textContent.indexOf('자동 시작') >= 0, 'v4.9/v4.16 ① 적군 페이즈 중 버튼 클릭 → 즉시 자동 OFF(버튼 ⏩ 자동 시작으로 복귀)');
         // 전장 전체 핏: 전체 버튼을 누르면 24×15 전장 전체가 화면 안에
         b9.phase = 'ally'; B9.debug.render();
         B9.fitWholeField();
@@ -4115,8 +4115,8 @@
       const holdBar10 = document.querySelector('#bt-actions [data-act="auto-continue"]');
       const holdMan10 = document.querySelector('#bt-actions [data-act="auto-manual"]');
       const afx10 = document.getElementById('bt-auto-fixed');
-      ok(b10.autoHold === true && b10.autoHoldWhy === 'turn' && !!holdBar10 && !!holdMan10 && afx10.textContent.indexOf('자동 OFF') >= 0 && afx10.classList.contains('held'),
-        'v4.11 ② ⏸ 턴 시작 멈춤 ON(선택)이면 새 아군 턴 시작에서 일시정지 · 하단 ▶ 자동 계속 / ✋ 직접 지휘 · 상단 버튼은 ⏸ 자동 OFF 유지(점멸)');
+      ok(b10.autoHold === true && b10.autoHoldWhy === 'turn' && !!holdBar10 && !!holdMan10 && afx10.textContent.indexOf('자동 계속') >= 0 && afx10.classList.contains('held') && afx10.classList.contains('paused'),
+        'v4.11/v4.16 ② ⏸ 턴 시작 멈춤 ON(선택)이면 새 아군 턴 시작에서 일시정지 · 하단 ▶ 자동 계속 / ✋ 직접 지휘 · 상단 버튼은 「▶ 자동 계속」(점멸)');
       holdBar10.click();
       ok(b10.autoHold === false && b10.auto === true && !document.querySelector('#bt-actions [data-act="auto-continue"]'), 'v4.10 ② ▶ 자동 계속 → 일시정지 해제 · 다음 행동 예약');
       b10.autoPauseTurn = false;
@@ -4132,7 +4132,7 @@
       cmd10.hp = cmd10.maxHp;
       const manBtn10 = document.querySelector('#bt-actions [data-act="auto-manual"]');
       if (manBtn10) manBtn10.click();
-      ok(b10.auto === false && b10.autoHold === false && document.getElementById('bt-auto-fixed').textContent.indexOf('자동 ON') >= 0, 'v4.10 ② ✋ 직접 지휘 → 자동 OFF · 일시정지 해제 · 상단 버튼 ⏩ 자동 ON');
+      ok(b10.auto === false && b10.autoHold === false && document.getElementById('bt-auto-fixed').textContent.indexOf('자동 시작') >= 0, 'v4.10/v4.16 ② ✋ 직접 지휘 → 자동 OFF · 일시정지 해제 · 상단 버튼 ⏩ 자동 시작');
       if (prevP10 === undefined) delete st10.autoPause; else st10.autoPause = prevP10;
       if (prevS10 === undefined) delete st10.autoSlow; else st10.autoSlow = prevS10;
       B10.cleanup();
@@ -4398,22 +4398,41 @@
         const q15 = function (k) { return document.querySelector('#bt-actions [data-act="' + k + '"]'); };
         ok(!!q15('autospeed') && q15('autospeed').textContent.indexOf('×4') >= 0, 'v4.15 ① 하단 배속 버튼 노출 — ' + (q15('autospeed') ? q15('autospeed').textContent : '없음'));
         ok(!!q15('inter-pincer') && !!q15('inter-repair'), 'v4.15 ② 하단 지휘 개입 버튼 노출 — 🤝 협공 지시 · 🩹 긴급 정비');
-        // 협공 지시: 대상 HP 즉시 감소 + 지휘 보너스 +30G + 3턴 쿨다운
+        // v4.16 ① 빈 대상 가드 — 전투 개시 직후(사거리 안 적 없음) 협공 지시는 쿨다운·보너스 없이 거절 + 안내 토스트
         const en15 = b15.units.filter(function (u) { return u.side === 'enemy' && u.alive; });
+        const al15 = b15.units.filter(function (u) { return u.side === 'ally' && u.alive; });
+        const rpStart15 = B15.orderPincer();
+        const tst16 = document.getElementById('toast');
+        ok(rpStart15.ok === false && rpStart15.why === 'notarget' && b15.commandBonus === 0 && B15.interCdLeft('pincer') === 0 && B15.debug.autoState() === 'off',
+          'v4.16 ① 전투 시작 직후 협공 지시 — 사거리 안 적 없음으로 거절(쿨다운 ' + B15.interCdLeft('pincer') + '턴 · 보너스 ' + b15.commandBonus + 'G)');
+        ok(!!tst16 && tst16.textContent.indexOf('협공할 적 대상이 없습니다') >= 0, 'v4.16 ① 대상 없음 안내 토스트 — 「' + (tst16 ? tst16.textContent : '') + '」');
+        // 사거리 안에 적을 두면(인접 텔레포트) 협공 지시가 정상 발동한다
+        let tpok15 = false; const dirs15 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+        for (let ai = 0; ai < al15.length && !tpok15; ai++) {
+          for (let di = 0; di < dirs15.length && !tpok15; di++) {
+            const tx = al15[ai].x + dirs15[di][0], ty = al15[ai].y + dirs15[di][1];
+            if (B15.debug.teleport(en15[0].uid, tx, ty) && B15.debug.pincerCandidates().length > 0) tpok15 = true;
+          }
+        }
+        ok(tpok15, 'v4.16 ① 사거리 안 적 배치 — 협공 후보 ' + B15.debug.pincerCandidates().length + '명');
+        // 협공 지시: 대상 HP 즉시 감소 + 지휘 보너스 +30G + 3턴 쿨다운 + 효과 토스트
         const hpBefore15 = {}; en15.forEach(function (u) { hpBefore15[u.uid] = Math.round(u.hp); });
         const rp15 = B15.orderPincer();
         const tgt15 = b15.units.filter(function (u) { return u.name === rp15.target; })[0] || en15[0];
         const hp0 = hpBefore15[tgt15.uid];
         ok(rp15.ok === true && rp15.dmg > 0 && Math.round(tgt15.hp) === Math.max(1, hp0 - rp15.dmg) && tgt15.hp >= 1, 'v4.15 ② 🤝 협공 지시 — ' + (rp15.target || '?') + ' HP ' + hp0 + '→' + Math.round(tgt15.hp) + ' (-' + (rp15.dmg || 0) + ') · 최소 1 HP 유지');
+        const tstP16 = document.getElementById('toast');
+        ok(rp15.ok === true && !!tstP16 && tstP16.textContent.indexOf('협공') >= 0 && tstP16.textContent.indexOf('-' + rp15.dmg) >= 0 && tstP16.textContent.indexOf('지휘 보너스 +30G') >= 0, 'v4.16 ① 협공 발동 효과 토스트 — 「' + (tstP16 ? tstP16.textContent : '') + '」');
         ok(b15.commandBonus === 30 && B15.interCdLeft('pincer') === 3, 'v4.15 ② 협공 지시 — 지휘 보너스 +' + b15.commandBonus + 'G · 쿨다운 ' + B15.interCdLeft('pincer') + '턴');
         ok(B15.orderPincer().ok === false && B15.orderPincer().why === 'cd', 'v4.15 ② 협공 지시 재사용 차단 — 쿨다운 중');
         // 긴급 정비: 아군 병력 회복 + 지휘 보너스 누적
-        const al15 = b15.units.filter(function (u) { return u.side === 'ally' && u.alive; });
         al15.forEach(function (u) { u.hp = Math.max(1, Math.round(u.maxHp * 0.4)); });
         const tot0 = al15.reduce(function (a, u) { return a + u.hp; }, 0);
         const rr15 = B15.orderRepair();
         const tot1 = al15.reduce(function (a, u) { return a + u.hp; }, 0);
         ok(rr15.ok === true && tot1 > tot0 && b15.commandBonus === 60, 'v4.15 ② 🩹 긴급 정비 — 아군 병력 ' + Math.round(tot0) + '→' + Math.round(tot1) + ' (+' + Math.round(tot1 - tot0) + ') · 지휘 보너스 누적 +' + b15.commandBonus + 'G');
+        const tstR16 = document.getElementById('toast');
+        ok(rr15.ok === true && !!tstR16 && tstR16.textContent.indexOf('긴급 정비') >= 0 && tstR16.textContent.indexOf('+' + Math.round(tot1 - tot0)) >= 0, 'v4.16 ① 긴급 정비 발동 효과 토스트 — 「' + (tstR16 ? tstR16.textContent : '') + '」');
         // 즉시 결착 중에는 개입 잠금
         B15.debug.fast(true);
         ok(B15.orderPincer().why === 'fast' && B15.orderRepair().why === 'fast', 'v4.15 ② ⚡ 즉시 결착 중 지휘 개입 잠금(맹목 진행과 차별)');
@@ -4429,6 +4448,56 @@
         YG.UI.showScreen(prevScr15 === 'title' ? 'title' : 'map');
         if (prevScr15 !== 'title') { try { YG.UI.renderMap(); } catch (e) { } }
       } catch (e) { ok(false, 'v4.15 검증 예외 — ' + String(e)); }
+    }
+    // ================= v4.16: 빈 협공 가드 · 자동 상태 표기 3종 · 결과창 출전→잔존/손실 요약 =================
+    {
+      const B16 = YG.Battle, prevScr16 = YG.UI.currentScreen();
+      try {
+        Core.newGame('190', 'yuanshu');
+        YG.Battle.start({ kind: 'castle', castleId: 'xinye', fromCity: 'wancheng', allyIds: ['yuanshu', 'yuejiu'], commanderId: 'yuanshu' });
+        const b16 = B16.debug.state();
+        const af16 = document.getElementById('bt-auto-fixed');
+        const ab16 = document.querySelector('#bt-actions [data-act="auto"]');
+        ok(!!af16 && af16.textContent.indexOf('자동 시작') >= 0 && af16.getAttribute('data-auto-state') === 'off' && !!ab16 && ab16.textContent.indexOf('자동 시작') >= 0,
+          'v4.16 ② 자동 꺼짐 — 상단 「' + (af16 ? af16.textContent : '-') + '」 · 하단 「' + (ab16 ? ab16.textContent : '-') + '」');
+        B16.toggleAuto(true);
+        ok(b16.auto === true && b16.autoHold === false && B16.debug.autoPending() === true && af16.textContent.indexOf('자동 진행 중') >= 0 && af16.getAttribute('data-auto-state') === 'running' && af16.classList.contains('on'),
+          'v4.16 ② 자동 진행 중 — 예약 타이머 ' + B16.debug.autoPending() + ' · 버튼 「' + af16.textContent + '」');
+        B16.debug.holdAuto('crisis', '테스트 위기');
+        ok(b16.auto === true && b16.autoHold === true && B16.debug.autoPending() === false && af16.textContent.indexOf('자동 계속') >= 0 && af16.getAttribute('data-auto-state') === 'paused' && af16.classList.contains('held') && !af16.classList.contains('on'),
+          'v4.16 ② 자동 일시정지 — 버튼 「' + af16.textContent + '」 (진행 중과 문구·클래스 분리)');
+        // 일시정지 중 상단 버튼을 누르면 '끄기'가 아니라 '이어서 진행'이어야 한다
+        af16.click();
+        ok(b16.auto === true && b16.autoHold === false && B16.debug.autoPending() === true && af16.textContent.indexOf('자동 진행 중') >= 0 && af16.getAttribute('data-auto-state') === 'running',
+          'v4.16 ② 일시정지 중 상단 버튼 클릭 → 자동 재개(꺼지지 않음) · 「' + af16.textContent + '」 · 예약 ' + B16.debug.autoPending());
+        // 진행 중 상단 버튼을 누르면 끈다
+        af16.click();
+        ok(b16.auto === false && B16.debug.autoPending() === false && af16.textContent.indexOf('자동 시작') >= 0 && af16.getAttribute('data-auto-state') === 'off',
+          'v4.16 ② 진행 중 상단 버튼 클릭 → 자동 끔 · 「' + af16.textContent + '」');
+        // ③ 결과창 병력 요약 — 출전 N → 잔존 M / 손실 K (P%)
+        const al16 = b16.units.filter(function (u) { return u.side === 'ally' && u.alive; });
+        al16[0].hp = Math.round(al16[0].maxHp * 0.5); al16[1].hp = Math.round(al16[1].maxHp * 0.25);
+        const expDep16 = al16.reduce(function (a, u) { return a + u.maxHp; }, 0);
+        const expRem16 = al16[0].hp + al16[1].hp;
+        const ts16 = B16.debug.troopSummary();
+        ok(ts16.deployed === expDep16 && ts16.remaining === expRem16 && ts16.lostTroops === expDep16 - expRem16 && ts16.lostPct === Math.round((expDep16 - expRem16) / expDep16 * 100),
+          'v4.16 ③ 병력 요약 계산 — 출전 ' + ts16.deployed + ' → 잔존 ' + ts16.remaining + ' / 손실 ' + ts16.lostTroops + ' (' + ts16.lostPct + '%)');
+        b16.units.filter(function (u) { return u.side === 'enemy'; }).forEach(function (u) { u.hp = 0; u.alive = false; });
+        B16.debug.finishBattle('win');
+        const res16 = b16.result;
+        ok(!!res16 && res16.deployed === expDep16 && res16.remaining === expRem16 && res16.lostTroops === expDep16 - expRem16 && res16.lostPct === Math.round((expDep16 - expRem16) / expDep16 * 100),
+          'v4.16 ③ finishBattle 결과에 출전/잔존/손실/률 저장 — ' + (res16 ? res16.deployed + ' → ' + res16.remaining + ' / ' + res16.lostTroops + ' (' + res16.lostPct + '%)' : '없음'));
+        B16.cleanup();
+        // 결과 모달 렌더 — 숫자와 % 분리 표기
+        B16.debug.showResultModal({ result: 'win', title: '테스트 점령!', text: '테스트', gold: 100, goldBonus: 0, captured: [], tavernGuests: [], allyUnits: [], deployed: expDep16, remaining: expRem16, lostTroops: expDep16 - expRem16, lostPct: Math.round((expDep16 - expRem16) / expDep16 * 100) });
+        const rt16 = document.getElementById('res-troops');
+        const rtTxt16 = rt16 ? rt16.textContent : '';
+        ok(!!rt16 && rtTxt16.indexOf('출전') >= 0 && rtTxt16.indexOf(Core.comma ? Core.comma(expDep16) : String(expDep16)) >= 0 && rtTxt16.indexOf('잔존') >= 0 && rtTxt16.indexOf('손실') >= 0 && rtTxt16.indexOf('(' + Math.round((expDep16 - expRem16) / expDep16 * 100) + '%)') >= 0 && rtTxt16.indexOf('→') >= 0 && rtTxt16.indexOf('/') >= 0,
+          'v4.16 ③ 결과창 병력 요약 「' + rtTxt16.replace(/\s+/g, ' ').trim() + '」');
+        YG.UI.closeModal();
+        YG.UI.showScreen(prevScr16 === 'title' ? 'title' : 'map');
+        if (prevScr16 !== 'title') { try { YG.UI.renderMap(); } catch (e) { } }
+      } catch (e) { ok(false, 'v4.16 검증 예외 — ' + String(e)); try { B16.cleanup(); } catch (e2) { } }
     }
     if (backup) {
       (S && S.genericIds ? S.genericIds : []).forEach(function (gid) { if (backupGen.indexOf(gid) < 0) delete OFF[gid]; });
