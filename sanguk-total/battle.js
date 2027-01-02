@@ -112,11 +112,13 @@ window.ST_BATTLE = (function () {
     UNDERDOG_MIN: 0.35, // v1.19: 완충 배율 하한 (0.55 → 0.35)
     UNDERDOG_ALLY_ONLY: true, // true: 지고 있는 아군(유저)에게만 완충 적용 — 우세전(이기고 있는) 손실·경쾌함은 기존 유지
     // v1.19: 초반 교전 완충 — 출전 병력이 적은 쪽(열세)의 첫 교전(전투 개시 후 OPENING_T초) 충격을 완만하게.
-    //   초반 급감 구간(1,980→1,172 등)을 평평하게 만들되, OPENING_T 뒤에는 선형으로 사라져 후반 밸런스는 그대로다.
-    //   우세하게 출전한 쪽에는 적용되지 않아 우세전의 경쾌함·수동 전술 대비 이점은 유지된다.
-    OPENING_T: 18,      // 초반 완충 지속 시간(전투 경과 초)
-    OPENING_DR: 0.40,   // t=0에서 받는 피해 완충 배율(OPENING_T까지 선형 소멸)
-    OPENING_MR: 0.55,   // t=0에서 받는 사기 피해 완충 배율
+    // v1.20: 초반 ~9초 급감(1,980→1,565, -21%)을 더 완만하게 — 지속 OPENING_T 18→24초·피해 완충 0.40→0.72·사기 완충 0.55→0.95,
+    //   초반 구간에서 완충이 더 오래 유지되도록 감쇠 곡선을 √(1-t/T)로 바꾸고 하한을 0.40→0.25로 넓혔다.
+    //   여전히 열세(출전부터 열세이거나 현재 지고 있는 아군)에만 적용 — 우세전·수동 전술 우위는 그대로다.
+    OPENING_T: 24,      // 초반 완충 지속 시간(전투 경과 초)
+    OPENING_DR: 0.72,   // t=0에서 받는 피해 완충 배율(√ 곡선으로 OPENING_T까지 소멸)
+    OPENING_MR: 0.95,   // t=0에서 받는 사기 피해 완충 배율
+    OPENING_MIN: 0.25,  // v1.20: 초반 완충 배율 하한 (0.40 → 0.25)
     // v1.13 수동 전술 파라미터 — 자동 지휘는 쓰지 않고 플레이어가 직접 발동할 때만 적용
     DASH_CD: 9,         // 돌격(선택 부대 → 적 클릭) 전군 공용 재사용 대기(초)
     DASH_BASE: 42, DASH_K: 0.06, DASH_MORALE: 12, // 돌격 분사 피해 = (기본 + 병력×K)×상성·진형·무력, 대상 사기 -N
@@ -932,8 +934,9 @@ window.ST_BATTLE = (function () {
     if (!(foe > 0) || own >= foe) return 1;
     return Math.max(BAL.UNDERDOG_MIN || 0.7, 1 - k * (1 - Math.max(0, own) / foe));
   }
-  // v1.19 — 초반 교전 완충: 출전(투입) 병력이 적은 쪽이 초반 OPENING_T초 동안 받는 피해·사기 피해를 완만하게(선형 감쇠)
-  function openingRemain() { return (BAL.OPENING_T > 0) ? Math.max(0, 1 - B.t / BAL.OPENING_T) : 0; }
+  // v1.19 — 초반 교전 완충: 출전(투입) 병력이 적은 쪽이 초반 OPENING_T초 동안 받는 피해·사기 피해를 완만하게
+  // v1.20 — 초반 ~9초에 완충이 더 오래 남도록 √(1-t/T) 감쇠(앞 절반에서 완만, OPENING_T에서 0)
+  function openingRemain() { return (BAL.OPENING_T > 0) ? Math.sqrt(Math.max(0, 1 - B.t / BAL.OPENING_T)) : 0; }
   function openingEligible(side) {
     if (!BAL.OPENING_T || !(BAL.OPENING_DR || BAL.OPENING_MR)) return false;
     if (BAL.UNDERDOG_ALLY_ONLY && side !== 'ally') return false;
@@ -946,7 +949,7 @@ window.ST_BATTLE = (function () {
   }
   function openingMul(side, k) {
     if (!k || !openingEligible(side)) return 1;
-    return Math.max(0.4, 1 - k * openingRemain());
+    return Math.max(BAL.OPENING_MIN != null ? BAL.OPENING_MIN : 0.4, 1 - k * openingRemain());
   }
   function damageSquad(tgt, dmg, owner, opts) {
     if (tgt.routed) return 0;
@@ -1178,7 +1181,8 @@ window.ST_BATTLE = (function () {
     if (sq.routed) return;
     sq.men = 0; sq.routed = true; sq.eliminated = true; sq.morale = 0; sq.state = 'dead';
     sq.soldiers.forEach((s) => { if (s.alive) { s.alive = false; s.deadT = 0.001; } });
-    pushLog(`${sq.name} 부대 전멸!`, sq.side === 'ally' ? 'bad' : 'good');
+    // v1.20: '전멸'은 승리 후 경상 복귀(+N)와 모순돼 보였다 — 전장 이탈을 뜻하는 '전투불능 — 전장 이탈'로 통일
+    pushLog(`${sq.name} 부대 전투불능 — 전장 이탈!`, sq.side === 'ally' ? 'bad' : 'good');
     if (sq.isCommander) {
       for (const o of B.squads) {
         if (o.side === sq.side && !o.routed) { o.morale = Math.max(0, o.morale - BAL.CMD_SHOCK); if (o.morale <= 0) routSquad(o); }
@@ -1715,8 +1719,9 @@ window.ST_BATTLE = (function () {
       const r = B.cardRefs[sq.id]; if (!r) return;
       if (sq.routed) {
         // 패주한 부대의 남은 병력은 전장 이탈 — 카드 숫자도 0으로 내려 전체 합계와 맞춘다
-        r.count.textContent = '0';
-        r.mor.innerHTML = sq.eliminated ? '전멸' : '패주·이탈';
+        // v1.20: '전멸 0' 대신 '전투불능 이탈' — 결과창의 경상 복귀(↩ +N)와 이어지는 표현으로 통일
+        r.count.textContent = sq.eliminated ? '이탈' : '0';
+        r.mor.innerHTML = sq.eliminated ? '전투불능' : '패주·이탈';
         r.barI.style.width = '0%';
         r.bar.classList.add('low');
       } else {

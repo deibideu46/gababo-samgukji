@@ -2206,7 +2206,7 @@
           const tip = `경상 복귀 +${fmt(u.recW)}${u.recF > 0 ? ` · 패주 재집결 +${fmt(u.recF)}` : ''}`;
           return `<span class="ru-chip returned" title="${tip}">${u.name} <b>${fmt(u.men)}</b> <em>↩ +${fmt(u.rec)}</em></span>`;
         }
-        if ((u.routed || u.eliminated) && u.men <= 0) return `<span class="ru-chip routed">${u.name} <b>${u.eliminated ? '전멸' : '패주·이탈'}</b></span>`;
+        if ((u.routed || u.eliminated) && u.men <= 0) return `<span class="ru-chip routed">${u.name} <b>${u.eliminated ? '전투불능' : '패주·이탈'}</b></span>`;
         return `<span class="ru-chip">${u.name} <b>${fmt(u.men)}</b></span>`;
       }).join('');
       unitBlock = `<div class="result-units" id="result-units">
@@ -2498,8 +2498,8 @@
       const chipHtml = shown.map((u) => {
         const recTxt = `<em class="zero">↩ +${fmt(u.rec)}</em>`;
         if (u.out) {
-          const tip = `패주·전장 이탈 — 잔존 집계 제외 (이탈 병력 ${fmt(u.menRaw)}명 · 복귀 +${fmt(u.rec)})`;
-          return `<span class="ru-chip routed" title="${tip}">${u.name} <b>${u.eliminated && u.menRaw <= 0 ? '전멸' : '패주·이탈'}</b> ${recTxt}</span>`;
+          const tip = `전투불능·전장 이탈 — 잔존 집계 제외 (이탈 병력 ${fmt(u.menRaw)}명 · 복귀 +${fmt(u.rec)})`;
+          return `<span class="ru-chip routed" title="${tip}">${u.name} <b>${u.eliminated && u.menRaw <= 0 ? '전투불능' : '패주·이탈'}</b> ${recTxt}</span>`;
         }
         const tip = `전장 생존 ${fmt(u.men)} · 복귀 +${fmt(u.rec)}${u.rec > 0 ? ` (경상 +${fmt(u.recW)}${u.recF > 0 ? ` · 패주 +${fmt(u.recF)}` : ''})` : ''}`;
         return `<span class="ru-chip${u.rec > 0 ? ' returned' : ' zero'}" title="${tip}">${u.name} <b>${fmt(u.men)}</b> ${recTxt}</span>`;
