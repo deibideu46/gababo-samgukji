@@ -238,12 +238,12 @@ window.ST_MAP = (function () {
         c.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
         c.strokeStyle = col; c.lineWidth = w; c.stroke();
       };
-      // v1.17: v1.16 중간 톤에서 한 단계만 더 선명하게 — 강물 채도·불투명도 소폭 상승(선 두께·층위는 그대로).
-      //        거점 마커·포커스 연결선·도로보다 앞에 나오지 않게 배경 층 유지.
-      drawPath(k === 'yellow' ? 13.5 : 16.5, 'rgba(3,8,14,0.50)');
-      drawPath(k === 'yellow' ? 9 : 10.5, 'rgba(11,42,72,0.80)');
-      drawPath(k === 'yellow' ? 5.1 : 6.4, 'rgba(26,68,108,0.72)');
-      drawPath(1.2, 'rgba(132,188,236,0.16)');
+      // v1.21: 강물 물줄기를 한 단계 더 또렷하게 — 외곽·본줄기·안쪽 폭을 소폭 키우고(노랑 강 대비 +2px, 장강 +2px)
+      //        청람색 채도·불투명도를 올려 전체 보기·확대 모두에서 지형이 읽히게. 배경 층 유지(도로·거점 라벨보다 아래).
+      drawPath(k === 'yellow' ? 15.5 : 18.5, 'rgba(2,7,13,0.62)');
+      drawPath(k === 'yellow' ? 11 : 12.5, 'rgba(15,58,100,0.90)');
+      drawPath(k === 'yellow' ? 6.6 : 7.8, 'rgba(40,104,160,0.84)');
+      drawPath(1.6, 'rgba(154,208,248,0.26)');
       c.restore();
     });
     // forests
@@ -256,7 +256,7 @@ window.ST_MAP = (function () {
     c.fillStyle = 'rgba(232,220,196,0.11)'; c.textAlign = 'center'; c.textBaseline = 'middle';
     REGION_LABELS.forEach(([t, x, y]) => { c.save(); c.translate(x, y); c.fillText(t, 0, 0); c.restore(); });
     c.font = '600 17px "Noto Serif KR","Noto Serif CJK KR",serif';
-    c.fillStyle = 'rgba(140,192,238,0.28)';
+    c.fillStyle = 'rgba(162,212,250,0.38)';   // v1.21: 강 이름 글자 한 단계 선명하게
     ['yellow', 'yangtze'].forEach((k) => { const R = RIVERS[k]; c.save(); c.translate(R.lx, R.ly); c.rotate(R.rot); c.fillText(R.label, 0, 0); c.restore(); });
     c.restore();
     // compass (top-right on sea)
@@ -1336,7 +1336,7 @@ window.ST_MAP = (function () {
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, 6.283); ctx.fill();
       ctx.restore();
     });
-    // river shimmer (v1.14: 더 차갑고 은은하게 — 도로와 확실히 분리)
+    // river shimmer (v1.14: 더 차갑고 은은하게 — 도로와 확실히 분리 · v1.21: 물결 하이라이트 소폭 상향)
     ctx.save(); ctx.lineCap = 'round';
     ['yellow', 'yangtze'].forEach((key, ki) => {
       const R = RIVERS[key]; const pts = R.pts;
@@ -1345,7 +1345,7 @@ window.ST_MAP = (function () {
         for (let j = 0; j < 2; j++) {
           const ph = (t * 0.22 + i * 0.13 + j * 0.5 + ki * 0.3) % 1;
           const x = a[0] + (b[0] - a[0]) * ph, y = a[1] + (b[1] - a[1]) * ph + Math.sin(t * 1.6 + i + j) * 2;
-          ctx.strokeStyle = `rgba(160,214,244,${0.072 * Math.sin(Math.PI * ph)})`; ctx.lineWidth = 1.1;
+          ctx.strokeStyle = `rgba(168,220,248,${0.10 * Math.sin(Math.PI * ph)})`; ctx.lineWidth = 1.3;
           ctx.beginPath(); ctx.moveTo(x - 7, y); ctx.lineTo(x + 7, y - 1); ctx.stroke();
         }
       }
