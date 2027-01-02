@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>가바보대항해</title>
-<!-- 가바보대항해 v106 — (v106) ① 시작 화면 고대비 폴백 배경+preload(intro.webp·port-bg.jpg)·타이틀 첫 프레임부터 선명(heroFadeOut 제거·titlePopNow)·이미지 실패 시 깨진 아이콘 숨김·잠금 상태 버튼 🔇 터치하면 음악 시작 (v105) ① 전투 안내 상자: 1줄 요약(B.msg) 폭 340 자동 줄바꿈(최대 2줄)로 오른쪽 잘림 제거, 1줄 요약과 중복이던 조작 안내 줄은 제거하고 무장·포탄 정보만 표시 ② 세로 지도 가장자리 라벨: 뷰포트 안전 여백 + 가장자리 앵커 자동 반전/클램프로 낭트·보르도·바르셀로나·아테네·이스탄불·마르세유 잘림 0 ③ 세로 교역소 첫 화면: 추천 항로 배너를 가로 한 줄 요약 카드로 압축 + 설명 축약으로 상품 카드가 첫 화면에 바로 노출 · (v104) — (v104) ① 세로 해상전투 패널 슬림화: 상단 2열 상태 카드를 한 줄 스트립(선체·돛·선원 미니바) 2줄로 압축, 3줄 장문 안내·중복 출진 안내는 1줄 상태(+`?` 도움말 팝오버)로 축소, 액션 6버튼을 3열×2행 콤팩트 그리드로 배치, 세로 전투 패널 최대 높이 35dvh 제한(전장 캔버스는 남은 영역에 맞춰 자동 확대·배치되어 내 배·적 배 가림 없음), `도주 ( 5 5 % )` 자간 흠은 산세리프·tabular-nums·자간 0으로 정리 ② 가로 모드도 같은 콤팩트 그리드로 6버튼이 1/2 페이징 없이 한눈에 · (v103) ① 판매 후 판매 탭 유지: 첫 교역 전량 판매(나폴리 유리 19개 등) 시 성공 배너로 넘기며 추천 탭으로 폴백하던 분기 제거 — 어떤 판매든 판매 탭 유지(정산 노트·첫 교역 성공 배너·빈 안내 함께 노출), 교역소 기본 진입도 직전 판매한 항구면 판매 탭 ② 세로 지도 라벨·Lv.N 배지 겹침 완화(지도 배율 유지): 화면 폭에 비례한 라벨 글자 크기(좁은 세로 0.75배), 라벨 우선순위 현재 항구 > 항해·스토리 목적지 > 추천·개항 항구 > 인접 항구, NPC 배 Lv.N 배지는 항구 라벨 뒤에 위→우→좌→아래→대각 자리 탐색 후 자리 없으면 생략(확대/탭 시 확인) · (v102) ① 세로 출항 목적지 페이징 빈 화면 수정 ② 실판매 정산 일치(단가×수량=총액·판매 후 정산 노트) ③ 💰매매차익(현금)/🚢예상 보급비/💎순이익 분리 표기 ④ 최고 순이익 1위 vs 고정 추천 분리 ⑤ 상선·해적 직접 접근 조우→전투 ⑥ 보급 수량 자유 선택 ⑦ 항해 배속 ×1/×2/×3 · (v101) 위성지도 world-v101.jpg·스토리 focusPanel 버그 수정·웹오디오 오케스트라 BGM 13테마 · (v100) 추천 수치 단일 계산·컷신 안내·항구 라벨 겹침 완화 · (v99) 스토리 컷신 33편 -->
+<!-- 가바보대항해 v107 — (v107) ① 해역 락 전면 해제: 해역·항구 출항 레벨 차단 삭제(전 직업 Lv.1부터 전 세계 항로 자유 출항 · sail/canSailPort/도달 추천) — 기존 요구 레벨은 출항 목록 "⚠ 권장 Lv.N" 배지·지도 ⚠ 표시·정보 "해역 권장 레벨" 안내로만 사용, 권장 미만 항구 출항 시 한 줄 주의 안내 · 직업별 시작 항구 인근 3항구(homePortsOf)는 권장 Lv.1 · 해적(하바나) 첫 추천 교역 "하바나 마호가니 → 베라크루스" 신설 → 하바나 Lv.1 튜토리얼 1보급·2매입·3출항·4판매 4단계 실제 통과 ② 사운드 잠금 문구 통일: 지도 #snd·타이틀 #intro-snd 모두 "🔇 터치하면 음악 켜짐"(아이콘만 두지 않음) ③ 프롤로그 컷신: vn-bg-atlas·vn-portraits 선로딩 + 삽화 준비 후 첫 대사 시작(검은 빈 띠·대사 끊김 제거)·타자기 26→14ms·삽화 로딩 중 바다빛 폴백 (v106) ① 시작 화면 고대비 폴백 배경+preload(intro.webp·port-bg.jpg)·타이틀 첫 프레임부터 선명(heroFadeOut 제거·titlePopNow)·이미지 실패 시 깨진 아이콘 숨김·잠금 상태 버튼 🔇 터치하면 음악 시작 (v105) ① 전투 안내 상자: 1줄 요약(B.msg) 폭 340 자동 줄바꿈(최대 2줄)로 오른쪽 잘림 제거, 1줄 요약과 중복이던 조작 안내 줄은 제거하고 무장·포탄 정보만 표시 ② 세로 지도 가장자리 라벨: 뷰포트 안전 여백 + 가장자리 앵커 자동 반전/클램프로 낭트·보르도·바르셀로나·아테네·이스탄불·마르세유 잘림 0 ③ 세로 교역소 첫 화면: 추천 항로 배너를 가로 한 줄 요약 카드로 압축 + 설명 축약으로 상품 카드가 첫 화면에 바로 노출 · (v104) — (v104) ① 세로 해상전투 패널 슬림화: 상단 2열 상태 카드를 한 줄 스트립(선체·돛·선원 미니바) 2줄로 압축, 3줄 장문 안내·중복 출진 안내는 1줄 상태(+`?` 도움말 팝오버)로 축소, 액션 6버튼을 3열×2행 콤팩트 그리드로 배치, 세로 전투 패널 최대 높이 35dvh 제한(전장 캔버스는 남은 영역에 맞춰 자동 확대·배치되어 내 배·적 배 가림 없음), `도주 ( 5 5 % )` 자간 흠은 산세리프·tabular-nums·자간 0으로 정리 ② 가로 모드도 같은 콤팩트 그리드로 6버튼이 1/2 페이징 없이 한눈에 · (v103) ① 판매 후 판매 탭 유지: 첫 교역 전량 판매(나폴리 유리 19개 등) 시 성공 배너로 넘기며 추천 탭으로 폴백하던 분기 제거 — 어떤 판매든 판매 탭 유지(정산 노트·첫 교역 성공 배너·빈 안내 함께 노출), 교역소 기본 진입도 직전 판매한 항구면 판매 탭 ② 세로 지도 라벨·Lv.N 배지 겹침 완화(지도 배율 유지): 화면 폭에 비례한 라벨 글자 크기(좁은 세로 0.75배), 라벨 우선순위 현재 항구 > 항해·스토리 목적지 > 추천·개항 항구 > 인접 항구, NPC 배 Lv.N 배지는 항구 라벨 뒤에 위→우→좌→아래→대각 자리 탐색 후 자리 없으면 생략(확대/탭 시 확인) · (v102) ① 세로 출항 목적지 페이징 빈 화면 수정 ② 실판매 정산 일치(단가×수량=총액·판매 후 정산 노트) ③ 💰매매차익(현금)/🚢예상 보급비/💎순이익 분리 표기 ④ 최고 순이익 1위 vs 고정 추천 분리 ⑤ 상선·해적 직접 접근 조우→전투 ⑥ 보급 수량 자유 선택 ⑦ 항해 배속 ×1/×2/×3 · (v101) 위성지도 world-v101.jpg·스토리 focusPanel 버그 수정·웹오디오 오케스트라 BGM 13테마 · (v100) 추천 수치 단일 계산·컷신 안내·항구 라벨 겹침 완화 · (v99) 스토리 컷신 33편 -->
 <link rel="preload" as="image" href="intro.webp" fetchpriority="high"><link rel="preload" as="image" href="port-bg.jpg" fetchpriority="high"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon192.png"><meta name="theme-color" content="#10273c">
 <meta name="claude:search" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
 <meta name="description" content="항구를 오가며 교역하고, 타일로 나뉜 해상 전장에서 기함과 호위함대를 지휘해 해적과 포격·백병전으로 맞서는 항해 RPG. 배를 키우고 항해사를 고용해 금화를 모으는 게임.">
@@ -785,9 +785,10 @@ html[data-orient="landscape"] #panel .sq-in{height:26px}
 .pb-net{display:inline-block;font-size:10.5px!important;font-weight:900;line-height:1.35;padding:0 4px;border-radius:5px;color:#c9f7d6;background:rgba(20,74,52,.85);border:1px solid rgba(134,232,173,.6);font-variant-numeric:tabular-nums;white-space:nowrap}
 html[data-orient="landscape"] .dep-note{display:none}
 html[data-orient="landscape"] #panel .dsort{min-height:26px!important;font-size:11px!important}
-/* ===== v98: 출항 목록 해역 잠금 배지 ===== */
-#panel .port-btn.locked{opacity:.66;border-style:dashed!important;background:rgba(16,26,40,.62)!important;filter:saturate(.5)}
-#panel .port-btn.locked b{color:#a7b9cc!important}
+/* ===== v98 해역 잠금 배지 → v107 해역 락 전면 해제: '권장 Lv.N' 위험도 배지(차단 없음 · 버튼 활성) ===== */
+#panel .port-btn.warn{border-style:dashed!important;border-color:rgba(255,186,110,.55)!important;background:rgba(30,24,14,.42)!important}
+#panel .port-btn.warn b{color:#f3dcae!important}
+#panel .port-btn.warn:active{background:rgba(80,56,24,.55)!important}
 .port-btn .pb-meta{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto}
 .lock-badge{display:inline-block;font-size:10.5px!important;font-weight:900;line-height:1.35;padding:0 4px;border-radius:5px;color:#ffdca8;background:rgba(122,66,20,.8);border:1px solid rgba(255,186,110,.62);white-space:nowrap;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 /* ===== v98: 추천 항로 비교 (2~3개 대안) ===== */
@@ -987,18 +988,22 @@ html[data-orient="landscape"] #panel .tr-row .mk-btns>button{min-height:26px!imp
   .tr-row .tr-l1 .mk-meta{font-size:11px}
   #panel .tr-row .mk-btns>button{font-size:11.5px!important;padding:2px 5px!important}
 }
+/* v107: 지도 사운드 버튼 — 잠금 문구까지 글자로 보이게(다른 게임과 같은 '🔇 터치하면 음악 켜짐') */
+#mapctrl button#snd{font-size:12px!important;white-space:nowrap;letter-spacing:-.01em;padding:2px 8px!important;font-weight:800}
+/* v107: 컷신 삽화 로딩 중에도 새까만 빈 띠가 아니라 바다빛 그라디언트가 보이게 */
+.vn-art{background:linear-gradient(160deg,#1b3a58 0%,#0d2137 52%,#071322 100%)!important}
 </style></head><body>
 <script>try{var _vo=localStorage.getItem("voyage_orient");document.documentElement.setAttribute("data-orient",(_vo==="portrait"||_vo==="landscape")?_vo:(window.innerWidth>window.innerHeight?"landscape":"portrait"));}catch(e){document.documentElement.setAttribute("data-orient","portrait");}</script>
 <div id="intro-overlay">
   <img id="intro-bg" src="intro.webp" alt="바다를 항해하는 범선" fetchpriority="high" decoding="async" onload="this.classList.add('on')" onerror="this.style.display='none'">
   <div id="intro-scrim"></div>
-  <button id="intro-snd">🔊 소리 켜기</button>
+  <button id="intro-snd">🔇 터치하면 음악 켜짐</button>
   <div id="intro-hero">
     <h1 id="intro-title">가바보대항해</h1>
     <p id="intro-sub">바람을 타고 세계의 항구를 누비세요</p>
   </div>
   <div id="intro-content">
-    <div id="intro-ver">버전 v106</div>
+    <div id="intro-ver">버전 v107</div>
     <div id="audio-hint" aria-live="polite">🔈 터치하면 음악이 시작돼요</div>
     <button id="btn-continue" class="intro-btn primary">이어하기</button>
     <button id="btn-new-start" class="intro-btn secondary">새 게임 시작</button>
@@ -1022,7 +1027,7 @@ html[data-orient="landscape"] #panel .tr-row .mk-btns>button{min-height:26px!imp
   <div id="mapwrap">
     <canvas id="map" width="720" height="800"></canvas>
     <div id="mapctrl">
-      <button id="dest" title="목적지 보기" aria-label="목적지 보기">📍</button><button id="snd" title="음악 끄기" aria-label="음악 끄기">🔊</button><button id="saveload" title="저장 / 불러오기" aria-label="저장 불러오기">💾</button>
+      <button id="dest" title="목적지 보기" aria-label="목적지 보기">📍</button><button id="snd" title="🔇 터치하면 음악 켜짐" aria-label="🔇 터치하면 음악 켜짐">🔇 터치하면 음악 켜짐</button><button id="saveload" title="저장 / 불러오기" aria-label="저장 불러오기">💾</button>
     </div>
     <div id="zoomctrl" aria-label="지도 확대·축소">
       <button id="in" title="확대" aria-label="확대">＋</button><button id="out" title="축소" aria-label="축소">－</button><button id="mine" title="내 배 위치로" aria-label="내 배">내 배</button><button id="all" title="전체 세계 지도" aria-label="전체 지도">전체</button>
@@ -1609,14 +1614,34 @@ const REG_REQ_LV=[1,3,5,7,9,12,15,18,21,24,27,30,33];
 const REG_FULL_NAMES=['유럽(서유럽·지중해)','북유럽','북아프리카','동지중해 아랍권(아테네~이스탄불~알렉산드리아)','서아프리카','남아프리카','동아프리카','카리브해','남아메리카','홍해·바스라 아랍권','인도(인도양)','동남아시아','동아시아'];
 const TRADE_MULT=[1.0,1.15,1.3,1.5,1.7,1.95,2.2,2.5,2.8,3.1,3.45,3.8,4.2];
 const REG_THEME=[0,0,4,4,3,3,3,1,2,4,5,5,6];
+// ===== v107: 직업 시작 항구 '인근 3항구' 상시 Lv.1 개방 =====
+// 해적(하바나)은 카리브해 해역 요구 레벨이 Lv.18이라 Lv.1 시작 직후 출항 목적지가 전부 잠겨
+// 첫 항해 튜토리얼(출항 단계)에서 진행이 막혔다 → 직업별 시작 항구에서 가장 가까운 항구 3곳은
+// 해역 레벨과 무관하게 Lv.1부터 출항 가능(출항 화면 '근처' 목록과 같은 거리 기준).
+const HOME_PORT_COUNT=3;
+const _HOME_PORTS={};
+function homePortsOf(job){
+  const j=Math.max(0,Math.min(START_PORTS.length-1,(job==null?0:job)|0));
+  if(_HOME_PORTS[j])return _HOME_PORTS[j];
+  let out=[];
+  try{
+    const sp=START_PORTS[j], pa=A(sp);
+    out=PORTS.map((p,i)=>i).filter(i=>i!==sp).sort((a,b)=>far(pa,A(a))-far(pa,A(b))).slice(0,HOME_PORT_COUNT);
+  }catch(e){return [];}
+  if(out.length!==HOME_PORT_COUNT)return out;
+  _HOME_PORTS[j]=out; return out;
+}
 function portReqLv(pi){
   if(typeof START_PORTS!=='undefined'&&START_PORTS[S.job]===pi)return 1;
+  // v107: 시작 항구 인근 3항구는 해역 요구 레벨과 별개로 항상 Lv.1 개방
+  if(homePortsOf(S.job).indexOf(pi)>=0)return 1;
   // v84: 현재 스토리 목적지 항구는 해역 잠금과 별개로 항상 개방 (스토리 진행이 레벨 잠금에 막히지 않도록)
   try{if(typeof currentStoryObj==='function'){const cs=currentStoryObj();if(cs&&cs.port===pi)return 1;}}catch(e){}
   return REG_REQ_LV[portRegion(pi)]||1;
 }
 function canSailPort(pi){
-  return lv()>=portReqLv(pi);
+  // v107(해역 락 전면 해제): 레벨은 출항 차단 조건이 아니다 — 모든 항구 상시 출항 가능(권장 레벨은 배지로만 안내)
+  return true;
 }
 const REG_PORTS=[
   ['리스본','베네치아','세비야','바르셀로나','마르세유','제노바','나폴리','라구사','포르투','히혼','보르도','낭트','말라가','발렌시아','피사','시라쿠사','칼리아리','팔레르모'], // 0 유럽
@@ -2031,10 +2056,10 @@ function renderHud(){
   const el=$('stat');if(!el)return;
   const chip=(ic,val,cls)=>`<span class="chip${cls?' '+cls:''}"><span class="ic">${ic}</span><span class="val">${val}</span></span>`;
   if(typeof S==='undefined'||!S||!S.stats){
-    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v106</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
+    el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v107</span>`+chip('💰','—')+chip('🍞','—')+chip('💧','—')+chip('📦','—');return;
   }
   const c=cargoParts();
-  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v106</span>`
+  el.innerHTML=`<span class="tb-title">⚓ 가바보대항해</span><span class="tb-ver">v107</span>`
     +chip('💰',fmtG(S.gold))
     +chip('🍞',Math.max(0,Math.ceil(num(S.food))))
     +chip('💧',Math.max(0,Math.ceil(num(S.water))))
@@ -2550,10 +2575,10 @@ function draw(){
     const isCap=g.isCap;
     const eligible=isMain||(Z>=3.5&&isCap)||(Z>=5.5&&(sc>=80||recDests.has(i)))||(Z>=8&&sc>=30)||Z>=11;
     if(!eligible)return;
-    const locked=lv()<portReqLv(i);
-    const txt=locked?('🔒'+p[0]):p[0];
+    const warnlv=lv()<portReqLv(i);
+    const txt=warnlv?('⚠'+p[0]):p[0];
     c.font='900 '+fs.toFixed(1)+'px '+V93_FONT;
-    const tw=c.measureText(txt).width+(locked?10:6),th=fs+3;
+    const tw=c.measureText(txt).width+(warnlv?10:6),th=fs+3;
     // v100: 후보 자리 확장(아래·위·좌·우 + 대각/2줄) — 가로 화면에서 라벨이 서로/배 라벨과 겹치지 않게
     const _yb=y+3,_ya=y+2-g.ih-th-1,_ym=y+2-g.ih*0.62-th*0.3;
     const cands=[
@@ -2594,7 +2619,7 @@ function draw(){
     }
     placed.push(rc);
     const cx=(rc[0]+rc[2])/2,baseY=(rc[1]+rc[3])/2+fs*0.345;
-    const col=i===S.port?'#ffe169':i===me.dest?'#a8f0b0':locked?'#e6dcc2':'#ffffff';
+    const col=i===S.port?'#ffe169':i===me.dest?'#a8f0b0':warnlv?'#f0d9a8':'#ffffff';
     c.save();
     c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=2.2;c.shadowOffsetY=1;
     c.lineWidth=Math.max(2.6,fs*0.30);c.strokeStyle='#2a190a';c.lineJoin='round';c.miterLimit=2;
@@ -2778,7 +2803,8 @@ function arrive(){
   town();
 }
 const ready=(allowLimping)=>{if(S.ship<0){say('배가 없습니다. 조선소에서 사세요.');return false;}if(S.crew>=MIN[S.ship]||(allowLimping&&S.crew>=1))return true;say(`선원이 ${MIN[S.ship]}명 이상 필요합니다. 주점에서 고용하세요.`);return false};
-function sail(i,allowLimping){const req=portReqLv(i);if(!allowLimping&&lv()<req){say(`🔒 [${REG_NAMES[portRegion(i)]}] 해역은 Lv.${req} 이상부터 항해할 수 있습니다! (현재 Lv.${lv()})`);return;}const limping=allowLimping||(far(me.pos,A(S.port))>1&&S.crew>=1);if(!ready(limping))return;if(!isNav(me.pos[0],me.pos[1]))me.pos=(far(me.pos,A(S.port))<=3?A(S.port):cellMid(snapK(me.pos))).slice();me.chase=null;me.dest=i;moveMarker=null;me.path=route(me.pos,A(i));
+function sail(i,allowLimping){const req=portReqLv(i);const under=lv()<req;const limping=allowLimping||(far(me.pos,A(S.port))>1&&S.crew>=1);if(!ready(limping))return;if(!isNav(me.pos[0],me.pos[1]))me.pos=(far(me.pos,A(S.port))<=3?A(S.port):cellMid(snapK(me.pos))).slice();me.chase=null;me.dest=i;moveMarker=null;me.path=route(me.pos,A(i));
+  if(under)say(`⚠️ [${REG_NAMES[portRegion(i)]}] ${PORTS[i][0]}은(는) 권장 Lv.${req} 항해지 (현재 Lv.${lv()}) — 출항은 가능하지만 적 함대가 강하니 조심하세요!`);
   if(!S.voyageSnap){let est=null;try{est=voyageSupplyPlan(i,S.port)}catch(e){}S.voyageSnap={from:S.port,day:num(S.day),food:num(S.food),water:num(S.water),est};}
   go()}
 function meet(n){
@@ -3834,7 +3860,7 @@ function info(back, tab){
     html+=`<div class="icard"><div class="cap-row"><img class="cap-pic" src="job-${S.job}.jpg" alt="${JOBS[S.job][0]}"><div style="min-width:0"><h2 style="margin:0">선장 · ${JOBS[S.job][0]} <small>Lv.${lv()} (경험치 ${Math.floor(num(S.exp)%260)}/260)</small></h2><div class="istat">${STAT.map((n,i)=>`<span>${n} <b>${stat(i)}</b></span>`).join('')}</div><small>${JOBS[S.job][1]} · 시작 항구 ${PORTS[START_PORTS[S.job]][0]}</small></div></div></div>`;
     html+=`<div class="icard"><div class="istat"><span>💰 금화 <b>${fmtG(S.gold)}</b></span><span>🏦 예금 <b>${fmtG(S.bank)}</b></span><span>📈 순자산 <b>${fmtG(num(S.gold)+num(S.bank)-(S.loan?num(S.loan.amt):0))}</b></span><span>👑 <b>${nobleTitle()}</b></span><span>📜 보고 <b>${reportedCount()}</b>건</span></div></div>`;
     html+=`<div class="icard"><div class="istat"><span>💍 <b>${spouseTxt}</b></span><span>📖 스토리 <b>${Math.min(storyProg(),storyList().length)}/${storyList().length}</b></span><span>🌬 <b>${seasonInfo()[0]}</b></span><span>⚔ 격파 <b>${num(S.kills)}</b> · 약탈 <b>${num(S.raids)}</b></span></div></div>`;
-    html+=`<div class="icard"><h3>🗺 해역 허가 (${REG_NAMES.filter((_,i)=>lv()>=REG_REQ_LV[i]).length}/${REG_NAMES.length} 개방)</h3><div class="reg-list">${REG_NAMES.map((rn,i)=>`${lv()>=REG_REQ_LV[i]?'🔓':'🔒'}${rn}${lv()>=REG_REQ_LV[i]?'':` Lv.${REG_REQ_LV[i]}`}`).join(' · ')}</div></div>`;
+    {const _rl=REG_NAMES.map((rn,i)=>{const base=REG_REQ_LV[i]||1;return lv()>=base?`${rn} Lv.${base}`:`⚠${rn} 권장 Lv.${base}`;});html+=`<div class="icard"><h3>🗒 해역 권장 레벨 <small>(출항 락 없음 · 자유 항해)</small></h3><div class="reg-list">${_rl.join(' · ')}</div><small>권장 레벨보다 낮아도 어느 해역이든 출항할 수 있습니다 — ⚠ 표시 해역은 적 함대가 강하니 조심하세요.</small></div>`;}
   }else if(T==='fleet'){
     const escortLines=escorts.length?escorts.map(o=>`<div class="esc-line">${officerPortraitHtml(o,'mini')}<span>⛵ <b>${offName(o)}</b> Lv.${o.lv} · ${SHIPS[o.ship][0]} · 내구 ${SHIPS[o.ship][2]} · 🔥 ${gunLoadLabel(o.gunLoad||{})} ${gunLoadTotal(o.gunLoad||{})}/${maxGunsOf(o.ship)}문 (화력 ${gunLoadPower(o.gunLoad||{})})</span></div>`).join(''):'<small>배정된 호위함 없음</small>';
     html+=`<div class="icard"><h3>🚢 기함 · ${ship()[0]}</h3><div class="istat"><span>내구 <b>${S.hp}/${S.max}</b></span><span>적재 <b>${cargoParts().total}/${S.cap}</b></span><span>선원 <b>${S.crew}</b> (${MIN[S.ship]||0}~${MAX[S.ship]||0})</span></div><div class="istat"><span>🔥 ${gunLoadLabel(gl)} <b>${gunLoadTotal(gl)}/${maxGunsOf(S.ship)}문</b></span><span>화력 <b>${gunLoadPower(gl)}</b></span><span>사거리 <b>${gunLoadRange(gl)}칸</b></span><span>치명 <b>${Math.round(gunLoadCrit(gl)*100)}%</b></span><span>포탄 <b>${S.ball}</b></span></div><small>선수상 ${HEADS[S.head][0]} ${HEADS[S.head][3]} · 탐험력 +${Math.round(exploreBonus()*100)}%${saveCut()>0?` · 보급 절약 ${Math.round(saveCut()*100)}%`:''} · 속도 ×${_sd.mult.toFixed(2)} (하루 ${sailSpeedNow().toFixed(1)}칸)</small></div>`;
@@ -3869,7 +3895,7 @@ function info(back, tab){
     btns.push(['📜 발견물 보고',()=>sponsorView()]);
   }else{
     html+=`<div class="icard"><h3>🎯 직업 목표 (추가 보상)</h3><div class="goal-line">${goalSummaryHtml()}</div></div>`;
-    html+=`<div class="icard"><div class="istat"><span>버전 <b>v106</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
+    html+=`<div class="icard"><div class="istat"><span>버전 <b>v107</b></span><span>무기 <b>${eqName(S.eqW)||'맨손'}</b></span><span>갑옷 <b>${eqName(S.eqA)||'천옷'}</b></span><span>가방 <b>${Object.keys(bagMap()).reduce((s2,k)=>s2+num(bagMap()[k]),0)}개</b></span></div></div>`;
     btns.push(['🎒 가방·장비 장착',()=>equipView(()=>info(back,'etc'))]);
     if(nextClaimableGoal()>=0)btns.push([`🎁 ${nextClaimableGoal()+1}단계 보상 받기`,()=>claimGoalReward(nextClaimableGoal(),()=>info(back,'etc'))]);
     btns.push((S.titleEndingSeen||S.admiralEnded||nobleTitle()==='대제독')?['👑 작위 엔딩 다시 보기',()=>openEnding('title',()=>info(back,'etc'))]:['👑 작위 엔딩 (대제독 달성 시)',()=>{},true]);
@@ -4920,6 +4946,20 @@ const VN_ROLES=['베네치아의 상인','자유 해적 선장','왕국 탐험�
 // 장면 삽화 14장은 4×4 아틀라스(vn-bg-atlas.jpg, 960×540 셀)로 묶고, 기존 자산 2장은 파일 그대로 재활용
 const VN_BG_ATLAS='vn-bg-atlas.jpg',VN_BG_COLS=4,VN_BG_ROWS=4,VN_BG_CW=960,VN_BG_CH=540;
 const VN_BG={council:0,venice:1,alexandria:2,istanbul:3,lisbon:4,havana:5,sevilla:6,london:7,londonfire:8,beirut:9,athens:10,newworld:11,cape:12,cabin:13,home:'home-candle.jpg',eastasia:'port-asia.jpg'};
+// ===== v107: 컷신 삽화 선로딩 — 페이지 로드 직후 아틀라스·초상화를 미리 받아 두어(프로로그 진입 순간 검은 빈 띠 방지) =====
+const _VN_PRE={atlas:null,urls:{}};
+try{_VN_PRE.atlas=new Image();_VN_PRE.atlas.src=VN_BG_ATLAS;const _vp=new Image();_vp.src='vn-portraits.jpg';}catch(e){}
+function vnBgImg(key){
+  const val=vnBgVal(key);
+  if(typeof val==='number'){if(!_VN_PRE.atlas){_VN_PRE.atlas=new Image();_VN_PRE.atlas.src=VN_BG_ATLAS;}return _VN_PRE.atlas;}
+  const u=String(val);if(!_VN_PRE.urls[u]){_VN_PRE.urls[u]=new Image();_VN_PRE.urls[u].src=u;}
+  return _VN_PRE.urls[u];
+}
+function vnBgReady(key){try{const im=vnBgImg(key);return !!(im&&im.complete&&im.naturalWidth>0);}catch(e){return false;}}
+function vnWhenBgReady(key,cb,maxWait){
+  if(vnBgReady(key)){cb();return;}
+  const t0=Date.now();const iv=setInterval(()=>{if(vnBgReady(key)||Date.now()-t0>(maxWait||1600)){clearInterval(iv);cb();}},40);
+}
 // 초상화는 4×4 아틀라스(vn-portraits.jpg, 450×600 셀): 0~5 기존 job-0~5 주인공, 6~14 새로 만든 NPC 9명
 const VN_PT_ATLAS='vn-portraits.jpg',VN_PT_COLS=4,VN_PT_ROWS=4;
 const VN_NPC={
@@ -5233,14 +5273,17 @@ function playVN(id,opts){
   const sc=VN_SCRIPTS[id]; const ov=$('vn-overlay'); if(!sc||!ov)return false;
   opts=opts||{}; vnStopTimer();
   if(S){if(!S.vnSeen||typeof S.vnSeen!=='object')S.vnSeen={}; if(!opts.replay||!S.vnSeen[id]){S.vnSeen[id]=1;save();}}
-  VN={id,sc,lines:sc.lines.slice(),i:-1,typing:false,full:'',chars:[],shown:0,opts,seq:++vnSeq,bgCur:null,speaker:null,ended:false};
+  VN={id,sc,lines:sc.lines.slice(),i:-1,typing:false,full:'',chars:[],shown:0,opts,seq:++vnSeq,bgCur:null,speaker:null,ended:false,waiting:false};
   $('vn-chap').textContent=sc.title;
   $('vn-text').textContent=''; $('vn-name').textContent=''; $('vn-role').textContent='';
   $('vn-frame').classList.remove('out');
   ov.classList.add('on'); document.documentElement.classList.add('vn-open');
   VN.bgCur=null; vnSetBg(sc.bg,true);
   try{if(typeof playFanfare==='function')playFanfare('story');}catch(e){}
-  vnShowLine(0);
+  // v107: 삽화가 아직 디코딩 전이면(느린 회선) 새까만 빈 띠 위에 대사가 잘려 보이지 않게, 삽화가 준비된 뒤 첫 대사 시작
+  const seq=VN.seq;
+  const show0=()=>{if(!VN||VN.seq!==seq)return;VN.waiting=false;vnShowLine(0);};
+  if(vnBgReady(sc.bg))show0(); else {VN.waiting=true;vnWhenBgReady(sc.bg,show0,1800);}
   return true;
 }
 function vnShowLine(i){
@@ -5264,10 +5307,10 @@ function vnShowLine(i){
     if(!VN){clearInterval(vnT);vnT=null;return;}
     VN.shown=Math.min(VN.chars.length,VN.shown+1); el.textContent=VN.chars.slice(0,VN.shown).join('');
     if(VN.shown>=VN.chars.length){vnStopTimer();VN.typing=false;vnFoot(true);}
-  },26);
+  },14); // v107: 26ms→14ms — 한 줄이 1초 넘게 잘려 보이던 타자기 꼬리 구간 축소
 }
 function vnAdvance(){
-  if(!VN||VN.ended)return;
+  if(!VN||VN.ended||VN.waiting)return;
   if(VN.typing){vnStopTimer();VN.typing=false;$('vn-text').textContent=VN.full;vnFoot(true);return;}
   if(VN.i>=VN.lines.length-1){vnFinish(false);return;}
   vnShowLine(VN.i+1);
@@ -5529,8 +5572,8 @@ function depart(a){
   const per=departPerFit[fitKey]||(IS_LAND()?18:12);
   const pg=pageSlice(list, departPage[key]||0, per);
   departPage[key]=pg.page;
-  // v98: 해역 개방 레벨 미달 항구는 🔒 Lv.N 실조건 배지 + 잠금 스타일 / v102: 🎯 추천 항구 표시(보급비 반영 예상 순이익 툴팁)
-  const ports=pg.items.map(i=>{const d=sailDaysTo(i),req=portReqLv(i),locked=lv()<req,rc=recMap[i];return `<button type="button" class="port-btn${i===goal?' goal':''}${locked?' locked':''}${rc?' rec':''}" data-sail="${i}"${rc?` data-rec-net="${Math.round(rc.netProfit)}" title="🎯 추천 · ${GOODS[rc.g]} → ${PORTS[i][0]} · 보급비 반영 예상 순이익 ${fmtG(rc.netProfit)} (약 ${rc.days}일)"`:''}${locked?` data-locked="1" aria-label="${PORTS[i][0]} 잠김 · Lv.${req} 이상"`:''}><b>${rc?'🎯 ':''}${i===goal?'📜 ':''}${PORTS[i][0]}</b><span class="pb-meta">${locked?`<span class="lock-badge">🔒 Lv.${req}</span>`:''}${(rc&&!locked)?`<span class="pb-net">+${Math.round(rc.netProfit)}</span>`:''}${d>=days?'⚠ ':''}<small>${d}일</small></span></button>`;}).join('');
+  // v107(해역 락 전면 해제): 출항 목적지 버튼은 전부 활성화 — 권장 레벨 미만 항구는 '⚠ 권장 Lv.N' 배지로만 표기(차단 없음)
+  const ports=pg.items.map(i=>{const d=sailDaysTo(i),req=portReqLv(i),warn=lv()<req,rc=recMap[i];return `<button type="button" class="port-btn${i===goal?' goal':''}${warn?' warn':''}${rc?' rec':''}" data-sail="${i}"${rc?` data-rec-net="${Math.round(rc.netProfit)}" title="🎯 추천 · ${GOODS[rc.g]} → ${PORTS[i][0]} · 보급비 반영 예상 순이익 ${fmtG(rc.netProfit)} (약 ${rc.days}일)"`:''}${warn?` data-warn="1" aria-label="${PORTS[i][0]} 권장 Lv.${req} · 현재 Lv.${lv()}보다 높음"`:''}><b>${rc?'🎯 ':''}${i===goal?'📜 ':''}${PORTS[i][0]}</b><span class="pb-meta">${warn?`<span class="lock-badge">⚠ 권장 Lv.${req}</span>`:''}${(rc&&!warn)?`<span class="pb-net">+${Math.round(rc.netProfit)}</span>`:''}${d>=days?'⚠ ':''}<small>${d}일</small></span></button>`;}).join('');
   const foot=`<div class="dep-foot"><div class="dep-sort"><button type="button" class="dsort${departSort==='dist'?' on':''}" data-dsort="dist">거리순</button><button type="button" class="dsort${departSort==='rec'?' on':''}" data-dsort="rec">🎯 추천순</button></div>${pg.pager}</div>`;
   const recNote=(departSort==='rec'&&pg.n>0)?`<div class="dep-note">🎯 표시=지금 ${PORTS[S.port][0]} 특산품을 팔 때 보급비 반영 예상 순이익이 나는 항구(수익 큰 순)</div>`:'';
   const html=`${head}${firstVoyageGuideHtml('mini')}${areas}${recNote}<div class="port-grid">${ports}</div>${foot}`;
@@ -5652,10 +5695,10 @@ function calcTradeROI({cost,sell,supply=0}={}){
   return {cost:c,sell:s,supply:sp,grossProfit,grossPct,netProfit,netPct};
 }
 function roiPctStr(p){const n=Math.round(num(p));return `${n>=0?'+':''}${n}%`}
-// 직업별 시작 항구 기준 첫 추천 교역 — Lv.1에 열리고 보급으로 닿는 비(非)산지 항구(해적은 Lv.1 개방 항구 없음)
+// 직업별 시작 항구 기준 첫 추천 교역 — 보급으로 닿는(현재 식량·물 기준) 비(非)산지 항구 (v107: 해역 락 전면 해제로 레벨 조건 없음)
 const FIRST_TRADE_ROUTES=[
   {start:2,good:12,dest:23},   // 상인: 베네치아 🪟유리 → 나폴리
-  {start:15,good:90,dest:-1},  // 해적: 하바나 설탕 → (Lv.1 개방 항구 없음 · 일반 추천만)
+  {start:15,good:94,dest:61},  // 해적: 하바나 마호가니 → 베라크루스 (v107: 하바나 인근 3항구 Lv.1 개방으로 성립)
   {start:0,good:0,dest:22},    // 모험가: 리스본 🍷와인 → 제노바
   {start:1,good:6,dest:70},    // 지도제작자: 런던 🐑양모 → 보르도
   {start:4,good:24,dest:87},   // 치료사: 알렉산드리아 ☁️면화 → 시라쿠사
@@ -5688,7 +5731,6 @@ function reachableDestPorts(pi0){
   const out=[];
   for(let i=0;i<PORTS.length;i++){
     if(i===from)continue;
-    if(portReqLv(i)>lv())continue;
     if(dist(from,i)>maxD)continue;
     out.push(i);
   }
@@ -7294,12 +7336,12 @@ function toggleSound(){
   else{ensureACtx();curMode='';syncMusic(true);}
 }
 function updateSndBtns(){
-  // v106: 잠금(아직 소리 없음) 상태에선 버튼도 🔇 + '터치하면 음악 시작'으로 일치시킨다
+  // v107: 잠금(아직 소리 없음) 상태 문구를 다른 게임과 통일 — '🔇 터치하면 음악 켜짐' (지도 위 #snd 도 아이콘만 두지 않고 같은 문구)
   const locked=!muted&&!audioUnlocked;
-  const t=muted?'🔇 음악 켜기':(locked?'🔇 터치하면 음악 시작':'🔊 음악 끄기');
+  const t=muted?'🔇 음악 켜기':(locked?'🔇 터치하면 음악 켜짐':'🔊 음악 끄기');
   const b1=$('snd'),b2=$('intro-snd');
-  if(b1){b1.textContent=muted?'🔇':(locked?'🔇':'🔊');b1.title=t;b1.setAttribute('aria-label',t);}
-  if(b2){b2.textContent=muted?'🔇 소리 켜기':(locked?'🔇 터치하면 음악 시작':'🔊 소리 끄기');b2.title=t;}
+  if(b1){b1.textContent=t;b1.title=t;b1.setAttribute('aria-label',t);b1.classList.toggle('locked',locked);}
+  if(b2){b2.textContent=t;b2.title=t;b2.classList.toggle('locked',locked);}
 }
 // ---- 오프라인 렌더(검증용): 같은 그래프·같은 편곡을 OfflineAudioContext로 렌더해 피크·클리핑 측정 ----
 async function orchRenderOffline(key,seconds){
