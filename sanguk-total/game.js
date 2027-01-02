@@ -2229,7 +2229,7 @@
         <div class="result-stats res-kpis">
           <div>총 투입<b>${fmt(committed)}</b></div>
           <div>전투 손실<b>${fmt(rawLost)}</b></div>
-          <div>최종 손실<b>${fmt(lostMen)} <small>${lossPct}%</small></b></div>
+          <div>최종 손실<b>${fmt(lostMen)} <small class="kpi-pct">(${lossPct}%)</small></b></div>
           <div class="stat-left">아군 잔존<b>${fmt(leftMen)}</b></div>
         </div>
         <div class="res-recover" id="res-recover">
@@ -2517,7 +2517,7 @@
         <div class="result-stats res-kpis">
           <div>총 투입<b>${fmt(committed)}</b></div>
           <div>전투 손실<b>${fmt(rawLost)}</b></div>
-          <div>최종 손실<b>${fmt(lostMen)} <small>${lossPct}%</small></b></div>
+          <div>최종 손실<b>${fmt(lostMen)} <small class="kpi-pct">(${lossPct}%)</small></b></div>
           <div class="stat-left">아군 잔존<b>${fmt(leftMen)}</b></div>
         </div>
         <div class="res-recover" id="res-recover">

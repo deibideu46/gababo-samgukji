@@ -292,6 +292,8 @@ img, svg { display:block; }
 .result-stats div { background:rgba(0,0,0,.35); border:1px solid rgba(217,178,95,.18); border-radius:8px; padding:6px 4px; font-size:10.5px; color:var(--muted); }
 .result-stats b { display:block; font-size:16px; color:var(--gold-hi); font-family:var(--serif); }
 .result-stats b small { font-size:11px; color:var(--muted); font-family:inherit; font-weight:600; }
+/* v1.19: 결과 KPI '최종 손실 1,117 (56%)' — 수치와 %를 괄호로 분리해 붙어 읽히지 않게 */
+.result-stats b small.kpi-pct { font-size:11px; color:var(--muted); font-family:inherit; font-weight:600; letter-spacing:0; margin-left:1px; white-space:nowrap; }
 .result-stats .stat-rec { background:rgba(24,64,48,.45); border-color:rgba(63,155,116,.55); }
 .result-stats .stat-rec b { color:#9fe6c4; }
 .result-note { font-size:12px; color:var(--parch); background:rgba(90,64,26,.22); border:1px dashed rgba(217,178,95,.3); padding:7px 10px; border-radius:8px; margin-bottom:10px; line-height:1.55; text-align:left; }

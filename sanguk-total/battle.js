@@ -107,10 +107,16 @@ window.ST_BATTLE = (function () {
     OUTNUM_MORALE: 0.22, // v1.13 부대 수 열세 사기 압박 — 살아 있는 부대 수가 적은 쪽은 각개격파 위험(사기 피해 (1+계수×차이), 양측 대칭)
     // v1.18: 열세 완충 — 지고 있는 쪽(남은 병력이 상대보다 적은 쪽)의 붕괴 속도를 늦춘다(양측 대칭).
     //   열세 전투(2,520 투입)가 약 60초 만에 전멸하듯 무너져 유저가 개입(일시정지·수동 전술·퇴각)할 여유가 없던 문제 완화.
-    UNDERDOG_DR: 0.30,  // 지고 있는 쪽 받는 피해 배율 = 1 - DR × (1 - 내 병력/적 병력)
-    UNDERDOG_MR: 0.50,  // 지고 있는 쪽 받는 사기 피해 배율 = 1 - MR × (1 - 내 병력/적 병력)
-    UNDERDOG_MIN: 0.55, // 완충 배율 하한
+    UNDERDOG_DR: 0.55,  // v1.19: 지고 있는 쪽 받는 피해 배율 = 1 - DR × (1 - 내 병력/적 병력)  (0.30 → 0.55: 열세전 초반 붕괴 완화)
+    UNDERDOG_MR: 0.80,  // v1.19: 지고 있는 쪽 받는 사기 피해 배율 = 1 - MR × (1 - 내 병력/적 병력)  (0.50 → 0.80)
+    UNDERDOG_MIN: 0.35, // v1.19: 완충 배율 하한 (0.55 → 0.35)
     UNDERDOG_ALLY_ONLY: true, // true: 지고 있는 아군(유저)에게만 완충 적용 — 우세전(이기고 있는) 손실·경쾌함은 기존 유지
+    // v1.19: 초반 교전 완충 — 출전 병력이 적은 쪽(열세)의 첫 교전(전투 개시 후 OPENING_T초) 충격을 완만하게.
+    //   초반 급감 구간(1,980→1,172 등)을 평평하게 만들되, OPENING_T 뒤에는 선형으로 사라져 후반 밸런스는 그대로다.
+    //   우세하게 출전한 쪽에는 적용되지 않아 우세전의 경쾌함·수동 전술 대비 이점은 유지된다.
+    OPENING_T: 18,      // 초반 완충 지속 시간(전투 경과 초)
+    OPENING_DR: 0.40,   // t=0에서 받는 피해 완충 배율(OPENING_T까지 선형 소멸)
+    OPENING_MR: 0.55,   // t=0에서 받는 사기 피해 완충 배율
     // v1.13 수동 전술 파라미터 — 자동 지휘는 쓰지 않고 플레이어가 직접 발동할 때만 적용
     DASH_CD: 9,         // 돌격(선택 부대 → 적 클릭) 전군 공용 재사용 대기(초)
     DASH_BASE: 42, DASH_K: 0.06, DASH_MORALE: 12, // 돌격 분사 피해 = (기본 + 병력×K)×상성·진형·무력, 대상 사기 -N
@@ -926,6 +932,22 @@ window.ST_BATTLE = (function () {
     if (!(foe > 0) || own >= foe) return 1;
     return Math.max(BAL.UNDERDOG_MIN || 0.7, 1 - k * (1 - Math.max(0, own) / foe));
   }
+  // v1.19 — 초반 교전 완충: 출전(투입) 병력이 적은 쪽이 초반 OPENING_T초 동안 받는 피해·사기 피해를 완만하게(선형 감쇠)
+  function openingRemain() { return (BAL.OPENING_T > 0) ? Math.max(0, 1 - B.t / BAL.OPENING_T) : 0; }
+  function openingEligible(side) {
+    if (!BAL.OPENING_T || !(BAL.OPENING_DR || BAL.OPENING_MR)) return false;
+    if (BAL.UNDERDOG_ALLY_ONLY && side !== 'ally') return false;
+    const cfg = B.cfg || {};
+    const own0 = (side === 'ally' ? (cfg.ally && cfg.ally.men) : (cfg.enemy && cfg.enemy.men)) || (side === 'ally' ? allyMen() : enemyMen());
+    const foe0 = (side === 'ally' ? (cfg.enemy && cfg.enemy.men) : (cfg.ally && cfg.ally.men)) || (side === 'ally' ? enemyMen() : allyMen());
+    if (!(foe0 > 0)) return false;
+    const ownNow = side === 'ally' ? allyMen() : enemyMen();
+    return (own0 < foe0) || (ownNow < foe0);   // 출전부터 열세이거나 현재 지고 있는 쪽
+  }
+  function openingMul(side, k) {
+    if (!k || !openingEligible(side)) return 1;
+    return Math.max(0.4, 1 - k * openingRemain());
+  }
   function damageSquad(tgt, dmg, owner, opts) {
     if (tgt.routed) return 0;
     opts = opts || {};
@@ -943,6 +965,7 @@ window.ST_BATTLE = (function () {
     }
     // v1.18: 열세 완충 — 지고 있는 쪽이 받는 피해 완화(붕괴 속도 둔화)
     if (BAL.UNDERDOG_DR) d *= underdogMul(tgt.side, BAL.UNDERDOG_DR);
+    d *= openingMul(tgt.side, BAL.OPENING_DR);   // v1.19: 초반 교전 완충(열세 쪽 · OPENING_T초 후 소멸)
     // weather/dmg clamp
     d = Math.max(0, Math.min(tgt.men, d));
     tgt.men -= d;
@@ -958,6 +981,7 @@ window.ST_BATTLE = (function () {
     if (tgt.isCommander && BAL.CMD_MORALE !== 1) ml *= BAL.CMD_MORALE;
     ml *= forceMoraleMul(tgt.side);
     if (BAL.UNDERDOG_MR) ml *= underdogMul(tgt.side, BAL.UNDERDOG_MR);   // v1.18: 열세 완충 — 지고 있는 쪽 사기 붕괴 둔화
+    ml *= openingMul(tgt.side, BAL.OPENING_MR);   // v1.19: 초반 교전 완충 — 초반 사기 급락 완만
     // v1.13: 부대 수 열세 사기 압박(양측 대칭) — 부대 수가 적은 쪽은 여러 적에게 둘러싸여 각개격파된다
     if (BAL.OUTNUM_MORALE) {
       const ownN = B.squads.reduce((a, s) => a + (s.side === tgt.side && !s.routed ? 1 : 0), 0);
