@@ -531,6 +531,10 @@ html[data-orient="portrait"] body[data-screen="battle"] .side{max-height:78%!imp
 .tp-bar .tp-hint{margin-left:auto;color:#9ee4ff;font-weight:800;font-size:11.5px;white-space:nowrap}
 .tp-hint-line{font-size:11.5px!important;margin:2px 0 0!important}
 .warn-one{display:flex;align-items:center;gap:4px;padding:2px 7px!important;font-size:12px!important;line-height:1.2!important;white-space:nowrap}
+/* v4-14 — 전원 출진 무방비 경고 배너(눈에 띄게) */
+.warn-undef{background:linear-gradient(90deg,#7a1f12,#5a1a10)!important;border:1.5px solid #ffb199!important;color:#fff1e8!important;font-weight:900!important;font-size:12.5px!important;padding:5px 8px!important;box-shadow:0 0 0 1px rgba(255,120,90,.35) inset,0 2px 10px rgba(255,70,40,.25);animation:undefPulse 1.4s ease-in-out infinite;white-space:normal!important}
+.warn-undef b{color:#ffd9c9}
+@keyframes undefPulse{0%,100%{box-shadow:0 0 0 1px rgba(255,120,90,.35) inset,0 2px 10px rgba(255,70,40,.25)}50%{box-shadow:0 0 0 2px rgba(255,170,140,.75) inset,0 2px 16px rgba(255,80,50,.55)}}
 .warn-q{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid #ffb3a8;color:#ffd9c9;font-size:10px;font-weight:800;cursor:pointer;flex:0 0 auto}
 .def-line{font-size:11.5px!important;margin:0 0 2px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-orient="landscape"] #guide-bar{padding:1px 8px!important;font-size:11px!important}
@@ -582,7 +586,7 @@ html[data-orient="portrait"] .footer-bar{width:auto!important;box-sizing:border-
     <div id="log" title="눌러서 기록 보기"></div>
   </div>
 </div>
-<footer class="footer-bar"><span class="version-tag">삼국기 v4-13</span><div class="inv-bar" id="inv-bar"></div><button id="reset">처음부터</button></footer>
+<footer class="footer-bar"><span class="version-tag">삼국기 v4-14</span><div class="inv-bar" id="inv-bar"></div><button id="reset">처음부터</button></footer>
 <div id="shop-modal" role="dialog" aria-modal="true" aria-label="가바보삼국기 상점">
   <div class="shop-card">
     <div class="shop-head"><h2>🛒 군량·책략 상점</h2><button type="button" class="shop-close" id="shop-close">닫기</button></div>
@@ -692,6 +696,8 @@ const ERA475={set:new Set(),fac:{}};
 SC[0][2].split(';').forEach(t=>{const[f,,gs]=t.split('=');gs.split(',').forEach(n=>{ERA475.set.add(n);ERA475.fac[n]=f;});});
 const TALENT_475=['아도','박제상','기본한기']; // 475년에 합류 가능한 5세기 인재(우륵·혜량·안승 등 6~7세기 인물 제외)
 const ERA475_START_CAP={가야:7,탐라:10}; // 475년 약소국 초기 병력 상한 — 단위: 장수 1명당(만). 국가 총합 상한 아님
+// v4-14 — 약소국(거점 1~2곳) 초반 완충: 개국 1~3개월 동안 AI의 빈집 점령·연속 침공·대병력 덮치기를 완화한다
+const OPENING_WEAK_CITIES=2, OPENING_WEAK_TURN=3, OPENING_WEAK_RATIO=1.5;
 const is475=()=>scene===SC[0];
 const talentPool=()=>is475()?TALENT.filter(t=>ERA475.set.has(t.n)||TALENT_475.includes(t.n)):TALENT;
 // 시나리오별 역사적 수도 (1-based 성 번호): 평양=5, 웅진=12, 사비=13, 금성=19
@@ -744,6 +750,7 @@ function renderHelp(){
 }
 
 let G,own,me,turn,sel,target,pickd,fight,logs,queue;
+let playerRaidTurn=0; // v4-14: 마지막으로 플레이어 거점이 AI에게 공격당한 달(연속 침공 쿨다운)
 const FIELD_CAPTURE_RATE=0.20; // 전장 전투에서 병력 0이 된 장수별 독립 포로 확률
 let prisonerQueue=[],prisonerShowing=false,afterPrisoners=null;
 const $=id=>document.getElementById(id);
@@ -768,7 +775,7 @@ const near=[
 ];
 const shape=C.map(()=>'');
 function start(){
-  stopAuto();autoResumeAfterPrisoner=false;prisonerQueue=[];prisonerShowing=false;afterPrisoners=null;closePrisonerModal();me=fight=sel=scene=null;queue=[];found=[];asking=false;hired=new Set();TALENT.length=0;TALENT_BASE.forEach(t=>TALENT.push({n:t.n,m:t.m}));F={'-':['공백','#b9b39a']};G=[];own=C.map(()=>'-');turn=1;logs=[];$('log').innerHTML='';monthSnap=null;pendingMonthSummary=null;monthEvents=[];if(typeof monthSummaryLines!=='undefined'){monthSummaryLines=[];monthSummaryTitle='';monthSummaryShort='';}guideStep='';renderGuide();draw();setScreen('title');
+  stopAuto();autoResumeAfterPrisoner=false;prisonerQueue=[];prisonerShowing=false;afterPrisoners=null;closePrisonerModal();me=fight=sel=scene=null;queue=[];found=[];asking=false;hired=new Set();TALENT.length=0;TALENT_BASE.forEach(t=>TALENT.push({n:t.n,m:t.m}));F={'-':['공백','#b9b39a']};G=[];own=C.map(()=>'-');turn=1;playerRaidTurn=0;logs=[];$('log').innerHTML='';monthSnap=null;pendingMonthSummary=null;monthEvents=[];if(typeof monthSummaryLines!=='undefined'){monthSummaryLines=[];monthSummaryTitle='';monthSummaryShort='';}guideStep='';renderGuide();draw();setScreen('title');
   const gWrap=document.createElement('div');gWrap.className='btn-grid';
   SC.forEach((x,i)=>gWrap.append(btn(`${i+1}. ${x[0]} (${x[1]}년)`,()=>load(i))));
   const fWrap=document.createElement('div');fWrap.className='scene-foot';fWrap.append(btn('📖 게임 방법',()=>help(start)));
@@ -804,7 +811,7 @@ function renderFactions(){
   const slice=fs.slice(facPage*per,facPage*per+per);
   const bs=slice.map(f=>{const m=C.filter((c,i)=>own[i]==f);const ld=G.find(x=>x.f===f&&x.lord);return btn(m.length>1?`${f} · 👑 ${ld?ld.n:''} (${m.length}곳)`:`${f} · 👑 ${ld?ld.n:''} (${m[0].n})`,()=>{const go=()=>{me=f;draw();if(helpOff())idle();else help(idle)};const sv=readSave();if(sv)confirmOverwrite(`기존 저장: <b>${saveSummary(sv)}</b><br>새 게임(<b>${scene[0]} · ${f}</b>)으로 시작하면 이 저장을 덮어씁니다.`,go);else go()})});
   const pager=pages>1?[pgBtn('◀',()=>{facPage--;renderFactions();},facPage===0),pgBtn('▶',()=>{facPage++;renderFactions();},facPage===pages-1)]:[];
-  const histNote=(scene[0]==='오국쟁패')?'<div class="sub-muted hist-note">※ 475년 고증: 가야 명단은 5세기 기록(가락국기·일본서기·남제서) 기준 — 질지왕(451~492 재위)·하지왕(479년 남제 사신)·기본한기·금림왕, 그리고 당시 왕자였던 겸지·이뇌. 역대 왕명이 섞이지 않게 정리했어요.</div>':'';
+  const histNote=(scene[0]==='오국쟁패')?'<div class="sub-muted hist-note">※ 475년 고증: 금관가야는 질지왕(451~492 재위)이 다스리고, 그의 아들 겸지는 아직 <b>왕자</b>(훗날 9대 겸지왕)입니다. 대가야는 금림왕·기본한기(재위 연대 미상, 《신증동국여지승람》·《일본서기》) 뒤를 이어 하지왕이 479년 남제 사신으로 「보국장군 본국왕」에 봉해졌고(475년에는 즉위 전), 이뇌 역시 훗날 8대 왕이 되는 <b>왕자</b>입니다. — 475년 시점 재위 왕과 훗날의 왕을 구분해 적었어요.</div>':'';
   panelGrid(`<div class="panel-head"><span class="panel-title">${scene[0]} · 세력을 고르세요</span><span class="wall-badge">${facPage+1}/${pages}</span></div>${histNote}`,bs,...pager,btn('뒤로',start));
 }
 // === v4-8: 지도 지명 라벨 — 지역 원·성 마커·다른 라벨과 겹치지 않는 자동 배치 (남부 밀집 구역 포함 겹침 0건) ===
@@ -1027,7 +1034,8 @@ function choose(){
   const lordLeaving=list.some(g=>g.lord&&pickd.has(g));
   // v4-8: 실제 동작과 일치 — 전원 출진/이동해도 성은 빈 땅이 되지 않고 소유는 유지되지만, 방어할 장수가 없는 '무방비' 상태가 된다.
   const warnDetail='남는 장수가 없어 무방비가 됩니다. 빈 땅이 되지는 않지만 다음 적 차례에 방어 없이 그대로 빼앗길 수 있어요.'+(lordLeaving?(mine?' 👑 군주가 함께 이동합니다 — 수도가 옮겨진 성으로 바뀝니다.':' 👑 군주가 함께 출진합니다 — 이기면 새 성으로 수도가 옮겨지고, 실패하면 이 성에 남습니다. 포로가 되면 후방에서 새 군주를 옹립합니다.'):'');
-  const emptyWarn=allPicked?`<div class="warn-line warn-one" id="leave-warn" title="${warnDetail.replace(/"/g,'&quot;')}">⚠️ 무방비${lordLeaving?' · 군주 동행':''}<span class="warn-q" role="button" aria-label="상세">?</span></div>`:'';
+  // v4-14: 전원 출진(남는 장수 0) 무방비 경고를 굵은 1줄 배너로 강조 — [성]에 남는 장수 0명 · 무방비!
+  const emptyWarn=allPicked?`<div class="warn-line warn-one warn-undef" id="leave-warn" role="alert" title="${warnDetail.replace(/"/g,'&quot;')}">⚠️ 전원 출진 — ${C[mine?target:sel].n}에 남는 장수 0명 · <b>무방비!</b>${lordLeaving?' · 👑군주 동행':''}<span class="warn-q" role="button" aria-label="상세">?</span></div>`:'';
   const pager=pages>1?[pgBtn('◀',()=>{choosePage--;choose();},choosePage===0),pgBtn('▶',()=>{choosePage++;choose();},choosePage===pages-1)]:[];
   // v4-13: 수비 정보는 한 줄 요약(상세는 title) · 무방비 경고는 1줄
   const dList=at(target),dBest=[...dList].sort((a,b)=>b.m-a.m)[0];
@@ -1783,6 +1791,7 @@ function bfsDistToFront(f, startCity, frontSet){
   return null;
 }
 function runAiBattle(f, A, from, c){
+  if(f!==me&&own[c]===me)playerRaidTurn=turn; // v4-14 — 플레이어 거점 피습 기록(연속 침공 쿨다운·초반 완충 판정용)
   if(own[c]==me&&ready(c).length){
     draw();setScreen('map');
     const info=retreatOptions(c,me);
@@ -1884,6 +1893,14 @@ function next(){
     const oldExp=myCities.filter(x=>adj(x).some(n=>own[n]!==f)).length;
     for(const t of adj(i)){
       if(own[t]===f)continue;
+      // v4-14 — 약소국(거점 1~2곳) 초반 1~3개월 완충: 첫 달엔 공격하지 않고, 무방비(빈집) 습격·연속 침공·수비 1.5배 초과 대병력 덮치기를 거른다
+      if(f!==me&&own[t]===me&&turn<=OPENING_WEAK_TURN&&factionCities(me)<=OPENING_WEAK_CITIES){
+        if(turn===1)continue;                                       // 개국 첫 달 완충 — 플레이어 거점을 건드리지 않는다
+        const defNow=ready(t), defTot=sum(defNow);
+        if(defTot<=0)continue;                                      // 무방비(빈집) 점령 완화
+        if(playerRaidTurn===turn||playerRaidTurn===turn-1)continue; // 같은 달 중복·다음 달 연속 침공 금지
+        if(atkSum>defTot*OPENING_WEAK_RATIO)continue;               // 수비의 1.5배를 넘는 대병력으로 덮치지 않는다
+      }
       const defList=ready(t);
       const defSum=sum(defList);
       const isEmptyEnemy=(own[t]!=='-'&&defSum===0);
