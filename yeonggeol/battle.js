@@ -4104,6 +4104,7 @@
     const enemies = alive('enemy'); if (!enemies.length || !reach || !reach.stand || !reach.stand.length) return null;
     const mt = moveType(u); const block = occupiedKeys(u);
     let best = null;
+    let danger13 = null; try { danger13 = computeDanger(); } catch (e) { danger13 = null; }
     enemies.forEach(function (e) {
       const goals = attackGoalKeys(u, e, block); if (!goals.length) return;
       const field = moveField(mt, goals, block);
@@ -4111,7 +4112,9 @@
         const x = t[0], y = t[1], k = x + ',' + y; const fd = field[k]; if (fd == null) return;
         // v4.13 — 협공: 같은 페이즈의 협공 대상 쪽으로 모이기(+8) · 직전 칸으로 되돌아가는 왕복 금지(-400)
         const ping = u._aiPrevTile && u._aiPrevTile.x === x && u._aiPrevTile.y === y;
-        const sc = -Math.min(fd, 60) * 20 + terrAt(x, y).def * 0.45 - t[2] * 0.2 - (e.commander ? 2 : 0) + (e.uid === B._focusUid ? 8 : 0) - (ping ? 400 : 0);
+        // v4.13b — 이번 턴 공격이 가능한 칸(fd=0)이면 적 위협 범위 밖에서 때리는 자리를 우선한다(사거리 2 장수의 원거리 협공 유도)
+        const safeHit = (fd === 0 && danger13 && !danger13[k]) ? 26 : 0;
+        const sc = -Math.min(fd, 60) * 20 + terrAt(x, y).def * 0.45 - t[2] * 0.2 - (e.commander ? 2 : 0) + (e.uid === B._focusUid ? 8 : 0) - (ping ? 400 : 0) + safeHit;
         if (!best || sc > best.sc) best = { x: x, y: y, sc: sc, fd: fd, targetName: e.name };
       });
     });
