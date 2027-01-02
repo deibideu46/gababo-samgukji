@@ -2672,7 +2672,7 @@
       ok(detourMaps.length >= 3, 'v3.5 굽이진 우회로: 대각선 최단경로보다 더 돌아가는 전장 ' + detourMaps.length + '곳 (' + detourMaps.join(',') + ')');
       const midBad = diag.filter(function (k) { const a = V3.audit(k); return a.mid_obs < 4; });
       ok(midBad.length === 0, 'v3.5 대각선 20개 전장 모두 중앙(열 8~15·행 5~9)에 장애물 4칸 이상 (우회 강제)');
-      ok(V3.version === '4.12' && YG.VERSION === 'v4.12', 'v4.12 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
+      ok(V3.version === '4.13' && YG.VERSION === 'v4.13', 'v4.13 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
     }
     {
       const added = YG.V35_ADDED || [];
@@ -4310,10 +4310,10 @@
         // v4.12 ② 자동 전투 전략 3종 — 기본 대장 수비·나머지 공격, 선택 즉시 저장·버튼 상태 반영
         const seg12 = document.getElementById('bt-strategy-seg');
         const segBtns12 = seg12 ? Array.prototype.slice.call(seg12.querySelectorAll('[data-strat]')) : [];
-        ok(!!seg12 && segBtns12.length === 3 && segBtns12.map(function (x) { return x.dataset.strat; }).join(',') === 'all,cmdhold,defend',
-          'v4.12 ② ⋯ 메뉴 자동 전투 전략 3종 버튼 — ⚔️ 전원 공격 · 🛡️ 대장 수비·나머지 공격 · 🏰 전원 수비');
-        ok(B12.getStrategy() === 'cmdhold' && seg12.querySelector('[data-strat="cmdhold"]').classList.contains('active') && seg12.querySelector('[data-strat="cmdhold"]').getAttribute('aria-pressed') === 'true',
-          'v4.12 ② 자동 전투 기본 전략 = 🛡️ 대장 수비·나머지 공격 (버튼 active·aria-pressed=true)');
+        ok(!!seg12 && segBtns12.length === 4 && segBtns12.map(function (x) { return x.dataset.strat; }).join(',') === 'smart,all,cmdhold,defend',
+          'v4.12/4.13 ② ⋯ 메뉴 자동 전투 전략 4종 버튼 — 🎯 지능형 협공 · ⚔️ 전원 공격 · 🛡️ 대장 수비·나머지 공격 · 🏰 전원 수비');
+        ok(B12.getStrategy() === 'smart' && seg12.querySelector('[data-strat="smart"]').classList.contains('active') && seg12.querySelector('[data-strat="smart"]').getAttribute('aria-pressed') === 'true',
+          'v4.13 ② 자동 전투 기본 전략 = 🎯 지능형 협공 (버튼 active·aria-pressed=true)');
         B12.setStrategy('all');
         let ls12 = null; try { ls12 = JSON.parse(localStorage.getItem('yg_settings_v3') || '{}'); } catch (e) { }
         ok(B12.getStrategy() === 'all' && b12.autoStrategy === 'all' && Core.settings().autoStrategy === 'all' && ls12 && ls12.autoStrategy === 'all' && seg12.querySelector('[data-strat="all"]').classList.contains('active'),
@@ -4322,8 +4322,8 @@
         ok(B12.getStrategy() === 'defend' && b12.autoStrategy === 'defend' && Core.settings().autoStrategy === 'defend' && seg12.querySelector('[data-strat="defend"]').classList.contains('active'),
           'v4.12 ② 🏰 전원 수비 선택 → 저장·버튼 active 반영');
         B12.setStrategy('bogus');
-        ok(B12.getStrategy() === 'cmdhold', 'v4.12 ② 알 수 없는 전략값은 기본(대장 수비·나머지 공격)으로 보정');
-        B12.setStrategy('cmdhold');
+        ok(B12.getStrategy() === 'smart', 'v4.13 ② 알 수 없는 전략값은 기본(🎯 지능형 협공)으로 보정');
+        B12.setStrategy('smart');
         // 옵션을 켰을 때만 툴팁이 바뀌고 실제로 턴 시작에 멈춘다
         b12.autoPauseTurn = true; b12.turn = 5; b12.phase = 'ally'; b12.busy = false; b12.autoHold = false;
         B12.debug.autoOnAllyTurnStart();
@@ -4336,6 +4336,49 @@
         YG.UI.showScreen(prevScr12 === 'title' ? 'title' : 'map');
         if (prevScr12 !== 'title') { try { YG.UI.renderMap(); } catch (e) { } }
       } catch (e) { ok(false, 'v4.12 문구·연속 진행 검증 예외 — ' + String(e)); }
+    }
+    // ================= v4.13: 지능형 자동 전투·즉시 결착·하단 전략 버튼·세력 카드 얼굴 크롭 =================
+    {
+      const B13 = YG.Battle, prevScr13 = YG.UI.currentScreen();
+      try {
+        const st13 = Core.settings(); const prevAS13 = st13.autoStrategy; delete st13.autoStrategy;
+        const prevSp13 = st13.autoSpeed; delete st13.autoSpeed;
+        Core.newGame('190', 'yuanshu');
+        YG.Battle.start({ kind: 'castle', castleId: 'xinye', fromCity: 'wancheng', allyIds: ['yuanshu', 'yuejiu'], commanderId: 'yuanshu' });
+        const b13 = B13.debug.state();
+        ok(!!b13 && B13.getStrategy() === 'smart', 'v4.13 ① 기본 자동 전략 = 🎯 지능형 협공');
+        ok(!!b13 && B13.debug.powerRatio() > 1.12 && B13.debug.isAdvantageous() === true, 'v4.13 ① 190 원술 vs 신야 우세 판정 — 전력비 ' + (b13 ? B13.debug.powerRatio().toFixed(2) : '?') + ' ≥ 1.12');
+        const cyc13 = document.querySelector('#bt-actions [data-act="strategy-cycle"]');
+        ok(!!cyc13 && cyc13.textContent.indexOf('🎯') >= 0, 'v4.13 ② 전투 하단(자동 버튼 옆) 자동 전략 버튼 노출 — ' + (cyc13 ? cyc13.textContent : '없음'));
+        const q13 = function (k) { return document.querySelector('#bt-actions [data-act="' + k + '"]'); };
+        if (q13('strategy-cycle')) q13('strategy-cycle').click();
+        ok(B13.getStrategy() === 'all' && !!q13('strategy-cycle') && q13('strategy-cycle').textContent.indexOf('⚔️') >= 0, 'v4.13 ② 자동 전략 버튼 1탭 전환 → ⚔️ 전원 공격');
+        q13('strategy-cycle').click(); q13('strategy-cycle').click(); q13('strategy-cycle').click();
+        ok(B13.getStrategy() === 'smart', 'v4.13 ② 4종 순환 후 제자리 (지능형 → 전원 공격 → 대장 수비 → 전원 수비 → 지능형)');
+        ok(!!q13('fast'), 'v4.13 ③ ⚡ 즉시 결착 버튼 노출');
+        if (q13('fast')) q13('fast').click();
+        ok(!!b13 && b13.autoFast === true && b13.fx === 0 && b13.auto === true && !!q13('fast') && q13('fast').textContent.indexOf('즉시 결착 중') >= 0, 'v4.13 ③ 즉시 결착 → autoFast ON · fx 0 · 자동 ON');
+        if (q13('fast')) q13('fast').click();
+        ok(!!b13 && b13.autoFast === false && b13.fx === 1, 'v4.13 ③ 즉시 결착 재탭 해제 → fx 복원(' + (b13 ? b13.fx : '?') + ')');
+        B13.setAutoSpeed(2);
+        ok(!!b13 && B13.debug.autoGapNow() === 325 && B13.debug.autoTurnGapNow() === 750 && b13.autoSpeed === 2, 'v4.13 ③ 자동 배속 ×2 → 행동 ' + B13.debug.autoGapNow() + 'ms · 새 턴 ' + B13.debug.autoTurnGapNow() + 'ms');
+        B13.setAutoSpeed(1);
+        ok(B13.debug.autoGapNow() === 650 && B13.debug.autoTurnGapNow() === 1500, 'v4.13 ③ 배속 ×1 복원 → 650ms · 1500ms');
+        ok(!!document.getElementById('bt-autospeed'), 'v4.13 ③ ⋯ 메뉴 ⏩ 자동 배속 ×2 옵션');
+        // 세력 카드 초상화 크롭 — object-position: center top + 카드 이미지 비율 4:3
+        const fp13 = document.createElement('div'); fp13.className = 'fc-port'; fp13.innerHTML = '<div class="pt-over"><img alt=""></div>'; document.body.appendChild(fp13);
+        const img13 = fp13.querySelector('img'); const op13 = window.getComputedStyle(img13).objectPosition || '';
+        const ar13 = window.getComputedStyle(fp13).aspectRatio || '';
+        document.body.removeChild(fp13);
+        ok(op13.indexOf('center top') >= 0 || op13.replace(/\s/g, '') === '50%0%', 'v4.13 ④ 세력 카드 초상화 크롭 object-position: center top (' + op13 + ')');
+        ok(/(3|4)\s*\/\s*(2|3)/.test(ar13), 'v4.13 ④ 세력 카드 이미지 비율 ' + ar13 + ' (얼굴이 잘리지 않는 3:2~4:3 배너)');
+        B13.setAuto(false); B13.cleanup();
+        if (prevAS13 === undefined) delete st13.autoStrategy; else st13.autoStrategy = prevAS13;
+        if (prevSp13 === undefined) delete st13.autoSpeed; else st13.autoSpeed = prevSp13;
+        try { localStorage.setItem('yg_settings_v3', JSON.stringify(st13)); } catch (e) { }
+        YG.UI.showScreen(prevScr13 === 'title' ? 'title' : 'map');
+        if (prevScr13 !== 'title') { try { YG.UI.renderMap(); } catch (e) { } }
+      } catch (e) { ok(false, 'v4.13 검증 예외 — ' + String(e)); }
     }
     if (backup) {
       (S && S.genericIds ? S.genericIds : []).forEach(function (gid) { if (backupGen.indexOf(gid) < 0) delete OFF[gid]; });

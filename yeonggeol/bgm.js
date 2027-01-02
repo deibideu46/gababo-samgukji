@@ -116,6 +116,14 @@
         if (els[i].classList && els[i].classList.contains('bgm-hint')) { if (show) els[i].removeAttribute('hidden'); else els[i].setAttribute('hidden', ''); }
         else if (els[i].classList) els[i].classList.toggle('bgm-tap-hint', show);
       }
+      // v4.13 — 잠금 상태(첫 터치 전)를 버튼 글자·설명에도 일치시킨다: 🔇(대기) ↔ 🔊(재생 중)
+      const bt = document.getElementById('btn-bgm-title');
+      if (bt) {
+        if (show) { bt.textContent = '🔇 터치하면 BGM 켜짐'; bt.title = '브라우저 자동재생 차단 — 화면을 한 번 터치하면 BGM이 즉시 재생됩니다'; }
+        else if (en) { bt.textContent = '🔊 BGM ON'; bt.title = 'BGM 켜짐 — 누르면 BGM 끄기'; }
+      }
+      const bs = document.getElementById('btn-sound');
+      if (bs && show) { bs.textContent = '🔇'; bs.title = '소리 대기 — 화면을 터치하면 BGM이 켜집니다'; }
     } catch (e) { }
   }
   function setTapNeeded(v) { if (tapNeeded === v) return; tapNeeded = v; syncHint(); }

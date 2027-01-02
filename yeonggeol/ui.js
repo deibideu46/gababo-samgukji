@@ -427,6 +427,8 @@
         '</button>';
     });
     $('#fac-grid').innerHTML = '<div class="pg-view"><div class="pg-list fac-list">' + cards.join('') + '</div></div><div class="pg-foot">' + PG_NAV + '</div>';
+    // v4.13 — 세력 카드 초상화 크롭: 아틀라스 SVG도 얼굴 위(상단) 기준으로 잘라 상·하단 잘림 해소
+    Array.prototype.forEach.call($('#fac-grid').querySelectorAll('.fc-port svg'), function (sv) { try { sv.setAttribute('preserveAspectRatio', 'xMidYMin slice'); } catch (e) { } });
     const g = $('#fac-grid');
     const pager = makePager(g.querySelector('.pg-list'), g.querySelector('.pg-view'), {
       infoEl: g.querySelector('.pg-info'), prevEl: g.querySelector('[data-pg="prev"]'), nextEl: g.querySelector('[data-pg="next"]'), navEl: g.querySelector('.pg-nav')
@@ -2021,11 +2023,14 @@
   // ---------- v3.3: BGM 상태 표시 · 토글 (버튼 표기는 실제 설정과 항상 일치) ----------
   function syncSoundButtons() {
     const on = !!C.settings().bgm;
-    const txt = on ? '🔊 BGM ON' : '🔇 BGM OFF';
+    // v4.13 — 첫 터치 전(잠금) 상태를 아이콘·문구에 일치: 🔊 재생 중 ↔ 🔇 터치하면 켜짐
+    const tapWait = !!(on && YG.BGM && YG.BGM.tapNeeded && YG.BGM.tapNeeded() && !(YG.BGM.playing && YG.BGM.playing()));
+    const txt = on ? (tapWait ? '🔇 터치하면 BGM 켜짐' : '🔊 BGM ON') : '🔇 BGM OFF';
     ['#btn-sound', '#btn-bgm-title'].forEach(function (sel) {
       const b = $(sel); if (!b) return;
-      b.textContent = (sel === '#btn-sound') ? (on ? '🔊' : '🔇') : txt; b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      b.title = on ? 'BGM 켜짐 — 누르면 BGM 끄기' : 'BGM 꺼짐 — 누르면 BGM 켜기';
+      b.textContent = (sel === '#btn-sound') ? (on ? (tapWait ? '🔇' : '🔊') : '🔇') : txt; b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.title = on ? (tapWait ? '브라우저 자동재생 차단 — 화면을 한 번 터치하면 BGM이 즉시 재생됩니다' : 'BGM 켜짐 — 누르면 BGM 끄기') : 'BGM 꺼짐 — 누르면 BGM 켜기';
+      b.classList.toggle('bgm-tap-hint', tapWait);
     });
   }
   UI.syncSoundButtons = syncSoundButtons;

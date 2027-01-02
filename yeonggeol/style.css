@@ -89,8 +89,9 @@ svg.pt-svg{display:block;width:100%;height:100%}
 .fc-swatch{width:12px;height:12px;border-radius:3px;background:var(--fc);box-shadow:0 0 6px var(--fc)}
 .fc-head b{font-family:Hahmlet,serif;font-size:19px;color:#ffe9b5}
 .fc-lord{font-size:12.5px;color:#cbb98e;margin-left:auto}
-.fc-port{height:150px;border-radius:8px;overflow:hidden;border:1px solid var(--gold-d);background:#000}
-.fc-port svg,.fc-port .pt-over,.fc-port img{width:100%;height:100%;display:block}
+.fc-port{height:auto;aspect-ratio:4/3;border-radius:8px;overflow:hidden;border:1px solid var(--gold-d);background:#000}
+/* v4.13 — 세력 카드 초상화: 가로 배너에서도 얼굴 위주(상단 고정) 크롭 — 상·하단 얼굴 잘림 해소 */
+.fc-port img,.fc-port .pt-over img{object-position:center top}.fc-port svg,.fc-port .pt-over,.fc-port img{width:100%;height:100%;display:block}
 .fc-castles{display:flex;flex-wrap:wrap;gap:4px}
 .fc-city{font-size:12.5px;padding:2px 6px;border-radius:5px;background:rgba(0,0,0,.35);border:1px solid rgba(226,189,107,.35);color:#f0e0bd}
 .fc-city small{font-size:12.5px;color:#b9a87f;margin-left:3px}
@@ -1310,6 +1311,10 @@ svg.pt-svg{display:block;width:100%;height:100%}
 .bt3-cancelwrap{position:absolute;left:50%;bottom:calc(68px + env(safe-area-inset-bottom,0));transform:translateX(-50%);display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:calc(100vw - 12px);z-index:14}
 .bt3-cancelwrap .cw-btn{min-height:42px;font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,.6);white-space:nowrap}
 .bt3-actions .cancel-btn{font-weight:900;border-color:#d2584c;color:#ffd9d2;background:linear-gradient(180deg,#4a1d18,#2a0f0c)}
+/* v4.13 — 전투 하단 자동 전략(1탭 순환)·즉시 결착 버튼 */
+.bt3-actions .bt3-strat{font-weight:800;border-color:#8fb6d8;color:#e3f1ff;background:linear-gradient(180deg,#20395a,#12202f)}
+.bt3-actions .bt3-fast{font-weight:800;border-color:#e2a33c;color:#ffe6ad;background:linear-gradient(180deg,#3c2a0f,#221708)}
+.bt3-actions .bt3-fast.on{background:linear-gradient(180deg,#8a4d10,#562d08);color:#fff1cf;border-color:#ffd27a;box-shadow:0 0 0 1px #ffd27a inset}
 .bt3-actions .undo-btn{font-weight:900}
 .bt3-actions .strat-list{max-height:32dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:2px}
 @media (max-width:720px){
@@ -1727,7 +1732,7 @@ html[data-orient="landscape"] .title-ver{grid-column:1 / -1;grid-row:5;max-width
 .fc-head{gap:4px}
 .fc-head b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fc-lord{font-size:12.5px}
-.fc-port{height:54px;border-radius:5px}
+.fc-port{height:auto;aspect-ratio:3/2;max-height:170px;border-radius:5px}
 .fc-castles{gap:2px}
 .fc-city{font-size:12.5px;padding:0 4px}
 .fc-off{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1737,7 +1742,7 @@ html[data-orient="landscape"] .title-ver{grid-column:1 / -1;grid-row:5;max-width
 .fc-go{font-size:12.5px}
 html[data-orient="landscape"] .sc-list{grid-template-columns:1fr 1fr}
 html[data-orient="landscape"] .fac-list{grid-template-columns:repeat(4,minmax(0,1fr))}
-html[data-orient="landscape"] .fc-port{height:48px}
+html[data-orient="landscape"] .fc-port{height:auto;aspect-ratio:3/2;max-height:150px}
 html[data-orient="landscape"] .sc-info p{-webkit-line-clamp:1}
 
 /* ============================================================
@@ -1967,7 +1972,7 @@ html[data-orient="portrait"] .town-wrap{flex-direction:column}
   html[data-orient="landscape"] .sc-card,html[data-orient="landscape"] .fac-card{min-width:0}
   html[data-orient="landscape"] .sc-info p{-webkit-line-clamp:2}
   html[data-orient="landscape"] .fc-head b{font-size:13.5px}
-  html[data-orient="landscape"] .fc-port{height:44px}
+  html[data-orient="landscape"] .fc-port{height:auto;aspect-ratio:3/2;max-height:110px}
   /* 월드맵 */
   html[data-orient="landscape"] .map-area{min-width:0}
   html[data-orient="landscape"] .map-side{flex:0 0 44%;width:44%;min-width:0;padding:4px;gap:4px}
