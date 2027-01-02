@@ -2672,7 +2672,7 @@
       ok(detourMaps.length >= 3, 'v3.5 굽이진 우회로: 대각선 최단경로보다 더 돌아가는 전장 ' + detourMaps.length + '곳 (' + detourMaps.join(',') + ')');
       const midBad = diag.filter(function (k) { const a = V3.audit(k); return a.mid_obs < 4; });
       ok(midBad.length === 0, 'v3.5 대각선 20개 전장 모두 중앙(열 8~15·행 5~9)에 장애물 4칸 이상 (우회 강제)');
-      ok(V3.version === '4.16' && YG.VERSION === 'v4.16', 'v4.16 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
+      ok(V3.version === '4.17' && YG.VERSION === 'v4.17', 'v4.17 버전 표기 (V3=' + V3.version + ' · YG=' + YG.VERSION + ')');
     }
     {
       const added = YG.V35_ADDED || [];
@@ -4498,6 +4498,58 @@
         YG.UI.showScreen(prevScr16 === 'title' ? 'title' : 'map');
         if (prevScr16 !== 'title') { try { YG.UI.renderMap(); } catch (e) { } }
       } catch (e) { ok(false, 'v4.16 검증 예외 — ' + String(e)); try { B16.cleanup(); } catch (e2) { } }
+    }
+    // ================= v4.17: 협공 피해 상한(대상 최대 병력 35%) · 결과창 재충원 안내 · 배속 툴팁 '현재 ×N' =================
+    {
+      const B17 = YG.Battle, prevScr17 = YG.UI.currentScreen();
+      try {
+        Core.newGame('190', 'yuanshu');
+        YG.Battle.start({ kind: 'castle', castleId: 'xinye', fromCity: 'wancheng', allyIds: ['yuanshu', 'yuejiu'], commanderId: 'yuanshu' });
+        const b17 = B17.debug.state();
+        // ③ 배속 툴팁 — 현재 배속만 '현재 ×N'으로 표기('기본 ×4' 혼란 문구 제거)
+        B17.setAutoSpeed(2);
+        const asp17 = document.getElementById('bt-autospeed');
+        const spdBtn17 = document.querySelector('#bt-actions [data-act="autospeed"]');
+        ok(!!asp17 && asp17.title.indexOf('현재 ×2') >= 0 && asp17.title.indexOf('기본 ×4') < 0 && !!spdBtn17 && spdBtn17.title.indexOf('현재 ×2') >= 0 && spdBtn17.title.indexOf('기본') < 0,
+          'v4.17 ③ 배속 툴팁 ×2 — 하단 「' + (spdBtn17 ? spdBtn17.title : '-') + '」 · ⋯메뉴 「' + (asp17 ? asp17.title : '-') + '」');
+        B17.setAutoSpeed(4);
+        const spdBtn17b = document.querySelector('#bt-actions [data-act="autospeed"]');
+        ok(!!spdBtn17b && spdBtn17b.title.indexOf('현재 ×4') >= 0, 'v4.17 ③ 배속 툴팁 ×4 — 「' + (spdBtn17b ? spdBtn17b.title : '-') + '」');
+        // ① 협공 지시 피해 상한 — 대상 최대 병력의 35% (최소 1 HP 유지)
+        const en17 = b17.units.filter(function (u) { return u.side === 'enemy' && u.alive; });
+        const al17 = b17.units.filter(function (u) { return u.side === 'ally' && u.alive; });
+        let tp17 = false; const dirs17 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+        for (let ai = 0; ai < al17.length && !tp17; ai++) {
+          for (let di = 0; di < dirs17.length && !tp17; di++) {
+            const tx = al17[ai].x + dirs17[di][0], ty = al17[ai].y + dirs17[di][1];
+            if (B17.debug.teleport(en17[0].uid, tx, ty) && B17.debug.pincerCandidates().length > 0) tp17 = true;
+          }
+        }
+        const tg17 = en17[0]; tg17.hp = tg17.maxHp;
+        const cap17 = Math.max(1, Math.round(tg17.maxHp * 0.35));
+        const rp17 = B17.orderPincer();
+        ok(tp17 && rp17.ok === true && rp17.dmg <= cap17 && rp17.dmg === Math.min(rp17.raw, cap17) && Math.round(tg17.hp) >= Math.max(1, Math.round(tg17.maxHp) - cap17) && tg17.hp >= 1,
+          'v4.17 ① 협공 피해 상한 — ' + tg17.name + ' 최대 ' + tg17.maxHp + ' · 원래 피해 ' + rp17.raw + ' → 상한 ' + cap17 + ' 적용 뒤 -' + rp17.dmg + ' · HP ' + Math.round(tg17.hp) + ' (최소 ' + Math.max(1, Math.round(tg17.maxHp * 0.65)) + ')');
+        const tst17 = document.getElementById('toast');
+        ok(!!tst17 && tst17.textContent.indexOf('상한 35%') >= 0 && tst17.textContent.indexOf('-' + rp17.dmg) >= 0,
+          'v4.17 ① 협공 상한 토스트 — 「' + (tst17 ? tst17.textContent : '') + '」');
+        // ② 결과창 재충원 안내 — 전투 손실 이월 없음 + 다음 출전 최대 병력 합
+        al17[0].hp = Math.round(al17[0].maxHp * 0.5);
+        b17.units.filter(function (u) { return u.side === 'enemy'; }).forEach(function (u) { u.hp = 0; u.alive = false; });
+        B17.debug.finishBattle('win');
+        const res17 = b17.result;
+        B17.cleanup();
+        let nextMax17 = 0;
+        ((res17 && res17.allyUnits) || []).forEach(function (u) { if (u && u.rt && u.rt.status === 'player') { try { nextMax17 += Core.statsOf(u.rt).maxHp; } catch (e) { } } });
+        B17.debug.showResultModal(res17);
+        const rn17 = document.getElementById('res-troops-note');
+        const rnTxt17 = rn17 ? rn17.textContent : '';
+        ok(!!rn17 && rnTxt17.indexOf('재충원') >= 0 && rnTxt17.indexOf('+48') >= 0 && nextMax17 > 0 && rnTxt17.indexOf(Core.comma(nextMax17)) >= 0 && nextMax17 >= (res17 ? res17.deployed : 0),
+          'v4.17 ② 결과창 재충원 안내 — 「' + rnTxt17.replace(/\s+/g, ' ').trim() + '」 · 다음 출전 최대 병력 합 ' + nextMax17 + ' (이번 출전 ' + (res17 ? res17.deployed : 0) + ')');
+        YG.UI.closeModal();
+        YG.UI.showScreen(prevScr17 === 'title' ? 'title' : 'map');
+        if (prevScr17 !== 'title') { try { YG.UI.renderMap(); } catch (e) { } }
+      } catch (e) { ok(false, 'v4.17 검증 예외 — ' + String(e)); try { B17.cleanup(); } catch (e2) { } }
     }
     if (backup) {
       (S && S.genericIds ? S.genericIds : []).forEach(function (gid) { if (backupGen.indexOf(gid) < 0) delete OFF[gid]; });

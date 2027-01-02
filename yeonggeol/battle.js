@@ -2679,7 +2679,7 @@
     const fastBtn = (!B.ended && B.phase === 'ally' && !(B.auto && B.autoHold)) ? '<button class="btn bt3-fast' + (B.autoFast ? ' on' : '') + '" data-act="fast" aria-pressed="' + (B.autoFast ? 'true' : 'false') + '" title="즉시 결착 — 연출을 끄고 최대 속도로 남은 전투를 끝까지 자동 진행해 결과를 바로 보여 줍니다 (다시 누르면 해제)">' + (B.autoFast ? '⚡ 즉시 결착 중' : '⚡ 즉시 결착') + '</button>' : '';
     // v4.15 — 배속 1×·2×·4× 1탭 순환 버튼 + 자동 전투 중 지휘 개입(🤝 협공 · 🩹 긴급 정비)
     const spdNow = (B.autoSpeed === 2 || B.autoSpeed === 4) ? B.autoSpeed : ((B.autoSpeed === 1) ? 1 : 4);
-    const speedBtn = (!B.ended) ? '<button class="btn bt3-speed' + (spdNow > 1 ? ' on' : '') + '" data-act="autospeed" title="자동 전투 배속 — 누를 때마다 ×1 → ×2 → ×4 (기본 ×4 · 현재 ×' + spdNow + ')">⏩ ×' + spdNow + '</button>' : '';
+    const speedBtn = (!B.ended) ? '<button class="btn bt3-speed' + (spdNow > 1 ? ' on' : '') + '" data-act="autospeed" title="자동 전투 배속 — 현재 ×' + spdNow + ' · 누르면 ×1 → ×2 → ×4 순환">⏩ ×' + spdNow + '</button>' : '';
     const interLock = !!B.autoFast;
     const pcCd = interCdLeft('pincer'), rpCd = interCdLeft('repair');
     const interBtn = function (act, icon, label, cd, tip) {
@@ -2687,7 +2687,7 @@
       const dis = interLock || cd > 0;
       return '<button class="btn bt3-inter' + (dis ? ' off' : '') + '" data-act="' + act + '"' + (dis ? ' disabled' : '') + ' title="' + C.esc(tip) + '">' + icon + ' ' + label + (cd > 0 ? ' (' + cd + '턴)' : (interLock ? ' ⚡' : '')) + '</button>';
     };
-    const pincerBtn = interBtn('inter-pincer', '🤝', '협공 지시', pcCd, '협공 지시 — 자동 전투 중에도 즉시! 현재 협공 대상에게 아군 전원이 추가 타격(최소 1 HP)·사기 -16 · 쿨다운 ' + INTER_CD + '턴 · 사용 시 지휘 보너스 +' + INTER_GOLD + 'G (즉시 결착 중에는 사용 불가)');
+    const pincerBtn = interBtn('inter-pincer', '🤝', '협공 지시', pcCd, '협공 지시 — 자동 전투 중에도 즉시! 현재 협공 대상에게 아군 전원이 추가 타격(대상 최대 병력의 35% 상한 · 최소 1 HP)·사기 -16 · 쿨다운 ' + INTER_CD + '턴 · 사용 시 지휘 보너스 +' + INTER_GOLD + 'G (즉시 결착 중에는 사용 불가)');
     const repairBtn = interBtn('inter-repair', '🩹', '긴급 정비', rpCd, '긴급 정비 — 자동 전투 중에도 즉시! 아군 전원 병력 +18%·사기 +12 회복 · 쿨다운 ' + INTER_CD + '턴 · 사용 시 지휘 보너스 +' + INTER_GOLD + 'G (즉시 결착 중에는 사용 불가)');
     box.innerHTML = html + autoBtn + stratBtn + speedBtn + pincerBtn + repairBtn + fastBtn + ((html || autoBtn) ? '<button class="bt3-btn bt3-fold" data-act="fold-bottom" title="하단 바 접기 (B)">▼ 접기</button>' : '');
     renderCancelWrap();
@@ -2928,7 +2928,7 @@
       b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     const stLbl = q('bt-strategy-cur'); if (stLbl) stLbl.textContent = STRATEGY_LABEL[normStrategy(B.autoStrategy)];
-    const asp = q('bt-autospeed'); if (asp) { const sp0 = (B.autoSpeed === 2 || B.autoSpeed === 4) ? B.autoSpeed : 1; asp.setAttribute('aria-pressed', sp0 > 1 ? 'true' : 'false'); asp.textContent = '⏩ 자동 배속 ×' + sp0; }
+    const asp = q('bt-autospeed'); if (asp) { const sp0 = (B.autoSpeed === 2 || B.autoSpeed === 4) ? B.autoSpeed : 1; asp.setAttribute('aria-pressed', sp0 > 1 ? 'true' : 'false'); asp.textContent = '⏩ 자동 배속 ×' + sp0; asp.title = '자동 배속 — 현재 ×' + sp0 + ' · 누르면 ×1 → ×2 → ×4 순환'; }
     const fxSeg = q('bt-fx-seg');
     if (fxSeg) Array.prototype.forEach.call(fxSeg.children, function (b) { b.classList.toggle('active', Number(b.dataset.fx) === B.fx); });
     let cu = null;
@@ -4069,6 +4069,7 @@
   // ===== v4.15: 자동 전투 중 지휘 개입 — 🤝 협공 지시 / 🩹 긴급 정비 =====
   //   지켜보며 지시하면 즉시 효과(추가 타격·회복) + 지휘 보너스 금화(+30G, 최대 +90G) → 즉시 결착(맹목 진행)보다 확실히 유리
   const INTER_CD = 3, INTER_GOLD = 30, INTER_GOLD_MAX = 90;
+  const PINCER_CAP = 0.35;   // v4.17: 협공 지시 1회 피해 상한 = 대상 최대 병력의 35% (한 방 즉사 방지 · 대상 HP 최소 1 유지)
   function interReady(key) { if (!B || B.ended || B.autoFast) return false; const last = B['_inter_' + key]; return last == null || (B.turn - last) >= INTER_CD; }
   function interCdLeft(key) { if (!B) return 0; const last = B['_inter_' + key]; if (last == null) return 0; return Math.max(0, INTER_CD - (B.turn - last)); }
   function interLog(key, msg) {
@@ -4119,8 +4120,12 @@
     let tgt = cands.filter(function (u) { return u.uid === B._focusUid; })[0];
     if (!tgt) tgt = cands.slice().sort(function (a, b) { return (a.hp * (1 + (a.def || 0) / 300)) - (b.hp * (1 + (b.def || 0) / 300)); })[0];
     const al = alive('ally');
-    let dmg = 0; al.forEach(function (a) { dmg += Math.round((a.atk || 30) * 0.55 + 12); });
-    dmg = Math.max(15, Math.round(dmg));
+    let raw = 0; al.forEach(function (a) { raw += Math.round((a.atk || 30) * 0.55 + 12); });
+    raw = Math.max(15, Math.round(raw));
+    // v4.17 — 협공 피해 상한: 대상 최대 병력의 35%까지(최소 1). 즉사급 한 방을 막아 전술 선택의 여지를 남긴다.
+    const cap = Math.max(1, Math.round((tgt.maxHp || 0) * PINCER_CAP));
+    const capped = raw > cap;
+    const dmg = Math.min(raw, cap);
     const before = Math.round(tgt.hp);
     tgt.hp = Math.max(1, tgt.hp - dmg);   // battle-end 레이스 방지 — 협공만으로는 격파하지 않고 최소 1 HP는 남긴다
     tgt.morale = Math.max(0, tgt.morale - 16); tgt._hitTurn = B.turn;
@@ -4129,12 +4134,13 @@
     if (!(dealt > 0)) { tgt.hp = before; return { ok: false, why: 'noeffect' }; }
     if (B.fx >= 1) { try { addFloatAt(tgt.px, tgt.py - TILE * 1.05, '협공! -' + dealt, '#ffe27a', true); } catch (e) { } }
     try { C.sfx('crit'); } catch (e) { }
-    const gain16 = interLog('pincer', '🤝 협공 지시 — ' + tgt.name + '에게 협공! -' + dealt + ' (남은 HP ' + Math.round(tgt.hp) + '/' + Math.round(tgt.maxHp) + ')');
+    const capTxt = capped ? ' · 상한 ' + Math.round(PINCER_CAP * 100) + '%' : '';
+    const gain16 = interLog('pincer', '🤝 협공 지시 — ' + tgt.name + '에게 협공! -' + dealt + capTxt + ' (남은 HP ' + Math.round(tgt.hp) + '/' + Math.round(tgt.maxHp) + ')');
     // v4.16 — 효과가 발동한 경우 항상 명확한 결과 토스트(피해량·지휘 보너스·쿨다운)
-    toast('🤝 협공 지시 — ' + tgt.name + '에게 협공! -' + dealt + (gain16 > 0 ? ' · 지휘 보너스 +' + gain16 + 'G' : '') + ' (쿨다운 ' + INTER_CD + '턴)');
+    toast('🤝 협공 지시 — ' + tgt.name + '에게 협공! -' + dealt + capTxt + (gain16 > 0 ? ' · 지휘 보너스 +' + gain16 + 'G' : '') + ' (쿨다운 ' + INTER_CD + '턴)');
     if (YG.UI) YG.UI._toastKeepUntil = Date.now() + 2600;
     renderBattle();
-    return { ok: true, dmg: dealt, target: tgt.name, gain: gain16 };
+    return { ok: true, dmg: dealt, target: tgt.name, gain: gain16, raw: raw, cap: cap, capped: capped };
   }
   function orderRepair() {
     if (!B || B.ended) return { ok: false, why: 'ended' };
@@ -5112,6 +5118,16 @@
     const badge = res.result === 'win' ? '<div class="res-badge win">승 리</div>' : (res.result === 'lose' ? '<div class="res-badge lose">패 배</div>' : '<div class="res-badge retreat">퇴 각</div>');
     let html = '<div class="res-head ' + res.result + '">' + badge + '<h2>' + C.esc(res.title) + '</h2><p>' + C.esc(res.text) + '</p></div>';
     if (res.deployed > 0) html += '<div class="res-troops" id="res-troops"><span>출전 <b>' + C.comma(res.deployed) + '</b></span> <span class="rt-sep">→</span> <span>잔존 <b>' + C.comma(res.remaining) + '</b></span> <span class="rt-sep">/</span> <span>손실 <b>' + C.comma(res.lostTroops) + '</b> <small class="kpi-pct">(' + res.lostPct + '%)</small></span></div>';
+    // v4.17 — 결과창 병력 재충원 안내: 전투 손실은 다음 전투로 이어지지 않고, 출전 장수는 최대 병력으로 충원돼 출전한다
+    //          (최대 병력 = 지휘×3.2 + 레벨×48 + 병종 + 장비 → 승리 경험치로 레벨업하면 +48)
+    if (res.deployed > 0) {
+      let nextMax = 0, nextN = 0;
+      (res.allyUnits || []).forEach(function (u) {
+        if (!u || !u.rt) return;
+        try { if (u.rt.status === 'player') { nextMax += C.statsOf(u.rt).maxHp; nextN++; } } catch (e) { }
+      });
+      html += '<div class="res-troops-note" id="res-troops-note">ℹ️ 전투 손실은 다음 전투로 이어지지 않아요 — 출전 장수는 <b>최대 병력으로 재충원</b>되어 출전합니다 (레벨업 시 최대 병력 +48)' + (nextMax > 0 ? ' · 다음 출전 최대 병력 합 <b>' + C.comma(nextMax) + '</b>' : '') + '</div>';
+    }
     if (res.result === 'win') html += '<div class="res-rewards"><div><span>획득 금화</span><b>+' + C.comma(res.gold) + '</b></div>' + (res.goldBonus > 0 ? '<div><span>지휘 보너스</span><b>+' + C.comma(res.goldBonus) + '</b></div>' : '') + '</div>';
     if (res.tavernGuests && res.tavernGuests.length) {
       html += '<div class="res-cap-title">🏮 주점에 나타난 두목 — 금화로 등용</div><div class="res-cap">';
