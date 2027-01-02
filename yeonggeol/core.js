@@ -2686,9 +2686,10 @@
       ok(badAdd.length === 0, 'v3.5 신규 장수 데이터 무결성(이름·한자·세력·계열·능력치 1~100·중복 없음)', badAdd.slice(0, 5).join(','));
       const port2 = root.YG_ART && root.YG_ART.portraits;
       const emb = added.filter(function (id) { return port2 && typeof port2[id] === 'string' && port2[id].indexOf('emblem:') === 0; });
-      ok(emb.length === added.length - 9, 'v3.5 신규 장수 엠블럼 초상화 매핑 (v4.1: 무력 80+ 9명은 아틀라스 회화 초상화로 승격)', emb.length + '/' + added.length);
-      const sansPortrait = added.filter(function (id) { const o = OFF[id]; const html = root.YGArt ? root.YGArt.portraitSVG(id, o) : ''; return !((html.indexOf('<svg') >= 0 && html.indexOf('pt-emblem') >= 0 && html.indexOf(o.name) >= 0) || /<img[^>]+generic_[a-z]+\.webp/.test(html) || /pt-atlas/.test(html)); });
-      ok(sansPortrait.length === 0, 'v3.5 신규 장수 전원 초상화 렌더 (v3.9: 회화풍 초상 / v4.1: 무력 80+ 9명은 아틀라스 회화 초상)', sansPortrait.slice(0, 4).join(','));
+      const ind35 = added.filter(function (id) { return port2 && typeof port2[id] === 'string' && port2[id].indexOf('assets/portraits/') === 0 && port2[id].indexOf('generic_') < 0; });
+      ok(emb.length + ind35.length === added.length - 9, 'v3.5 신규 장수 초상화 매핑 (v4.1: 무력 80+ 9명 아틀라스 · v4.12: 개별 초상화 ' + ind35.length + '명)', (emb.length + ind35.length) + '/' + added.length);
+      const sansPortrait = added.filter(function (id) { const o = OFF[id]; const html = root.YGArt ? root.YGArt.portraitSVG(id, o) : ''; return !((html.indexOf('<svg') >= 0 && html.indexOf('pt-emblem') >= 0 && html.indexOf(o.name) >= 0) || /<img[^>]+(generic_[a-z]+|assets\/portraits\/[a-z0-9_]+)\.webp/.test(html) || /pt-atlas/.test(html)); });
+      ok(sansPortrait.length === 0, 'v3.5 신규 장수 전원 초상화 렌더 (회화풍 초상 · 아틀라스 · v4.12 개별 초상화)', sansPortrait.slice(0, 4).join(','));
       // 세력별 인원 보강 (약세 세력 포함)
       const cnt = {};
       YG.OFFICER_IDS.forEach(function (id) { const o = OFF[id]; if (o.type === 'faction') cnt[o.faction] = (cnt[o.faction] || 0) + 1; });
@@ -3131,8 +3132,9 @@
       const seenSlot = {}, dupSlot = [];
       pids.forEach(function (id) { const v = pmap[id]; if (Array.isArray(v)) { const k = v.join(','); if (seenSlot[k]) dupSlot.push(k + ':' + seenSlot[k] + '/' + id); seenSlot[k] = id; } });
       ok(dupSlot.length === 0, 'v4.1 ① 아틀라스 슬롯 좌표 중복 0', dupSlot.slice(0, 5).join(','));
-      ok(Object.keys(seenSlot).length === 130 && atlasN === 7 && ART.atlas.imageW === 1500 && ART.atlas.imageH === 1440 && ART.atlas.tileW === 300 && ART.atlas.tileH === 360,
-        'v4.1 ① 아틀라스 7장(1500×1440·300×360 타일)에 130명 + 개별 4명 = 134명');
+      const indP41 = pids.filter(function (id) { const v = pmap[id]; return typeof v === 'string' && v.indexOf('emblem:') !== 0 && v.indexOf('generic_') < 0; }).length;
+      ok(Object.keys(seenSlot).length + indP41 === pids.length && atlasN === 7 && ART.atlas.imageW === 1500 && ART.atlas.imageH === 1440 && ART.atlas.tileW === 300 && ART.atlas.tileH === 360,
+        'v4.1 ① 아틀라스 7장(1500×1440·300×360 타일) ' + Object.keys(seenSlot).length + '명 + 개별 이미지 ' + indP41 + '명 = ' + pids.length + '명 (v4.12 개별 초상화 포함)');
       const keyNew = ['huaxiong', 'dongzhuo', 'lvbu', 'guanyu', 'zhangfei', 'zhaoyun', 'machao', 'huangzhong', 'xiahoudun', 'xuzhu', 'dianwei', 'ganning', 'sunjian', 'sunce', 'zhugeliang', 'simayi'];
       ok(keyNew.every(function (id) { return pmap[id] && !isEmblem(id); }), 'v4.1 ① 핵심 재제작 장수 16명(화웅·동탁·여포·관우·장비·조운·마초·황충·하후돈·허저·전위·감녕·손견·손책·제갈량·사마의) 전원 새 초상화');
       ok(pmap.sunjian && pmap.sunjian[0] === 3 && pmap.sunce && pmap.sunce[0] === 3 && pmap.duyu && pmap.duyu[0] === 6, 'v4.1 ① 손견·손책·조창·관평·관색·학소·두예·손소·능조 9명 — 빈 아틀라스 슬롯(3·6번)에 회화 초상화 신규 배치');
@@ -3223,8 +3225,8 @@
       });
       ok(bad43.length === 0, 'v4.3 신규 77명 데이터 무결성 (이름·한자·세력·계열·능력치 1~100·소개)', bad43.slice(0, 5).join(','));
       const port43 = root.YG_ART && root.YG_ART.portraits;
-      ok(added43.every(function (id) { return port43 && port43[id]; }) && added43.every(function (id) { const html = root.YGArt ? root.YGArt.portraitSVG(id, OFF[id]) : ''; return /<img[^>]+generic_[a-z]+\.webp/.test(html); }),
-        'v4.3 신규 77명 전원 기존 공용 회화풍 초상화 10종 매핑 (신규 이미지 생성 없음)');
+      ok(added43.every(function (id) { return port43 && port43[id]; }) && added43.every(function (id) { const html = root.YGArt ? root.YGArt.portraitSVG(id, OFF[id]) : ''; return /<img[^>]+(generic_[a-z]+|assets\/portraits\/[a-z0-9_]+)\.webp/.test(html); }),
+        'v4.3 신규 77명 전원 초상화 렌더 (공용 회화풍 10종 + v4.12 개별 초상화 포함)');
       let seen43 = {}, none43 = [], wander43 = 0;
       YG.SCENARIOS.forEach(function (sc) { added43.forEach(function (id) { if (Core.scenarioFactionOf(sc, id)) seen43[id] = (seen43[id] || 0) + 1; }); });
       added43.forEach(function (id) { if (OFF[id].type !== 'faction') { wander43++; return; } if (!seen43[id]) none43.push(id); });
