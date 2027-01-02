@@ -919,6 +919,8 @@ window.ST_MAP = (function () {
     const nInfo = eff ? neighborInfo(st, eff) : null;
     const nearOf = (id) => !eff || id === eff || (nInfo && !!nInfo[id]);
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+    // v1.18: 강 이름(황하·장강)을 라벨 레이어에 그린다 — 거점 라벨·마커와 겹치지 않는 자리를 찾아 은은하지만 읽히게
+    drawRiverNames(st, labels);
     // v1.14: 라벨↔마커 리더선 — 평소에는 1px 점선의 아주 희미한 선(도로로 오인하지 않게), 호버/선택 시에만 선명하게
     for (const L of labels) {
       if (!L.drawn) continue;
@@ -1044,6 +1046,62 @@ window.ST_MAP = (function () {
       ctx.fillText(m.label, sx, sy - 20.5);
       ctx.restore();
     }
+  }
+
+  // ------------------------------------------------------------
+  // v1.18: 강 이름 라벨 — 정적 배경(알파 0.28)에 묻혀 보이지 않던 황하·장강 이름을
+  //        거점 라벨이 그려지기 전에 먼저 그려 라벨 아래 층으로 두고, 겹치면 강을 따라 자리를 옮긴다.
+  // ------------------------------------------------------------
+  function drawRiverNames(st, labels) {
+    try {
+      if (!st) return;
+      const sc = view.scale || 1, fit = view.fit || 1;
+      const zRel = Math.max(1, sc / Math.max(0.001, fit));
+      const fs = Math.round(clamp(14 + (zRel - 1) * 3.4, 13.5, 24));
+      const gapPx = 10;
+      const blocked = [];
+      (labels || []).forEach((L) => { if (L && L.drawn) blocked.push({ x: L.x - 6, y: L.y - 6, w: L.w + 12, h: L.h + 12 }); });
+      D.CITIES.forEach((c) => {
+        const cs = st.cities && st.cities[c.id]; if (!cs) return;
+        const mk = markerScreen(c, cs); if (!mk.inside) return;
+        blocked.push({ x: mk.sx - mk.rs - 8, y: mk.sy - mk.rs - 8, w: mk.rs * 2 + 16, h: mk.rs * 2 + 16 });
+      });
+      const domObs = domObstacles(); domObs.forEach((o) => blocked.push(o));
+      ['yellow', 'yangtze'].forEach((key) => {
+        const R = RIVERS[key]; if (!R) return;
+        const txt = R.label || '';
+        ctx.save();
+        ctx.font = '700 ' + fs + 'px "Noto Serif KR","Noto Serif CJK KR","Noto Sans KR",serif';
+        const sp = Math.round(fs * 0.22);            // 자간
+        const chs = Array.from(txt);
+        let tw = 0; chs.forEach((ch) => { tw += ctx.measureText(ch).width + sp; }); tw -= sp;
+        const th = Math.round(fs * 1.15);
+        // 후보 자리: 기본 자리 → 강을 따라 여러 지점(양옆으로도 조금씩)
+        const cands = [[R.lx, R.ly]];
+        R.pts.forEach((p, i) => { if (i % 2 === 1) { cands.push([p[0], p[1] - 16]); cands.push([p[0], p[1] + 18]); } });
+        let pick = null;
+        for (const [wx, wy] of cands) {
+          const sx = view.ox + wx * sc, sy = view.oy + wy * sc;
+          if (sx < tw / 2 + gapPx || sx > view.cw - tw / 2 - gapPx || sy < th + gapPx || sy > view.ch - th - gapPx) continue;
+          const r = { x: sx - tw / 2 - gapPx * 0.6, y: sy - th / 2 - gapPx * 0.4, w: tw + gapPx * 1.2, h: th + gapPx * 0.8 };
+          if (blocked.some((o) => rectHit(o, r))) continue;
+          pick = { sx, sy }; break;
+        }
+        if (!pick) { ctx.restore(); return; }
+        ctx.globalAlpha = 0.9;
+        ctx.translate(pick.sx, pick.sy); ctx.rotate(R.rot || 0);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        // 강물 위에서도 읽히게 어두운 외곽선 → 밝은 물빛 글자
+        ctx.lineWidth = Math.max(3.4, fs * 0.34); ctx.strokeStyle = 'rgba(3,10,20,0.86)';
+        ctx.strokeText(txt, 0, 0, tw + 2);
+        // 자간을 살린 글자 배치
+        let x = -tw / 2;
+        ctx.fillStyle = 'rgba(198,230,252,0.94)';
+        chs.forEach((ch) => { const w = ctx.measureText(ch).width; ctx.fillText(ch, x + w / 2, 0); x += w + sp; });
+        ctx.restore();
+      });
+    } catch (e) { }
   }
 
   // ------------------------------------------------------------

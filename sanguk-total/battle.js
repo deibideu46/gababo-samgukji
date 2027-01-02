@@ -105,6 +105,12 @@ window.ST_BATTLE = (function () {
     CMD_LAST_STAND_RATIO: 1.8, // v1.15 최후선 버팀 발동 조건 — 남은 병력이 적의 이 배율 이상이고 부대 수가 밀리지 않을 때
                                //   (1.8배: 219 4v4 우세 승리에서 총대장 패주 0/12 · 1:1 미러와 3v4 열세는 v1.13과 동일 유지)
     OUTNUM_MORALE: 0.22, // v1.13 부대 수 열세 사기 압박 — 살아 있는 부대 수가 적은 쪽은 각개격파 위험(사기 피해 (1+계수×차이), 양측 대칭)
+    // v1.18: 열세 완충 — 지고 있는 쪽(남은 병력이 상대보다 적은 쪽)의 붕괴 속도를 늦춘다(양측 대칭).
+    //   열세 전투(2,520 투입)가 약 60초 만에 전멸하듯 무너져 유저가 개입(일시정지·수동 전술·퇴각)할 여유가 없던 문제 완화.
+    UNDERDOG_DR: 0.30,  // 지고 있는 쪽 받는 피해 배율 = 1 - DR × (1 - 내 병력/적 병력)
+    UNDERDOG_MR: 0.50,  // 지고 있는 쪽 받는 사기 피해 배율 = 1 - MR × (1 - 내 병력/적 병력)
+    UNDERDOG_MIN: 0.55, // 완충 배율 하한
+    UNDERDOG_ALLY_ONLY: true, // true: 지고 있는 아군(유저)에게만 완충 적용 — 우세전(이기고 있는) 손실·경쾌함은 기존 유지
     // v1.13 수동 전술 파라미터 — 자동 지휘는 쓰지 않고 플레이어가 직접 발동할 때만 적용
     DASH_CD: 9,         // 돌격(선택 부대 → 적 클릭) 전군 공용 재사용 대기(초)
     DASH_BASE: 42, DASH_K: 0.06, DASH_MORALE: 12, // 돌격 분사 피해 = (기본 + 병력×K)×상성·진형·무력, 대상 사기 -N
@@ -911,6 +917,15 @@ window.ST_BATTLE = (function () {
     if (kind === 'charge') m *= 0.9;
     return m;
   }
+  // v1.18 — 지고 있는 쪽 완충 배율(남은 병력 비율 1 미만일 때만, 양측 대칭)
+  function underdogMul(side, k) {
+    if (!k) return 1;
+    if (BAL.UNDERDOG_ALLY_ONLY && side !== 'ally') return 1;   // 유저(아군)가 지고 있을 때만 완충 — 우세전 손실 완화(기존)는 그대로
+    const own = side === 'ally' ? allyMen() : enemyMen();
+    const foe = side === 'ally' ? enemyMen() : allyMen();
+    if (!(foe > 0) || own >= foe) return 1;
+    return Math.max(BAL.UNDERDOG_MIN || 0.7, 1 - k * (1 - Math.max(0, own) / foe));
+  }
   function damageSquad(tgt, dmg, owner, opts) {
     if (tgt.routed) return 0;
     opts = opts || {};
@@ -926,6 +941,8 @@ window.ST_BATTLE = (function () {
       d *= BAL.INSPIRE_DEF;
       if (tgt.side === 'ally') B.manual.mitigated += (beforeD - d);
     }
+    // v1.18: 열세 완충 — 지고 있는 쪽이 받는 피해 완화(붕괴 속도 둔화)
+    if (BAL.UNDERDOG_DR) d *= underdogMul(tgt.side, BAL.UNDERDOG_DR);
     // weather/dmg clamp
     d = Math.max(0, Math.min(tgt.men, d));
     tgt.men -= d;
@@ -940,6 +957,7 @@ window.ST_BATTLE = (function () {
     if (tgt.officer.bonded && tgt.side === 'ally') ml *= 0.82;
     if (tgt.isCommander && BAL.CMD_MORALE !== 1) ml *= BAL.CMD_MORALE;
     ml *= forceMoraleMul(tgt.side);
+    if (BAL.UNDERDOG_MR) ml *= underdogMul(tgt.side, BAL.UNDERDOG_MR);   // v1.18: 열세 완충 — 지고 있는 쪽 사기 붕괴 둔화
     // v1.13: 부대 수 열세 사기 압박(양측 대칭) — 부대 수가 적은 쪽은 여러 적에게 둘러싸여 각개격파된다
     if (BAL.OUTNUM_MORALE) {
       const ownN = B.squads.reduce((a, s) => a + (s.side === tgt.side && !s.routed ? 1 : 0), 0);
