@@ -2294,7 +2294,7 @@ function updateBgmBtn(){
     b.setAttribute('aria-pressed','true');
     b.classList.remove('off');
   } else {
-    b.textContent = '🔇 음악 켜기';
+    b.textContent = bgmUnlocked ? '🔇 음악 켜기' : '🔇 터치하면 음악 켜짐';
     b.title = bgmUnlocked ? '음악을 재생할 수 없습니다 · 눌러서 다시 시도' : '브라우저가 자동 재생을 막고 있습니다 · 화면을 터치하면 재생됩니다';
     b.setAttribute('aria-pressed','false');
     b.classList.add('off');

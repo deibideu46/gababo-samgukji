@@ -2301,7 +2301,7 @@ const BGM_SRC = {
   map: './bgm-map.mp3',
   battle: './bgm-battle.mp3'
 };
-const BGM_MUTE_KEY = 'gababo_bgm_muted_v1';
+const BGM_MUTE_KEY = 'gababo_samgukgi_bgm_muted_v1'; // v4-14: 가바보삼국지(root)와 같은 출처라 음소거 키를 분리(한 게임 음소거가 다른 게임에 번지지 않게)
 const bgmAudio = new Audio();
 bgmAudio.loop = true;
 bgmAudio.preload = 'auto';
@@ -2327,7 +2327,7 @@ function updateBgmBtn(){
     b.setAttribute('aria-pressed','true');
     b.classList.remove('off');
   } else {
-    b.textContent = '🔇 음악 켜기';
+    b.textContent = bgmUnlocked ? '🔇 음악 켜기' : '🔇 터치하면 음악 켜짐';
     b.title = bgmUnlocked ? '음악을 재생할 수 없습니다 · 눌러서 다시 시도' : '브라우저가 자동 재생을 막고 있습니다 · 화면을 터치하면 재생됩니다';
     b.setAttribute('aria-pressed','false');
     b.classList.add('off');
